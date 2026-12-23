@@ -17,10 +17,11 @@ REMOVED = "Removed"
 # ---- How each version came
 
 def _people_of(db, company, ids):
-    """Who wrote and who signed each published draft, with the reason that they gave: {draft: {"wrote", "signed", "reason"}}."""
+    """Who wrote and who signed each published draft, with the reason that they gave: {draft: {"wrote", "signed", "reason"}}. With those of the countries that were published with it."""
     names = drafts._names(db, company)
-    rows = db.all("""select d.id, d.title, q.reason, (select array_agg(person order by person) from draft_author where draft = d.id) as wrote,
-                     (select array_agg(distinct person) from signature where request = q.id and decision = 'approve') as signed
+    rows = db.all("""select d.id, d.title, q.reason, (select array_agg(distinct person) from draft_author where draft in (select id from draft where id = d.id or with_draft = d.id and state = 'published')) as wrote,
+                     (select array_agg(distinct s.person) from signature s join signature_request r on r.id = s.request join draft x on x.id = r.draft
+                      where (x.id = d.id or x.with_draft = d.id and x.state = 'published') and r.ended = 'published' and s.decision = 'approve') as signed
                      from draft d left join signature_request q on q.draft = d.id and q.ended = 'published' where d.id = any(%s)""", list(ids))
     return {r["id"]: {**r, **{k: sorted(names.get(p, p) for p in r[k] or []) for k in ("wrote", "signed")}} for r in rows}
 

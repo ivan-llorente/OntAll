@@ -11,6 +11,10 @@ export function signers(all) {
   return make("ol", "", ...all.map(s => make("li", "", `${s.who.length ? or(s.who) : "Nobody can now"}, ${s.keys.map(k => AS[k]).join(" or ")}`, ...("signed" in s && s.signed ? [" ", make("span", "tag good", `Signed by ${s.signed}`)] : []))));
 }
 
+const WAITS = { in_review: "waiting for a signature", scheduled: "signed", published: "published" };
+/** The drafts that are published with this one */
+export const joined = (t, address) => t ? [make("div", "stack tight", make("p", "", t.others.every(x => x.state === "published") ? "It was published together with:" : "It is published together with:"), make("ul", "", ...t.others.map(x => make("li", "", link(x.title, address(`/reviews/${x.id}`)), `, ${WAITS[x.state] ?? "not sent"}`))))] : [];
+
 /** The same text was rejected before, and nothing new proves it */
 export const rejected = r => make("p", "notice", `The same text was rejected by ${r.ended_by}, ${when(r.ended_at)}, and there is no new source: “${r.reason}”`);
 
@@ -31,7 +35,7 @@ export function signature(desk, id, page) {
   const { call, address, visit, say, alive } = desk;
   const box = make("div", "stack"), error = make("p", "wrong"), node = make("section", "panel improve", make("h2", "", "Ask for a signature"), box, error);
   const why = make("textarea"); why.rows = 3; why.maxLength = 2000; why.id = "ask-why";
-  let timer = null, turn = 0, seen = "";
+  let timer = null, turn = 0, seen = "", goes = null;      // goes: the draft of the original with which it is published, 0 if they do not want to wait for it
   node.id = "signature"; node.tabIndex = -1; error.setAttribute("role", "alert");
 
   async function load() {
@@ -43,23 +47,35 @@ export function signature(desk, id, page) {
   function waiting(d) {
     const back = button(d.state === "scheduled" ? "Withdraw it" : "Withdraw the request", async () => {
       back.disabled = true; error.textContent = "";
-      try { await call("draft_withdraw", { id }); say("Withdrawn. You can go on writing."); visit(`/drafts/${id}`); } catch (e) { back.disabled = false; error.textContent = e.message; }
+      try { await call("draft_withdraw", { id }); say("Withdrawn. You can go on writing."); await left(); } catch (e) { back.disabled = false; error.textContent = e.message; }
     });
-    return [make("p", "", `Sent by ${d.last.by}, ${when(d.last.at)}: “${d.last.reason}”`), ...(d.last.stuck ? [make("p", "notice bad", d.last.stuck)] : []), make("p", "", d.state === "scheduled" ? `It is signed. It will be published on ${on(d.on)}, when the day begins.` : "It waits for:"), signers(d.signers),
+    const alone = button("Publish it without them", async () => {
+      alone.disabled = true; error.textContent = "";
+      try { await call("draft_alone", { id }); say("Published. The countries that were not signed go on by themselves."); await left(); } catch (e) { alone.disabled = false; error.textContent = e.message; }
+    });
+    return [make("p", "", `Sent by ${d.last.by}, ${when(d.last.at)}: “${d.last.reason}”`), ...(d.last.stuck ? [make("p", "notice bad", d.last.stuck)] : []), make("p", "", d.state === "scheduled" ? d.on ? `It is signed. It will be published on ${on(d.on)}, when the day begins.` : d.together ? "It is signed. It is published when the others are." : "It is signed. It will be published in a few minutes." : "It waits for:"), signers(d.signers), ...joined(d.together, address), ...(d.together?.alone ? [alone] : []),
       make("div", "row", link(d.state === "scheduled" ? "See what was signed" : "See it as whoever signs", address(`/reviews/${id}`), "button"), ...(d.withdraw ? [back] : []))];
   }
+  /** The change of the original with which that of a country can be published */
+  function original(d) {
+    if (!d.originals.length) return [];
+    if (goes === null || goes && !d.originals.some(x => x.id === goes)) goes = d.originals[0].id;
+    const tick = make("input"), pick = d.originals.map(x => link(x.title, address(`/reviews/${x.id}`))); tick.type = "checkbox"; tick.checked = !!goes; tick.id = "ask-with"; tick.onchange = () => { goes = tick.checked ? d.originals[0].id : 0; };
+    return [make("div", "stack tight", make("label", "check", tick, "Publish with the original"), make("p", "note", "The original is going to change too: ", pick[0], ". Each one needs its own signature, and customers get both at once. If the original is not published, this one comes back to you."))];
+  }
+  const left = async () => page.here ? (seen = "", await page.here(), load()) : visit(`/drafts/${id}`);
   function sending(d) {
     const sure = make("div"), send = async anyway => {
       go.disabled = true; error.textContent = "";
       if (!await page.ready()) { go.disabled = false; error.textContent = "First settle what is above: the last change is not saved."; return; }
       try {
-        const got = await call("draft_ask", { id, revision: page.revision(), reason: why.value, ...(anyway ? { sure: true } : {}) });
+        const got = await call("draft_ask", { id, revision: page.revision(), reason: why.value, ...(goes ? { with: goes } : {}), ...(anyway ? { sure: true } : {}) });
         if (got.unopened) {
           const yes = button("Send them anyway", () => send(true)); say(`You have not opened ${got.unopened} of ${got.of}.`);
           sure.replaceChildren(make("div", "notice", make("div", "stack", make("p", "", `You have not opened ${got.unopened} of ${got.of}. The AI wrote them, and nobody would have read them before they are sent.`), make("div", "row", yes, button("Open them first", () => { sure.replaceChildren(); go.disabled = false; page.first?.(); })))));
           return void yes.focus();
         }
-        say("Sent. Customers do not get it until somebody signs."); visit(`/drafts/${id}`);
+        say("Sent. Customers do not get it until somebody signs."); await left();
       }
       catch (e) { go.disabled = false; sure.replaceChildren(); error.textContent = e.message; if (e.field === "reason") why.focus(); else load(); }
     }, go = button(page.sends ?? "Ask for a signature", () => send(false), "main");
@@ -73,7 +89,7 @@ export function signature(desk, id, page) {
       ...d.again.map(rejected),
       ...(d.left.length ? [make("div", "notice", make("div", "stack", make("p", "", "Before it can be sent:"), make("ul", "", ...d.left.slice(0, 8).map(x => make("li", "", x)), ...(d.left.length > 8 ? [make("li", "", `And ${d.left.length - 8} more`)] : []))))] : []),
       ...(d.check ? [make("div", "row", link("The full check", address(`/drafts/${id}/check`), "button"), make("span", "note", "All the tests, with the draft and with what customers use."))] : []),
-      ...(d.ask ? [make("label", "field", "Why you make this change", why, make("small", "", "Whoever signs reads it, and it stays in the history.")), make("div", "row", go), sure, make("p", "note", "Somebody else signs, with the before and after in front of them.")]
+      ...(d.ask ? [make("label", "field", "Why you make this change", why, make("small", "", "Whoever signs reads it, and it stays in the history.")), ...original(d), make("div", "row", go), sure, make("p", "note", "Somebody else signs, with the before and after in front of them.")]
         : [make("p", "note", "Only somebody who has written this draft can ask for its signature.")])];
   }
   function paint(d) {

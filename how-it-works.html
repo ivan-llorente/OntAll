@@ -334,6 +334,9 @@ tr.opened>td.whole{width:auto!important;padding:var(--s4);background:var(--groun
 .exchange .spoken{justify-items:start}.exchange .msg{max-width:92%}.exchange .msg.me{justify-self:end}.exchange .msg.me small{color:var(--on-band-soft)}.exchange .trace ul{margin:0}.exchange .trace p{color:inherit;font-size:var(--t2)}.exchange .trace p.note{color:var(--soft)}.exchange .trace p.wrong{color:var(--bad)}
 .checks{list-style:none;padding:0}.checks>li{display:flex;gap:var(--s3);align-items:flex-start;justify-content:space-between;max-width:none;padding:var(--s2) 0;border-top:1px solid var(--line)}.checks>li:first-child{border:0}.checks>li>div{display:grid}.checks .tag{flex:none}.checks .later{color:var(--soft)}.print{overflow-wrap:anywhere}
 @media(max-width:1240px){.columns.trace-page{grid-template-columns:minmax(0,1fr)}}@media(max-width:900px){.exchange{grid-template-columns:minmax(0,1fr)}}@media(max-width:600px){.finder{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.finder :is(input:not([type=checkbox]),select){width:100%;min-width:0}}
+/* what each country says of its own */
+.variants :is(th,td):nth-child(1){width:20%}.variants :is(th,td):nth-child(2){width:32%}.variants :is(th,td):nth-child(3){width:26%}.variants th.title>a{display:inline-block;padding-bottom:var(--s1)}.variants .said-text,.versus.three .said-text{overflow-wrap:anywhere}.told:empty{display:none}
+@media(max-width:900px){.variants :is(th,td){width:100%!important}}
 </style>
 <style id="own">
 .how{

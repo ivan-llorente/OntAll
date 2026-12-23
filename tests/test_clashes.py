@@ -205,7 +205,7 @@ def put_out(db, draft):
     """What customers would get if somebody signed the draft, without the signatures."""
     with db.tx() as c:
         row = c.execute("select * from draft where id = %s", (draft,)).fetchone()
-        return publishing.publish(c, db, row, {"id": 0}, people.person(db, BANK, "luis"), [])
+        return publishing.publish(c, db, people.person(db, BANK, "luis"), [(row, {"id": 0, "asked_by": "luis"}, [])])
 
 
 def apply(desk, id, version=2):  # noqa: F811
