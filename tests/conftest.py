@@ -6,6 +6,7 @@ import pytest
 
 sys.path[:0] = [str(pathlib.Path(__file__).parent), str(pathlib.Path(__file__).parent.parent)]
 
+import items  # noqa: E402
 from assistant import loading  # noqa: E402
 from assistant.db import Database  # noqa: E402
 from assistant.knowledge import Company  # noqa: E402
@@ -15,6 +16,8 @@ from assistant.knowledge import Company  # noqa: E402
 def db():
     db = Database()
     db.prepare()
+    for company in loading.companies():
+        items.seed(db, company)
     yield db
     db.close()
 

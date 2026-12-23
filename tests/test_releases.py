@@ -165,7 +165,7 @@ def test_the_tests_run_on_the_release_that_was_asked_for(db, published, key, mon
 
     monkeypatch.setattr(evaluate, "Conversation", Chat)
     monkeypatch.setattr(evaluate, "language_of", lambda *_: q["language"])
-    monkeypatch.setattr(evaluate, "everything", lambda company: [("questions", q, evaluate.question)])
+    monkeypatch.setattr(evaluate, "everything", lambda db, company: [("questions", q, evaluate.question)])
     monkeypatch.setattr(evaluate, "Database", lambda: db)
     monkeypatch.setattr(evaluate, "bring_in", lambda *_: None)
     monkeypatch.setattr(db, "close", lambda: None)
@@ -178,7 +178,7 @@ def test_the_tests_run_on_the_release_that_was_asked_for(db, published, key, mon
         assert f"with release {release}" in capsys.readouterr().out
         terminal(monkeypatch, evaluate, BANK)       # without it, the published one
         report = experiments.report(db, db.one("select max(id) as id from experiment")["id"])
-        assert report["release"] == published[BANK] and report["results"][0]["problems"] == [f"opened moved, not {topic['id']}"] and not report["unpublished"]
+        assert report["release"] == published[BANK] and report["results"][0]["problems"] == [{"kind": "wrong_topic", "what": topic["id"], "got": ["moved"]}] and not report["unpublished"]
         evaluate.show_history(db, BANK)
         assert f"cards {release} (not published)" in capsys.readouterr().out
         loading.delete(db, BANK, release)           # the experiment stays, without its release

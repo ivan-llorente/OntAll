@@ -1,0 +1,60 @@
+# How figures are said in the languages of the customers, to check whether a reply gives the right one: "14 days" is also "catorce días"
+# or "vierzehn Tage", and it is not "14 meses". Used by wording.py. Accents, capitals and hyphens make no difference.
+# An * stands for any ending. The same words may repeat between languages, but never with another meaning.
+units:
+  day: [day, days, calendar day, calendar days, Tag, Tage, Tagen, Kalendertag, Kalendertage, Kalendertagen, tägig*, jour, jours, giorno, giorni, día, días, dia, dies, egun*]
+  working day: [working, working day, working days, business day, business days, Werktag, Werktage, Werktagen, Arbeitstag, Arbeitstage, Arbeitstagen, Bankarbeitstag, Bankarbeitstage,
+                Bankarbeitstagen, Geschäftstag, Geschäftstage, Geschäftstagen, Banktage, Banktagen, jour ouvré, jours ouvrés, jour ouvrable, jours ouvrables, giorno lavorativo, giorni lavorativi,
+                día hábil, días hábiles, día laborable, días laborables, dia hàbil, dies hàbils, dia laborable, dies laborables, dia feiner, dies feiners, día laboral, días laborais,
+                dia útil, dias úteis, lanegun*, egun baliodun*]
+  week: [week, weeks, Woche, Wochen, semaine, semaines, settimana, settimane, semana, semanas, setmana, setmanes, aste*]
+  month: [month, months, Monat, Monate, Monaten, Monats, mois, mese, mesi, mes, meses, mesos, mês, hilabete*]
+  year: [year, years, Jahr, Jahre, Jahren, Jahres, an, ans, année, années, anno, anni, año, años, any, anys, ano, anos, urte*]
+  hour: [hour, hours, h, Stunde, Stunden, heure, heures, ora, ore, hora, horas, hores, ordu*]
+  minute: [minute, minutes, min, Minuten, minuto, minuti, minutos, minut, minuts, minutu*]
+  euro: [€, EUR, euro*]
+  percent: ["%", percent, per cent, Prozent, pour cent, per cento, por ciento, por cien, por cento]
+# Those that can also go before the figure: "€1,000", "% 19", "ehuneko 19"
+before: {euro: [€, EUR], percent: ["%", ehuneko]}
+# Between figures that share the unit, one or two of them, besides commas and dashes: "19, 21 y 23 %", "de 1 a 4 días", "entre el 19 y el 30 %"
+between: [and, or, to, und, oder, bis, et, ou, à, le, e, o, a, ad, al, il, y, el, i, ao, até, eta, edo]
+
+numbers:      # one line for each ten, from one to thirty. Forms of the same number go together, with /
+  en: [one, two, three, four, five, six, seven, eight, nine, ten,
+       eleven, twelve, thirteen, fourteen, fifteen, sixteen, seventeen, eighteen, nineteen, twenty,
+       twenty-one, twenty-two, twenty-three, twenty-four, twenty-five, twenty-six, twenty-seven, twenty-eight, twenty-nine, thirty]
+  de: [ein/eine/einem/einen/einer/eines/eins, zwei, drei, vier, fünf, sechs, sieben, acht, neun, zehn,
+       elf, zwölf, dreizehn, vierzehn, fünfzehn, sechzehn, siebzehn, achtzehn, neunzehn, zwanzig,
+       einundzwanzig, zweiundzwanzig, dreiundzwanzig, vierundzwanzig, fünfundzwanzig, sechsundzwanzig, siebenundzwanzig, achtundzwanzig, neunundzwanzig, dreißig/dreissig]
+  fr: [un/une, deux, trois, quatre, cinq, six, sept, huit, neuf, dix,
+       onze, douze, treize, quatorze, quinze, seize, dix-sept, dix-huit, dix-neuf, vingt,
+       vingt et un/vingt et une, vingt-deux, vingt-trois, vingt-quatre, vingt-cinq, vingt-six, vingt-sept, vingt-huit, vingt-neuf, trente]
+  it: [un/uno/una, due, tre, quattro, cinque, sei, sette, otto, nove, dieci,
+       undici, dodici, tredici, quattordici, quindici, sedici, diciassette, diciotto, diciannove, venti,
+       ventuno/ventun, ventidue, ventitré, ventiquattro, venticinque, ventisei, ventisette, ventotto, ventinove, trenta]
+  es: [un/uno/una, dos, tres, cuatro, cinco, seis, siete, ocho, nueve, diez,
+       once, doce, trece, catorce, quince, dieciséis, diecisiete, dieciocho, diecinueve, veinte,
+       veintiún/veintiuno/veintiuna, veintidós, veintitrés, veinticuatro, veinticinco, veintiséis, veintisiete, veintiocho, veintinueve, treinta]
+  ca: [un/una, dos/dues, tres, quatre, cinc, sis, set, vuit, nou, deu,
+       onze, dotze, tretze, catorze, quinze, setze, disset, divuit, dinou, vint,
+       vint-i-un/vint-i-una, vint-i-dos/vint-i-dues, vint-i-tres, vint-i-quatre, vint-i-cinc, vint-i-sis, vint-i-set, vint-i-vuit, vint-i-nou, trenta]
+  gl: [un/unha, dous/dúas, tres, catro, cinco, seis, sete, oito, nove, dez,
+       once, doce, trece, catorce, quince, dezaseis, dezasete, dezaoito, dezanove, vinte,
+       vinte e un/vinte e unha, vinte e dous/vinte e dúas, vinte e tres, vinte e catro, vinte e cinco, vinte e seis, vinte e sete, vinte e oito, vinte e nove, trinta]
+  eu: [bat/bateko/baten/batean, bi, hiru, lau, bost, sei, zazpi, zortzi, bederatzi, hamar,
+       hamaika, hamabi, hamahiru, hamalau, hamabost, hamasei, hamazazpi, hemezortzi/hamazortzi, hemeretzi, hogei,
+       hogeita bat, hogeita bi, hogeita hiru, hogeita lau, hogeita bost, hogeita sei, hogeita zazpi, hogeita zortzi, hogeita bederatzi, hogeita hamar]
+  pt: [um/uma, dois/duas, três, quatro, cinco, seis, sete, oito, nove, dez,
+       onze, doze, treze, catorze/quatorze, quinze, dezasseis/dezesseis, dezassete/dezessete, dezoito, dezanove/dezenove, vinte,
+       vinte e um/vinte e uma, vinte e dois/vinte e duas, vinte e três, vinte e quatro, vinte e cinco, vinte e seis, vinte e sete, vinte e oito, vinte e nove, trinta]
+# Languages where one goes after what it counts: "hilabete bat"
+one_goes_after: [eu]
+# What makes a bigger number of the next one, so that "treinta y cinco días" is not five days
+bigger:
+  en: [twenty, thirty, forty, fifty, sixty, seventy, eighty, ninety, hundred, hundred and]
+  fr: [vingt, trente, trente et, quarante, quarante et, cinquante, cinquante et, soixante, soixante et, quatre-vingt, cent]
+  es: [treinta y, cuarenta y, cincuenta y, sesenta y, setenta y, ochenta y, noventa y, ciento]
+  ca: [trenta, trenta-i, quaranta, quaranta-i, cinquanta, cinquanta-i, seixanta, setanta, vuitanta, noranta, cent]
+  gl: [trinta e, corenta e, cincuenta e, sesenta e, setenta e, oitenta e, noventa e, cento]
+  eu: [hogeita, berrogei, berrogeita, hirurogei, hirurogeita, laurogei, laurogeita, ehun, ehun eta]
+  pt: [trinta e, quarenta e, cinquenta e, sessenta e, setenta e, oitenta e, noventa e, cento e]

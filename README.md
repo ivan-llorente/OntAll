@@ -48,7 +48,7 @@ Every page has the same header, with the menu, the company and who you are. When
 | **Cases** | `/cases/<case>` | What the chat passed to a person, and an assistant to solve it |
 | **Content** | `/content/<kind>/<id>` | Every topic, article and rule as customers get it now, with what changes in each country, what the assistant sees of it, and a search. **Change** opens any of them in a draft |
 | **Drafts** | `/drafts/<number>` | Changes to the content that customers do not see: the texts, what each country has of its own, the sources and the facts that are missing, with what the assistant would see. It saves by itself. A draft cannot be tested, signed or published from the page yet |
-| **Experiments** | `/experiments/<number>` | Runs the prepared tests with the real model, shows each reply with what happened inside, and keeps the history of every run to compare them (`?against=<number>`), also with another model. You can repeat only what failed. It costs money; the price it shows is an estimate from your last run |
+| **Experiments** | `/experiments/<number>` | Runs the prepared tests with the real model, shows each reply with what happened inside, and keeps the history of every run to compare them (`?against=<number>`), also with another model. What fails is asked five more times, to tell what always fails from what sometimes passes. It costs money; the price it shows is an estimate from your last run |
 | **How it works** | `/how-it-works` | Explains the design to somebody new, follows a request through every call to the model and every SQL statement, and compares it with a vector RAG that does the same. It is one file, `how-it-works.html`, that also opens on its own. Run `python explain.py` after changing the cards, the code or `web/style.css` |
 | **Profile** | `/profile` | What the person you picked may do, and what they did |
 
@@ -107,7 +107,7 @@ docker compose down                       # stop it; add -v to delete the data t
 
 The tables are made by the files in `migrations/`, plain SQL with a number, as in Flyway. [yoyo](https://ollycope.com/software/yoyo/latest/) runs the ones a database lacks, each in a transaction, and notes them in the database itself. `server.py`, `load.py` and `evaluate.py` do it when they start.
 
-To change something, add `0009.what-it-does.sql`, beginning with `-- depends: 0008.drafts`. Never edit a file that has already run somewhere: it would not run again, and nothing would warn you. The contents, that is the cards, do not go here: they come in with `load.py`, as releases.
+To change something, add `0010.what-it-does.sql`, beginning with `-- depends: 0009.results-to-trust`. Never edit a file that has already run somewhere: it would not run again, and nothing would warn you. The contents, that is the cards, do not go here: they come in with `load.py`, as releases.
 
 ```bash
 python migrate.py --list                  # what this database has and what it lacks
@@ -131,7 +131,7 @@ About 390 actions per second, ten at a time. The texts are random words, so this
 | `migrations/` | The tables, with a comment on each, in the order in which they were added |
 | `migrate.py` | Runs the migrations that a database lacks, or lists them |
 | `assistant/loading.py` | From files to releases. The content ingesters will write here |
-| `assistant/settings.py` | What each company may decide, such as how many people sign or how long data are kept: the choices, the starting values and the one in force. Nothing uses them yet, and there is no screen to change them |
+| `assistant/settings.py` | What each company may decide, such as how many people sign or how long data are kept: the choices, the starting values and the one in force. So far the tests use one, how many times a failure is repeated, and there is no screen to change them |
 | `assistant/knowledge.py` | Map, search and topics |
 | `assistant/guard.py` | The hook that decides, and the case for the human agent |
 | `assistant/noticing.py` | The call that points out signals in each message |
@@ -145,6 +145,8 @@ About 390 actions per second, ten at a time. The texts are random words, so this
 | `explain.py` | Plays the messages of `how-it-works.html`, records each step and statement, and writes it into the page |
 | `evaluate.py` | The tests with a real model, for the page and for the terminal |
 | `experiments.py` | Their history in the database |
+| `items.py` | The prepared questions, requests and conversations in the database, with their versions |
+| `wording.py` | Whether a reply says what a test looks for: names, and figures with their unit in nine languages, from `knowledge/units.yaml` |
 
 ## Test it
 
@@ -159,10 +161,25 @@ python evaluate.py tienda-marejada        # the small shop
 python evaluate.py --note "shorter map"    # with a note, to recognise it in the history
 python evaluate.py --release 7             # with cards that are not published yet
 python evaluate.py --model claude-haiku-5-5   # with another model, to compare it
+python evaluate.py --no-repeat            # without asking again what fails
 python evaluate.py --history              # what has been run, at no cost
 ```
 
 `evaluate.py` checks the topics opened, figures, names, actions, results and the language of each reply. A machine cannot tell whether the wording is good: read them. A `WRONG` line also shows what it said. Each conversation is saved as it ends, so a run you stop with Ctrl+C keeps what it had.
+
+### What a result means
+
+| Result | When |
+|---|---|
+| Passes, does not pass | The first answer has, or lacks, what the test looks for |
+| No result | The provider or the program did not answer, after three tries. It is not a failure |
+| Not checked | The card that the test needs is not in the release. It is not a failure either |
+
+What does not pass is asked five more times and every answer is kept (`tests.repeat_failure` in the settings, or `--no-repeat`). "0 of 5" always fails: start there. "5 of 5" did not happen again, which is not the same as solved, so it still counts as not passing. Counts are of questions, never of attempts.
+
+"14 days" is also "catorce días" or "vierzehn Tage", and it is not "14 meses". The units, and the numbers from one to thirty in words, are in `knowledge/units.yaml`.
+
+Each question in `questions.yaml`, `cases.yaml` and `conversations.yaml` has an `id`, by which runs are compared: never change or reuse one. `load.py`, `server.py` and `evaluate.py` bring them to the database, where a change makes a new version and each result keeps the one it used. What was edited outside the files, they do not overwrite.
 
 ### Compare models
 
@@ -174,7 +191,7 @@ The prices are in `PRICES`, in `evaluate.py`. A model that is not there can be t
 
 ### The history
 
-Every run stays in the database with what it ran with: the model, the release of the cards and the version of the program, a short code that changes when the program or its checks change. In the Experiments page you can open any of them, repeat only what failed, or compare two and see which tests were fixed or broken.
+Every run stays in the database with what it ran with: the model, the release of the cards and the version of the program, a short code that changes when the program or its checks change. In the Experiments page you can open any of them, run again only what did not pass, or compare two and see which tests were fixed or broken.
 
 Earlier versions left a file for each run in `run/`. `server.py` and `evaluate.py` copy them into the history by themselves, once, and leave the files there. For files in another folder: `python evaluate.py --import FOLDER`. Those runs did not note the version of the program, and the oldest ones neither the cards nor the cost, so they appear as not known.
 

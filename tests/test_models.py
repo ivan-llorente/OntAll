@@ -68,7 +68,7 @@ def test_two_models_side_by_side(db, published, key, monkeypatch):
     app, ids = server.App(db), []
 
     def run(**given):
-        ids.append(app.test_run({"company": SHOP, "limit": 2, **given})["id"])
+        ids.append(app.test_run({"company": SHOP, "limit": 2, "repeat": False, **given})["id"])
         end = time.time() + 5
         while not app.run.finished:
             assert time.time() < end, "it does not finish"
@@ -101,13 +101,13 @@ def test_the_choices_without_history_and_with_a_model_of_ones_own(key, monkeypat
     monkeypatch.setenv("MODEL_ID", "my-own")
     first, *others = evaluate.choices()
     assert (first["model"], first["provider"], first["each"]) == ("my-own", "anthropic", None) and [m["model"] for m in others] == list(evaluate.PRICES)
-    assert evaluate.choices([{"model": "my-own", "cost": None, "done": 3, "used": {}}])[0]["each"] is None
+    assert evaluate.choices([{"model": "my-own", "cost": None, "talks": 3, "used": {}}])[0]["each"] is None
 
 
 def test_the_terminal_takes_the_model(db, published, key, monkeypatch, capsys):
     monkeypatch.setattr(evaluate, "Database", lambda: db)
     monkeypatch.setattr(evaluate, "bring_in", lambda *_: None)
-    monkeypatch.setattr(evaluate, "everything", lambda company: [])
+    monkeypatch.setattr(evaluate, "everything", lambda db, company: [])
     monkeypatch.setattr(db, "close", lambda: None)
     monkeypatch.setattr("sys.argv", ["evaluate.py", SHOP, "--model", "claude-haiku-5-5"])
     last = db.one("select coalesce(max(id), 0) as id from experiment")["id"]
