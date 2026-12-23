@@ -43,6 +43,13 @@ def _writes_it_natively(staff, authors, languages):
     return bool(authors) and all(people.may(p, "sign_language", language=x) for p in staff if p.id in authors for x in languages)
 
 
+def in_order(order, n, staff):
+    """The permissions of each of the first `n` who sign, and whether an owner covers for the countries because nobody here reviews them."""
+    needed = [list(keys) for keys in order[:n]]
+    covers = not any(people.somewhere(p, "sign_as_market") for p in staff) and ["market"] in needed
+    return [["owner"] if covers and keys == ["market"] else keys for keys in needed], covers
+
+
 def positions(db, company, edits, level, markets, staff, touched=(), authors=()):
     """The setting that decides, and the permissions of each one who has to sign: {"setting", "needed": [["owner"], ...], "covers"}.
     `unreviewed`: a text that no reviewer of its language has written or can sign, so it is marked."""
@@ -59,9 +66,8 @@ def positions(db, company, edits, level, markets, staff, touched=(), authors=())
         key, order = ("signatures.country", STRICTER) if strict else ("signatures.policy", POLICY)
     else:
         key, order = ("signatures.country", COUNTRY) if only else (f"signatures.content.{level}", CONTENT)
-    needed = [list(keys) for keys in order[:setting(db, company, key)]]
-    covers = not any(people.somewhere(p, "sign_as_market") for p in staff) and ["market"] in needed      # nobody reviews the countries here
-    return {"setting": key, "needed": [["owner"] if covers and keys == ["market"] else keys for keys in needed], "covers": covers, "unreviewed": False}
+    needed, covers = in_order(order, setting(db, company, key), staff)
+    return {"setting": key, "needed": needed, "covers": covers, "unreviewed": False}
 
 
 def _touched(edits, markets, texts):

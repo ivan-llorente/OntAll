@@ -5,7 +5,7 @@ import traceback
 
 from assistant import loading
 
-from . import clashes, content, correcting, drafts, extracting, failing, finding, inbox, people, proposing, publishing, settling, signing, sources, testing, updating, versions, words
+from . import clashes, content, correcting, drafts, extracting, failing, finding, inbox, people, proposing, publishing, settings, settling, signing, sources, testing, updating, versions, words
 from .errors import Changed, Mistake, NotAllowed
 
 # The pages of the web: the name of each one, which is also its address, and the permissions that open it: any of them, in any place.
@@ -18,7 +18,7 @@ SECTIONS = {
     "policies": ("Policies", ["read"]), "autonomy": ("Autonomy", ["read"]), "access": ("Access", ["give_access", "export"]), "settings": ("Settings", ["read"]),
     "how-it-works": ("How it works", None)}
 INSIDE = {"drafts": ("Drafts", ["read"], "content"), "finding": ("How topics are found", ["read"], "content"), "reviews": ("Review", ["read"], "inbox"), "versions": ("Versions", ["read"], "content"), "tests": ("Tests", ["read"], "experiments")}     # pages inside another one, that is the last value. They are not in the menu
-READY = {"bench", "cases", "content", "words", "sources", "inbox", "history", "experiments", "how-it-works"}     # each one needs web/<section>.js
+READY = {"bench", "cases", "content", "words", "sources", "inbox", "history", "experiments", "settings", "how-it-works"}     # each one needs web/<section>.js
 
 # The menu of the header, in its order. A group with more than one page built shows them at the side of each of them
 MENU = {"Test bench": ["bench"], "Cases": ["cases"], "Content": ["content", "words", "sources"], "Review": ["inbox", "history"], "Quality": ["quality", "experiments"],
@@ -99,7 +99,7 @@ def home(db, company, who, given):
                         else titles.get(r["about_id"]) if r["about_kind"] == "draft" else loaded.get(r["about_id"]) if r["about_kind"] == "source" else f"{r['about_kind']} {r['about_id']}"} for r in rows]}
 
 
-CALLS = {"me": me, "screen": screen, "home": home, **content.CALLS, **drafts.CALLS, **finding.CALLS, **failing.CALLS, **correcting.CALLS, **testing.CALLS, **proposing.CALLS, **signing.CALLS, **publishing.CALLS, **inbox.CALLS, **sources.CALLS, **extracting.CALLS, **clashes.CALLS, **updating.CALLS, **settling.CALLS, **versions.CALLS, **words.CALLS}
+CALLS = {"me": me, "screen": screen, "home": home, **content.CALLS, **drafts.CALLS, **finding.CALLS, **failing.CALLS, **correcting.CALLS, **testing.CALLS, **proposing.CALLS, **signing.CALLS, **publishing.CALLS, **inbox.CALLS, **sources.CALLS, **extracting.CALLS, **clashes.CALLS, **updating.CALLS, **settings.CALLS, **settling.CALLS, **versions.CALLS, **words.CALLS}
 WITHOUT_PERSON = {"companies", "sign_in"}     # to pick a company, and then who you are in it
 OPTIONAL = {"screen"}     # some pages are open to whoever has not said who they are
 

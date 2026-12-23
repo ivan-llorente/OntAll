@@ -1,4 +1,4 @@
--- depends: 0024.proposals
+-- depends: 0025.settings-screen
 
 -- Correcting a test. A version may wait until somebody else accepts it: meanwhile it is not the one that runs, and if it is refused it never was.
 alter table test_item

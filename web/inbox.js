@@ -28,7 +28,8 @@ export async function show(box, desk) {
   }
 
   // ---- The proposals
-  const what = r => [link(r.title, address(`/reviews/${r.id}`)), make("span", "note", `${and(r.kinds.map(k => sort(k)))}. ${r.ai ? "Proposed by the AI at the request of" : "Proposed by"} ${r.by}`), ...(r.again ? [make("span", "tag wait", "The same text was rejected before")] : [])];
+  const page = (r, draft) => r.what === "setting" ? `${address("/settings")}#request-${r.id}` : address(`/${draft}/${r.id}`);     // a change of settings is decided in their page
+  const what = r => [link(r.title, page(r, "reviews")), make("span", "note", `${and(r.kinds.map(k => sort(k)))}. ${r.ai ? "Proposed by the AI at the request of" : "Proposed by"} ${r.by}`), ...(r.again ? [make("span", "tag wait", "The same text was rejected before")] : [])];
   const due = r => [make("div", "", r.overdue ? make("span", "tag bad", r.due_says) : r.due_says), ...(r.tell.length ? [make("p", "note", `${and(r.tell)} has to be told. Only whoever can sign it decides.`)] : [])];
   const who = r => r.signers.length === 1 ? (r.signers[0].who.length ? or(r.signers[0].who) : "Nobody can now") : make("ol", "", ...r.signers.map(s => make("li", "", s.signed ? `Signed by ${s.signed}` : s.who.length ? or(s.who) : "Nobody can now")));
   const proposals = all => table(["Change", "Risk", "Why it is up here", "Who can sign", "Due"], all.map(r => [what(r), risk(r.risk), r.here, who(r), due(r)]), "inbox");
@@ -77,7 +78,7 @@ export async function show(box, desk) {
     return make("li", "stack tight", make("div", "row found", make("h3", "", name), make("span", "tag other", change ? "Published change" : asks ? "Question" : lost ? TAG.lost : "Report"), ...(change ? [risk(r.risk)] : [])), ...about,
       make("div", "row", ...(r.can_draft ? [draft] : asks ? [link("Change the original", address(`/words/text/${encodeURIComponent(r.text)}`), "button")] : change || r.card ? [] : [link("Write a new piece", address("/drafts/new"), "button")]), no), ask, said);
   }
-  const back = r => [[link(r.title, address(`/drafts/${r.id}`)), make("span", "note", and(r.kinds.map(k => sort(k))))], make("span", "tag bad", r.state === "returned" ? "Sent back" : "Rejected"), `“${r.reason ?? ""}”`, r.by, when(r.at)];
+  const back = r => [[link(r.title, page(r, "drafts")), make("span", "note", and(r.kinds.map(k => sort(k))))], make("span", "tag bad", r.state === "returned" ? "Sent back" : "Rejected"), `“${r.reason ?? ""}”`, r.by, when(r.at)];
 
   function focus() { (rows.querySelector("a, button") ?? tabs.querySelector("[aria-pressed=true]")).focus(); }
 
@@ -86,7 +87,7 @@ export async function show(box, desk) {
     const next = data.sign[0], counted = Object.entries(risks).filter(([, x]) => x).map(([k, x]) => `${x} ${k} risk`);
     heads.replaceChildren(make("div", "", make("h1", "", n ? `${many(n, "proposal")} ${n === 1 ? "waits" : "wait"} for your signature` : "Nothing waits for your signature"),
       make("p", "note", [n && `${counted.join(", ")}.`, away.length && data.signs && `If you are away, ${or(away)} ${n || away.length === 1 ? "signs" : "sign"}.`, !data.signs && "You do not sign changes. Here is what became of those you proposed."].filter(Boolean).join(" "))),
-      ...(next ? [link("Review the next one", address(`/reviews/${next.id}`), "button main")] : []));
+      ...(next ? [link("Review the next one", page(next, "reviews"), "button main")] : []));
     const focused = tabs.contains(document.activeElement) && document.activeElement.dataset.tab;
     tabs.replaceChildren(...TABS.map(([k, name]) => { const b = button(`${name} (${totals[k]})`, () => { tab = k; paint(); say(`${name}: ${many(data[k].length, "row")}.`); }); b.dataset.tab = k; b.setAttribute("aria-pressed", k === tab); return b; }));
     if (focused) tabs.querySelector(`[data-tab=${focused}]`).focus();
