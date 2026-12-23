@@ -36,6 +36,7 @@ export async function show(box, desk, id) {
 
   const wait = () => desk.say("Wait until the assistant has answered.");
   const fresh = button("New conversation", () => { if (mine.busy) return wait(); again(`chat/${customer}`, desk); visit(`/bench/${encodeURIComponent(customer)}`); });
+  const test = button("Write a test with it", () => mine.id() ? visit("/tests/new", { conversation: mine.id() }) : desk.say("Write to the assistant first."));
   const page = link("See it as the customer", address(`/chat/${encodeURIComponent(customer)}`), "button");
   const ask = make("div", "notice", make("p", "", `This deletes every conversation, case and customer's report of ${companyName}, and puts its customers' data back as it was at the beginning.`)), error = make("p", "note");
   ask.hidden = true;
@@ -47,5 +48,5 @@ export async function show(box, desk, id) {
       try { await api("reset"); forget(desk.company); await visit(`/bench/${encodeURIComponent(customer)}`); desk.say("The data is back to the beginning."); } catch (x) { error.textContent = x.message; e.target.disabled = false; }
     }, "danger"),
     button("Keep everything", () => { ask.hidden = true; reset.focus(); })), error);
-  box.append(make("div", "head", make("div", "", make("h1", "", `Chat as ${c.name}`), make("p", "note", `Customer in ${c.market}. ${model.ready ? `${model.model} answers` : "Nobody answers yet"}`)), make("div", "row", reset, fresh, page), ask), mine.node);
+  box.append(make("div", "head", make("div", "", make("h1", "", `Chat as ${c.name}`), make("p", "note", `Customer in ${c.market}. ${model.ready ? `${model.model} answers` : "Nobody answers yet"}`)), make("div", "row", reset, fresh, test, page), ask), mine.node);
 }

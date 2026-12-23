@@ -103,6 +103,6 @@ function open({ api, address, options, say: tell }, full, { begin, model, hello,
   examples.append(...ideas.map(x => button(x, () => say(x))));
   form.onsubmit = e => { e.preventDefault(); say(text.value); };
   text.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } };
-  t.shown = down; paint();
+  t.shown = down; t.id = () => id; paint();
   return t;
 }

@@ -49,8 +49,14 @@ export async function show(box, desk) {
     return make("li", "stack tight", make("div", "row found", make("h3", "", link(r.title, address(`/experiments/${r.experiment}/${encodeURIComponent(r.item)}`))), make("span", "tag other", "Failure of a test")), make("p", "", says),
       make("p", "note", `${[data.markets[r.markets[0]], when(r.at)].filter(Boolean).join(", ")}.`));
   }
+  function correction(r) {     // of a test, written by somebody else, or one's own that was not accepted
+    const what = { form: "a correction of how this test is written", fact: "a correction of the fact that this test asks for", new: "a new question", withdrawal: "to withdraw this question" }[r.changes];
+    return make("li", "stack tight", make("div", "row found", make("h3", "", link(r.title, address(`/tests/${encodeURIComponent(r.item)}`))), make("span", "tag other", "Test")),
+      make("p", "", r.refused !== null ? `${r.by} did not accept ${what.replace(/^(a|to) /, "your proposal: $1 ")}. “${r.refused}”` : `${r.by} proposes ${what}. It counts once you accept it.${r.why ? ` “${r.why}”` : ""}`), make("p", "note", `${[data.markets[r.markets[0]], when(r.at)].filter(Boolean).join(", ")}.`));
+  }
   function item(r) {
     if (r.what === "failure") return failure(r);
+    if (r.what === "test") return correction(r);
     if (r.what === "clash") return unsure(r);
     if (r.what === "late") return late(r);
     const lost = r.what === "lost";

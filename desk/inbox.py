@@ -6,7 +6,7 @@ import dataclasses
 from assistant import texts
 from assistant.settings import setting
 
-from . import clashes, drafts, evidence, failing, people, publishing, risk, signing, wording
+from . import clashes, correcting, drafts, evidence, failing, people, publishing, risk, signing, wording
 from .content import number, one_of, text
 from .errors import Changed, Mistake, NotAllowed
 
@@ -212,7 +212,7 @@ def list_(db, company, who, given):
     asked = {"market": one_of(given, "market", info["markets"], "There is no such country."), "kind": one_of(given, "kind", [*evidence.check.PLURAL, texts.KIND], "There is no such kind of piece."), "risk": one_of(given, "risk", risk.LEVELS, "There is no such risk.")}
     waiting = [_proposal(db, company, who, d, days, today) for d in db.all("select * from draft where company = %s and state = 'in_review' order by id", company)]
     tabs = {"sign": [r for r in waiting if r["mine"]], "sent": [r for r in waiting if r["sent"]], "back": list(_back(db, company, who, today)),
-            "look": list(_late(db, company, who)) + list(_clashes(db, company, who)) + list(_lost(db, company, who)) + sorted(_reports(db, company, who), key=lambda r: -r["n"]) + list(_questions(db, company, who)) + list(_changes(db, company, who)) + list(failing.waiting(db, company, who))}
+            "look": list(_late(db, company, who)) + list(_clashes(db, company, who)) + list(_lost(db, company, who)) + sorted(_reports(db, company, who), key=lambda r: -r["n"]) + list(_questions(db, company, who)) + list(_changes(db, company, who)) + list(failing.waiting(db, company, who)) + list(correcting.waiting(db, company, who))}
     chosen = {name: [r for r in rows if _fits(r, asked)] for name, rows in tabs.items()}
     chosen |= {name: ordered(chosen[name]) for name in ("sign", "sent")}
     return {**chosen, "totals": {name: len(rows) for name, rows in tabs.items()}, "markets": {k: m["name"] for k, m in info["markets"].items()}, "kinds": sorted({k for rows in tabs.values() for r in rows for k in r["kinds"]}),
