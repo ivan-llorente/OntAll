@@ -72,6 +72,7 @@ export function signature(desk, id, page) {
       ...(d.unproved ? [make("p", "notice", `It is high risk and ${d.unproved.where} has no source: “${d.unproved.text}” Whoever signs has to say what proves it, and without a source they cannot approve it. Add one in the piece.`)] : []),
       ...d.again.map(rejected),
       ...(d.left.length ? [make("div", "notice", make("div", "stack", make("p", "", "Before it can be sent:"), make("ul", "", ...d.left.slice(0, 8).map(x => make("li", "", x)), ...(d.left.length > 8 ? [make("li", "", `And ${d.left.length - 8} more`)] : []))))] : []),
+      ...(d.check ? [make("div", "row", link("The full check", address(`/drafts/${id}/check`), "button"), make("span", "note", "All the tests, with the draft and with what customers use."))] : []),
       ...(d.ask ? [make("label", "field", "Why you make this change", why, make("small", "", "Whoever signs reads it, and it stays in the history.")), make("div", "row", go), sure, make("p", "note", "Somebody else signs, with the before and after in front of them.")]
         : [make("p", "note", "Only somebody who has written this draft can ask for its signature.")])];
   }
@@ -79,7 +80,8 @@ export function signature(desk, id, page) {
     const next = JSON.stringify(d); if (next === seen) return; seen = next;
     const focus = box.contains(document.activeElement) ? document.activeElement.id : null, open = box.querySelector("details[open] form"), inside = [];
     if (open?.querySelector("textarea").value && open.contains(document.activeElement)) { seen = ""; return; }      // somebody is writing there: it is painted later
-    if (d.last && ["returned", "rejected"].includes(d.state)) inside.push(make("div", "notice", make("p", "", `${d.state === "returned" ? "Sent back" : "Rejected"} by ${d.last.ended_by}, ${when(d.last.ended_at)}: “${d.last.why}”`)));
+    if (d.hint) inside.push(make("div", "notice", make("p", "", `Sent back by ${d.hint.by}, ${when(d.hint.at)}, because a reserved question gets worse: “${d.hint.text}”`), link("See the full check", address(`/drafts/${id}/check`), "button")));
+    else if (d.last && ["returned", "rejected"].includes(d.state)) inside.push(make("div", "notice", make("p", "", `${d.state === "returned" ? "Sent back" : "Rejected"} by ${d.last.ended_by}, ${when(d.last.ended_at)}: “${d.last.why}”`)));
     if (!d.pieces) inside.push(make("p", "", "Change something first."));
     else if (d.risk) inside.push(make("div", "row", risk(d.risk)), reasons(d.why, d.pieces > 1), ...(d.raise.length ? [raise(desk, id, d.raise, load)] : []));
     if (["in_review", "scheduled"].includes(d.state)) inside.push(...waiting(d));

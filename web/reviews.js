@@ -1,6 +1,7 @@
 // The review of a proposal, /reviews/<draft>: what changes, what proves it, what the chat would answer, whom it affects and, after all that, the decision.
 // The AI gives no opinion here, and the four ways to decide weigh the same.
 import { raise, rejected, signers } from "./drafts-ask.js";
+import { forSigner } from "./drafts-check.js";
 import { and, button, capital, fold, link, many, or, origin, reasons, risk, sort, when } from "./parts.js";
 
 const ENDED = { approve: "Approved", send_back: "Sent back", reject: "Rejected" };
@@ -164,6 +165,7 @@ export async function show(box, desk, id) {
       make("section", "panel", make("h2", "", "What changes"), ...organised(), ...pieces.map(changes)),
       make("section", "panel", make("h2", "", "What proves each sentence"), ...pieces.map(proof)),
       simulated(),
+      forSigner(desk, data.check),
       make("section", "panel", make("h2", "", "Whom it affects"), ...pieces.map(whom)),
       ...(data.can ? [decide(), after()] : [decided()]));
     head.replaceChildren(make("div", "", make("h1", "", d.title), make("p", "row", make("span", STATE[d.state][1], STATE[d.state][0]), make("span", "note", `Draft, revision ${d.revision}. Proposed by ${and(d.authors) || "the AI"}.${FROM[data.origin] ? ` ${FROM[data.origin]}.` : ""}`))), link("Open the draft", address(`/drafts/${draft}`), "button"));

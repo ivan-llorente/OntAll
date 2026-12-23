@@ -17,9 +17,9 @@ def code_version():
     return hashlib.sha256(b"".join(f.read_bytes().replace(b"\r\n", b"\n") for f in files)).hexdigest()[:7]
 
 
-def begin(db, company, provider, model, release, planned, chosen, note="", repeat=0):
-    return db.one("""insert into experiment (company, provider, model, release, code, planned, chosen, note, repeat) values (%s, %s, %s, %s, %s, %s, %s, %s, %s) returning id""",
-                  company, provider, model, release, code_version(), planned, as_jsonb(chosen), note, repeat)["id"]
+def begin(db, company, provider, model, release, planned, chosen, note="", repeat=0, purpose="run"):
+    return db.one("""insert into experiment (company, provider, model, release, code, planned, chosen, note, repeat, purpose) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) returning id""",
+                  company, provider, model, release, code_version(), planned, as_jsonb(chosen), note, repeat, purpose)["id"]
 
 
 def outcome_of(problems):
@@ -39,6 +39,13 @@ def insert(c, key, position, r):
     c.execute(f"insert into experiment_result (experiment, position, {', '.join(COLUMNS)}) values (%s, %s{', %s' * len(COLUMNS)})", (key, position, *(row.get(x) for x in COLUMNS)))
 
 
+def copy(c, key, position, attempt, r):
+    """A result that is known already, `r`: its experiment, position and attempt. It says where it comes from."""
+    same = ", ".join(x for x in COLUMNS if x != "attempt")
+    c.execute(f"""insert into experiment_result (experiment, position, attempt, from_experiment, {same}) select %s, %s, %s, coalesce(from_experiment, experiment), {same}
+                  from experiment_result where experiment = %s and position = %s and attempt = %s""", (key, position, attempt, r["experiment"], r["position"], r["attempt"]))
+
+
 def add(db, key, position, result, used, cost):
     """Saved after each conversation, so a run cut short keeps what it had."""
     with db.tx() as c:
@@ -51,13 +58,13 @@ def finish(db, key):
 
 
 # What counts is the first attempt. `done` are the tests that gave a result; those without an answer (`errors`) and those whose card
-# is not in the release (`not_checked`) are apart. `talks` are the conversations that took place, repetitions included, to know what each one costs.
+# is not in the release (`not_checked`) are apart. `talks` are the conversations that took place, repetitions included and those copied from another run left out, to know what each one costs.
 SELECT = """select e.*, r.note as release_note, r.id is not null and r.activated is null as unpublished, x.*
     from experiment e left join release r on r.id = e.release cross join lateral (
         select count(*) filter (where attempt = 1) as tried,
             count(*) filter (where attempt = 1 and outcome in ('pass', 'fail')) as done, count(*) filter (where attempt = 1 and outcome = 'pass') as good,
             count(*) filter (where attempt = 1 and outcome = 'error') as errors, count(*) filter (where attempt = 1 and outcome = 'not_checked') as not_checked,
-            count(*) filter (where outcome in ('pass', 'fail')) as talks,
+            count(*) filter (where outcome in ('pass', 'fail') and from_experiment is null) as talks,
             percentile_cont(0.5) within group (order by seconds) filter (where attempt = 1 and outcome in ('pass', 'fail')) as seconds
         from experiment_result where experiment = e.id) x"""
 

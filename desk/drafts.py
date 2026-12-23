@@ -14,7 +14,7 @@ from assistant.db import as_jsonb
 from assistant.knowledge import INDEX_LIMIT, Company
 from assistant.loading import check
 
-from . import languages, people, wording
+from . import languages, people, reserved, wording
 from .content import EDITED, ORDER, READER, may_change, number, one_of, place, text, title
 from .errors import Changed, Mistake, NotAllowed
 from .wording import OWN, called, label
@@ -148,6 +148,15 @@ def written(documents, kind, given, current):
 @functools.lru_cache(maxsize=4)
 def _cards(db, release):
     return loading.cards_of(db, release)     # it never changes, and nobody here changes what this returns
+
+
+def authors(db, draft):
+    return {r["person"] for r in db.all("select person from draft_author where draft = %s", draft)}
+
+
+def may_ask(who, draft, authors):
+    """Whether it is theirs, to have it checked and to ask for its signature."""
+    return (people.somewhere(who, "propose") or people.somewhere(who, "sign_language")) and (who.id in authors or who.id == draft["author"] or not authors)      # one written by the AI has none
 
 
 def active(db, company):
@@ -493,7 +502,7 @@ def _refers(company, cards, model, kind, id):
             values = [part.get(f) for part in (card, *card.get("by_market", {}).values()) for f in fields]
             if any(v == id or isinstance(v, list) and id in v for v in values):
                 found.append({"kind": other, "id": card["id"], "name": title(other, card)})
-    asks = [q["asks"] for q in loading.read(company, "questions", missing=[]) if q.get("card") == id] if company in loading.companies() and kind != "topic" else []
+    asks = [q for q in loading.read(company, "questions", missing=[]) if q.get("card") == id] if company in loading.companies() and kind != "topic" else []
     return found, asks
 
 
@@ -508,6 +517,7 @@ def remove(db, company, who, given):
         if current:
             _allowed(who, kind, current, differing(current, None, markets), markets)
             pieces, asks = _refers(company, cards_with(db, draft["id"], active(db, company))[1], documents["model"], kind, id)
+            asks = [q["asks"] for q in asks if q["id"] not in reserved.hidden(db, company, who)]
             if (pieces or asks) and given.get("sure") is not True:
                 return {"refers": pieces[:20], "more": max(0, len(pieces) - 20), "questions": asks}
             if not before:
