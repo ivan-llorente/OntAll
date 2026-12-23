@@ -6,6 +6,7 @@ import re
 
 from assistant.knowledge import INDEX_LIMIT, Company
 from assistant.loading import check
+from assistant.texts import KIND
 
 from . import people
 from .errors import Mistake
@@ -103,6 +104,8 @@ def in_market(card, market):
 
 def title(kind, card):
     """How to call a piece: not every kind has a name."""
+    if kind == KIND:
+        return "Words and fixed texts"
     return card.get("name") or (card.get("questions") or [None])[0] or card.get("means") or card.get("when") or card.get("rule") or card["id"]
 
 

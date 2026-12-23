@@ -13,7 +13,7 @@ import uuid
 import evaluate
 import experiments
 import wording
-from assistant import knowledge, loading
+from assistant import knowledge, loading, texts
 from assistant.agents import provider
 from assistant.chat import Conversation, start
 from assistant.db import as_jsonb
@@ -42,7 +42,7 @@ class Reading(Company):
     def __init__(self, documents, cards):
         self.model, self.info, self.languages = (documents[k] for k in ("model", "company", "languages"))
         self.cards = {kind: cards.get(kind, {}) for kind in [*self.model["types"], "escalation"]}
-        self.rows, self.topic_of, self.words = {}, {}, {}
+        self.rows, self.topic_of, self.words, self.places = {}, {}, {}, texts.places(self.languages)
         for m in self.info["markets"]:
             groups, self.topic_of[m], self.words[m] = collections.defaultdict(dict), {}, {}
             for _, _, kind, id, dep, topic, concepts, body, *words in sorted(loading.seen(self.model, cards, m, READER), key=lambda r: r[3]):
@@ -92,14 +92,14 @@ def versions(db, draft):
     documents, published = drafts._cards(db, drafts.active(db, draft["company"]))
     edits, a = drafts._edits(db, draft["id"]), drafts.alternative(db, draft["id"])
     all_ = [("A", drafts.with_alternative(edits, a), a), ("B", edits, None)] if a else [("", edits, None)]
-    found = [{"name": name, "edits": e, "a": row, "content": fingerprint(e), "documents": documents, "cards": drafts._with(published, e)} for name, e, row in all_]
+    found = [{"name": name, "edits": e, "a": row, "content": fingerprint(e), "documents": drafts._papers(documents, e), "cards": drafts._with(published, e)} for name, e, row in all_]
     return found[1:] if a and found[0]["content"] == found[1]["content"] else found      # nobody has written B yet
 
 
 # ---- What is asked
 
 def _touched(old, new, edits):
-    """The topics that an edit may change: itself, that of an article, or those tied to a concept, a product or a department."""
+    """The topics that an edit may change: itself, that of an article, or those tied to a concept, to the words for it, to a product or a department."""
     topics = {id: t for r in (old, *new) for g in r.rows.values() for id, t in g["topic"].items()}
     found = {}
     for (kind, id), e in edits.items():
@@ -109,8 +109,8 @@ def _touched(old, new, edits):
             found |= {t: True for r in (old, *new) for m in r.topic_of.values() if (t := m.get(id))}
         elif kind == "department":
             found |= {k: True for k, t in topics.items() if t["_dep"] == id}
-        elif kind in ("concept", "product"):
-            concepts = {id} if kind == "concept" else {x["concept"] for x in (e["body"], e["before"]) if x}
+        elif kind in ("concept", "product", texts.KIND):
+            concepts = {id} if kind == "concept" else {keys[1] for a in e["body"] if (keys := old.places.get(a)) and keys[0] == "words"} if kind == texts.KIND else {x["concept"] for x in (e["body"], e["before"]) if x}
             found |= {k: True for k, t in topics.items() if concepts & set(t["_concepts"])}
     return [t for t in found if t in topics]
 
@@ -518,7 +518,7 @@ def get(db, company, who, given):
     going, all_, last = _going(draft["id"]), versions(db, draft), _last(db, draft["id"])
     live, a, base = all_[-1], drafts.alternative(db, draft["id"]), drafts.active(db, company)
     info, engine, wanted = live["documents"]["company"], _engine(), setting(db, company, "tests.repeat_failure")
-    found = drafts._problems(live["documents"], live["cards"], live["edits"]) if live["edits"] else []
+    found = drafts._problems(live["documents"], live["cards"], live["edits"], company) if live["edits"] else []
     can = finding._may(who, info) and draft["state"] not in drafts.CLOSED
     published = drafts._cards(db, base)[1]
     names = {id: t["name"] for r in (_published(db, base), Reading(live["documents"], live["cards"])) for g in r.rows.values() for id, t in g["topic"].items()}

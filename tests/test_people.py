@@ -287,7 +287,7 @@ def test_who_there_is_to_pick(ask):
 
 def test_the_menu_changes_with_the_person(ask, monkeypatch):
     seen = lambda person: [p["id"] for g in ask("me", person)[1]["menu"] for p in g["pages"]]  # noqa: E731
-    assert seen("iker") == ["bench", "cases", "content", "sources", "history", "experiments", "how-it-works"] and set(seen("nuria")) - set(seen("iker")) == {"inbox"}        # what is built
+    assert seen("iker") == ["bench", "cases", "content", "words", "sources", "history", "experiments", "how-it-works"] and set(seen("nuria")) - set(seen("iker")) == {"inbox"}        # what is built
     monkeypatch.setattr(api, "READY", set())
     assert seen("nuria") == ask("sign_in")[1]["menu"] == []
     monkeypatch.setattr(api, "READY", {"content", "inbox", "access"})

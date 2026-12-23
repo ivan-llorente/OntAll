@@ -1,7 +1,7 @@
 // The review of a proposal, /reviews/<draft>: what changes, what proves it, what the chat would answer, whom it affects and, after all that, the decision.
 // The AI gives no opinion here, and the four ways to decide weigh the same.
 import { raise, rejected, signers } from "./drafts-ask.js";
-import { and, button, capital, fold, link, many, or, origin, reasons, risk, when, words } from "./parts.js";
+import { and, button, capital, fold, link, many, or, origin, reasons, risk, sort, when } from "./parts.js";
 
 const ENDED = { approve: "Approved", send_back: "Sent back", reject: "Rejected" };
 const STATE = { in_review: ["Waiting for a signature", "tag wait"], published: ["Published", "tag good"], returned: ["Sent back", "tag bad"], rejected: ["Rejected", "tag bad"], discarded: ["Discarded", "tag"], open: ["Being written", "tag"] };
@@ -12,7 +12,7 @@ const NOTHING = "nothing", text = line => line.parts.join("");
 /** "It is version 5.", or that of each piece */
 function numbered({ versions, pieces }) {
   if (versions.length === 1) return `It is version ${versions[0].version}.`;
-  const names = versions.slice(0, 3).map(v => `version ${v.version} of “${pieces.find(p => p.kind === v.kind && p.id === v.id)?.name ?? v.id}”`);
+  const names = versions.slice(0, 3).map(v => `version ${v.version} of “${pieces.find(p => p.kind === v.kind && p.id === v.id)?.name ?? v.name ?? v.id}”`);
   return versions.length ? `It is ${and(names)}${versions.length > 3 ? `, and ${versions.length - 3} more` : ""}.` : "";
 }
 
@@ -43,7 +43,7 @@ export async function show(box, desk, id) {
   }
   function changes(p) {
     const old = data.draft.state === "published", says = { new: "New", removed: "It is removed", changed: "Changed" }, was = before;
-    return make("div", "stack", make("div", "row", make("h3", "", p.name), make("span", "tag", says[p.state]), make("span", "note", `${capital(words(p.kind))}, ${p.department}`), link("See it in Content", address(`/content/${p.kind}/${encodeURIComponent(p.id)}`))),
+    return make("div", "stack", make("div", "row", make("h3", "", p.name), make("span", "tag", says[p.state]), make("span", "note", `${sort(p.kind)}, ${p.department}`), p.kind === "document" ? link("See them in Words and texts", address("/words/texts")) : link("See it in Content", address(`/content/${p.kind}/${encodeURIComponent(p.id)}`))),
       ...p.changes.map(c => {
         const fresh = was && (l => !was.has(`${p.id} ${c.field} ${text(l)}`)), sides = [...(p.state === "new" ? [] : [side(old ? "Before" : "Published now", c.before, "del", "Removed", false, was && (() => false))]),
           ...(p.state === "removed" ? [] : [side(old ? "After" : "Proposed", c.after, "ins", "Added", p.proof.some(x => x.field === c.field), fresh)])];
@@ -53,6 +53,7 @@ export async function show(box, desk, id) {
   const several = () => data.pieces.length > 1;
   const named = (p, ...inside) => make("div", "stack", ...(several() ? [make("h3", "", p.name)] : []), ...inside);
   function proof(p) {
+    if (p.kind === "document") return named(p, make("p", "", "Words and fixed texts state nothing that needs a proof."));
     if (p.state === "removed") return named(p, make("p", "", "It is removed: there is nothing to prove."));
     if (!p.proof.length) return named(p, make("p", "", "Its texts state nothing that needs a proof: names, descriptions and questions of customers."));
     return named(p, ...p.proof.map(part => make("div", "stack tight", make("h4", "part", part.name), make("ul", "rows", ...part.sentences.map(s => make("li", "stack tight",
@@ -78,6 +79,7 @@ export async function show(box, desk, id) {
     return make("section", "panel", make("h2", "", "What the chat would answer"), ...inside, make("p", "note", "Not checked with real data: this company has no system for it."));
   }
   const whom = p => {
+    if (p.kind === "document") return named(p, make("p", "", "The words and the fixed texts are the same in every country: they change for whoever reads that language."));
     const rows = p.countries.flatMap(c => [make("dt", "", c.name), make("dd", "", c.state === "changes" ? "Takes the change" : c.state === "gone" ? "It stops being offered" : c.state === "none" ? "Not offered"
       : c.own ? `Has its own ${c.own.figures.length ? `amount: ${and(c.own.figures)}` : `text: “${c.own.text}”`}.${c.own.who.length ? ` ${or(c.own.who)} decides.` : ""}` : "Does not change")]);
     return named(p, make("dl", "facts", ...rows));
@@ -131,7 +133,7 @@ export async function show(box, desk, id) {
   }
   function decided() {
     const waits = data.draft.state === "in_review";
-    return make("section", "panel", make("h2", "", "Signatures"), ...(data.versions.length ? [make("p", "", numbered(data)), make("ul", "links", ...data.versions.map(v => make("li", "", link(`Versions of ${data.pieces.find(p => p.kind === v.kind && p.id === v.id)?.name ?? v.id}`, address(`/versions/${v.kind}/${encodeURIComponent(v.id)}`)))))] : []), ...(waits ? [make("p", "", "It waits for:"), signers(data.signers)] : []),
+    return make("section", "panel", make("h2", "", "Signatures"), ...(data.versions.length ? [make("p", "", numbered(data)), make("ul", "links", ...data.versions.map(v => make("li", "", link(`Versions of ${v.name ?? data.pieces.find(p => p.kind === v.kind && p.id === v.id)?.name ?? v.id}`, address(`/versions/${v.kind}/${encodeURIComponent(v.id)}`)))))] : []), ...(waits ? [make("p", "", "It waits for:"), signers(data.signers)] : []),
       ...(data.decided.length ? [make("ul", "rows", ...data.decided.map(s => make("li", "stack tight", make("div", "row", make("span", "", `${ENDED[s.decision]} by ${s.by}`), ...(s.reason ? [make("span", "", `“${s.reason}”`)] : []), make("span", "note push", when(s.at))),
         ...(s.evidence ? [make("p", "note", `What proves “${s.evidence.text}”: ${s.evidence.answer ? s.evidence.answer.where : "nothing sufficient"}.`)] : []))))] : []),
       ...(data.told.length ? [make("p", "note", `${and(data.told)} ${data.told.length === 1 ? "was" : "were"} told.`)] : []));
@@ -148,6 +150,7 @@ export async function show(box, desk, id) {
       said.push(make("div", "notice", make("p", "", "It was published with another person's signature, and it is yours too. If something is wrong, open the piece and propose another change."), looked));
     }
     if (["open", "discarded"].includes(d.state)) said.push(make("p", "notice", `${request.says ?? "It was changed."} It is not what somebody was asked to sign any more.${d.state === "open" ? " It comes back to the inbox when somebody asks for a signature again." : ""}`));
+    if (data.unreviewed) said.push(make("p", "notice", "Nobody who reviews this language has written it or can sign it. If it is published, it is marked “Not reviewed by a native speaker”."));
     if (data.author && d.state === "in_review") said.push(make("p", "notice", "You have edited this draft, so somebody else signs it."));
     said.push(...data.again.map(rejected));
     top.replaceChildren(...said);

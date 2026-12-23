@@ -74,6 +74,11 @@ def somewhere(person, verb):
     return bool(_that_give(person, verb))
 
 
+def proposes(person, kind):
+    """Whether they may propose something of this kind that belongs to no country: with a permission that is not only for some kinds."""
+    return any(not isinstance(KEYS[p["key"]]["propose"], list) and (not p["kinds"] or kind in p["kinds"]) for p in _that_give(person, "propose"))
+
+
 def _that_give(person, verb):
     if verb not in VERBS:
         raise ValueError(f"There is no permission to {verb}")

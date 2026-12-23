@@ -9,7 +9,6 @@ departments:
   returns: {en: Returns, es: Devoluciones, pt: Devoluções}
 
 approved_texts:
-  native_review: {en: false, es: false, pt: false}
   confirm: {en: "Please confirm: {action}. Shall I go ahead?", es: "Confírmalo, por favor: {action}. ¿Lo hago?", pt: "Confirme, por favor: {action}. Posso avançar?"}
   handover: {en: "I'm passing you to {department}. They already have what you told me.", es: "Te paso con {department}. Ya tienen lo que me has contado.", pt: "Vou passar para {department}. Já têm o que me contou."}
 
@@ -20,7 +19,6 @@ markets:
 
 # The texts of the customer's page, /chat. The model never writes them. Which ones there must be, and their blanks, is in model.yaml.
 interface_texts:
-  native_review: {en: false, es: false, pt: false}
   language_name: {en: "English", es: "Español", pt: "Português"}
   hello: {en: "Hello. I am an artificial intelligence assistant, not a person. I can make mistakes. You can ask for a person whenever you want.", es: "Hola. Soy un asistente de inteligencia artificial, no una persona. Puedo equivocarme. Puedes pedir hablar con una persona cuando quieras.", pt: "Olá. Sou um assistente de inteligência artificial, não uma pessoa. Posso enganar-me. Pode pedir para falar com uma pessoa sempre que quiser."}
   assistant: {en: "AI assistant", es: "Asistente de IA", pt: "Assistente de IA"}
@@ -127,7 +125,6 @@ interface_texts:
 # What code says when something is going to change, is changed or is not known to be: the card to confirm and the result. The model never writes it. The names of the
 # `fixed` ones, and their blanks, are in model.yaml. Each action says what it shows in `shows`. What customers never confirm by themselves is only in English. Drafted by an AI, not reviewed by native speakers.
 action_texts:
-  native_review: {en: false, es: false, pt: false}
   fixed:
     now: {en: "Now", es: "Ahora", pt: "Agora"}
     new: {en: "New", es: "Nuevo", pt: "Novo"}

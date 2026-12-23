@@ -1,6 +1,8 @@
 """What check.py finds in a draft, in words for whoever writes the content, and the piece and the field it belongs to."""
 import re
 
+from assistant.texts import KIND
+
 from .people import listed
 
 LABELS = {"covers": "Description", "means": "What happened", "say": "What the customer is told", "internal": "Only for the staff", "internal_data": "Data that customers never see", "when": "When it is used", "opening": "Opening hours", "human_hours": "Hours, in words"}
@@ -19,6 +21,8 @@ def the(field):
 
 def called(kind, card):
     """How to call a piece in a sentence, also when somebody has just emptied its name."""
+    if kind == KIND:
+        return "the words and fixed texts"
     name = card and next((x for x in (card.get("name"), *(card.get("questions") or [])[:1], card.get("means"), card.get("when"), card.get("rule")) if x), None)
     return f"“{name}”" if name else f"the {kind} without a name" if card else "a piece that is no longer there"
 

@@ -3,6 +3,7 @@ and what somebody has to look at without signing anything. Nothing here decides 
 import datetime
 import dataclasses
 
+from assistant import texts
 from assistant.settings import setting
 
 from . import drafts, evidence, people, publishing, risk, signing
@@ -75,7 +76,7 @@ def _proposal(db, company, who, draft, days, today):
                 tell += [names.get(by_id[id].responsible, by_id[id].responsible) for id in own if by_id[id].responsible]
     first, asked = next(iter(draft["risk_why"]), None), names.get(request["asked_by"], request["asked_by"])
     return {"id": draft["id"], "title": draft["title"], "risk": draft["risk"], "why": first["text"] if first else "", "by": asked, "ai": draft["origin"] == "ai", "at": request["at"].isoformat(),
-            "kinds": sorted({kind for kind, _ in now["edits"]}), "markets": [m for m in now["markets"] if any(m in x[2] for x in now["touched"])], "asked_about": _asked_about(db, company, now["edits"]),
+            "kinds": sorted({kind for kind, _ in now["edits"]}), "markets": [m for m in now["markets"] if any(m in x[2] or x[0] == texts.KIND for x in now["touched"])], "asked_about": _asked_about(db, company, now["edits"]),
             "again": len(evidence.rejected_before(db, company, now["edits"], draft["id"])), "due": due.isoformat(), "overdue": overdue, "tell": list(dict.fromkeys(tell)),
             "due_says": f"{'Overdue since' if overdue else 'Due'} {in_words(due, today)}", "signers": signers, "mine": _for(who, at, overdue), "sent": who.id == request["asked_by"] or who.id in now["authors"]}
 
@@ -102,7 +103,7 @@ def _changes(db, company, who):
     for r in publishing.to_look_at(db, company, who):
         edits = drafts._edits(db, r["id"])
         documents = drafts._cards(db, r["release"] or drafts.active(db, company))[0]
-        touched = signing._touched(edits, documents["company"]["markets"])
+        touched = signing._touched(edits, documents["company"]["markets"], drafts.texts_of(db, company, r["release"] or drafts.active(db, company)))
         yield {"what": "change", "draft": r["id"], "title": r["title"], "risk": r["risk"], "keys": r["keys"], "at": r["at"].isoformat(), "reason": r["reason"], "kinds": sorted({k for k, *_ in touched}),
                "markets": [m for m in documents["company"]["markets"] if any(m in x[2] for x in touched)], "can_draft": bool(_to_change(who, edits, documents))}
 
@@ -139,6 +140,16 @@ def _reports(db, company, who):
                "can_draft": bool(card) and kind in drafts.EDITED and drafts.may_change(who, kind, card["_dep"], documents["company"]["markets"])}
 
 
+def _questions(db, company, who):
+    """What a reviewer of a language does not understand of an original, for whoever may sign another one. Once the original changes, there is nothing to answer."""
+    t, names = drafts.texts_of(db, company, drafts.active(db, company)), drafts._names(db, company)
+    for r in db.all("select * from text_question where company = %s and answer is null order by id", company):
+        address = f"{r['text']}.{t.original}"
+        if address in t.flat and texts.print_of(t.flat[address]) == r["original"] and people.may(who, "sign_as_owner", t.department(address), None, texts.KIND):
+            yield {"what": "question", "question": r["id"], "text": r["text"], "title": t.called(address), "original": t.flat[address], "note": r["note"], "by": names.get(r["by"], r["by"]), "language": t.names.get(r["language"], r["language"]),
+                   "at": r["at"].isoformat(), "kinds": [texts.KIND], "markets": [], "can_draft": False}
+
+
 # ---- What the page asks for
 
 def _fits(row, given):
@@ -155,7 +166,7 @@ def _back(db, company, who, today):
         edits = drafts._edits(db, d["id"])
         markets = drafts._cards(db, drafts.active(db, company))[0]["company"]["markets"]
         yield {"id": d["id"], "title": d["title"], "risk": d["risk"], "state": d["state"], "by": names.get(d["ended_by"], d["ended_by"]), "reason": said and said["reason"], "at": d["ended_at"].isoformat(),
-               "kinds": sorted({k for k, _ in edits}), "markets": [m for m in markets if any(m in x[2] for x in signing._touched(edits, markets))]}
+               "kinds": sorted({k for k, _ in edits}), "markets": [m for m in markets if any(m in x[2] for x in signing._touched(edits, markets, drafts.texts_of(db, company, drafts.active(db, company))))]}
 
 
 def list_(db, company, who, given):
@@ -163,15 +174,15 @@ def list_(db, company, who, given):
     people.need(who, "read")
     today, days = _today(db), setting(db, company, "due")
     info = drafts._cards(db, drafts.active(db, company))[0]["company"]
-    asked = {"market": one_of(given, "market", info["markets"], "There is no such country."), "kind": one_of(given, "kind", evidence.check.PLURAL, "There is no such kind of piece."), "risk": one_of(given, "risk", risk.LEVELS, "There is no such risk.")}
+    asked = {"market": one_of(given, "market", info["markets"], "There is no such country."), "kind": one_of(given, "kind", [*evidence.check.PLURAL, texts.KIND], "There is no such kind of piece."), "risk": one_of(given, "risk", risk.LEVELS, "There is no such risk.")}
     waiting = [_proposal(db, company, who, d, days, today) for d in db.all("select * from draft where company = %s and state = 'in_review' order by id", company)]
     tabs = {"sign": [r for r in waiting if r["mine"]], "sent": [r for r in waiting if r["sent"]], "back": list(_back(db, company, who, today)),
-            "look": sorted(_reports(db, company, who), key=lambda r: -r["n"]) + list(_changes(db, company, who))}
+            "look": sorted(_reports(db, company, who), key=lambda r: -r["n"]) + list(_questions(db, company, who)) + list(_changes(db, company, who))}
     chosen = {name: [r for r in rows if _fits(r, asked)] for name, rows in tabs.items()}
     chosen |= {name: ordered(chosen[name]) for name in ("sign", "sent")}
     return {**chosen, "totals": {name: len(rows) for name, rows in tabs.items()}, "markets": {k: m["name"] for k, m in info["markets"].items()}, "kinds": sorted({k for rows in tabs.values() for r in rows for k in r["kinds"]}),
             "risks": {level: sum(r["risk"] == level for r in tabs["sign"]) for level in reversed(risk.LEVELS)}, "away": sorted(p.name for p in people.staff(db, company) if any(x["deputy_of"] == who.id for x in p.permissions)),
-            "signs": any(people.somewhere(who, f"sign_as_{k}") for k in ("owner", "market", "risk", "actions"))}
+            "signs": any(people.somewhere(who, verb) for verb in ("sign_as_owner", "sign_as_market", "sign_as_risk", "sign_as_actions", "sign_language"))}
 
 
 def _group(db, company, who, given):
@@ -222,7 +233,15 @@ def draft(db, company, who, given):
 def nothing(db, company, who, given):
     """Nothing to change, and why."""
     reason = signing._said(given, "reason", "Say why there is nothing to change.")
-    if one_of(given, "what", ["change", "report"], drafts.ODD) == "report":
+    what = one_of(given, "what", ["change", "report", "question"], drafts.ODD)
+    if what == "question":
+        if given.get("question") not in [r["question"] for r in _questions(db, company, who)]:
+            raise Changed("Somebody has already answered it, or the original has changed.")
+        with db.tx() as c:
+            if not c.execute("update text_question set answer = %s, answered_by = %s, answered_at = now() where id = %s and answer is null", (reason, who.id, given["question"])).rowcount:
+                raise Changed("Somebody has already answered it.")
+            people.note(c, company, who, "answered a question about a text", "question", given["question"], {"why": reason})
+    elif what == "report":
         _settle(db, company, who, _group(db, company, who, given), "nothing", reason)
     else:
         publishing.seen(db, company, who, {"draft": given.get("draft"), "reason": reason})

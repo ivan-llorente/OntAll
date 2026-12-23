@@ -1,9 +1,11 @@
 # effects: what the simulated systems do when an action is allowed. "$x" is a parameter; {add: n} adds.
 # examples: messages that the web page suggests for each customer.
 # chat: the teams that the buttons of the customer's page call. `urgent`, the one of "Theft or fraud": without it there is no such button. `unsure`, when the customer does not know which team. `representative`, who checks the authorisation of somebody who writes for another person: without it, that of `unsure`. `complaints`, who receives the formal complaints: without it, that of `unsure`.
+# maintains: the department that looks after the fixed texts that are of no other one (desk/languages.py).
 # time_zones: the zone of each country, for the hours that customers are told and to know whether a team is there. The public holidays are in holidays/, a file for each year.
 # settings: optional, other starting values for the company, such as "trace.days: 30". The keys and their choices are in assistant/settings.py.
 banco-alisio:
+  maintains: customer-care
   chat: {urgent: security, unsure: customer-care, representative: customer-care, complaints: customer-care}
   time_zones: {ES: Europe/Madrid, DE: Europe/Berlin, FR: Europe/Paris, IT: Europe/Rome, PT: Europe/Lisbon, IE: Europe/Dublin}
   effects:
@@ -36,6 +38,7 @@ banco-alisio:
     ines: ["Ligaram-me do banco e dei-lhes o código que recebi", "Devolvam o débito do ginásio", "Quero cancelar a transferência para o Rui"]
     aoife: ["Can I pay my friend with just his mobile number?", "How much does the Vela account cost?"]
 tienda-marejada:
+  maintains: orders
   chat: {unsure: orders, complaints: returns}
   time_zones: {ES: Europe/Madrid, PT: Europe/Lisbon}
   effects:

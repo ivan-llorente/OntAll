@@ -301,9 +301,11 @@ def check_languages(cards, company, languages, model):
         errors += [f"department {dep}: no name in {x}" for x in sorted(known - languages["departments"].get(dep, {}).keys())]
     for name, texts in languages["approved_texts"].items():
         errors += [f"approved text {name}: missing in {x}" for x in sorted(known - texts.keys())]
-        if name != "native_review" and not all(isinstance(t, str) for t in texts.values()):
+        if name == "native_review":      # what the releases from before each text had its own state say
+            continue
+        if not all(isinstance(t, str) for t in texts.values()):
             errors.append(f"approved text {name}: not a text")
-        gaps = {frozenset(p for p in ("{action}", "{department}") if p in str(t)) for t in texts.values()}
+        gaps = {frozenset(re.findall(r"\{(\w+)\}", str(t))) for t in texts.values()}
         if len(gaps) > 1:
             errors.append(f"approved text {name}: not all languages have the same blanks")
     if "complaint_rules" in company:
@@ -404,7 +406,6 @@ def check_interface(company, languages, wanted, known):
     """The texts of the customer's page: all of them, in every language, with the blanks that code fills in."""
     texts, countries = languages.get("interface_texts") or {}, languages.get("markets") or {}
     errors = [f"interface text {name}: nothing uses it" for name in sorted(texts.keys() - wanted.keys() - {"native_review"})]
-    errors += [f"interface text native_review: missing in {x}" for x in sorted(known - (texts.get("native_review") or {}).keys())]
     errors += [f"market {m}: no name in {x}" for m in company["markets"] for x in sorted(known - (countries.get(m) or {}).keys())]
     for name, blanks in wanted.items():
         own = texts.get(name) or {}

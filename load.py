@@ -3,7 +3,7 @@ python load.py                         loads every company, its tests, and the i
 python load.py banco-alisio            loads one, for example after changing its cards
 python load.py banco-alisio --draft    builds a release to test: customers keep the one they have
 python load.py banco-alisio --replace  loads its files although somebody has changed the published content in the console, and undoes those changes
-python load.py banco-alisio --export FOLDER  writes the published cards as files, also what was changed in the console
+python load.py banco-alisio --export FOLDER  writes the published cards and texts as files, also what was changed in the console
 python load.py banco-alisio --sources  loads the invented documents of knowledge-raw/ in Sources, without a weight
 python load.py --list                  shows what is loaded. * is what customers use, and test what they never had
 python load.py banco-alisio --use 3    publishes release 3: one that was tested, or an earlier one
@@ -26,9 +26,9 @@ def draft(db, company, note):
 
 def write(db, company, folder):
     names = export(db, company, folder)
-    old = sorted(p.name for p in (FOLDER / company).glob("*.yaml") if p.name not in check.NOT_CARDS)
-    print(f"The published cards of {company} are in {folder}: {', '.join(names)}.\nThe comments and the layout of the original files are not in them."
-          f"\nTo load them, put them in {pathlib.Path('knowledge', company)} in the place of its files of cards, which are: {', '.join(old)}.")
+    old = sorted(p.name for p in (FOLDER / company).glob("*.yaml") if p.name not in check.NOT_CARDS or p.name in names)
+    print(f"The published cards and texts of {company} are in {folder}: {', '.join(names)}.\nThe comments and the layout of the original files are not in them."
+          f"\nTo load them, put them in {pathlib.Path('knowledge', company)} in the place of these files: {', '.join(old)}.")
 
 
 def show(db):

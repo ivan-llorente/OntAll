@@ -2,7 +2,7 @@
 import { button, fold, link, or, reasons, risk, when } from "./parts.js";
 import { make } from "./frame.js";
 
-const AS = { owner: "for the department", market: "for the countries", risk: "for Risk and compliance", actions: "as owner of actions" };
+const AS = { owner: "for the department", market: "for the countries", risk: "for Risk and compliance", language_reviewer: "as a reviewer of the language", actions: "as owner of actions" };
 
 /** Who signs, a line for each one. While somebody can still decide, the server does not say who has */
 export function signers(all) {
@@ -58,6 +58,7 @@ export function signature(desk, id, page) {
     const n = d.signers.length;
     return [...(n ? [make("p", "", n === 1 ? "One signature publishes it. Any of them can give it:" : `${n} different people have to sign it. It is published with the last signature:`), signers(d.signers)] : []),
       ...(d.covers ? [make("p", "note", "Nobody reviews the countries in this company, so the owner of the department covers them.")] : []),
+      ...(d.unreviewed ? [make("p", "notice", "Nobody who reviews this language has written it or can sign it. It will be marked “Not reviewed by a native speaker”.")] : []),
       ...(d.unproved ? [make("p", "notice", `It is high risk and ${d.unproved.where} has no source: “${d.unproved.text}” Whoever signs has to say what proves it, and without a source they cannot approve it. Add one in the piece.`)] : []),
       ...d.again.map(rejected),
       ...(d.left.length ? [make("div", "notice", make("div", "stack", make("p", "", "Before it can be sent:"), make("ul", "", ...d.left.slice(0, 8).map(x => make("li", "", x)), ...(d.left.length > 8 ? [make("li", "", `And ${d.left.length - 8} more`)] : []))))] : []),

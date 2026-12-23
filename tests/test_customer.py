@@ -88,7 +88,7 @@ def rests(text, *ids):
 # ---- The texts
 
 def test_every_text_is_in_every_language(companies):
-    for name, company in companies.items():
+    for name in companies:
         documents, cards = loading.from_files(name)
         assert not loading.check_all(documents, cards)
         for lack in ("hello", "theft"):
@@ -98,10 +98,9 @@ def test_every_text_is_in_every_language(companies):
         broken = copy.deepcopy(documents)
         broken["languages"]["interface_texts"]["already"]["es"] = "Ya la tiene {equipo}"
         broken["languages"]["interface_texts"]["helo"] = {}
-        del broken["languages"]["markets"]["PT"]["en"], broken["languages"]["interface_texts"]["native_review"]["es"]
+        del broken["languages"]["markets"]["PT"]["en"]
         assert set(loading.check_all(broken, cards)) == {"interface text already: in es its blanks are not department", "interface text helo: nothing uses it",
-                                                         "market PT: no name in en", "interface text native_review: missing in es"}
-        assert set(company.languages["interface_texts"]["native_review"].values()) == {False}      # nobody has reviewed them yet
+                                                         "market PT: no name in en"}
 
 
 def test_the_page_uses_only_texts_that_exist(companies):

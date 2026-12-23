@@ -2,7 +2,7 @@
 // What is typed is kept here and saved by itself a second later. Nothing on the page is painted again while somebody types: only what is said about it.
 import { improve } from "./drafts-test.js";
 import { signature } from "./drafts-ask.js";
-import { button, facts, fold, link, marked, words } from "./parts.js";
+import { button, facts, fold, link, marked, sort, words } from "./parts.js";
 
 const WAIT = 1000, OWN = "by_market.";
 const STATE = { published: ["Published", "tag good"], changed: ["Draft: customers do not see it", "tag wait"], new: ["New: customers do not see it", "tag wait"], removed: ["Removed in this draft", "tag bad"] };
@@ -311,6 +311,17 @@ async function edit(box, desk, id) {
     return panel;
   }
 
+  // ---- Words and fixed texts: they are written in their own page
+  function texts(p) {
+    return make("section", "panel", make("h2", "", "What changes"), make("p", "note", "They are written in Words and texts. Each one that you save there comes to this draft if the same people sign it."),
+      ...data.problems.filter(x => x.kind === p.kind).map(x => make("p", "wrong", x.text)),
+      ...p.changes.map(c => {
+        const back = button("Undo", () => act("undo", { kind: p.kind, card: p.id, field: c.field }, null, gone), "plain"); back.setAttribute("aria-label", `Undo ${c.name}`);
+        return make("div", "stack tight", make("div", "row", make("h3", "", c.name), ...(p.undo ? [back] : [])), make("div", "versus", make("div", "", make("h4", "", "Before"), marked(c.before, "del")), make("div", "", make("h4", "", "After"), marked(c.after, "ins"))));
+      }),
+      ...(p.maps.length ? [make("h2", "", "What the assistant will read"), ...p.maps.map(m => make("div", "stack tight", make("h3", "", m.name), make("div", "versus", make("div", "", make("h4", "", "Now"), make("p", "said-text", m.before)), make("div", "", make("h4", "", "With the draft"), make("p", "said-text", m.after)))))] : []));
+  }
+
   // ---- The page
   function paintTop(error, wrongField, b) {
     const { draft, piece } = data, said = [];
@@ -338,9 +349,9 @@ async function edit(box, desk, id) {
     const p = data.piece, d = data.draft;
     if (!p) return make("div", "", crumbs(desk), make("div", "head", make("div", "", make("h1", "", d.title), make("p", "note", "Nothing is left in this draft."))));
     const line = make("p", "row"), there = p.body.markets ? and(p.body.markets.map(m => data.markets[m])) || "No country" : "All countries";
-    watch.push(() => { const now = data.piece, s = STATE[now.state]; line.replaceChildren(make("span", s[1], s[0]), make("span", "note", [`${p.kind[0].toUpperCase()}${p.kind.slice(1)}`, p.kind === "article" ? `Topic: ${data.topic?.name ?? p.topic?.name ?? "none"}` : p.department, ...(p.kind === "topic" ? [] : [there])].join(". "))); });
+    watch.push(() => { const now = data.piece, s = STATE[now.state]; line.replaceChildren(make("span", s[1], s[0]), make("span", "note", [sort(p.kind), p.kind === "article" ? `Topic: ${data.topic?.name ?? p.topic?.name ?? "none"}` : p.department, ...(["topic", "document"].includes(p.kind) ? [] : [there])].join(". "))); });
     const undo = button(p.state === "new" ? "Take it out of the draft" : "Undo everything in this piece", () => act("undo", { kind: p.kind, card: p.id }, null, gone)), out = button(`Remove this ${p.kind}`, () => act("remove", { kind: p.kind, card: p.id }, null, refers), "danger"), row = make("div", "row");
-    watch.push(() => { const now = data.piece; row.replaceChildren(...(now.state === "new" && !data.draft.goes_back ? [] : [link("Versions", address(`/versions/${p.kind}/${encodeURIComponent(p.id)}`), "button")]), ...(now.undo ? [undo] : []), ...(now.can.common && ["article", "topic"].includes(p.kind) && now.state !== "new" ? [out] : [])); });
+    watch.push(() => { const now = data.piece; row.replaceChildren(...(p.kind === "document" ? [link("Words and texts", address("/words/texts"), "button")] : now.state === "new" && !data.draft.goes_back ? [] : [link("Versions", address(`/versions/${p.kind}/${encodeURIComponent(p.id)}`), "button")]), ...(now.undo ? [undo] : []), ...(now.can.common && ["article", "topic"].includes(p.kind) && now.state !== "new" ? [out] : [])); });
     return make("div", "", crumbs(desk, link(d.title, address(`/drafts/${id}`))), make("div", "head", make("div", "", make("h1", "", p.name), line), row));
   }
   function gone(reply) {     // a new piece that was taken out leaves nothing to show here
@@ -402,7 +413,7 @@ async function edit(box, desk, id) {
       const count = Math.max(0, reasons.length - 8);
       left.replaceChildren(make("h2", "", "Before somebody signs it"), reasons.length ? make("ul", "", ...reasons.slice(0, 8).map(t => make("li", "", t)), ...(count ? [make("li", "", `And ${count} more`)] : [])) : make("p", "", make("span", "tag good", "Nothing is left to put right in the text")));
     });
-    return [box, left, ...(data.draft.write ? [make("section", "panel", form, link("Write a new one in this draft", address("/drafts/new", { draft: id, kind: "article", topic: data.sees?.topic }), "button"))] : data.draft.says ? [] : [form])];
+    return [box, left, ...(data.draft.write ? [make("section", "panel", form, link("Write a new one in this draft", address("/drafts/new", { draft: id, kind: "article", topic: data.sees?.topic }), "button"))] : data.draft.says || data.piece?.kind === "document" ? [] : [form])];
   }
   function foot() {
     const ask = make("div", "row", make("span", "", ""), button("Yes, discard it", async () => {
@@ -436,7 +447,8 @@ async function edit(box, desk, id) {
           panel.append(about(p, "topic")); main.append(panel);
         }
         const body = bodies.get(key(p)).body;
-        if (!p.written_here) main.append(make("section", "panel", make("h2", "", "What changes"), make("p", "note", `A piece of this kind cannot be written here yet: you can go back to one of its versions, or undo it.`),
+        if (p.kind === "document") main.append(texts(p));
+        else if (!p.written_here) main.append(make("section", "panel", make("h2", "", "What changes"), make("p", "note", `A piece of this kind cannot be written here yet: you can go back to one of its versions, or undo it.`),
           ...data.problems.filter(x => x.kind === p.kind && x.card === p.id).map(x => make("p", "wrong", x.text)),
           ...(p.changes.length ? p.changes : p.state === "new" ? p.fields.filter(f => f.name in p.body).map(f => ({ name: f.label, before: [""], after: [typeof p.body[f.name] === "string" ? p.body[f.name] : JSON.stringify(p.body[f.name])] })) : []).map(c => make("div", "stack tight", make("h3", "", c.name),
             make("div", "versus", make("div", "", make("h4", "", "Before"), marked(c.before, "del")), make("div", "", make("h4", "", "After"), marked(c.after, "ins")))))));

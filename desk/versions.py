@@ -3,9 +3,10 @@ Also all the publications of the company. loading.activate() saves the versions.
 import collections
 import datetime
 
-from . import drafts, finding, people, risk
+from . import drafts, finding, people, risk, words
 from .content import READER, number, text, title
 from .errors import Mistake, NotAllowed
+from .languages import CARD, KIND
 
 # When a version is better or worse than the one before: a proposal, to be calibrated with real runs. Both have to be reached
 PHRASES, PERCENT = 3, 15      # of difference, among the phrases asked with both versions
@@ -36,6 +37,8 @@ def _differs(before, body, markets):
     """What is not the same in two versions, in words. Nothing if they say the same."""
     if not before or not body:
         return []
+    if "_dep" not in before:      # one of the texts
+        return [] if before == body else ["The words" if isinstance(next(iter(body.values())), list) else "The text"]
     found = [drafts._field_name(f, markets) for f in drafts.differing(before, body, markets)]
     found += ["Department"] if before["_dep"] != body["_dep"] else []
     said = [{k: v for k, v in x.items() if k != "reviewed"} for x in (before, body)]
@@ -132,7 +135,7 @@ def _measured(db, company, kind, rows, own):
 
 def _piece(given):
     kind = text(given, "kind")
-    if kind not in (*drafts.check.PLURAL, "department"):
+    if kind not in (*drafts.check.PLURAL, "department", KIND):
         raise Mistake("There is no such kind of piece.", "kind")
     return kind, text(given, "card")
 
@@ -186,18 +189,19 @@ def list_(db, company, who, given):
     kind, id = _piece(given)
     rows = _rows(db, company, kind, id)
     documents, cards = drafts._cards(db, drafts.active(db, company))
-    markets, last = documents["company"]["markets"], rows[-1]
+    markets, last, t = documents["company"]["markets"], rows[-1], drafts.texts_of(db, company, drafts.active(db, company))
     now, signed = last["body"], _people_of(db, company, {r["draft"] for r in rows if r["draft"]})
     result = []
     for n, (r, (found, helped)) in enumerate(zip(rows, _measured(db, company, kind, rows, bool(cards["topic"])), strict=True)):
         before, d = rows[n - 1]["body"] if n else None, signed.get(r["draft"])
-        back = _back(cards, r["body"], now) if r["body"] and r is not last else None
+        back = None if not r["body"] or r is last else (r["body"] if now else None) if kind == KIND else _back(cards, r["body"], now)
         equal = bool(back and now) and not _differs(now, back, markets)
+        can = bool(back) and not equal and (drafts.may_write(who, id, documents) and not t.wrong(id, back[id]) if kind == KIND else _can(who, kind, back, now, markets))
         result.append({"version": r["version"], "at": r["at"].isoformat(), "release": r["release"], "draft": r["draft"], "who": _who(r, signed), "removed": not r["body"], "in_use": r is last and bool(r["body"]),
                        "what": [REMOVED] if not r["body"] else ["First version"] if not n else ["It is added again"] if not before else _differs(before, r["body"], markets),
-                       "reason": d["reason"] if d else r["note"] or None, "found": found, "helped": helped, "same": equal, "back": bool(back) and not equal and _can(who, kind, back, now, markets)})
+                       "reason": d["reason"] if d else r["note"] or None, "found": found, "helped": helped, "same": equal, "back": can})
     shown = next(r["body"] for r in reversed(rows) if r["body"])
-    return {"kind": kind, "id": id, "name": title(kind, shown), "department": cards["department"].get(last["department"], {}).get("name", last["department"]), "removed": not now, "versions": result[::-1]}
+    return {"kind": kind, "id": id, "name": t.named(id) if kind == KIND else title(kind, shown), "department": cards["department"].get(last["department"], {}).get("name", last["department"]), "removed": not now, "versions": result[::-1]}
 
 
 def compare(db, company, who, given):
@@ -212,12 +216,12 @@ def compare(db, company, who, given):
         if not (a and b) and f.startswith(drafts.OWN) and not drafts.parts(a or b, markets)[f]["own"]:
             continue      # it begins or stops existing, which is said below for each country
         before, after = drafts._two(documents, cards, kind, f, a, b)
-        changes.append({"name": drafts._field_name(f, markets), "before": before, "after": after})
-    if a and b and a["_dep"] != b["_dep"]:
+        changes.append({"name": drafts.part_name(documents, cards, kind, f), "before": before, "after": after})
+    if a and b and a.get("_dep") != b.get("_dep"):
         names = [cards["department"].get(x["_dep"], {}).get("name", x["_dep"]) for x in (a, b)]
         changes.append({"name": "Department", "before": ["", names[0]], "after": ["", names[1]]})
-    touched = risk.affected(a, b, markets)
-    return {"changes": changes, "countries": [{"id": m, "name": x["name"], "state": ("changes" if was and now else "added" if now else "gone") if m in touched else "same" if now else "none"}
+    touched = risk.affected(a, b, markets) if kind != KIND else ()
+    return {"changes": changes, "countries": [] if kind == KIND else [{"id": m, "name": x["name"], "state": ("changes" if was and now else "added" if now else "gone") if m in touched else "same" if now else "none"}
                                               for m, x in markets.items() for was, now in [(risk.in_market(a, m), risk.in_market(b, m))]]}
 
 
@@ -228,6 +232,8 @@ def restore(db, company, who, given):
     version = _one(rows, given)
     if not version["body"]:
         raise Mistake("In that version it was removed, so it has no text to go back to.", "version")
+    if kind == KIND:
+        return {"id": words.put(db, company, who, {"path": id, "value": version["body"][id]})["draft"], "kind": KIND, "card": CARD}
     documents, cards = drafts._cards(db, drafts.active(db, company))
     now, markets = drafts.plain(cards[kind].get(id)), documents["company"]["markets"]
     body = _back(cards, version["body"], now)
@@ -285,9 +291,9 @@ def pieces(db, company, who, given):
     rows = db.all("""select v.kind, v.card, v.version, v.body, count(*) over () as total, b.body as before from piece_version v
                      left join piece_version b on (b.company, b.kind, b.card, b.version) = (v.company, v.kind, v.card, v.version - 1)
                      where v.publication = %s and (%s::text is null or v.department = %s) order by v.version = 1, v.kind, v.card limit %s offset %s""", id, department, department, PIECES, number(given, "page") * PIECES)
-    markets = drafts._cards(db, drafts.active(db, company))[0]["company"]["markets"]
+    markets, t = drafts._cards(db, drafts.active(db, company))[0]["company"]["markets"], drafts.texts_of(db, company, drafts.active(db, company))
     return {"total": rows[0]["total"] if rows else 0, "size": PIECES, "pieces": [
-        {"kind": r["kind"], "id": r["card"], "name": title(r["kind"], r["body"] or r["before"]), "version": r["version"],
+        {"kind": r["kind"], "id": r["card"], "name": t.named(r["card"]) if r["kind"] == KIND else title(r["kind"], r["body"] or r["before"]), "version": r["version"],
          "what": [REMOVED] if not r["body"] else ["First version"] if r["version"] == 1 else ["It is added again"] if not r["before"] else _differs(r["before"], r["body"], markets)} for r in rows]}
 
 

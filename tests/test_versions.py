@@ -8,7 +8,7 @@ import time
 import pytest
 from test_drafts import BANK, FEE, PRICE, SHOP, TOPIC, Draft, own
 
-from assistant import loading
+from assistant import loading, texts
 from assistant.db import as_jsonb
 from assistant.knowledge import Company
 from desk import api, drafts, evidence, finding, testing, versions
@@ -26,9 +26,10 @@ def desk(db, published, monkeypatch):
     with db.tx() as c:      # the history that there was is put apart: these tests count from 1
         c.execute("create table piece_version_was as select * from piece_version")
         c.execute("delete from piece_version")
-        for r in published.values():
+        for company, r in published.items():
             made = c.execute("insert into publication (company, release, how) select company, id, 'files' from release where id = %s returning id", (r,)).fetchone()["id"]
             c.execute("select save_versions(%s)", (made,))
+            texts.published(c, company, made, r, None, "files", loading.about(company))
 
     def ask(name, /, who="marta", company=BANK, status=200, **given):
         who = who if company == BANK or who != "marta" else SHOPKEEPER

@@ -1,5 +1,5 @@
 // All that has reached customers, the last one first: /history, with ?department=, ?person=, ?from=, ?to= and ?page=. Each publication opens its pieces.
-import { button, capital, link, many, words } from "./parts.js";
+import { button, link, many, sort } from "./parts.js";
 
 const day = at => new Date(at).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
 
@@ -16,7 +16,7 @@ export async function show(box, { call, make, address, move, options, say, alive
       const focused = shown > 0; inside.querySelector(".more")?.remove();
       try {
         const got = await call("history_pieces", { publication: p.id, page: Math.floor(shown / 100), ...(filters.department ? { department: filters.department } : {}) });
-        const items = got.pieces.map(x => make("li", "row found", link(x.name, address(`/versions/${x.kind}/${encodeURIComponent(x.id)}`)), make("span", "note", `${capital(words(x.kind))}, version ${x.version}: ${x.what.join(", ")}`)));
+        const items = got.pieces.map(x => make("li", "row found", link(x.name, address(`/versions/${x.kind}/${encodeURIComponent(x.id)}`)), make("span", "note", `${sort(x.kind)}, version ${x.version}: ${x.what.join(", ")}`)));
         inside.append(make("ul", "rows", ...items)); shown += items.length;
         if (shown < got.total) { const b = button(`Show more, ${shown} of ${got.total}`, more); b.classList.add("more"); inside.append(b); }
         if (focused) items[0]?.querySelector("a").focus();

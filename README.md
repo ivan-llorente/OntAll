@@ -49,6 +49,7 @@ Every page has the same header, with the menu, the company and who you are. When
 | **Test bench** | `/bench/<customer>` | Pick a customer, write or pick an example, and see on the right the topics opened, what code decided and the customer's data as it is now |
 | **Cases** | `/cases/<case>` | What the chat passed to a person, and an assistant to solve it |
 | **Content** | `/content/<kind>/<id>` | Every topic, article and rule as customers get it now, with what changes in each country, what the assistant sees of it, and a search. **Change** opens any of them in a draft |
+| **Words and texts** | `/words`, `/words/texts`, `/words/review/<language>` | How customers call each thing in each language, and all that the program says word for word, with who has reviewed each translation. A reviewer goes through the texts of their language one by one. What anybody changes goes to a draft |
 | **Drafts** | `/drafts/<number>` | Changes to the content that customers do not see: the texts, what each country has of its own, the sources and the facts that are missing, with what the assistant would see. It saves by itself. **Does it improve?** tests it against what is published with the real model, which costs money: whether its topics are found, whether the neighbouring ones lose, and both answers side by side. You can also try two wordings of a topic. **Ask for a signature** says how risky the change is and why, which code calculates, and sends it to whoever can sign it |
 | **Inbox** | `/inbox` | The proposals that wait for your signature, in the order in which to look at them and with why; those you sent and what became of them; and what is yours to look at: changes published with another person's signature, and what customers say is wrong. Nothing can be approved from the list |
 | **Review** | `/reviews/<draft>` | One proposal: what changes, what proves each sentence, what the chat would answer, which countries it reaches, and the decision. In high risk you first say what proves a sentence, and without a source it cannot be approved. Nobody signs what they have edited. One signature publishes a change at once, as a new release; a company can ask for two or three (`signatures.*` in the settings) |
@@ -60,7 +61,7 @@ Every page has the same header, with the menu, the company and who you are. When
 | **How it works** | `/how-it-works` | Explains the design to somebody new, follows a request through every call to the model and every SQL statement, and compares it with a vector RAG that does the same. It is one file, `how-it-works.html`, that also opens on its own. Run `python explain.py` after changing the cards, the code or `web/style.css` |
 | **Profile** | `/profile` | What the person you picked may do, and what they did |
 
-Content, Drafts, Inbox, Review, Versions, History, How topics are found and Profile depend on who you are. The sign-in is simulated: you pick somebody of the staff in the header. These invented people are in `knowledge/<company>/people.yaml`.
+Content, Words and texts, Drafts, Inbox, Review, Versions, History, How topics are found and Profile depend on who you are. The sign-in is simulated: you pick somebody of the staff in the header. These invented people are in `knowledge/<company>/people.yaml`.
 
 An address can be saved or shared with its company (`?company=`), and the earlier ones, such as `/agent` or `/console/content`, lead to the new ones. A chat is still there when you come back from another page, until you reload.
 
@@ -160,6 +161,7 @@ About 110 actions per second, ten at a time, each one asked for and read again. 
 | `assistant/front.py` | What the customer's page can ask for, and the only things it gets back |
 | `assistant/chat.py` | One turn of a conversation, with its pauses |
 | `assistant/systems.py` | Simulated systems of the company, asking them for a change and reading them again |
+| `assistant/texts.py` | The words and the fixed texts one by one, their versions, and what is known of each translation |
 | `assistant/hours.py` | Whether there is somebody in a team now, when it opens and deadlines in working days, with the hours of the cards and the public holidays |
 | `assistant/requests.py` | The card of a request to a person, before and after the customer sends it |
 | `assistant/complaints.py` | Formal complaints: their text, number and deadline |
@@ -232,7 +234,7 @@ Loading cards and "Reset data" do not touch the history. Deleting the Docker vol
 - Finding every name in a document. It looks for patterns, so whoever loads one has to look at it first.
 - Real sign-in and identity checks. You choose the customer, or the person of the console, in a list, and a button imitates the app.
 - Real company systems, or what publishing needs: users, encryption, backups, how long data is kept. The page only answers on your own computer.
-- Policies, actions, escalations and the words of each language cannot be written in a draft yet, only taken back to an earlier version.
+- Policies, actions and escalations cannot be written in a draft yet, only taken back to an earlier version.
 - Review of the escalation rules by people who know about vulnerable customers and fraud.
 - A page to read what customers report with "Not right". It is kept in the table `fault_report`.
-- Native review of the approved texts, those of the confirmation cards, those of the customer's page and the team names in nine languages. An AI wrote them.
+- Native review of the fixed texts in eight languages: an AI wrote them. **Words and texts** says which ones nobody has reviewed.
