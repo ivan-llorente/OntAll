@@ -82,7 +82,7 @@ export async function show(box, desk, id, item) {
     const table = make("table", "", make("thead", "", make("tr", "", ...heads.map(x => { const th = make("th", figures.includes(x) ? "num" : "", x); th.scope = "col"; return th; }))), body);
     const history = make("section", "panel", make("h2", "", "History"), runs.length ? make("div", "table opens", table) : make("p", "note", "Nothing yet. Each run is kept here with its model, its cards and its version of the program."));
     const now = make("div", "notice", make("p", "", `Experiment ${running} is running.`), make("div", "row push", link("See how it goes", address(`/experiments/${running}`), "button"), stop()));
-    box.append(make("div", "head", make("div", "", make("h1", "", "Experiments"), make("p", "note", "Prepared questions, requests and conversations, run with the real model and checked with fixed rules: the right topic, the figure for that market, the action that should come out, and the language. They do not judge whether the text sounds natural, so read the replies."))),
+    box.append(make("div", "head", make("div", "", make("h1", "", "Experiments"), make("p", "note", "Prepared questions, requests and conversations, run with the real model and checked with fixed rules: the right topic, the figure for that market, the action that should come out, and the language. They do not judge whether the text sounds natural, so read the replies.")), link("See the tests", address("/tests"), "button")),
       ...(running ? [now] : []), form, history);
     if (running) setTimeout(async function look() {     // when it ends, the page can run others
       if (!alive()) return;
@@ -254,7 +254,8 @@ export async function show(box, desk, id, item) {
         });
         const box = make("div", "pair", ...(passed.length ? [make("section", "panel", make("h2", "", "Doubt what passes too"), make("p", "", topic ? `${some(topic, "question checks", "questions check")} only which topic opened, not what was said.` : "The checks look for a few words and figures. They do not judge the rest of the reply."), make("div", "", pick))] : []));
         if (r.topics?.without.length) {
-          const list = make("ul", "links", ...r.topics.without.map(t => make("li", "", link(named.topic(t), address(`/content/topic/${encodeURIComponent(t)}`))))), all = fold(`See the ${some(r.topics.without.length, "topic", "topics")} without questions`, list);
+          const writes = t => { const a = link("Write a question", address("/tests/new", { topic: t }), "small"); a.setAttribute("aria-label", `Write a question about ${named.topic(t)}`); return a; };
+          const list = make("ul", "links", ...r.topics.without.map(t => make("li", "", link(named.topic(t), address(`/content/topic/${encodeURIComponent(t)}`)), " ", writes(t)))), all = fold(`See the ${some(r.topics.without.length, "topic", "topics")} without questions`, list);
           all.dataset.of = "topics";
           box.append(make("section", "panel", make("h2", "", "Not tested does not mean wrong"), make("p", "", `No question asks about ${r.topics.without.length} of the ${Object.keys(r.topics.names).length} topics, so nothing here says how they are answered.`), all));
         }

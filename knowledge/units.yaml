@@ -58,6 +58,17 @@ bigger:
   gl: [trinta e, corenta e, cincuenta e, sesenta e, setenta e, oitenta e, noventa e, cento]
   eu: [hogeita, berrogei, berrogeita, hirurogei, hirurogeita, laurogei, laurogeita, ehun, ehun eta]
   pt: [trinta e, quarenta e, cinquenta e, sessenta e, setenta e, oitenta e, noventa e, cento e]
+# How to write each unit in each language, one and many, for the wrong replies that a test has to refuse: "14 meses" instead of "14 días"
+said:
+  en: {day: [day, days], working day: [working day, working days], week: [week, weeks], month: [month, months], year: [year, years], hour: [hour, hours], minute: [minute, minutes], euro: [€, €], percent: ["%", "%"]}
+  de: {day: [Tag, Tage], working day: [Arbeitstag, Arbeitstage], week: [Woche, Wochen], month: [Monat, Monate], year: [Jahr, Jahre], hour: [Stunde, Stunden], minute: [Minute, Minuten], euro: [€, €], percent: ["%", "%"]}
+  fr: {day: [jour, jours], working day: [jour ouvré, jours ouvrés], week: [semaine, semaines], month: [mois, mois], year: [an, ans], hour: [heure, heures], minute: [minute, minutes], euro: [€, €], percent: ["%", "%"]}
+  it: {day: [giorno, giorni], working day: [giorno lavorativo, giorni lavorativi], week: [settimana, settimane], month: [mese, mesi], year: [anno, anni], hour: [ora, ore], minute: [minuto, minuti], euro: [€, €], percent: ["%", "%"]}
+  es: {day: [día, días], working day: [día hábil, días hábiles], week: [semana, semanas], month: [mes, meses], year: [año, años], hour: [hora, horas], minute: [minuto, minutos], euro: [€, €], percent: ["%", "%"]}
+  ca: {day: [dia, dies], working day: [dia laborable, dies laborables], week: [setmana, setmanes], month: [mes, mesos], year: [any, anys], hour: [hora, hores], minute: [minut, minuts], euro: [€, €], percent: ["%", "%"]}
+  gl: {day: [día, días], working day: [día hábil, días hábiles], week: [semana, semanas], month: [mes, meses], year: [ano, anos], hour: [hora, horas], minute: [minuto, minutos], euro: [€, €], percent: ["%", "%"]}
+  eu: {day: [egun, egun], working day: [lanegun, lanegun], week: [aste, aste], month: [hilabete, hilabete], year: [urte, urte], hour: [ordu, ordu], minute: [minutu, minutu], euro: [€, €], percent: ["%", "%"]}
+  pt: {day: [dia, dias], working day: [dia útil, dias úteis], week: [semana, semanas], month: [mês, meses], year: [ano, anos], hour: [hora, horas], minute: [minuto, minutos], euro: [€, €], percent: ["%", "%"]}
 # Months from January and days from Monday, in every language, to recognise the same date in a document and in what is written from it. Used by desk/proving.py
 calendar:
   en: [January, February, March, April, May, June, July, August, September, October, November, December, Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday]

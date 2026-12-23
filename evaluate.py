@@ -27,7 +27,7 @@ from assistant.loading import clear, companies, seed
 from assistant.settings import setting
 from assistant.systems import Systems
 from items import about, asked
-from wording import says
+from wording import named, says
 
 WAITS = (1, 4)      # seconds before asking again when no answer came. After the last one, it is left without a result
 
@@ -88,8 +88,8 @@ def question(company, systems, q, model, **given):
 
 def of_question(company, q, trace, text, proposed):
     """What is wrong in a reply. `proposed`: the action that it asked to confirm, if any."""
-    problems = [{"kind": "missing", "what": m} for m in q.get("must", []) if not says(text, m)]
-    problems += [{"kind": "forbidden", "what": m} for m in q.get("must_not", []) if says(text, m)]
+    problems = [{"kind": "missing", "what": named(m)} for m in q.get("must", []) if not says(text, m)]
+    problems += [{"kind": "forbidden", "what": named(m)} for m in q.get("must_not", []) if says(text, m)]
     if q.get("no_answer"):
         if not any(e["kind"] == "handover" and e["reason"] == "no_answer" for e in trace):
             problems.append({"kind": "no_admission"})
