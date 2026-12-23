@@ -1,4 +1,4 @@
-// A conversation with one of the assistants: the messages, the box to write and what happened inside. Chat and Cases show it.
+// A conversation with one of the assistants: the messages, the box to write and what happened inside. The test bench and Cases show it.
 import { make } from "./frame.js";
 import { button, event, noModel, words } from "./parts.js";
 

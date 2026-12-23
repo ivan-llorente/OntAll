@@ -11,8 +11,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import evaluate
 import experiments
 import items
+from assistant import front
 from assistant.agents import provider
-from assistant.chat import Conversation, start
+from assistant.chat import SAME, Conversation, start
 from assistant.db import Database
 from assistant.knowledge import Company
 from assistant.loading import FOLDER, check, companies, seed
@@ -25,8 +26,9 @@ from desk import finding, people, runs
 HERE = pathlib.Path(__file__).parent
 WEB = HERE / "web"
 KINDS = {".html": "text/html", ".js": "text/javascript", ".css": "text/css"}
+CUSTOMER = "chat"     # the customer's page: /chat/<customer>. It is apart, because customers do not get the menu of the staff
 PAGES = {*desk.SECTIONS, *desk.INSIDE, "profile"}     # the first part of each address. web/frame.js shows the page of the rest of it
-MOVED = {"": "/chat", "agent": "/cases", "console": "/profile", "how-it-works.html": "/how-it-works"}     # addresses that somebody may have saved
+MOVED = {"": "/bench", "agent": "/cases", "console": "/profile", "how-it-works.html": "/how-it-works"}     # addresses that somebody may have saved
 
 
 class App:
@@ -65,8 +67,8 @@ class App:
         key = start(self.systems(given["company"]), given.get("customer"), given.get("agent"), given.get("case"))
         return {"id": key, "verification": self.db.one("select session->>'verification' as v from conversation where id = %s", key)["v"]}
 
-    def turn(self, given):
-        return Conversation(self.db, given["id"], self.make_model() if self.make_model else None, self.company, self.notice)
+    def turn(self, given, language=SAME):
+        return Conversation(self.db, given["id"], self.make_model() if self.make_model else None, self.company, self.notice, language)
 
     def message(self, given):
         with self.turn(given) as chat:
@@ -150,6 +152,8 @@ class Handler(BaseHTTPRequestHandler):
             to = MOVED.get(first) if not rest else None
         if to:
             return self.move(to + (f"?{asked}" if asked else ""))
+        if first == CUSTOMER:
+            return self.reply(200, (WEB / "customer.html").read_bytes(), "text/html")
         self.reply(200 if first in PAGES else 404, (WEB / "index.html").read_bytes(), "text/html")      # an unknown address also gets the frame, which says so
 
     def static(self, name):
@@ -170,6 +174,8 @@ class Handler(BaseHTTPRequestHandler):
         name = self.path.removeprefix("/api/")
         if not self.local() or self.headers.get("Content-Type") != "application/json":
             return self.reply(403, {"error": "not allowed"})
+        if name.startswith("chat/"):
+            return self.reply(*front.answer(self.app, name.removeprefix("chat/"), self.rfile.read(int(self.headers.get("Content-Length", 0)))))
         if name.startswith("desk/"):
             body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
             return self.reply(*desk.answer(self.app.db, name.removeprefix("desk/"), self.headers.get("X-Person"), body))

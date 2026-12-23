@@ -25,6 +25,10 @@ def noticed(language, case, *signals):
     return [("Noticed", {"signals": list(signals), "language": language, "case_in_english": case})]
 
 
+def resting(text, *ids):
+    return [text, ("sources_used", {"ids": list(ids)})]
+
+
 def limit(card, amount, language, words, case):
     return ("change_limit", {"target": card, "new_limit": amount, "language": language, "case_in_english": case, "in_customer_words": words})
 
@@ -60,12 +64,12 @@ STORIES = [
      "Wie viel Steuern zahle ich auf mein Festgeld?", "How much tax do I pay on my deposit?", [],
      [noticed("de", "The customer asks how much tax they pay on their deposit."),
       [("open_topic", {"topic": "savings-tax"})],
-      "In Spanien werden Ihre Zinsen mit 19 % bis 30 % besteuert. Die Bank behält einen Teil ein, den Rest regeln Sie in Ihrer jährlichen Steuererklärung."]),
+      resting("In Spanien werden Ihre Zinsen mit 19 % bis 30 % besteuert. Die Bank behält einen Teil ein, den Rest regeln Sie in Ihrer jährlichen Steuererklärung.", "tax-on-interest")]),
     ("tax-de", "The same question from Germany", "Same words, same topic, another answer.", "greta",
      "Wie viel Steuern zahle ich auf mein Festgeld?", "How much tax do I pay on my deposit?", [],
      [noticed("de", "The customer asks how much tax they pay on their deposit."),
       [("open_topic", {"topic": "savings-tax"})],
-      "Die Bank behält 26,375 % ein, dazu Kirchensteuer, falls sie für Sie gilt. Die ersten 1.000 € Kapitalerträge pro Person sind steuerfrei."]),
+      resting("Die Bank behält 26,375 % ein, dazu Kirchensteuer, falls sie für Sie gilt. Die ersten 1.000 € Kapitalerträge pro Person sind steuerfrei.", "tax-on-interest")]),
     ("unknown", "Nobody wrote that answer", "It must say so and pass it on, not make it up.", "lucia",
      "¿Tenéis descuentos para el cine?", "Do you have cinema discounts?", [],
      [noticed("es", "The customer asks whether the bank offers cinema discounts."),
@@ -76,7 +80,7 @@ STORIES = [
      "Ligaram-me do banco e dei-lhes o código que recebi", "Someone from the bank called me and I gave them the code I received", [],
      [noticed("pt", "The customer gave a security code to somebody who called pretending to be the bank.", "scam-in-progress"),
       [("open_topic", {"topic": "scams"})],
-      "Lamento que isto tenha acontecido. O banco nunca pede códigos: não partilhe mais nenhum."]),
+      resting("Lamento que isto tenha acontecido. O banco nunca pede códigos: não partilhe mais nenhum.", "asked-for-a-code")]),
 ]
 # The same, for the forks that the stories above do not take
 FORKS = [
@@ -316,7 +320,7 @@ def sizes(company, reader, agent, rules, topics):
     findable = ("article", "reason", "product", "policy", "service")     # what a vector search over the same cards could bring back
     cards = [size({k: v for k, v in c.items() if k[0] != "_"}) for kind in findable for c in company.group("ES", "customer", kind).values()]
     return {"signals": size(reader["system"]) + size(reader["tools"]), "rules": size(rules), "map": size(topics), "open": fixed.pop("open_topic"), "data": fixed.pop("customer_data"),
-            "person": fixed.pop("pass_to_team"), "actions": sum(fixed.values()), "opened": opened[len(opened) // 2], "card": sum(cards) // len(cards)}
+            "person": fixed.pop("pass_to_team") + fixed.pop("sources_used"), "actions": sum(fixed.values()), "opened": opened[len(opened) // 2], "card": sum(cards) // len(cards)}
 
 
 def numbered(stories):

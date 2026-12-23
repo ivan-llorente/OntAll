@@ -1,8 +1,10 @@
 // The frame of every page: the header, the side and the page of the address. Each page is a module, <page>.js, that exports
 // show(box, desk, ...rest): `rest` is what the address says after the page. If it also exports `fill`, the page is as tall as the window
 // and its panes scroll by themselves. The server checks every permission: here nothing is decided.
+import { make } from "./dom.js";
+export { make };
+
 const $ = id => document.getElementById(`f-${id}`);
-export const make = (tag, cls, ...inside) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...inside); return e; };
 export const options = (select, all, value) => { select.replaceChildren(...all.map(([v, text]) => { const o = make("option", "", text); o.value = v; return o; })); select.value = value; };
 
 const stored = key => { try { return localStorage.getItem(key); } catch { return null; } };     // a browser may forbid it: then nothing is remembered
@@ -55,7 +57,7 @@ async function begin() {     // the company, and who there is in it
 }
 
 function paintCompany() {
-  $("brand").href = companies[company] ? address("/chat") : "/chat";
+  $("brand").href = companies[company] ? address("/bench") : "/bench";
   options($("company"), Object.entries(companies), companies[company] ? company : "");
   $("l-company").hidden = Object.keys(companies).length < 2 && !!companies[company];
 }
@@ -135,9 +137,9 @@ $("company").onchange = () => {     // the same page of the other company: the r
   company = $("company").value; const [, first] = location.pathname.split("/");
   history.pushState(null, "", address(`/${first}`)); begin();
 };
-document.addEventListener("click", e => {     // links between pages do not reload
+document.addEventListener("click", e => {     // links between pages do not reload. The customer's page, /chat, is not one of these
   const a = e.target.closest?.("a[href^='/']");
-  if (!a || a.target || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || /^\/(static|api)\//.test(a.getAttribute("href"))) return;
+  if (!a || a.target || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || /^\/(static|api|chat)\b/.test(a.getAttribute("href"))) return;
   const to = new URL(a.href);
   e.preventDefault(); visit(to.pathname, Object.fromEntries(to.searchParams), to.hash);
 });

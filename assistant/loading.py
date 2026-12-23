@@ -74,7 +74,7 @@ def cards_of(db, release):
 def check_all(company_documents, cards):
     """The problems of a company's cards, or an empty list."""
     model, info, languages = (company_documents[k] for k in ("model", "company", "languages"))
-    errors = check.check_variants(model, cards, info["markets"]) + check.check_languages(cards, info, languages)
+    errors = check.check_variants(model, cards, info["markets"]) + check.check_languages(cards, info, languages, model)
     for market in info["markets"]:
         errors = errors or check.check_cards(model, check.in_market(cards, market))
     return errors

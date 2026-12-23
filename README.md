@@ -34,7 +34,7 @@ python server.py                     # open http://localhost:8000
 | `INDEX_LIMIT` | Number of topics up to which the prompt lists them all. 150 by default |
 | `MODEL_ID` | Another model for everything. By default `claude-sonnet-5-6` or `gpt-6.2-sol`. To try one only in the tests, choose it there |
 
-To update a copy you already had: `git pull`, `pip install -r requirements.txt` and `python server.py`. The database updates itself without losing anything.
+To update a copy you already had: `git pull`, `pip install -r requirements.txt`, `python load.py` and `python server.py`. The database updates itself without losing anything, and `load.py` publishes the cards again, because the customer's page needs its texts.
 
 What you write, the customer's invented data and the cards are sent to that provider. Nothing else leaves your computer.
 
@@ -44,7 +44,8 @@ Every page has the same header, with the menu, the company and who you are. When
 
 | Page | Address | What it is for |
 |---|---|---|
-| **Chat** | `/chat/<customer>` | Pick a customer, write or pick an example, and see on the right the topics opened, what code decided and the customer's data as it is now |
+| **Customer's chat** | `/chat/<customer>` | What a customer gets, on its own page and without the menu: the notice that it is not a person, a person at any time even if the model is down, the language apart from the country, where each reply comes from, and "Not right". Its fixed texts are in nine languages and never come from the model |
+| **Test bench** | `/bench/<customer>` | Pick a customer, write or pick an example, and see on the right the topics opened, what code decided and the customer's data as it is now |
 | **Cases** | `/cases/<case>` | What the chat passed to a person, and an assistant to solve it |
 | **Content** | `/content/<kind>/<id>` | Every topic, article and rule as customers get it now, with what changes in each country, what the assistant sees of it, and a search. **Change** opens any of them in a draft |
 | **Drafts** | `/drafts/<number>` | Changes to the content that customers do not see: the texts, what each country has of its own, the sources and the facts that are missing, with what the assistant would see. It saves by itself. A draft cannot be tested, signed or published from the page yet |
@@ -108,7 +109,7 @@ docker compose down                       # stop it; add -v to delete the data t
 
 The tables are made by the files in `migrations/`, plain SQL with a number, as in Flyway. [yoyo](https://ollycope.com/software/yoyo/latest/) runs the ones a database lacks, each in a transaction, and notes them in the database itself. `server.py`, `load.py` and `evaluate.py` do it when they start.
 
-To change something, add `0011.what-it-does.sql`, beginning with `-- depends: 0010.finding`. Never edit a file that has already run somewhere: it would not run again, and nothing would warn you. The contents, that is the cards, do not go here: they come in with `load.py`, as releases.
+To change something, add `0012.what-it-does.sql`, beginning with `-- depends: 0011.customers-page`. Never edit a file that has already run somewhere: it would not run again, and nothing would warn you. The contents, that is the cards, do not go here: they come in with `load.py`, as releases.
 
 ```bash
 python migrate.py --list                  # what this database has and what it lacks
@@ -128,7 +129,7 @@ About 390 actions per second, ten at a time. The texts are random words, so this
 
 | File | What it does |
 |---|---|
-| `knowledge/` | The cards: 510 articles of the bank, and the shop. `model.yaml` says what a card can be, `check.py` checks them and holds the gate, and `settings.yaml` says what the simulated systems do, the examples of the page and, under `settings:`, the starting values that a company changes. Only `load.py` reads the cards |
+| `knowledge/` | The cards: 510 articles of the bank, and the shop. `model.yaml` says what a card can be, `check.py` checks them and holds the gate, and `settings.yaml` says what the simulated systems do, the examples of the page, the teams that the customer's page calls and, under `settings:`, the starting values that a company changes. Only `load.py` reads the cards |
 | `migrations/` | The tables, with a comment on each, in the order in which they were added |
 | `migrate.py` | Runs the migrations that a database lacks, or lists them |
 | `assistant/loading.py` | From files to releases. The content ingesters will write here |
@@ -137,11 +138,12 @@ About 390 actions per second, ten at a time. The texts are random words, so this
 | `assistant/guard.py` | The hook that decides, and the case for the human agent |
 | `assistant/noticing.py` | The call that points out signals in each message |
 | `assistant/agents.py` | The two agents, their rules and tools, and the choice of model |
+| `assistant/front.py` | What the customer's page can ask for, and the only things it gets back |
 | `assistant/chat.py` | One turn of a conversation, with its pauses |
 | `assistant/systems.py` | Simulated systems of the company |
 | `assistant/db.py` | The connection, the customer's role, and where Strands saves conversations |
 | `desk/` | The server's side of the pages that depend on who you are: `people.py` has the people, their permissions and the record of what they do, `content.py` reads the content, `drafts.py` changes it without customers noticing and builds the release to test each draft, `finding.py` measures which topic opens and keeps the phrases, `runs.py` lets one long run go at a time, `wording.py` says its problems in plain words, and `api.py` has what the page can ask for |
-| `web/` | The pages, in plain JavaScript: `frame.js` is the header and what they share, `style.css` the design of all of them, and each page is a module with the name of its address |
+| `web/` | The pages, in plain JavaScript: `customer.html` and `customer.js` are the customer's, and the others are for the staff: `frame.js` is the header and what they share, `style.css` the design of all of them, and each page is a module with the name of its address |
 | `server.py`, `how-it-works.html` | The local web server, and the page that explains it all |
 | `explain.py` | Plays the messages of `how-it-works.html`, records each step and statement, and writes it into the page |
 | `evaluate.py` | The tests with a real model, for the page and for the terminal |
@@ -205,4 +207,5 @@ Loading cards and "Reset data" do not touch the history. Deleting the Docker vol
 - Real company systems, or what publishing needs: users, encryption, backups, how long data is kept. The page only answers on your own computer.
 - Publishing from the page what is written in a draft. The published cards still change in `knowledge/` and are loaded again. Policies, actions, escalations and the words of each language cannot be written in a draft yet.
 - Review of the escalation rules by people who know about vulnerable customers and fraud.
-- Native review of the approved texts and team names in nine languages. An AI wrote them.
+- A page to read what customers report with "Not right". It is kept in the table `fault_report`.
+- Native review of the approved texts, those of the customer's page and the team names in nine languages. An AI wrote them.
