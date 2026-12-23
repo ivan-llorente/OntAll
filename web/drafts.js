@@ -1,5 +1,6 @@
 // Changing the content in a draft, that customers do not see: /drafts (the list), /drafts/new and /drafts/<id>, with ?kind= and &card= for one of its pieces.
 // What is typed is kept here and saved by itself a second later. Nothing on the page is painted again while somebody types: only what is said about it.
+import { improve } from "./drafts-test.js";
 import { button, facts, fold, link, words } from "./parts.js";
 
 const WAIT = 1000, OWN = "by_market.";
@@ -396,9 +397,11 @@ async function edit(box, desk, id) {
       try { await call("draft_discard", { id }); visit("/drafts"); } catch (e) { paintTop(e.message); scrollTo(0, 0); }
     }, "danger"), button("Keep it", () => { ask.hidden = true; begin.hidden = false; begin.focus(); })), begin = button("Discard the draft", () => { ask.firstChild.textContent = data.pieces.length ? `${many(data.pieces.length, "changed piece")} will be lost.` : "Discard it?"; ask.hidden = false; begin.hidden = true; ask.querySelector("button").focus(); }, "plain");
     ask.hidden = true;
-    return make("div", "foot", saved, make("div", "row push", ...(data.draft.mine ? [begin, ask] : []), button("Save and continue later", async () => { await flush(); if (!clash && !failed) visit("/drafts"); }, "main")));
+    return make("div", "foot", saved, button("Does it improve?", () => test.jump(), "plain"), make("div", "row push", ...(data.draft.mine ? [begin, ask] : []), button("Save and continue later", async () => { await flush(); if (!clash && !failed) visit("/drafts"); }, "main")));
   }
-  function refresh() { watch.forEach(w => w()); if (alive()) paintTop(); }
+  // Testing it against what is published. The panel is made once, and asks again after each change
+  const test = improve(desk, id, { act, revision: () => data.draft.revision, ready: async () => { await flush(); return !clash && !failed; } });
+  function refresh() { watch.forEach(w => w()); if (alive()) paintTop(); test.changed(); }
   function repaint() {     // everything, leaving who is typing where they were
     const now = document.activeElement, box = now?.closest(".edit [id]"), all = x => [...x.querySelectorAll("input,textarea,select,button")], n = box ? all(box).indexOf(now) : -1, [from, to] = n < 0 ? [] : [now.selectionStart, now.selectionEnd];
     render(); if (n < 0) return;
@@ -424,6 +427,7 @@ async function edit(box, desk, id) {
       }
       side.append(...draftPanel(), seesPanel());
     } else side.append(...draftPanel());
+    main.append(test.node);
     refresh(); if (clash) conflict();
     if (focus !== undefined) { scrollTo(0, y); const to = focus && document.getElementById(focus); (to?.matches("[tabindex]") ? to : to?.querySelector("textarea,input,select,button") ?? to)?.focus({ preventScroll: true }); }
   }

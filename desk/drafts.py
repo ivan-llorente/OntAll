@@ -192,11 +192,22 @@ def _moved(edit, published, markets):
     return bool(differing(edit["before"], published, markets)) or bool(edit["before"]) != bool(published)
 
 
-def _signable(draft, edits, found, published, info):
-    """Why it cannot be signed yet, or an empty list."""
+def alternative(db, draft):
+    """Version A of one of its topics, while somebody writes another wording, or nothing."""
+    return db.one("select * from draft_alternative where draft = %s", draft)
+
+
+def with_alternative(edits, a):
+    """The edits as they would be with version A instead of the wording that is being written now."""
+    return {**edits, ("topic", a["card"]): {**a, "kind": "topic", "op": "put"}}
+
+
+def _signable(draft, edits, found, published, info, two=None):
+    """Why it cannot be signed yet, or an empty list. `two`: version A of a topic, if there is one."""
     reasons = [CLOSED[draft["state"]]] if draft["state"] in CLOSED else [] if edits else ["Nothing has been changed yet."]
     reasons += [f"{name[0].upper()}{name[1:]}: the published version has changed since you began." for (kind, id), e in edits.items()
                 if _moved(e, plain(published[kind].get(id)), info["markets"]) for name in [called(kind, e["body"] or e["before"])]]
+    reasons += [f"There are two wordings of {called('topic', two['body'])}. Choose one."] if two else []
     return reasons + [p["text"] for p in found] + [g["text"] for e in edits.values() if e["body"] for g in wording.gaps(e["body"], info)]
 
 
@@ -204,29 +215,33 @@ def signable(db, draft):
     row = db.one("select * from draft where id = %s", draft)
     documents, published = _cards(db, active(db, row["company"]))
     edits = _edits(db, draft)
-    reasons = _signable(row, edits, _problems(documents, _with(published, edits), edits), published, documents["company"])
+    reasons = _signable(row, edits, _problems(documents, _with(published, edits), edits), published, documents["company"], alternative(db, draft))
     return {"ok": not reasons, "reasons": reasons}
 
 
 # ---- The release to test it
 
-def release_for(db, draft):
-    """The release of the current revision, on top of what is published now. It is built once; those of earlier revisions go."""
+def release_for(db, draft, a=None):
+    """The release of the current revision, on top of what is published now. It is built once; those of earlier revisions go.
+    With `a`, the one that has version A of a topic: that one is not kept for later."""
     with db.tx() as c:
         row = c.execute("select * from draft where id = %s for update", (draft,)).fetchone()      # nobody edits it meanwhile
         if not row:
             raise Mistake("There is no such draft.")
-        base = active(db, row["company"])
-        built = c.execute("select id from release where draft = %s and draft_revision = %s and parent = %s order by id desc limit 1", (draft, row["revision"], base)).fetchone()
+        base, revision = active(db, row["company"]), None if a else row["revision"]
+        built = c.execute("select id from release where draft = %s and draft_revision = %s and parent = %s order by id desc limit 1", (draft, revision, base)).fetchone()
         if built:
             return built["id"]
-        documents, cards = cards_with(db, draft, base)
-        found = _problems(documents, cards, _edits(db, draft))
+        documents, published = _cards(db, base)
+        edits = with_alternative(_edits(db, draft), a) if a else _edits(db, draft)
+        cards = _with(published, edits)
+        found = _problems(documents, cards, edits)
         if found:
-            raise Mistake("It cannot be tested yet. " + " ".join(p["text"] for p in found[:3]))
-        release = loading.insert_release(c, row["company"], documents, cards, f"Draft {draft}: {row['title']}"[:200], "draft", base)
-        c.execute("update release set draft = %s, draft_revision = %s where id = %s", (draft, row["revision"], release))
-        _clear(c, draft, release)
+            raise Mistake(f"{'Version A' if a else 'It'} cannot be tested yet. " + " ".join(p["text"] for p in found[:3]))
+        release = loading.insert_release(c, row["company"], documents, cards, f"Draft {draft}{', version A' if a else ''}: {row['title']}"[:200], "draft", base)
+        c.execute("update release set draft = %s, draft_revision = %s where id = %s", (draft, revision, release))
+        if not a:
+            _clear(c, draft, release)
     return release
 
 
@@ -235,7 +250,8 @@ def _clear(c, draft, keep=None):
     for r in c.execute("""select id from release r where draft = %s and id is distinct from %s and not active and activated is null
                           and not exists (select 1 from conversation where release = r.id)
                           and not exists (select 1 from experiment where release = r.id and finished is null and started > now() - interval '1 day')
-                          and not exists (select 1 from finding_run where release = r.id and finished is null and started > now() - interval '1 day')""", (draft, keep)).fetchall():
+                          and not exists (select 1 from finding_run where release = r.id and finished is null and started > now() - interval '1 day')
+                          and not exists (select 1 from draft_test where release = r.id and finished is null and started > now() - interval '1 day')""", (draft, keep)).fetchall():
         with contextlib.suppress(ForeignKeyViolation), c.transaction():     # a conversation began meanwhile
             c.execute("delete from release where id = %s", (r["id"],))
 
@@ -646,7 +662,7 @@ def get(db, company, who, given):
                       "author": names.get(row["author"], row["author"]), "mine": row["author"] == who.id, "authors": [names.get(a, a) for a in authors],
                       "write": row["state"] in OPEN and people.may(who, "propose", kind="article")},
             "pieces": [{"kind": k, "id": i, "name": title(k, e["body"] or e["before"]), "state": "removed" if e["op"] == "remove" else "changed" if e["before"] else "new"} for (k, i), e in edits.items()],
-            "piece": piece, "topic": topic, "sees": sees, "problems": found, "left": _signable(row, edits, found, published, info),
+            "piece": piece, "topic": topic, "sees": sees, "problems": found, "left": _signable(row, edits, found, published, info, alternative(db, id)),
             "markets": {k: m["name"] for k, m in info["markets"].items()},
             "choices": {k: [{"id": i, "name": title(k, c)} for i, c in cards[k].items()] for k in wanted}}
 

@@ -77,3 +77,34 @@ def says(text, wanted):
     if simple(wanted) in words().number:        # "ten" is not in "attention"
         return bool(re.search(rf"(?<!\w){re.escape(simple(wanted))}(?!\w)", simple(text)))
     return wanted.lower() in text.lower()
+
+
+WRITTEN = r"(?<![\d.,])\d+(?:[.,\s\u00a0\u202f']\d{3}(?!\d))*(?:[.,]\d+)?"      # a number as people write it: 1.000, 1,000 and 1 000
+SIGN = {"euro": " €", "percent": " %"}
+
+
+def lost(text, other):
+    """The figures of a text that another one does not give, as the first one writes them. The same number with another unit is another figure."""
+    theirs, given = {float(n) for n in re.findall(NUMBER, plain(other))}, figures(other)
+    theirs |= {n for n, _ in given}
+    found, mine = {}, set()
+
+    def gone(value, unit):
+        return value not in theirs or bool(unit and (value, unit) not in given and any(n == value for n, _ in given))
+
+    for m in re.finditer(WRITTEN, text):
+        if not (number := re.fullmatch(NUMBER, plain(m[0]))):
+            continue
+        value, written, unit = float(number[1]), m[0], None
+        mine.add(value)
+        for shape in (r"\s?[^\W\d]+[\s-][^\W\d]+", r"\s?(?:%|€|-?[^\W\d]+)"):      # "14 working days" before "14 days"
+            if not unit and (x := re.match(shape, text[m.end():])) and words().after.fullmatch(simple(m[0] + x[0])):
+                unit, written = next((u for n, u in figures(m[0] + x[0]) if n == value), None), m[0] + x[0]
+        if not unit and re.search(r"€\s?$", text[:m.start()]):
+            unit, written = "euro", f"€{m[0]}"
+        if gone(value, unit):
+            found.setdefault((value, unit), " ".join(written.split()))
+    for value, unit in sorted(figures(text)):      # those written in words. "One" is often just an article
+        if value not in mine and value != 1 and gone(value, unit):
+            found.setdefault((value, unit), f"{value:g}{SIGN.get(unit) or f' {unit}s'}")
+    return list(found.values())

@@ -252,6 +252,11 @@ ins,del{border-radius:2px;text-decoration-thickness:2px}ins{background:var(--on-
 .finding-one{grid-template-columns:minmax(0,1fr) 340px}.notice .button[aria-current]{background:var(--lime);color:var(--on-lime);font-weight:650}
 @media(max-width:1240px){.finding-one{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:900px){.finding th.title,.phrases th.title{display:block;border:0;padding:0}.finding tr,.phrases tr{padding-block:var(--s3)}.finding td button,.phrases td .row{margin:0}}
+/* whether a draft improves what is published */
+.improve{scroll-margin-top:calc(var(--bar) + 16px)}.improve:focus{outline:none}.improve .answer{padding-top:var(--s4);border-top:1px solid var(--line)}.improve .counted{font-size:var(--t3)}
+.improve .old,.improve .old :is(h3,h4,.tag){color:var(--soft)}.improve .old .tag{background:var(--ground)}.improve .lost{border-color:var(--bad)}.improve .tabs button{border-color:var(--edge)}
+.improve .fold>*+*{margin-top:var(--s2)}.improved table{table-layout:fixed}.improved :is(th,td):nth-child(n+2){width:28%}
+@media(max-width:900px){.improved th.title{display:block;border:0;padding:0}.improved :is(th,td):nth-child(n+2){width:100%}.improved tr{padding-block:var(--s3)}}
 
 /* 13. The customer's page, /chat: customer.html. No menu; the rest is the same. Its sizes follow the text size of the browser ------- */
 .customer{--t1:.8125rem;--t2:1rem;--t3:1.0625rem;--t4:1.25rem;display:flex;flex-direction:column;height:100dvh;max-width:720px;margin:0 auto;border-inline:1px solid var(--line)}
