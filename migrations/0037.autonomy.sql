@@ -1,4 +1,4 @@
--- depends: 0035.supervisors-shift
+-- depends: 0036.what-to-fix
 
 -- What the chat does by itself in each country. It is not in the release: it changes without publishing any content, and the gate reads it before each action.
 -- It can only take away from what the level of the action allows. An action without a row is off.

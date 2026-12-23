@@ -94,8 +94,8 @@ async function one(box, desk, action) {
     if (!n) return d.state === "chat" && d.share === 100 ? null : make("section", "panel boxed stack", heading("Next phase"), make("p", "", d.pending ? "There is no approved plan yet: one waits for a signature." : "There is no approved plan that goes further. It needs one, signed by another person."));
     const wrong = alarm(), go = button(`Move to ${short(n)}`, () => work(), "main"), work = act(wrong, [go], "autonomy_move", () => ({ plan: n.plan, phase: n.phase }), `Moved to ${n.says}.`);
     go.disabled = !n.ok || !d.can.move;
-    const missing = make("p", "note", n.ok ? "" : `It cannot move on yet. Missing: ${and(n.missing)}.`); missing.id = "missing"; if (!n.ok) go.setAttribute("aria-describedby", "missing");
-    return make("section", "panel boxed stack", heading(`Move ${d.country} from ${short(d)} to ${short(n)}`), make("ul", "conditions", ...n.conditions.map(c => make("li", "", make("span", c.ok === null ? "tag" : c.ok ? "tag good" : "tag bad", c.ok === null ? "To know" : c.ok ? "Met" : "Missing"), make("span", "", make("b", "", `${c.name}: `), c.says)))),
+    const missing = make("p", "note", n.ok ? "" : `It cannot move on yet. Not met: ${and(n.missing)}.`); missing.id = "missing"; if (!n.ok) go.setAttribute("aria-describedby", "missing");
+    return make("section", "panel boxed stack", heading(`Move ${d.country} from ${short(d)} to ${short(n)}`), make("ul", "conditions", ...n.conditions.map(c => make("li", "", make("span", c.ok === null ? "tag" : c.ok ? "tag good" : "tag bad", c.ok === null ? "To know" : c.ok ? "Met" : "Not met"), make("span", "", make("b", "", `${c.name}: `), c.says)))),
       ...(d.can.move ? [make("div", "row", go, link("Wait", address("/autonomy"), "button"))] : [make("p", "note", "The owner of the action moves it.")]), missing, wrong);
   }
 

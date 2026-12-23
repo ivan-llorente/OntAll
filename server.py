@@ -22,7 +22,7 @@ from assistant.noticing import notice
 from assistant.settings import setting
 from assistant.systems import Systems
 from desk import api as desk
-from desk import finding, people, reserved, runs, scheduled, suggestions
+from desk import finding, people, reserved, runs, scheduled, signals, suggestions
 
 HERE = pathlib.Path(__file__).parent
 WEB = HERE / "web"
@@ -215,6 +215,7 @@ if __name__ == "__main__":
             suggestions.later(app.db, company)      # if they are not there yet
     scheduled.begin(app.db)     # what was signed for a day is published on it
     tracing.begin(app.db)       # what was promised, and what has been kept long enough
+    signals.begin(app.db)       # what is seen in the conversations, every hour
     checking.begin(app.db, app.company)     # it goes on with whatever another server left without confirming
     try:
         serve(app, port).serve_forever()

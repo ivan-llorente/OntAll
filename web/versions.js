@@ -74,8 +74,16 @@ export async function show(box, desk, kind, id) {
   if (["article", "topic", "product", "reason", "action"].includes(kind) && !data.removed) {
     const stop = await stopper(desk, kind, id); if (stop.button) box.querySelector(".head").append(make("div", "row", stop.button)); box.firstElementChild.after(stop.node);
   }
+  const effect = await call("quality_effect", { kind, card: id }); if (effect.sides) box.append(around(desk, effect));
   if (data.control) box.append(control(desk, kind, id));
   if (all.length > 1) await compare(true);
+}
+
+/** What happened with the piece in the conversations, before and after the version in use */
+function around({ make }, { sides: [before, after], version, whole }) {
+  const names = [["opened", "Opened it"], ["again", "Asked about it again"], ["handed", "Passed to a person"]], figure = (side, k) => side.opened ? k === "opened" ? many(side.opened, "customer") : `${side[k]} of ${side.opened}` : "No data";
+  return make("section", "panel", make("h2", "", "In the conversations, before and after"), make("p", "note", `Customers, in the ${before.days} days before version ${version} and in ${whole ? `the ${after.days} days after` : after.days ? `the ${many(after.days, "day")} since. It is complete after ${before.days}` : "the hours since. It is too soon to compare"}.`),
+    table(["", "Before", "After"], names.map(([k, name]) => [name, figure(before, k), figure(after, k)])), make("p", "", "These figures may have changed for other reasons."));
 }
 
 /** For independent control: the whole history in a file, and a finding for whoever is in charge of the piece */

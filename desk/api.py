@@ -5,7 +5,7 @@ import traceback
 
 from assistant import loading
 
-from . import autonomy, cases, clashes, content, conversations, correcting, drafts, excepting, extracting, failing, finding, full_check, inbox, people, policies, proposing, publishing, reorganising, replying, settings, settling, shift, signing, sources, stopping, suggestions, testing, updating, variants, versions, words
+from . import autonomy, cases, clashes, content, conversations, correcting, drafts, excepting, extracting, failing, finding, full_check, inbox, people, policies, proposing, publishing, quality, reorganising, replying, settings, settling, shift, signing, sources, stopping, suggestions, testing, updating, variants, versions, words
 from .errors import Changed, Mistake, NotAllowed
 
 # The pages of the web: the name of each one, which is also its address, and the permissions that open it: any of them, in any place.
@@ -14,11 +14,11 @@ SECTIONS = {
     "bench": ("Test bench", None), "cases": ("Cases", ["handle_case"]), "shift": ("The shift", list(shift.READS)),
     "content": ("Content", ["read"]), "topics": ("Topic map", ["read"]), "words": ("Words and texts", ["read"]), "markets": ("Countries", ["read"]), "sources": ("Sources", ["read"]),
     "inbox": ("Inbox", ["sign_as_owner", "sign_as_market", "sign_as_risk", "sign_as_actions", "sign_language", "sign_restore", "propose", "stop"]), "history": ("History", ["read"]),
-    "quality": ("What to fix", ["sign_test", "sign_as_owner"]), "experiments": ("Experiments", None), "conversations": ("Conversations", ["see_conversation"]),
+    "quality": ("What to fix", ["sign_test", "sign_as_owner", "sign_language"]), "experiments": ("Experiments", None), "conversations": ("Conversations", ["see_conversation"]),
     "policies": ("Policies", ["read"]), "autonomy": ("Autonomy", ["read"]), "access": ("Access", ["give_access", "export"]), "settings": ("Settings", ["read"]),
     "how-it-works": ("How it works", None)}
 INSIDE = {"drafts": ("Drafts", ["read"], "content"), "finding": ("How topics are found", ["read"], "content"), "reviews": ("Review", ["read"], "inbox"), "versions": ("Versions", ["read"], "content"), "tests": ("Tests", ["read"], "experiments")}     # pages inside another one, that is the last value. They are not in the menu
-READY = {"autonomy", "bench", "cases", "shift", "content", "topics", "words", "markets", "sources", "inbox", "history", "experiments", "conversations", "policies", "settings", "how-it-works"}     # each one needs web/<section>.js
+READY = {"autonomy", "bench", "cases", "shift", "content", "topics", "words", "markets", "sources", "inbox", "history", "quality", "experiments", "conversations", "policies", "settings", "how-it-works"}     # each one needs web/<section>.js
 
 # The menu of the header, in its order. A group with more than one page built shows them at the side of each of them
 MENU = {"Test bench": ["bench"], "Cases": ["cases", "shift"], "Content": ["content", "topics", "words", "markets", "sources"], "Review": ["inbox", "history"], "Quality": ["quality", "experiments", "conversations"],
@@ -100,7 +100,7 @@ def home(db, company, who, given):
                         else titles.get(r["about_id"]) if r["about_kind"] == "draft" else loaded.get(r["about_id"]) if r["about_kind"] == "source" else suggested.get(r["about_id"]) if r["about_kind"] == "suggestion" else f"case {r['about_id'][:6].upper()}" if r["about_kind"] == "case" else f"{r['about_kind']} {r['about_id']}"} for r in rows]}
 
 
-CALLS = {"me": me, "screen": screen, "home": home, **autonomy.CALLS, **cases.CALLS, **excepting.CALLS, **shift.CALLS, **replying.CALLS, **content.CALLS, **conversations.CALLS, **drafts.CALLS, **finding.CALLS, **failing.CALLS, **correcting.CALLS, **testing.CALLS, **full_check.CALLS, **policies.CALLS, **proposing.CALLS, **reorganising.CALLS, **signing.CALLS, **publishing.CALLS, **inbox.CALLS, **sources.CALLS, **extracting.CALLS, **clashes.CALLS, **updating.CALLS, **settings.CALLS, **settling.CALLS, **stopping.CALLS, **suggestions.CALLS, **variants.CALLS, **versions.CALLS, **words.CALLS}
+CALLS = {"me": me, "screen": screen, "home": home, **autonomy.CALLS, **cases.CALLS, **excepting.CALLS, **shift.CALLS, **replying.CALLS, **content.CALLS, **conversations.CALLS, **drafts.CALLS, **finding.CALLS, **failing.CALLS, **correcting.CALLS, **testing.CALLS, **full_check.CALLS, **policies.CALLS, **proposing.CALLS, **reorganising.CALLS, **signing.CALLS, **publishing.CALLS, **quality.CALLS, **inbox.CALLS, **sources.CALLS, **extracting.CALLS, **clashes.CALLS, **updating.CALLS, **settings.CALLS, **settling.CALLS, **stopping.CALLS, **suggestions.CALLS, **variants.CALLS, **versions.CALLS, **words.CALLS}
 WITHOUT_PERSON = {"companies", "sign_in"}     # to pick a company, and then who you are in it
 OPTIONAL = {"screen"}     # some pages are open to whoever has not said who they are
 
