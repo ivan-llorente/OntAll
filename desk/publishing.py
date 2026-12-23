@@ -28,19 +28,25 @@ def publish(c, db, draft, request, who, signers):
     drafts.end_request(c, draft["id"], who, "published")
     drafts._clear(c, draft["id"], release)      # those that were built to test it
     people.note(c, company, who, "published a change", "draft", draft["id"], {"release": release, "parent": base, "request": request["id"], "signed by": signers})
-    _tell(c, db, draft, edits, documents["company"]["markets"], signers)
+    for p, keys, _ in told(db, draft, edits, documents, cards, signers):
+        c.execute("insert into change_told (draft, person, keys) values (%s, %s, %s)", (draft["id"], p.id, keys))
     return release
 
 
-def _tell(c, db, draft, edits, markets, signers):
-    """The owners of its departments, the reviewers of the countries where something changes and, if the risk is high, Risk. Neither who wrote it nor who signed it."""
-    done = {*signers, *(r["person"] for r in db.all("select person from draft_author where draft = %s", draft["id"]))}
+def told(db, draft, edits, documents, cards, done):
+    """Who has to know of a change: [(person, permissions, what is theirs in it)]. The owners of its departments, the reviewers of the countries where something
+    changes and, if the risk is high, Risk. Not those in `done`: who signs it, nor who wrote it."""
+    markets, found = documents["company"]["markets"], []
+    done = {*done, *(r["person"] for r in db.all("select person from draft_author where draft = %s", draft["id"]))}
     touched = [(kind, (e["body"] or e["before"])["_dep"], risk.affected(e["before"], e["body"], markets)) for (kind, _), e in edits.items()]
     for p in people.staff(db, draft["company"]):
-        keys = [key for key in ("owner", "market", *(["risk"] if draft["risk"] == "high" else []))
-                if any(people.may(p, f"sign_as_{key}", dep, m, kind) for kind, dep, where in touched for m in (where if where or key == "market" else [None]))]
-        if keys and p.id not in done:
-            c.execute("insert into change_told (draft, person, keys) values (%s, %s, %s)", (draft["id"], p.id, keys))
+        theirs = {key: [(dep, m) for kind, dep, where in touched for m in (where if where or key == "market" else [None]) if people.may(p, f"sign_as_{key}", dep, m, kind)]
+                  for key in ("owner", "market", *(["risk"] if draft["risk"] == "high" else []))}
+        theirs = {key: at for key, at in theirs.items() if at}
+        if theirs and p.id not in done:
+            names = {"owner": lambda at: [cards["department"][dep]["name"] for dep, _ in at], "market": lambda at: [markets[m]["name"] for m in markets if m in {x for _, x in at}], "risk": lambda at: ["Risk and compliance"]}
+            found.append((p, list(theirs), people.listed(list(dict.fromkeys(n for key, at in theirs.items() for n in names[key](at))))))
+    return found
 
 
 def to_look_at(db, company, who):
@@ -51,12 +57,13 @@ def to_look_at(db, company, who):
 
 
 def seen(db, company, who, given):
-    id = given.get("draft")
+    """They have looked at a published change. `reason`: why they leave it as it is, if they say it."""
+    id, why = given.get("draft"), drafts.clean(given.get("reason") or "", one_line=False)
     with db.tx() as c:
         if not isinstance(id, int) or isinstance(id, bool) or not c.execute("""update change_told t set seen = now() from draft d
                 where d.id = t.draft and d.company = %s and t.draft = %s and t.person = %s and t.seen is null""", (company, id, who.id)).rowcount:
             raise Mistake("There is nothing for you to look at in this change.")
-        people.note(c, company, who, "looked at a change", "draft", id)
+        people.note(c, company, who, "looked at a change", "draft", id, {"why": why} if why else None)
     return {}
 
 

@@ -1,0 +1,75 @@
+// The inbox: the proposals that wait for this person, in the order in which the server says that they should be looked at, those they sent,
+// and what they have to look at without signing. Nothing can be approved from here.
+import { and, button, capital, link, many, or, risk, table, when, words } from "./parts.js";
+
+const TABS = [["sign", "For me"], ["sent", "Sent by me"], ["back", "Sent back"], ["look", "To look at"]];
+const NONE = { sent: "Nothing of yours waits for a signature.", back: "Nobody has sent back or rejected anything of yours.", look: "Nothing new to look at." };
+const AS = { owner: "you are an owner of its department", market: "it changes in a country of yours", risk: "it is high risk" };
+
+export async function show(box, desk) {
+  const { call, make, address, move, visit, options, say, alive } = desk;
+  const asked = Object.fromEntries(new URLSearchParams(location.search)), filters = { market: asked.market || "", kind: asked.kind || "", risk: asked.risk || "" };
+  const heads = make("div", "head"), tabs = make("div", "tabs"), rows = make("div", "stack wide"), wrong = make("p", "wrong");
+  let tab = TABS.some(([k]) => k === asked.tab) ? asked.tab : "sign", data = null;
+  wrong.setAttribute("role", "alert"); tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", "What to see");
+
+  const pick = (name, label, all) => {
+    const select = make("select"); options(select, [["", all], ...choices(name)], filters[name]);
+    select.onchange = async () => { const was = filters[name]; filters[name] = select.value; try { await load(); say(`${many(data[tab].length, "row")}.`); } catch (e) { filters[name] = select.value = was; wrong.textContent = e.message; } };
+    return make("label", "field", label, select);
+  };
+  const choices = name => name === "market" ? Object.entries(data.markets) : name === "risk" ? [["high", "High"], ["medium", "Medium"], ["low", "Low"]] : [...new Set([...data.kinds, ...(filters.kind ? [filters.kind] : [])])].map(k => [k, capital(words(k))]);
+
+  async function load() {
+    const got = await call("inbox_list", Object.fromEntries(Object.entries(filters).filter(([, v]) => v)));
+    if (!alive()) return;
+    data = got; wrong.textContent = ""; paint();
+  }
+
+  // ---- The proposals
+  const what = r => [link(r.title, address(`/reviews/${r.id}`)), make("span", "note", `${and(r.kinds.map(k => capital(words(k))))}. ${r.ai ? "Proposed by the AI at the request of" : "Proposed by"} ${r.by}`), ...(r.again ? [make("span", "tag wait", "The same text was rejected before")] : [])];
+  const due = r => [make("div", "", r.overdue ? make("span", "tag bad", r.due_says) : r.due_says), ...(r.tell.length ? [make("p", "note", `${and(r.tell)} has to be told. Only whoever can sign it decides.`)] : [])];
+  const who = r => r.signers.length === 1 ? (r.signers[0].who.length ? or(r.signers[0].who) : "Nobody can now") : make("ol", "", ...r.signers.map(s => make("li", "", s.signed ? `Signed by ${s.signed}` : s.who.length ? or(s.who) : "Nobody can now")));
+  const proposals = all => table(["Change", "Risk", "Why it is up here", "Who can sign", "Due"], all.map(r => [what(r), risk(r.risk), r.here, who(r), due(r)]), "inbox");
+
+  // ---- What is not a signature
+  function item(r) {
+    const said = make("p", "wrong"), why = make("textarea"), change = r.what === "change", key = change ? { what: "change", draft: r.draft } : { what: "report", kind: r.kind, card: r.card, market: r.market, fault: r.fault };
+    const send = button("Nothing to change", () => act(() => call("inbox_nothing", { ...key, reason: why.value }), async () => { await load(); say("Noted, with your reason."); focus(); })), ask = make("div", "stack boxed", make("label", "field", "Why there is nothing to change", why), make("div", "row", send, button("Cancel", () => { ask.hidden = true; no.focus(); }, "plain")));
+    const no = button("Nothing to change", () => { ask.hidden = false; why.focus(); }), draft = button("Create a draft", () => act(() => call("inbox_draft", key), d => visit(`/drafts/${d.id}`, { kind: d.kind, card: d.card })));
+    const all = [draft, no, send];
+    ask.hidden = true; why.rows = 2; why.maxLength = 2000; said.setAttribute("role", "alert");
+    async function act(work, then) {
+      for (const b of all) b.disabled = true; said.textContent = "";
+      try { await then(await work()); } catch (e) { for (const b of all) b.disabled = false; said.textContent = e.message; if (e.status === 409) said.append(" ", button("See how it is now", () => load().catch(x => { said.textContent = x.message; }))); }
+    }
+    const name = change ? link(r.title, address(`/reviews/${r.draft}`)) : r.card && r.can_draft ? link(r.title, address(`/content/${r.kind}/${encodeURIComponent(r.card)}`, { market: r.market })) : r.title;
+    const about = change ? [make("p", "", `Already published with another person's signature, ${when(r.at)}. You are told because ${and(r.keys.map(k => AS[k]))}.`), make("p", "note", `“${r.reason}”`)]
+      : [make("p", "", `${many(r.n, "report")} ${r.country ? `in ${r.country}` : "from somebody who did not say their country"}: “${r.says}”. The last one, ${when(r.at)}.`), ...r.notes.map(t => make("p", "quote", t)), ...(r.hidden && !r.notes.length ? [make("p", "note", `${many(r.hidden, "note")} in their own words, for whoever may read conversations.`)] : [])];
+    return make("li", "stack tight", make("div", "row found", make("h3", "", name), make("span", "tag other", change ? "Published change" : "Report"), ...(change ? [risk(r.risk)] : [])), ...about,
+      make("div", "row", ...(r.can_draft ? [draft] : change || r.card ? [] : [link("Write a new piece", address("/drafts/new"), "button")]), no), ask, said);
+  }
+  const back = r => [[link(r.title, address(`/drafts/${r.id}`)), make("span", "note", and(r.kinds.map(k => capital(words(k)))))], make("span", "tag bad", r.state === "returned" ? "Sent back" : "Rejected"), `“${r.reason ?? ""}”`, r.by, when(r.at)];
+
+  function focus() { (rows.querySelector("a, button") ?? tabs.querySelector("[aria-pressed=true]")).focus(); }
+
+  function paint() {
+    const { totals, risks, away } = data, n = totals.sign, all = data[tab], filtered = Object.values(filters).some(Boolean);
+    const next = data.sign[0], counted = Object.entries(risks).filter(([, x]) => x).map(([k, x]) => `${x} ${k} risk`);
+    heads.replaceChildren(make("div", "", make("h1", "", n ? `${many(n, "proposal")} ${n === 1 ? "waits" : "wait"} for your signature` : "Nothing waits for your signature"),
+      make("p", "note", [n && `${counted.join(", ")}.`, away.length && data.signs && `If you are away, ${or(away)} ${n || away.length === 1 ? "signs" : "sign"}.`, !data.signs && "You do not sign changes. Here is what became of those you proposed."].filter(Boolean).join(" "))),
+      ...(next ? [link("Review the next one", address(`/reviews/${next.id}`), "button main")] : []));
+    const focused = tabs.contains(document.activeElement) && document.activeElement.dataset.tab;
+    tabs.replaceChildren(...TABS.map(([k, name]) => { const b = button(`${name} (${totals[k]})`, () => { tab = k; paint(); say(`${name}: ${many(data[k].length, "row")}.`); }); b.dataset.tab = k; b.setAttribute("aria-pressed", k === tab); return b; }));
+    if (focused) tabs.querySelector(`[data-tab=${focused}]`).focus();
+    move("/inbox", { tab: tab === "sign" ? "" : tab, ...filters });
+    const none = filtered && totals[tab] ? "Nothing with these filters." : tab !== "sign" ? NONE[tab] : data.signs ? "Nothing waits for your signature." : "You do not sign changes. Ask the access administrator if you should.";
+    rows.replaceChildren(...(tab === "look" && all.length ? [make("p", "note", "Nobody waits for you here: these are things that are yours to know, or that somebody says are wrong.")] : tab === "sign" && all.length ? [make("p", "note", "Each proposal is decided in its own page, with the before and after in front of you. Nothing can be approved from this list.")] : []),
+      !all.length ? make("div", "empty", make("p", "", none), ...(filtered ? [button("Remove the filters", async () => { for (const k in filters) filters[k] = ""; for (const s of bar.querySelectorAll("select")) s.value = ""; await load().catch(e => { wrong.textContent = e.message; }); })] : []))
+        : tab === "look" ? make("ul", "rows", ...all.map(item)) : tab === "back" ? table(["Change", "What happened", "Why", "Who decided", "When"], all.map(back), "inbox") : proposals(all));
+  }
+
+  await load();
+  const bar = make("div", "row filters", pick("market", "Country", "All"), pick("kind", "Kind of piece", "All"), pick("risk", "Risk", "All"));
+  box.append(heads, make("div", "stack", tabs, bar), wrong, rows);
+}

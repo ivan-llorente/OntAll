@@ -39,7 +39,7 @@ async function list(box, { call, make, address, move, say }) {
     })))) : make("div", "empty", make("p", "", only ? "You have no drafts. Open any piece of the content and press Change." : "Nobody has a draft now."), link("See the content", address("/content"), "button")));
     say(many(drafts.length, "draft"));
   }
-  box.append(make("div", "", crumbs({ make, address }), make("div", "head", make("div", "", make("h1", "", "Drafts"), make("p", "note", "Changes that customers do not see yet.")), make("div", "row", link("To review", address("/reviews"), "button"), link("Write a new one", address("/drafts/new"), "button main")))), tabs, rows);
+  box.append(make("div", "", crumbs({ make, address }), make("div", "head", make("div", "", make("h1", "", "Drafts"), make("p", "note", "Changes that customers do not see yet.")), make("div", "row", link("Inbox", address("/inbox"), "button"), link("Write a new one", address("/drafts/new"), "button main")))), tabs, rows);
   await paint(mine);
 }
 
