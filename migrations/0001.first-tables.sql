@@ -1,3 +1,6 @@
+-- The tables as they were before migrations came in. Everything here says "if not exists", so that a database made
+-- with the earlier versions takes it without losing anything. The next ones do not need to.
+
 -- Knowledge. A release never changes once loaded: a new load is a new release, so it can be undone.
 create table if not exists release (
   id bigint generated always as identity primary key,

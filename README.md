@@ -34,14 +34,18 @@ python server.py                     # open http://localhost:8000
 | `INDEX_LIMIT` | Number of topics up to which the prompt lists them all. 150 by default |
 | `MODEL_ID` | Another model. By default `claude-sonnet-5-6` or `gpt-6.2-sol` |
 
+To update a copy you already had: `git pull`, `pip install -r requirements.txt` and `python server.py`. The database updates itself without losing anything.
+
 What you write, the customer's invented data and the cards are sent to that provider. Nothing else leaves your computer.
 
 ## The page
 
 - **Customer chat**: pick a customer, write or pick an example, and see on the right the topics opened, what code decided and the customer's data as it is now.
 - **Human agent**: the cases that the chat passed on, and an assistant to solve them.
-- **Tests**: runs the prepared tests with the real model, shows each reply with what happened inside, and keeps every run. You can repeat only what failed. It costs money; the price it shows is an estimate from your last run.
+- **Experiments**: runs the prepared tests with the real model, shows each reply with what happened inside, and keeps the history of every run to compare them. You can repeat only what failed. It costs money; the price it shows is an estimate from your last run.
 - **How it works**: explains the design to somebody new, follows a request through every call to the model and every SQL statement, and compares it with a vector RAG that does the same. It is one file, `how-it-works.html`, that also opens on its own. Its data comes from the real cards and code: run `python explain.py` after changing them.
+
+Each one has its own address, such as `/experiments/12`, and the menu at the top goes from one to another. A chat is still there when you come back.
 
 ## Try this
 
@@ -87,6 +91,19 @@ docker compose exec db psql -U assistant  # look inside
 docker compose down                       # stop it; add -v to delete the data too
 ```
 
+### Changing the tables
+
+The tables are made by the files in `migrations/`, plain SQL with a number, as in Flyway. [yoyo](https://ollycope.com/software/yoyo/latest/) runs the ones a database lacks, each in a transaction, and notes them in the database itself. `server.py`, `load.py` and `evaluate.py` do it when they start.
+
+To change something, add `0003.what-it-does.sql`, beginning with `-- depends: 0002.experiments`. Never edit a file that has already run somewhere: it would not run again, and nothing would warn you. The contents, that is the cards, do not go here: they come in with `load.py`, as releases.
+
+```bash
+python migrate.py --list                  # what this database has and what it lacks
+python migrate.py                         # brings it up to date without starting anything else
+```
+
+A database made before there were migrations needs nothing special: the first file finds its tables in place and leaves them as they are.
+
 Measured on a 4-core machine, with database and program on it. Median times, without the model's own time:
 
 | Articles | Topics | Find topics | Open a topic |
@@ -99,7 +116,8 @@ About 390 actions per second, ten at a time. The texts are random words, so this
 | File | What it does |
 |---|---|
 | `knowledge/` | The cards: 510 articles of the bank, and the shop. `model.yaml` says what a card can be, `check.py` checks them and holds the gate, and `settings.yaml` says what the simulated systems do and the examples of the page. Only `load.py` reads the cards |
-| `assistant/schema.sql` | The tables, with a comment on each |
+| `migrations/` | The tables, with a comment on each, in the order in which they were added |
+| `migrate.py` | Runs the migrations that a database lacks, or lists them |
 | `assistant/loading.py` | From files to releases. The content ingesters will write here |
 | `assistant/knowledge.py` | Map, search and topics |
 | `assistant/guard.py` | The hook that decides, and the case for the human agent |
@@ -111,10 +129,11 @@ About 390 actions per second, ten at a time. The texts are random words, so this
 | `server.py`, `page.html`, `how-it-works.html` | Local web page |
 | `explain.py` | Plays the messages of `how-it-works.html`, records each step and statement, and writes it into the page |
 | `evaluate.py` | The tests with a real model, for the page and for the terminal |
+| `experiments.py` | Their history in the database |
 
 ## Test it
 
-The "Tests" tab of the page does the same as `evaluate.py`, and shows its runs too.
+The "Experiments" page does the same as `evaluate.py`, and shows its runs too.
 
 ```bash
 python -m pytest -q                       # needs the database, no key, no cost: everything except the model
@@ -122,9 +141,19 @@ python evaluate.py --limit 3              # real model, costs money: a first loo
 python evaluate.py                        # all the bank's questions, cases and conversations, 4 at once (--parallel N)
 python evaluate.py --only conversations   # only whether a person comes in when it should
 python evaluate.py tienda-marejada        # the small shop
+python evaluate.py --note "shorter map"    # with a note, to recognise it in the history
+python evaluate.py --history              # what has been run, at no cost
 ```
 
-`evaluate.py` checks the topics opened, figures, names, actions, results and the language of each reply, and saves the replies in `run/`. A machine cannot tell whether the wording is good: read them. A `WRONG` line also shows what it said. The file is saved after each conversation, so a run you stop with Ctrl+C keeps what it had.
+`evaluate.py` checks the topics opened, figures, names, actions, results and the language of each reply. A machine cannot tell whether the wording is good: read them. A `WRONG` line also shows what it said. Each conversation is saved as it ends, so a run you stop with Ctrl+C keeps what it had.
+
+### The history
+
+Every run stays in the database with what it ran with: the model, the release of the cards and the version of the program, a short code that changes when the program or its checks change. In the Experiments page you can open any of them, repeat only what failed, or compare two and see which tests were fixed or broken.
+
+Earlier versions left a file for each run in `run/`. `server.py` and `evaluate.py` copy them into the history by themselves, once, and leave the files there. For files in another folder: `python evaluate.py --import FOLDER`. Those runs did not note the version of the program, and the oldest ones neither the cards nor the cost, so they appear as not known.
+
+Loading cards and "Reset data" do not touch the history. Deleting the Docker volume (`docker compose down -v`) does. To keep a copy: `docker compose exec -T db pg_dump -U assistant assistant > copy.sql`.
 
 ## Not here
 

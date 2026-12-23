@@ -3,12 +3,14 @@ It keeps no conversation in memory: they are all in the database."""
 import functools
 import json
 import pathlib
+import re
 import sys
 import threading
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import evaluate
+import experiments
 from assistant.agents import provider
 from assistant.chat import Conversation, start
 from assistant.db import Database
@@ -17,7 +19,7 @@ from assistant.loading import FOLDER, check, companies, seed
 from assistant.noticing import notice
 from assistant.systems import Systems
 
-PAGES = {"/": "page.html", "/how-it-works": "how-it-works.html"}
+PAGES = {"/": "page.html", "/agent": "page.html", "/experiments": "page.html", "/how-it-works": "page.html", "/how-it-works.html": "how-it-works.html"}
 
 
 class App:
@@ -77,43 +79,26 @@ class App:
         return {kind: kinds.count(kind) for kind in dict.fromkeys(kinds)}
 
     def tests(self, given):
-        """Earlier runs, newest first, and whether one is running."""
-        runs = []
-        for path in sorted(evaluate.RUN.glob("evaluation-*.json"), reverse=True)[:30]:
-            try:
-                r = json.loads(path.read_text(encoding="utf-8"))
-            except ValueError:      # being written right now
-                continue
-            if r.get("company", "banco-alisio") == given["company"]:
-                runs.append({"name": path.name, "model": r["model"], "good": r["good"], "done": len(r["results"]), "cost": r.get("cost")})
-        return {"runs": runs, "running": self.run.path.name if self.run and not self.run.finished else None}
+        """The history, newest first, and which one is running."""
+        return {"runs": experiments.history(self.db, given["company"]), "running": self.run.id if self.run and not self.run.finished else None}
 
     def test_run(self, given):
-        """Starts tests with the real model. `again` is an earlier run: only what failed in it."""
+        """Starts tests with the real model. `again` is an earlier one: only what failed in it."""
         with self.starting:
             if self.run and not self.run.finished:
                 raise ValueError("Some tests are already running")
-            again = {(r["kind"], r["language"], r["asked"]) for r in self.report(given["again"])["results"] if r["problems"]} if given.get("again") else None
-            self.run = evaluate.Evaluation(self.db, given["company"], given.get("only"), given.get("limit"), again)
+            self.run = evaluate.Evaluation(self.db, given["company"], given.get("only"), given.get("limit"), given.get("again"), note=str(given.get("note") or "")[:200])
             threading.Thread(target=self.run.run, daemon=True).start()
-        return {"name": self.run.path.name}
+        return {"id": self.run.id}
 
     def test_stop(self, _):
         if self.run:
             self.run.stopped = True     # those already talking finish
         return {}
 
-    def report(self, name):
-        if self.run and self.run.path.name == name:
-            return {**self.run.report(), "running": not self.run.finished}
-        path = next((p for p in evaluate.RUN.glob("evaluation-*.json") if p.name == name), None)    # only a name from the folder, never a path
-        if not path:
-            raise ValueError("there is no such run")
-        r = json.loads(path.read_text(encoding="utf-8"))
-        return {"planned": len(r["results"]), "cost": evaluate.cost(r["model"], r.get("used", {})), **r, "running": False}
-
     def test_report(self, given):
-        return self.report(given["name"])
+        running = bool(self.run and self.run.id == given["id"] and not self.run.finished)     # asked first: if it ends meanwhile, the page asks again
+        return {**experiments.report(self.db, given["id"]), "running": running}
 
     def reset(self, given):
         if given["company"] in companies():
@@ -139,8 +124,9 @@ class Handler(BaseHTTPRequestHandler):
         return self.headers.get("Host", "").rsplit(":", 1)[0] in ("127.0.0.1", "localhost")
 
     def do_GET(self):
-        if self.path in PAGES and self.local():
-            return self.reply(200, pathlib.Path(__file__).with_name(PAGES[self.path]).read_bytes(), "text/html")
+        path = re.sub(r"^/experiments/\d+$", "/experiments", self.path.split("?")[0])      # page.html shows the one in the address
+        if path in PAGES and self.local():
+            return self.reply(200, pathlib.Path(__file__).with_name(PAGES[path]).read_bytes(), "text/html")
         self.reply(404, {"error": "not found"})
 
     def do_POST(self):
@@ -168,6 +154,7 @@ if __name__ == "__main__":
     print(f"Model: {p['provider']} {p['model']}" + ("" if p["ready"] else f"  ({p['key']} is not set: the page opens, but nobody will answer)"))
     print(f"Open http://localhost:{port}")
     app = App()
+    evaluate.bring_in(app.db)
     try:
         serve(app, port).serve_forever()
     except KeyboardInterrupt:

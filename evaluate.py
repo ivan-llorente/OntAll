@@ -1,9 +1,10 @@
 """Runs the cards' own questions and cases against the real model. It calls the API and costs money.
-Usage: python evaluate.py [company] [--only questions|cases|conversations] [--limit N] [--parallel N]"""
+Usage: python evaluate.py [company] [--only questions|cases|conversations] [--limit N] [--parallel N] [--note "what you are trying"]
+       python evaluate.py --history                  what has been run, without running anything
+       python evaluate.py --import FOLDER            brings in the files that earlier versions left in another folder
+Everything is saved in the database. See experiments.py."""
 import argparse
 import concurrent.futures
-import datetime
-import json
 import pathlib
 import re
 import threading
@@ -11,14 +12,13 @@ import uuid
 
 from strands import Agent
 
+import experiments
 from assistant.agents import make_model, provider
 from assistant.chat import Conversation, start
 from assistant.db import Database
 from assistant.knowledge import Company
 from assistant.loading import clear, companies, read, seed
 from assistant.systems import Systems
-
-RUN = pathlib.Path(__file__).with_name("run")
 
 SAME = {"one month": r"\bone month|\bun mese|\b1 mese", "mediator": r"m[eé]diat", "one year": r"\bone year|\bun an\b|\b1 an\b", "Banco de España": r"banco de españa|banc d.espanya|espainiako bank"}
 
@@ -160,6 +160,10 @@ def asked(item):
     return item.get("asks") or item.get("says") or item["messages"][-1]["says"]
 
 
+def about(item):
+    return item.get("customer") or item["market"]
+
+
 def cost(model, used):
     """About how many dollars, or None if there is no price for the model."""
     return sum(used.get(kind, 0) * price for kind, price in PRICES[model].items()) / 1e6 if model in PRICES else None
@@ -168,21 +172,18 @@ def cost(model, used):
 class Evaluation:
     """One run. Only one at a time in the same process, because USED is shared."""
 
-    def __init__(self, db, company, only=None, limit=None, again=None, parallel=4):
+    def __init__(self, db, company, only=None, limit=None, again=None, parallel=4, note=""):
+        """again: the id of an earlier experiment, to repeat only what failed in it."""
         self.db, self.company, self.provider, self.parallel = db, Company(db, company), provider(), parallel
         if not self.provider["ready"]:
             raise ValueError(f"{self.provider['key']} is not set")
-        self.todo = [t for t in everything(company) if only in (None, t[0]) and (again is None or (t[0], t[1]["language"], asked(t[1])) in again)]
+        failed = {(r["kind"], r["language"], r["asked"], r["about"]) for r in experiments.report(db, again)["results"] if r["problems"]} if again else None
+        self.todo = [t for t in everything(company) if only in (None, t[0]) and (failed is None or not failed.isdisjoint((t[0], t[1]["language"], asked(t[1]), who) for who in (about(t[1]), None)))]
         if limit and limit < len(self.todo):
             self.todo = [self.todo[int((n + 0.5) * len(self.todo) / limit)] for n in range(limit)]
-        self.results, self.stopped, self.finished = [], False, False
-        self.path = RUN / f"evaluation-{datetime.datetime.now():%Y%m%d-%H%M%S}.json"
-
-    def report(self):
-        with LOCK:
-            used = dict(USED)
-        return {**self.provider, "company": self.company.folder, "release": self.company.release, "good": sum(not r["problems"] for r in self.results),
-                "used": used, "cost": cost(self.provider["model"], used), "planned": len(self.todo), "results": list(self.results)}
+        self.stopped, self.finished = False, False
+        chosen = {k: v for k, v in (("only", only), ("limit", limit), ("again", again)) if v}
+        self.id = experiments.begin(db, company, self.provider["provider"], self.provider["model"], self.company.release, len(self.todo), chosen, note)
 
     def one(self, job):
         if self.stopped:
@@ -198,21 +199,36 @@ class Evaluation:
             problems = [f"{type(error).__name__}: {error}"]
         finally:
             clear(self.db, space)
-        return {"kind": kind, "language": item["language"], "asked": asked(item), "reply": text, "problems": problems, "trace": trace}
+        return {"kind": kind, "language": item["language"], "about": about(item), "asked": asked(item), "reply": text, "problems": problems, "trace": trace}
 
     def run(self, tell=lambda result: None):
         with LOCK:
             USED.clear()
             USED["calls"] = 0
-        RUN.mkdir(exist_ok=True)
         try:
             with concurrent.futures.ThreadPoolExecutor(self.parallel) as pool:
-                for r in filter(None, pool.map(self.one, self.todo)):
-                    self.results.append(r)
-                    self.path.write_text(json.dumps(self.report(), ensure_ascii=False, indent=1, default=str), encoding="utf-8")   # each time, so that a run cut short is not lost
+                for n, r in enumerate(filter(None, pool.map(self.one, self.todo))):
+                    with LOCK:
+                        used = dict(USED)
+                    experiments.add(self.db, self.id, n, r, used, cost(self.provider["model"], used))
                     tell(r)
+            experiments.finish(self.db, self.id)
         finally:
             self.finished = True
+
+
+def bring_in(db, folder=None):
+    entered, unreadable = experiments.bring_in(db, cost, folder)
+    if entered:
+        print(f"{entered} earlier run{'s' if entered > 1 else ''} copied from {folder or experiments.OLD} to the database. The files are still there.")
+    for problem in unreadable:
+        print(f"Not copied, {problem}")
+
+
+def show_history(db, company):
+    for e in reversed(experiments.history(db, company)):
+        print(f"{e['id']:4} {e['started'].astimezone():%Y-%m-%d %H:%M} {e['good']:3} of {e['done']:3}  {e['model']}, cards {e['release'] or '?'}, program {e['code'] or '?'}"
+              + (f", about {e['cost']:.3f} $" if e["cost"] is not None else "") + (f"  {e['note']}" if e["note"] else ""))
 
 
 def main():
@@ -221,19 +237,28 @@ def main():
     options.add_argument("--only", choices=["questions", "cases", "conversations"])
     options.add_argument("--limit", type=int, help="only this many, spread over all of them")
     options.add_argument("--parallel", type=int, default=4, help="conversations at once; lower it if the provider complains")
+    options.add_argument("--note", default="", help="what you are trying, to recognise it later")
+    options.add_argument("--history", action="store_true")
+    options.add_argument("--import", dest="folder", type=pathlib.Path)
     options = options.parse_args()
+    if options.folder and not options.folder.is_dir():
+        raise SystemExit(f"There is no folder {options.folder}")
     db = Database()
     db.prepare()
+    bring_in(db, options.folder)
+    if options.history or options.folder:
+        show_history(db, options.company)
+        return db.close()
     try:
-        run = Evaluation(db, options.company, options.only, options.limit, parallel=options.parallel)
+        run = Evaluation(db, options.company, options.only, options.limit, parallel=options.parallel, note=options.note)
     except ValueError as error:
         raise SystemExit(str(error))
     print(f"{run.provider['provider']} {run.provider['model']}: {len(run.todo)} conversations")
     run.run(lambda r: print(f"  {'WRONG' if r['problems'] else 'ok   '} {r['language']} {r['asked']}" + (f"\n        {'; '.join(r['problems'])}\n        It said: {r['reply']}" if r["problems"] else ""), flush=True))
+    report = experiments.report(db, run.id)
     db.close()
-    report = run.report()
     print(f"Used: {report['used']}" + (f", about {report['cost']:.3f} $" if report["cost"] is not None else ""))
-    print(f"{report['good']} of {len(run.results)} as expected. Replies and traces: {run.path}")
+    print(f"{report['good']} of {report['done']} as expected. Saved as experiment {run.id}: read the replies in the Experiments page")
 
 
 if __name__ == "__main__":
