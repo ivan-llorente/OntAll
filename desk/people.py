@@ -22,7 +22,7 @@ KEYS = {
     "on_call": {"read": ANY, "stop": None, "sign_restore": None},
     "second_signer": {"read": ANY, "sign_second": None},
     "language_reviewer": {"read": ANY, "sign_language": None},
-    "supervisor": {"read": ANY},
+    "supervisor": {"read": ANY, "supervise": None},      # only the cases that they may also handle
 }
 CONVERSATIONS = ("see_conversation", "reveal")      # whoever gives the permissions never has these, whatever else they were given. `reveal`: read them masked, and see one datum with a reason
 VERBS = {verb for verbs in KEYS.values() for verb in verbs}
@@ -38,6 +38,7 @@ class Person:
     human_agent: str | None
     responsible: str | None
     permissions: tuple      # only those that count today
+    speaks: list | None = None      # the languages in which they attend customers. None: nobody has written them
 
 
 def person(db, company, id):
@@ -53,7 +54,7 @@ def staff(db, company, id=None):
         permissions.setdefault(p.pop("person"), []).append(p)
     # Whoever audits changes nothing, whatever else they were given
     return [Person(**row, permissions=tuple([p for p in mine if p["key"] == "audit"] or mine))
-            for row in db.all("select company, id, name, active, human_agent, responsible from person where company = %s and (%s::text is null or id = %s) order by name", company, id, id)
+            for row in db.all("select company, id, name, active, human_agent, responsible, speaks from person where company = %s and (%s::text is null or id = %s) order by name", company, id, id)
             for mine in [permissions.get(row["id"], [])]]
 
 
@@ -115,11 +116,13 @@ def seed(db, company):
     people = read(company, "people", missing={})
     with db.tx() as c:
         c.execute("select pg_advisory_xact_lock(7263, hashtext(%s))", (company,))     # two at once take turns
+        for k, p in (people or {}).items():      # databases seeded before there were languages lack them. What somebody has written stays
+            c.execute("update person set speaks = %s where company = %s and id = %s and name = %s and speaks is null", (p.get("speaks"), company, k, p["name"]))
         if not people or c.execute("select 1 from person where company = %s limit 1", (company,)).fetchone():
             return 0
         with c.cursor() as cur:
-            cur.executemany("insert into person (company, id, name, human_agent, responsible) values (%s, %s, %s, %s, %s)",
-                            [(company, k, p["name"], p.get("human_agent"), p.get("responsible")) for k, p in people.items()])
+            cur.executemany("insert into person (company, id, name, human_agent, responsible, speaks) values (%s, %s, %s, %s, %s, %s)",
+                            [(company, k, p["name"], p.get("human_agent"), p.get("responsible"), p.get("speaks")) for k, p in people.items()])
             cur.executemany("""insert into permission (company, person, key, departments, markets, languages, given_by, deputy_of)
                                values (%s, %s, %s, %s, %s, %s, 'load.py', %s)""",
                             [(company, k, x["key"], x.get("departments", []), x.get("markets", []), x.get("languages", []), x.get("deputy_of"))
@@ -166,7 +169,7 @@ SAYS = {     # {of}: the departments. {there}: departments and markets, or nothi
     "on_call": "You can stop any piece or action{there} in an emergency, and sign when an earlier version is restored.",
     "second_signer": "You can give the second signature that some actions on a customer's data need{there}.",
     "language_reviewer": "You can review the texts in {languages}.",
-    "supervisor": "You supervise the cases{there}.",
+    "supervisor": "You supervise the cases{there}: you say who takes each one, and authorise the exceptions that a policy admits. You never authorise what you have asked for.",
 }
 
 

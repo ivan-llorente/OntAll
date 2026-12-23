@@ -274,7 +274,7 @@ def _checks(says, e, values):
     out = []
     for n, s in enumerate(b["steps"], 1):
         seen = [f"{says.datum(v['name'])}: {says.value(b['action'], v['name'], v['value'])}" for v in by.get(n, []) if s["holds"] is not None and v["name"] != "conversation.verification"]      # those of a check that was not reached are kept to try other rules
-        out.append({"check": s["check"], "text": says.check(b["action"], s), "holds": s["holds"], "waits": bool(s.get("waits")), "unknown": bool(s.get("unknown")), "values": seen})
+        out.append({"check": s["check"], "text": says.check(b["action"], s), "holds": s["holds"], "waits": bool(s.get("waits")), "unknown": bool(s.get("unknown")), "excepted": bool(s.get("excepted")), "values": seen})
     return {"kind": "gate", "title": "The gate checked", "checks": out, "values": "kept" if values else "off" if b.get("kept") is False else "none" if all(s["holds"] is None or s["check"] in ("ownership", "assistant", "level", "data", "confirmation", "escalated", "still_checking", "changed") for s in b["steps"]) else "deleted"}
 
 

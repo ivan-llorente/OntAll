@@ -163,7 +163,9 @@ def send_request(db, key, id, note=None, answers=None, companies=None, language=
     if done["new"]:
         gate.tell("sent", case=id, to=to)
         _tells(systems, session, [("interface", gate.page_text("sent").replace("{number}", requests.number(id)))])
-        db.run("update conversation set aside = aside || %s where id = %s", as_jsonb([f"The customer sent the request to {to} with its button, and somebody has it now."]), key)
+        by = systems.answer_by(id)
+        told = f" The page has told them that they will be answered before {by['at']}: say no other time." if by else ""
+        db.run("update conversation set aside = aside || %s where id = %s", as_jsonb([f"The customer sent the request to {to} with its button, and somebody has it now.{told}"]), key)
     return {"to": to, "number": requests.number(id) if done["mine"] else None, "contact": session.kind != "customer" and not systems.contact(key)}
 
 

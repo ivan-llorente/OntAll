@@ -33,7 +33,7 @@ def thing(company, systems, session, body):
 
 def card(company, systems, session, id, body, waiting):
     asks = isinstance(body["human_language"], list) and not body["language_chosen"]
-    return {"id": id, "sent": not waiting, "number": None if waiting else number(id), "names": names(company, body["department"]), "when": when(company, body["department"], session.market),
+    return {"id": id, "sent": not waiting, "number": None if waiting else number(id), "by": None if waiting else systems.answer_by(id), "names": names(company, body["department"]), "when": when(company, body["department"], session.market),
             "language": body["customer_language"], "languages": [SOMEBODY, *(x for x in body["human_language"] if x != SOMEBODY)] if asks else None,
             "about": {"thing": thing(company, systems, session, body), "wants": body["original_words"], "explained": body["explained"] or ""} if waiting else None}
 

@@ -41,13 +41,16 @@ export function people(on) {
     return { node: make("div", "stack boxed", named(make("h3"), "pass_on"), facts, field, ...told), change, note: () => field.hidden ? undefined : own.value.trim() || undefined };
   }
 
+  /** When they will be answered, in the time of the country of the contract. Nothing if it is not known */
+  function before(by) { if (!by) return ""; const at = moment(by.at, by.zone, true); return `${t("answer_before", at)} ${t("local_time", { market: on.country() })}`; }
+
   /** The card of a request. If it was already sent, because it could not wait, only the language is asked. */
   function request(r, team) {
     const names = r.names, name = () => names[on.language()] ?? names.en;
     shown.get(r.id)?.remove(); shown.delete(r.id);
-    if (r.sent && !r.languages) { const m = add("fixed", "assistant", line(() => [hours(r.when, team), t("sent", { number: r.number })].filter(Boolean).join(" "))); return tell(m.lastChild.textContent, on.language()); }
+    if (r.sent && !r.languages) { const m = add("fixed", "assistant", line(() => [hours(r.when, team), t("sent", { number: r.number }), before(r.by)].filter(Boolean).join(" "))); return tell(m.lastChild.textContent, on.language()); }
     const error = make("p", "wrong"), go = named(make("button", "main"), r.sent ? "send" : "send_request"), what = r.sent ? null : pass(r);
-    const form = make("form", "stack", ...(r.sent ? [line(() => t("sent", { number: r.number }))] : [line(() => t("by_person", { department: name() }))]), line(() => hours(r.when, team)),
+    const form = make("form", "stack", ...(r.sent ? [line(() => [t("sent", { number: r.number }), before(r.by)].filter(Boolean).join(" "))] : [line(() => t("by_person", { department: name() }))]), line(() => hours(r.when, team)),
       ...(r.languages ? [ways(r)] : []), ...(what ? [what.node] : []), error, make("div", "row", go, ...(what ? [what.change] : [])));
     error.setAttribute("role", "alert");
     const whole = add("fixed wide", "assistant", make("div", "change", form));
@@ -58,7 +61,7 @@ export function people(on) {
       let done;
       try { done = await call("send", { request: r.id, answers: form.elements[`ways-${r.id}`]?.value ?? null, text: what?.note() }); } catch { error.textContent = t("failed"); go.disabled = false; return; }
       shown.delete(r.id); watch();
-      const end = line(() => r.sent ? t("language_noted") : done.number ? t("sent", { number: done.number }) : t("already", { department: done.team.names[on.language()] }));
+      const end = line(() => r.sent ? t("language_noted") : done.number ? [t("sent", { number: done.number }), before(done.by)].filter(Boolean).join(" ") : t("already", { department: done.team.names[on.language()] }));
       form.replaceChildren(end, ...(r.sent ? [] : [line(() => hours(r.when, team))])); tell(end.textContent, on.language()); down();
       if (done.contact) whom("contact"); else back();
     };

@@ -252,6 +252,7 @@ def send(db, company, who, given):
         if now["last"] != number(given, "last"):
             raise Changed("This case has a newer message. Look at it before sending another one.")
         id = attending.write(c, case.systems, case.session, {"id": case.id, "body": case.body}, who.id, message, written, to if translation else written, translation and translation["translated"], _sources(result, message), reason.strip() if breaks else None)
+        c.execute("update support_case set reply = null where id = %s", (case.id,))
         people.note(c, company, who, "wrote to a customer", "case", case.id, {"message": id, **({"why": reason.strip(), "in_spite_of": breaks} if breaks else {})})
     return cases.get(db, company, who, given)
 

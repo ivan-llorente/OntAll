@@ -36,7 +36,8 @@ procedures:
   - {id: upset-customer, when: "The customer has contacted several times about the same thing", steps: ["Read the handover and do not ask again what they already told", "Sum up the problem and ask them to confirm it", "Solve it or give a specific date", "Consider a goodwill credit"], may_offer: [goodwill-credit, open-complaint], never_promise: "An amount before checking your own limit"}
 policies:
   - {id: active-customer, rule: "Only an active customer can change their data or take out a product", checks: [[customer.state, "=", active]], if_fails: "Your profile is limited. We need to update your documents first."}
-  - {id: goodwill-within-limit, only: agent, rule: "Each agent credits up to their own limit", checks: [[parameter.amount, "<=", agent.goodwill_limit]], if_fails: "That amount needs a supervisor's approval."}
+  # 100 € is a value to be confirmed by whoever is responsible
+  - {id: goodwill-within-limit, only: agent, rule: "Each agent credits up to their own limit", checks: [[parameter.amount, "<=", agent.goodwill_limit]], if_fails: "That amount needs a supervisor's approval.", exception: {by: supervisor, up_to: [[parameter.amount, "<=", 100]]}}
 actions:
   - {id: open-complaint, name: Open a complaint, target: customer, parameters: {subject: text}, conditions: [], policies: [], level: reversible, effect: "A complaint is created with a tracking number", shows: {thing: [name], new: $subject, change: subject}}
   - {id: change-phone, name: Change the phone number, target: customer, parameters: {phone: text}, conditions: [], policies: [active-customer, no-fraud-alert], level: sensitive, effect: "customer.phone becomes the new one", shows: {thing: [name], now: phone, new: $phone, change: phone, lasts: until_changed}}
