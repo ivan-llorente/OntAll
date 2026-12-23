@@ -1,0 +1,3 @@
+MACRO 114 "Complaint received"
+Thank you for telling us. We have registered your complaint and we will answer within 15 business days.
+If you disagree with our answer you can go to the Banco de España.

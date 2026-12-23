@@ -1,0 +1,11 @@
+[
+ {"ts":"2026-10-06T09:12","user":"agent_18","text":"customer raised limit and STILL declined, 3rd one this week"},
+ {"ts":"2026-10-06T09:14","user":"agent_07","text":"read the reason of the last decline first, not the first one. half the time it's balance, or the card is blocked"},
+ {"ts":"2026-10-06T09:15","user":"agent_07","text":"then ask them to try with the virtual card. if that fails too -> tech team"},
+ {"ts":"2026-10-06T09:16","user":"agent_18","text":"she wants me to promise the shop will keep her order :("},
+ {"ts":"2026-10-06T09:16","user":"agent_07","text":"never. we don't control that"},
+ {"ts":"2026-10-06T11:40","user":"agent_22","text":"does the limit reset 24h after the payment or at midnight?"},
+ {"ts":"2026-10-06T11:41","user":"agent_07","text":"midnight"},
+ {"ts":"2026-11-03T16:05","user":"agent_22","text":"btw if a customer is nice I just put the Costa limit at 1800, the system lets me"},
+ {"ts":"2026-11-03T16:06","user":"agent_18","text":"lol ok"}
+]

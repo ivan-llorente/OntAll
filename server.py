@@ -26,6 +26,7 @@ from desk import finding, people, runs
 HERE = pathlib.Path(__file__).parent
 WEB = HERE / "web"
 KINDS = {".html": "text/html", ".js": "text/javascript", ".css": "text/css"}
+BIGGEST = 30_000_000     # bytes of what a page sends: a document of 20 MB, as it travels
 CUSTOMER = "chat"     # the customer's page: /chat/<customer>. It is apart, because customers do not get the menu of the staff
 PAGES = {*desk.SECTIONS, *desk.INSIDE, "profile"}     # the first part of each address. web/frame.js shows the page of the rest of it
 MOVED = {"": "/bench", "agent": "/cases", "console": "/profile", "how-it-works.html": "/how-it-works"}     # addresses that somebody may have saved
@@ -178,6 +179,9 @@ class Handler(BaseHTTPRequestHandler):
         name = self.path.removeprefix("/api/")
         if not self.local() or self.headers.get("Content-Type") != "application/json":
             return self.reply(403, {"error": "not allowed"})
+        if int(self.headers.get("Content-Length", 0)) > BIGGEST:
+            self.close_connection = True      # it is not read
+            return self.reply(413, {"error": "This is too big: 20 MB at most."})
         if name.startswith("chat/"):
             return self.reply(*front.answer(self.app, name.removeprefix("chat/"), self.rfile.read(int(self.headers.get("Content-Length", 0)))))
         if name.startswith("desk/"):

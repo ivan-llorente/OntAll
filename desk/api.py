@@ -3,7 +3,7 @@ Each function gets the database, the company, the person and what the page sent,
 import json
 import traceback
 
-from . import content, drafts, finding, people, publishing, signing, testing
+from . import content, drafts, finding, people, publishing, signing, sources, testing
 from .errors import Changed, Mistake, NotAllowed
 
 # The pages of the web: the name of each one, which is also its address, and the permissions that open it: any of them, in any place.
@@ -16,7 +16,7 @@ SECTIONS = {
     "policies": ("Policies", ["read"]), "autonomy": ("Autonomy", ["read"]), "access": ("Access", ["give_access", "export"]), "settings": ("Settings", ["read"]),
     "how-it-works": ("How it works", None)}
 INSIDE = {"drafts": ("Drafts", ["read"], "content"), "finding": ("How topics are found", ["read"], "content"), "reviews": ("To review", ["read"], "content")}     # pages inside another one, that is the last value. They are not in the menu
-READY = {"bench", "cases", "content", "experiments", "how-it-works"}     # each one needs web/<section>.js
+READY = {"bench", "cases", "content", "sources", "experiments", "how-it-works"}     # each one needs web/<section>.js
 
 # The menu of the header, in its order. A group with more than one page built shows them at the side of each of them
 MENU = {"Test bench": ["bench"], "Cases": ["cases"], "Content": ["content", "sources"], "Review": ["inbox", "history"], "Quality": ["quality", "experiments"],
@@ -90,13 +90,14 @@ def home(db, company, who, given):
                      where company = %s and (person = %s or (about_kind = 'person' and about_id = %s))
                      group by person, what, about_kind, about_id order by 1 desc limit 10""", company, who.id, who.id)
     titles = {str(r["id"]): r["title"] for r in db.all("select id, title from draft where company = %s and id::text = any(%s)", company, [r["about_id"] for r in rows if r["about_kind"] == "draft"])}
+    loaded = {str(r["id"]): r["name"] for r in db.all("select id, name from source where company = %s and id::text = any(%s)", company, [r["about_id"] for r in rows if r["about_kind"] == "source"])}
     return {"can": people.in_words(who, names_in(db, company), names),
             "record": [{**r, "at": r["at"].isoformat(), "by": names.get(r["person"], r["person"]),
                         "about": names.get(r["about_id"], r["about_id"]) if r["about_kind"] == "person"
-                        else titles.get(r["about_id"]) if r["about_kind"] == "draft" else f"{r['about_kind']} {r['about_id']}"} for r in rows]}
+                        else titles.get(r["about_id"]) if r["about_kind"] == "draft" else loaded.get(r["about_id"]) if r["about_kind"] == "source" else f"{r['about_kind']} {r['about_id']}"} for r in rows]}
 
 
-CALLS = {"me": me, "screen": screen, "home": home, **content.CALLS, **drafts.CALLS, **finding.CALLS, **testing.CALLS, **signing.CALLS, **publishing.CALLS}
+CALLS = {"me": me, "screen": screen, "home": home, **content.CALLS, **drafts.CALLS, **finding.CALLS, **testing.CALLS, **signing.CALLS, **publishing.CALLS, **sources.CALLS}
 WITHOUT_PERSON = {"companies", "sign_in"}     # to pick a company, and then who you are in it
 OPTIONAL = {"screen"}     # some pages are open to whoever has not said who they are
 
