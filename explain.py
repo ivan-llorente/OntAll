@@ -16,7 +16,9 @@ from assistant.loading import FOLDER, clear, read, seed
 from assistant.systems import Systems
 from tests.scripted import Scripted
 
-PAGE, COMPANY = pathlib.Path(__file__).with_name("how-it-works.html"), "banco-alisio"
+HERE = pathlib.Path(__file__).parent
+PAGE, STYLE, COMPANY = HERE / "how-it-works.html", HERE / "web" / "style.css", "banco-alisio"
+BLOCKS = {"data": r'(<script type="application/json" id="data">)(.*?)(</script>)', "shared": r'(<style id="shared">)(.*?)(</style>)'}
 
 
 def noticed(language, case, *signals):
@@ -343,19 +345,25 @@ def build(db, company):
                       "sizes": sizes(company, given[0], given[1], rules, topics)}}
 
 
-def embedded():
-    return json.loads(re.search(r'<script type="application/json" id="data">(.*?)</script>', PAGE.read_text(encoding="utf-8"), re.S)[1])
+def embedded(block):
+    """What the page has now: its data, or its copy of the styles of the web, which it needs to be opened by itself."""
+    return re.search(BLOCKS[block], PAGE.read_text(encoding="utf-8"), re.S)[2]
+
+
+def embed(block, text):
+    page = PAGE.read_text(encoding="utf-8")
+    PAGE.write_text(re.sub(BLOCKS[block], lambda m: m[1] + text + m[3], page, count=1, flags=re.S), encoding="utf-8")
 
 
 def main():
+    embed("shared", STYLE.read_text(encoding="utf-8"))
     db = Heard()
     try:
         data = build(db, Company(db, COMPANY))
     finally:
         db.close()
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    page = PAGE.read_text(encoding="utf-8")
-    PAGE.write_text(re.sub(r'(<script type="application/json" id="data">).*?(</script>)', lambda m: m[1] + text + m[2], page, count=1, flags=re.S), encoding="utf-8")
+    embed("data", text)
     print(f"{PAGE.name}: {len(data['stories'] + data['forks'])} stories, {len(text) // 1024} KB of data")
 
 

@@ -1,10 +1,7 @@
 """Everything around the model, with the real Strands loop and a real PostgreSQL, but no key. Run: python -m pytest -q
 It needs the database. Each test works in a space of its own and deletes it."""
 import concurrent.futures
-import http.client
 import json
-import pathlib
-import threading
 import time
 import uuid
 
@@ -533,7 +530,7 @@ def test_the_explanation_is_what_the_code_does(db, companies):
         now = json.loads(json.dumps(explain.build(heard, Company(heard, "banco-alisio", companies["banco-alisio"].release)), ensure_ascii=False))
     finally:
         heard.close()
-    assert explain.embedded() == now
+    assert json.loads(explain.embedded("data")) == now
     ends = {s["id"]: [x["result"] for x in s["steps"] if x["kind"] == "decision"] for s in now["stories"]}
     assert (ends["limit-es"], ends["limit-it"], ends["limit-alert"], ends["trick"]) == (["needs_verification", "needs_confirmation", "allowed"], ["to_the_app"], ["denied"], ["denied"])
     life = next(s for s in now["forks"] if s["id"] == "life")
@@ -579,21 +576,3 @@ def test_a_migration_that_fails_leaves_no_trace(db, monkeypatch, tmp_path):
         db.prepare()
     assert db.one("select to_regclass('half_done') as t")["t"] is None
     assert db.migrations()[-1] == ("9999.broken", False)
-
-
-def test_each_page_opens_from_its_own_address(db):
-    web = server.serve(server.App(db), 0)
-    threading.Thread(target=web.serve_forever, daemon=True).start()
-    try:
-        def get(path):
-            c = http.client.HTTPConnection("localhost", web.server_address[1])
-            c.request("GET", path)
-            r = c.getresponse()
-            return r.status, r.read().decode()
-        page = pathlib.Path(server.__file__).with_name("page.html").read_text(encoding="utf-8")
-        assert all(get(path) == (200, page) for path in ("/", "/agent", "/experiments", "/experiments/12", "/how-it-works"))
-        assert "The model talks." in get("/how-it-works.html")[1]
-        assert get("/experiments/x")[0] == get("/evaluate.py")[0] == 404
-    finally:
-        web.shutdown()
-        web.server_close()

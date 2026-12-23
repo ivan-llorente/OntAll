@@ -1,9 +1,11 @@
-// The content, to read it: the departments on the left; a topic, an article, another piece or what a search found in the centre.
-// Addresses: /console/content, /console/content/<kind>/<id>, and ?words=, ?market=, ?department= and ?kind= after them.
-const HOME = "/console/content";
+// The content, to read it: the search and the departments at the side; a topic, an article, another piece or what a search found in the page.
+// Addresses: /content, /content/<kind>/<id>, and ?words=, ?market=, ?department= and ?kind= after them.
+import { facts as fields } from "./parts.js";
+
+const HOME = "/content";
 const first = {};     // the release that this page saw first, by company. Reloading forgets it
 
-export async function show(box, { call, make, address, visit, options, say }, kind, id) {
+export async function show(box, { call, make, address, visit, options, say, side: atSide }, kind, id) {
   const asked = Object.fromEntries(new URLSearchParams(location.search)), { company } = asked;
   const at = kind && id ? { kind, id } : null, others = !["topic", "article"].includes(kind);
   const newer = make("div");
@@ -15,20 +17,19 @@ export async function show(box, { call, make, address, visit, options, say }, ki
     if (first[company] !== data.release && !newer.childNodes.length) {
       const text = "There is a newer version. Reload.", again = make("button", "", "Reload");
       again.onclick = () => location.reload();
-      newer.append(make("div", "notice newer", text, again)); say(text);
+      newer.append(make("div", "notice", make("p", "", text), again)); say(text);
     }
     return data;
   }
 
   // ---- Small parts
   const link = (kind, id, text) => { const a = make("a", "", text); a.href = address(`${HOME}/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`, { market, kind: asked.kind }); return a; };
-  const links = all => make("ul", "plain links", ...all.map(x => make("li", "", ...(x.before ? [x.before] : []), link(x.kind, x.id, x.name))));
+  const links = all => make("ul", "links", ...all.map(x => make("li", "", ...(x.before ? [x.before] : []), link(x.kind, x.id, x.name))));
   const lines = all => all.length > 1 ? make("ul", "", ...all.map(x => make("li", "", x))) : make("p", "", all[0] ?? "None");
   const button = (text, work) => { const b = make("button", "", text); b.type = "button"; b.onclick = work; return b; };
   const marked = parts => parts.map((x, n) => n % 2 ? make("mark", "", x) : x);     // the server says which words it found
   const and = names => new Intl.ListFormat("en-GB").format(names);
   const day = text => new Date(text).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-  const fields = rows => { const dl = make("dl", "fields"); for (const [name, ...value] of rows) dl.append(make("dt", "", name), make("dd", "", ...value)); return dl; };
   const INTERNAL = "Internal: customers never see it";
   function origin(source) {
     if (!source) return "No source noted";
@@ -43,25 +44,32 @@ export async function show(box, { call, make, address, visit, options, say }, ki
   }
   function failed(e, again) {     // in the place of what did not come, so that the rest of the page stays
     say(e.message);
-    return make("div", "piece", make("p", "notice", e.message), ...([400, 403].includes(e.status) ? [] : [button("Try again", again)]));
+    return make("div", "stack", make("p", "notice", e.message), ...([400, 403].includes(e.status) ? [] : [button("Try again", again)]));
   }
+
+  // The heading of a piece: where it is, its name and what it is
+  function heading(crumbs, title, ...rest) {
+    const trail = make("nav", "crumbs", ...crumbs); trail.setAttribute("aria-label", "Where you are");
+    return make("div", "", trail, make("div", "head", make("div", "", make("h1", "", title), ...rest)));
+  }
+  const columns = (parts, about) => make("div", "columns", make("div", "stack wide", ...parts), make("aside", "boxed", fields(about)));
 
   // ---- What the assistant sees: the only part that depends on the country chosen, so it changes by itself
   function panels(data, again) {
-    const ties = make("section", "card"), sees = make("section", "card"), select = make("select"), change = make("div", "piece", ties, sees);
+    const ties = make("section", "panel"), sees = make("section", "panel"), select = make("select"), change = make("div", "stack wide", sees, ties);
     options(select, Object.entries(data.markets), data.sees.market);
-    const pick = make("label", "pick", "Country", select);
+    const pick = make("label", "row", "Read it as in ", select);
     function paint({ sees: s, opens_with: with_ }) {
       const where = data.markets[s.market], names = { product: "Products", reason: "Reasons", policy: "Policies", action: "Actions" };
       ties.replaceChildren(make("h2", "", "What else opens with it"), make("p", "note", `When the assistant opens this topic in ${where}, these pieces come too.`),
         Object.keys(with_).length ? fields(Object.entries(with_).map(([k, all]) => [names[k], links(all)])) : make("p", "", "Nothing else."));
-      const inside = [make("h2", "", "What the assistant sees"), pick];
+      const inside = [make("header", "", make("h2", "", "What the assistant sees"), pick)];
       if (!s.exists) inside.push(make("p", "", `Nothing: this topic does not exist in ${where}.`));
       else {
         inside.push(make("h3", "", "Before it opens the topic"));
         inside.push(s.listed ? make("pre", "", s.line) : make("p", "", `The company has more than ${s.limit} topics, so they are not listed for it. It finds this one by the words of its name, its description and its questions.`));
         const long = make("pre", "long", s.opens); long.tabIndex = 0; long.setAttribute("aria-label", "What the assistant gets");
-        inside.push(make("details", "", make("summary", "", `What it gets when it opens it in ${where}`), long));
+        inside.push(make("details", "fold", make("summary", "", `What it gets when it opens it in ${where}`), long));
       }
       sees.replaceChildren(...inside);
     }
@@ -88,7 +96,7 @@ export async function show(box, { call, make, address, visit, options, say }, ki
       shown += page.articles.length;
       const cell = (name, ...inside) => { const td = make("td", "", ...inside); td.dataset.of = name; return td; };
       body.append(...page.articles.map(a => {
-        const head = make("th", "", link("article", a.id, a.questions[0]), ...(a.questions.length > 1 ? [make("span", "note", ` +${a.questions.length - 1}`)] : [])); head.scope = "row";
+        const head = make("th", "title", link("article", a.id, a.questions[0]), ...(a.questions.length > 1 ? [make("span", "note", ` +${a.questions.length - 1}`)] : [])); head.scope = "row";
         return make("tr", "", head, cell("Answer", make("span", "two", a.answer ?? "Each country has its own answer.")), cell("Countries", countries(a, data.markets)), cell("Can be improved", make("span", "note", "Not checked yet")));
       }));
       more.replaceChildren(...(page.total > page.size ? [make("span", "note", `Showing ${shown} of ${page.total}`)] : []), ...(shown < page.total ? [button("Show more", next)] : []));
@@ -102,42 +110,46 @@ export async function show(box, { call, make, address, visit, options, say }, ki
     }
     add(data);
     const heads = make("tr", "", ...["Question it answers", "Answer", "Countries", "Can be improved"].map(x => { const th = make("th", "", x); th.scope = "col"; return th; }));
-    const about = make("section", "card", make("p", "trail", t.department), make("h2", "", t.name), ...(t.made ? [make("p", "", make("span", "tag", "Made from the concept"))] : []),
-      make("p", "", `Description: «${t.covers}»`), make("p", "note", "It is what the assistant reads to decide which topic to open."), fields([["Concepts", links(t.concepts)]]));
-    return [about, make("section", "card", make("h2", "", "Articles"), data.total ? make("table", "rows", make("thead", "", heads), body) : make("p", "", "This topic has no articles."), more),
-      panels(data, m => get("topic", { topic: id, market: m }))];
+    const table = make("div", "table questions", make("table", "", make("thead", "", heads), body));
+    return [heading([t.department], t.name, make("p", "note", "Topic")), columns([
+      make("section", "panel", make("h2", "", "Description"), make("p", "quote", t.covers), make("p", "note", "It is what the assistant reads to decide which topic to open.")),
+      make("section", "panel", make("h2", "", "Articles"), data.total ? table : make("p", "", "This topic has no articles."), more),
+      panels(data, m => get("topic", { topic: id, market: m }))],
+    [["Department", t.department], ["Articles", String(data.total)], ["Concepts", links(t.concepts)], ...(t.made ? [["Origin", make("span", "tag other", "Made from the concept")]] : [])])];
   }
 
   async function articlePage() {
     const data = await get("article", { article: id, market: market || undefined }), a = data.article;
     const applies = a.common_in.length === data.by_country.length ? [] : [make("p", "note", a.common_in.length ? `This answer applies in ${and(a.common_in)}. See the other countries below.` : "No country uses this common answer. Each one has its own, below.")];
     const country = c => {
-      const tag = { same: ["Same answer", "tag good"], own: ["Its own answer", "tag"], none: ["Does not exist here", "tag none"] }[c.state];
+      const tag = { same: ["Same answer", "tag good"], own: ["Its own answer", "tag other"], none: ["Does not exist here", "tag"] }[c.state];
       return [c.name, make("span", tag[1], tag[0]), ...(c.answer ? [make("p", "", c.answer)] : []), ...(c.questions ? [make("p", "note", "Its own questions:"), lines(c.questions)] : []), ...(c.source ? [make("p", "note", "Source: ", origin(c.source))] : [])];
     };
     return [
-      make("section", "card", make("p", "trail", a.department, " › ", link("topic", a.topic.id, a.topic.name)), make("h2", "", a.questions[0]), ...applies,
-        fields([["Questions", lines(a.questions)], [applies.length ? "Common answer" : "Answer", make("p", "", a.answer)], ["Topic", links([{ kind: "topic", ...a.topic }]), ...(a.topic.made ? [make("span", "tag", "Made from the concept")] : [])],
-          ["Concepts", links(a.concepts)], ["Last review", day(a.reviewed)], ["Source", origin(a.source)], ["Id", a.id]])),
-      make("section", "card", make("h2", "", "By country"), fields(data.by_country.map(country))),
-      panels(data, m => get("article", { article: id, market: m }))];
+      heading([a.department, link("topic", a.topic.id, a.topic.name)], a.questions[0], make("p", "note", "Article")), columns([
+        make("section", "panel", make("h2", "", applies.length ? "Common answer" : "Answer"), ...applies, ...(a.answer ? [make("p", "quote", a.answer)] : [])),
+        ...(a.questions.length > 1 ? [make("section", "panel", make("h2", "", "Other ways to ask it"), lines(a.questions.slice(1)))] : []),
+        make("section", "panel", make("h2", "", "By country"), fields(data.by_country.map(country))),
+        panels(data, m => get("article", { article: id, market: m }))],
+      [["Topic", link("topic", a.topic.id, a.topic.name), ...(a.topic.made ? [make("p", "", make("span", "tag other", "Made from the concept"))] : [])], ["Concepts", links(a.concepts)], ["Last review", day(a.reviewed)], ["Source", origin(a.source)], ["Id", a.id]])];
   }
 
   async function piecePage() {
     const { card: c, by_country } = await get("card", { kind, id });
-    const parts = all => all.map(f => [f.name, ...(f.internal ? [make("span", "tag", INTERNAL)] : []), f.links ? f.links.length ? links(f.links) : "None" : lines(f.lines)]);
-    const country = x => x.state === "own" ? [x.name, make("span", "tag", "Changes here"), fields(parts(x.fields)), ...(x.source ? [make("p", "note", "Source: ", origin(x.source))] : [])]
-      : [x.name, make("span", x.state === "same" ? "tag good" : "tag none", x.state === "same" ? "The same" : "Does not exist here")];
+    const parts = all => all.map(f => [f.name, ...(f.internal ? [make("span", "tag other", INTERNAL)] : []), f.links ? f.links.length ? links(f.links) : "None" : lines(f.lines)]);
+    const country = x => x.state === "own" ? [x.name, make("span", "tag other", "Changes here"), fields(parts(x.fields)), ...(x.source ? [make("p", "note", "Source: ", origin(x.source))] : [])]
+      : [x.name, make("span", x.state === "same" ? "tag good" : "tag", x.state === "same" ? "The same" : "Does not exist here")];
     return [
-      make("section", "card", make("p", "trail", `${c.department} › ${kind[0].toUpperCase()}${kind.slice(1)}`), make("h2", "", c.title), ...(c.internal ? [make("p", "", make("span", "tag", INTERNAL))] : []),
-        fields([...parts(c.fields), ["Source", origin(c.source)], ["Id", c.id]])),
-      make("section", "card", make("h2", "", "By country"), fields(by_country.map(country)))];
+      heading([c.department], c.title, make("p", "note", `${kind[0].toUpperCase()}${kind.slice(1)}`), ...(c.internal ? [make("p", "", make("span", "tag other", INTERNAL))] : [])), columns([
+        make("section", "panel", make("h2", "", "What it says"), fields(parts(c.fields))),
+        make("section", "panel", make("h2", "", "By country"), fields(by_country.map(country)))],
+      [["Department", c.department], ["Source", origin(c.source)], ["Id", c.id]])];
   }
 
   async function searchPage() {
     const data = await get("search", { words: asked.words, market: market || undefined, department: asked.department || undefined });
-    const group = (kind, name, { total, items }) => make("section", "card", make("h2", "", `${name} (${total})`),
-      make("ul", "plain rows", ...items.map(x => make("li", "", link(kind, x.id, ""), ...(x.text ? [make("p", "two", ...marked(x.text))] : []),
+    const group = (kind, name, { total, items }) => make("section", "panel", make("h2", "", `${name} (${total})`),
+      make("ul", "rows found", ...items.map(x => make("li", "", link(kind, x.id, ""), ...(x.text ? [make("p", "two", ...marked(x.text))] : []),
         ...Object.entries(x.own).map(([m, text]) => make("p", "note", `In ${data.markets[m]}: `, ...marked(text)))))),
       ...(total > items.length ? [make("p", "note", `Showing ${items.length} of ${total}. Add a word to find fewer.`)] : []));
     const found = [["topic", "Topics", data.topics], ["article", "Articles", data.articles], ...data.others.map(o => [o.kind, o.name, o])].filter(([, , g]) => g.total);
@@ -146,28 +158,36 @@ export async function show(box, { call, make, address, visit, options, say }, ki
       part.querySelectorAll("li > a").forEach((a, n) => a.append(make("span", "", ...marked(g.items[n].name))));
       return part;
     });
-    const head = make("h2", "", `Results for «${data.words}»`);
+    const head = make("div", "head", make("h1", "", `Results for “${data.words}”`));
     return result.length ? [head, ...result] : [head, make("p", "notice", "Nothing with those words. Try a customer's word or another topic.")];
   }
 
+  const plural = (n, word) => `${n.toLocaleString("en-GB")} ${word}${n === 1 ? "" : "s"}`;
+  async function home() {
+    const tree = await treeCome, figure = (n, name) => make("div", "", make("dt", "", name), make("dd", "", n.toLocaleString("en-GB")));
+    return [make("div", "head", make("div", "", make("h1", "", "Content"), make("p", "note", "What the assistant knows. Pick a topic from the list, or search for a customer's word."))),
+      make("dl", "metrics", figure(tree.articles, "articles"), figure(tree.topics, "topics"), figure(tree.departments.length, "departments"), figure(Object.keys(tree.markets).length, "countries")),
+      make("section", "panel", make("h2", "", "Other pieces"), make("p", "note", "What the articles and the actions rest on."),
+        make("ul", "links", ...tree.kinds.filter(k => k.total).map(k => { const a = make("a", "", `${k.name} (${k.total})`); a.href = address(HOME, { kind: k.id, market }); return make("li", "", a); })))];
+  }
   async function centre() {
     if (kind) return !id ? [make("p", "notice", "The address does not say which piece. Pick one from the list.")] : kind === "topic" ? topicPage() : kind === "article" ? articlePage() : piecePage();
-    return asked.words ? searchPage() : [make("section", "card", make("h2", "", "Choose what to read"), make("p", "", "Pick a topic from the list, or search for a customer's word."))];
+    return asked.words ? searchPage() : home();
   }
 
   // ---- The left column
   function branch(d, tree) {
-    const list = make("div"), box = make("details", "", make("summary", "", make("span", "", d.name), make("span", "note", tree.kind === "topic" ? `${d.articles} article${d.articles === 1 ? "" : "s"}` : String(d.total))), list);
+    const list = make("div"), box = make("details", "fold branch", make("summary", "", make("span", "", d.name), make("span", "count", tree.kind === "topic" ? `${d.articles} article${d.articles === 1 ? "" : "s"}` : String(d.total))), list);
     function paint(page) {
       const items = page.items.map(x => {
-        const a = link(tree.kind, x.id, ""); a.append(make("span", "", x.name), ...("articles" in x ? [make("span", "note", String(x.articles))] : []));
+        const a = link(tree.kind, x.id, ""); a.append(make("span", "", x.name), ...("articles" in x ? [make("span", "", String(x.articles))] : []));
         if ("articles" in x) a.lastChild.append(make("span", "only-read", " articles"));
         if (tree.current === x.id) a.setAttribute("aria-current", kind === "article" ? "true" : "page");
         return make("li", "", a);
       });
       const from = page.page * page.size, turns = make("div", "turn");
       if (d.total > page.size) turns.append(make("span", "note", `${from + 1} to ${from + items.length} of ${d.total}`), ...(page.page ? [button("Previous", () => load(page.page - 1))] : []), ...(from + items.length < d.total ? [button("Next", () => load(page.page + 1))] : []));
-      list.replaceChildren(items.length ? make("ul", "", ...items) : make("p", "note", "None in this department."), turns);
+      list.replaceChildren(items.length ? make("ul", "list", ...items) : make("p", "note", "None in this department."), turns);
     }
     async function load(page) {
       list.replaceChildren(make("p", "note", "Loading…"));
@@ -184,16 +204,18 @@ export async function show(box, { call, make, address, visit, options, say }, ki
     options(where, [["", "Any country"], ...Object.entries(tree.markets)], market in tree.markets ? market : "");
     options(team, [["", "Any department"], ...tree.departments.map(d => [d.id, d.name])], tree.departments.some(d => d.id === asked.department) ? asked.department : "");
     options(what, [["topic", "Topics and articles"], ...tree.kinds.map(k => [k.id, `${k.name} (${k.total})`])], tree.kind);
-    const form = make("form", "find", make("label", "", "Search the content", words), make("label", "", "Country", where), make("label", "", "Department", team), go);
+    const more = make("details", "fold", make("summary", "", "Limit the search"), make("div", "stack", make("label", "field", "Country", where), make("label", "field", "Department", team)));
+    more.open = !!(where.value || team.value);
+    const form = make("form", "stack", make("label", "field", "Search the content", words), more, go);
     form.role = "search";
     form.onsubmit = e => { e.preventDefault(); if (words.value.trim()) visit(HOME, { words: words.value.trim(), market: where.value, department: team.value, kind: asked.kind }); };
     what.onchange = () => visit(HOME, { kind: what.value === "topic" ? "" : what.value, market });
-    return make("div", "piece", form, make("div", "find", make("label", "", "Kind", what), ...(tree.made ? [make("p", "note", "Nobody has written topics for this company. These are made from its concepts.")] : []),
-      make("nav", "tree", ...tree.departments.map(d => branch(d, tree)))));
+    return make("div", "stack wide", form, make("div", "stack", make("label", "field", "Show", what), ...(tree.made ? [make("p", "note", "Nobody has written topics for this company. These are made from its concepts.")] : []),
+      make("nav", "", ...tree.departments.map(d => branch(d, tree)))));
   }
 
   // The list of the kind that is open, and if none is, of the one chosen
-  const wanted = at && others ? kind : asked.kind, middle = make("div", "piece");
+  const wanted = at && others ? kind : asked.kind, middle = make("div", "stack wide");
   const list = () => get("tree", { ...(wanted ? { kind: wanted } : {}), ...(at ? { at } : {}) });
   const treeCome = list().catch(e => { if (e.status !== 400) throw e; return get("tree"); });      // a kind that does not exist: the address is wrong, and the centre says it
   async function fill() {
@@ -201,11 +223,8 @@ export async function show(box, { call, make, address, visit, options, say }, ki
   }
   const [tree] = await Promise.all([treeCome, fill()]);
   tree.current = tree.at ?? id;
-  const side = left(tree), aside = make("details", "side", make("summary", "", "Search or choose from the list"), side);
-  const narrow = matchMedia("(max-width: 900px)");
-  aside.open = !(at || asked.words) || !narrow.matches;
-  narrow.addEventListener("change", () => { aside.open = true; }, { once: true });     // the wide page has nothing to open it with
+  const side = left(tree);
   side.querySelector("nav").setAttribute("aria-label", "Departments");
-  const plural = (n, word) => `${n.toLocaleString("en-GB")} ${word}${n === 1 ? "" : "s"}`;
-  box.append(make("h1", "", "Content"), make("p", "", `${plural(tree.articles, "article")} in ${plural(tree.topics, "topic")}. Open any of them to read it.`), newer, make("div", "browse", aside, middle));
+  atSide("Search or choose from the list", [side], !(at || asked.words));
+  box.append(newer, middle);
 }
