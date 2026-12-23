@@ -408,6 +408,15 @@ def _view_of(given, kind=None, id=None):
     return _named(at, write=False)
 
 
+def write(c, who, draft, kind, id, body, published, current, before, markets):
+    """Saves a piece as somebody wants it, if they may and if it changes something. A text that is again as it was is no edit."""
+    changes = differing(current, body, markets)
+    _allowed(who, kind, current or before, changes, markets)
+    if changes:
+        same = before and not differing(before, body, markets) or published and not differing(published, body, markets)
+        _save(c, who, draft, kind, id, None if same else "put", body, before)
+
+
 def put(db, company, who, given):
     kind, id = _named(given)
     try:
@@ -415,11 +424,7 @@ def put(db, company, who, given):
             documents, published, edit, current, before = _now(db, company, draft["id"], kind, id)
             markets, like = documents["company"]["markets"], current or before
             body = written(documents, kind, given.get("body"), like)
-            changes = differing(current, body, markets)
-            _allowed(who, kind, like, changes, markets)
-            if changes:
-                same = before and not differing(before, body, markets) or published and not differing(published, body, markets)
-                _save(c, who, draft, kind, id, None if same else "put", body, before)
+            write(c, who, draft, kind, id, body, published, current, before, markets)
     except Changed as error:
         documents, _, _, current, before = _now(db, company, given["id"], kind, id)
         markets = documents["company"]["markets"]
@@ -559,7 +564,7 @@ def new(db, company, who, given):
                 "reviewed": datetime.date.today().isoformat()}
     people.need(who, "propose", body["_dep"], kind=kind)
 
-    def write(c, draft=None):
+    def begin(c, draft=None):
         c.execute("select pg_advisory_xact_lock(7264, hashtext(%s))", (company,))      # two at once cannot take the same id
         id = _id_for(c, company, cards, name)
         draft = draft or _create(c, db, company, who, name, kind, id)
@@ -568,9 +573,9 @@ def new(db, company, who, given):
 
     if "id" in given:
         with _editing(db, company, given) as (c, draft):
-            return write(c, draft)
+            return begin(c, draft)
     with db.tx() as c:
-        return write(c)
+        return begin(c)
 
 
 def discard(db, company, who, given):
@@ -638,7 +643,12 @@ def _said(documents, cards, kind, field, value):
 def _two(documents, cards, kind, field, a, b):
     """Two versions of a part, each as pieces of text: the odd ones are what the other does not have."""
     markets = documents["company"]["markets"]
-    a, b = (re.findall(r"\s+|\w+|[^\w\s]", _said(documents, cards, kind, field, parts(x, markets).get(field))) for x in (a, b))
+    return marks(*(_said(documents, cards, kind, field, parts(x, markets).get(field)) for x in (a, b)))
+
+
+def marks(a, b):
+    """Two texts, each as pieces: the odd ones are what the other does not have."""
+    a, b = (re.findall(r"\s+|\w+|[^\w\s]", x) for x in (a, b))
     if len(a) + len(b) > 3000:
         return ["", "".join(a)], ["", "".join(b)]
     left, right = [""], [""]

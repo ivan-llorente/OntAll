@@ -3,7 +3,7 @@ Also all the publications of the company. loading.activate() saves the versions.
 import collections
 import datetime
 
-from . import drafts, finding, people, risk, words
+from . import drafts, finding, people, proposing, risk, words
 from .content import READER, number, text, title
 from .errors import Mistake, NotAllowed
 from .languages import CARD, KIND
@@ -197,7 +197,7 @@ def list_(db, company, who, given):
         back = None if not r["body"] or r is last else (r["body"] if now else None) if kind == KIND else _back(cards, r["body"], now)
         equal = bool(back and now) and not _differs(now, back, markets)
         can = bool(back) and not equal and (drafts.may_write(who, id, documents) and not t.wrong(id, back[id]) if kind == KIND else _can(who, kind, back, now, markets))
-        result.append({"version": r["version"], "at": r["at"].isoformat(), "release": r["release"], "draft": r["draft"], "who": _who(r, signed), "removed": not r["body"], "in_use": r is last and bool(r["body"]),
+        result.append({"version": r["version"], "at": r["at"].isoformat(), "release": r["release"], "draft": r["draft"], "who": _who(r, signed), "asked": proposing.history(db, r["draft"], kind, id, r["body"]) if r["draft"] else [], "removed": not r["body"], "in_use": r is last and bool(r["body"]),
                        "what": [REMOVED] if not r["body"] else ["First version"] if not n else ["It is added again"] if not before else _differs(before, r["body"], markets),
                        "reason": d["reason"] if d else r["note"] or None, "found": found, "helped": helped, "same": equal, "back": can})
     shown = next(r["body"] for r in reversed(rows) if r["body"])

@@ -176,7 +176,7 @@ class Proof:
             found.append((m.start(), m.end(), "name"))
         return sorted(found)
 
-    def with_gaps(self, text, ids):
+    def with_gaps(self, text, ids, missing=MISSING):
         """The text with a gap instead of each thing that is not proved, and what was taken out."""
         found, out, joined = self.unproved(text, ids), [], []
         for a, b, what in found:
@@ -186,7 +186,7 @@ class Proof:
                 joined.append((a, b, what))
         for a, b, what in reversed(joined):
             out.insert(0, text[a:b])
-            text = text[:a] + MISSING[what] + text[b:]
+            text = text[:a] + missing[what] + text[b:]
         return text, out
 
     def leaks(self, text, ids):
