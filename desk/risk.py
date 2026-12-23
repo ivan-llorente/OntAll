@@ -283,7 +283,7 @@ def of_group(kinds, edits, documents, unsourced="same sentence"):
         for q in dict.fromkeys(q for card in now for q in card["questions"] if q.lower() not in asked and any(q in (e["before"] or {}).get("questions", []) for e in edits.values())):
             add("high", f"“{q}” had no answer there and now it has", m)
         for e in edits.values():
-            lacks += [s for s in _unsourced("article", {"answer": " ".join(a)}, in_market(e["body"], m), unsourced, (e["body"] or {}).get("by_market", {}).get(m)) if s not in a or unsourced == "always"]
+            lacks += [s for s in _unsourced("article", {"answer": " ".join(a)}, in_market(e["body"], m), unsourced, (e["body"] or {}).get("by_market", {}).get(m)) if GAP.sub("", s).strip(" .") and (s not in a or unsourced == "always")]
     for e in edits.values():      # the common text, although every country has its own now
         if fresh := {worth: said for worth, said in figures(GAP.sub(" ", (e["body"] or {}).get("answer", ""))) if worth not in ever}:
             add("high", f"it adds {listed(list(fresh.values()))}")

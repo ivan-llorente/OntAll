@@ -51,6 +51,8 @@ export async function show(box, desk, id) {
         return make("div", "stack tight", make("h4", "part", c.name), make("div", sides.length > 1 ? "versus" : "", ...sides));
       }));
   }
+  const organised = () => data.steps.map(s => make("div", "notice", make("p", "", `${s.says} By ${s.by}.${s.unsure ? ` Nobody has said which half ${many(s.unsure, "test")} belong${s.unsure === 1 ? "s" : ""} to: they stay with the first.` : ""}`),
+    ...(s.lost.length ? [fold(`${many(s.lost.length, "sentence")} not said any more`, make("ul", "", ...s.lost.map(x => make("li", "", `“${x.text}”, in ${x.where}`))))] : [])));      // moved, split or joined, before each piece
   const several = () => data.pieces.length > 1;
   const named = (p, ...inside) => make("div", "stack", ...(several() ? [make("h3", "", p.name)] : []), ...inside);
   function proof(p) {
@@ -159,7 +161,7 @@ export async function show(box, desk, id) {
     top.replaceChildren(...said);
     page.replaceChildren(
       make("section", "panel", make("div", "row", risk(data.risk), make("span", "note", `Asked by ${request.by}, ${when(request.at)}`)), reasons(data.why, several()), make("p", "quote", request.reason), ...(data.raise.length ? [raise(desk, draft, data.raise, again)] : [])),
-      make("section", "panel", make("h2", "", "What changes"), ...pieces.map(changes)),
+      make("section", "panel", make("h2", "", "What changes"), ...organised(), ...pieces.map(changes)),
       make("section", "panel", make("h2", "", "What proves each sentence"), ...pieces.map(proof)),
       simulated(),
       make("section", "panel", make("h2", "", "Whom it affects"), ...pieces.map(whom)),

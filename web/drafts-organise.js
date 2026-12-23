@@ -32,7 +32,7 @@ export async function organise(box, desk, id) {
       : make("div", "empty", make("p", "", "This draft has no article yet. Open the one that you want to move, split or join, and press Change."), link("See the content", address("/content"), "button")));
   }
   const data = await call("organise_get", { draft: id, card }), { article, can } = data, home = address(`/drafts/${id}`, { kind: "article", card });
-  const top = make("div", "", trail(link(data.draft.title, address(`/drafts/${id}`)), link(article.name, home)), make("div", "head", heading), make("p", "", make("b", "", article.name), ...(article.topic ? [make("span", "note", ` Topic: ${article.topic}`)] : [])));
+  const top = make("div", "", trail(link(data.draft.title, address(`/drafts/${id}`)), ...(article.name === data.draft.title ? [] : [link(article.name, home)])), make("div", "head", heading), make("p", "", make("b", "", article.name), ...(article.topic ? [make("span", "note", ` Topic: ${article.topic}`)] : [])));
   if (data.draft.says || !can.all && !can.markets.length) return box.append(top, make("div", "notice", make("p", "", data.draft.says || "You can read this article, but not change it."), link("Back to the draft", home, "button")));
 
   const allowed = op => op === "move" ? can.all && data.topics.length : op === "own_answer" ? can.markets.length : can.all;
@@ -66,7 +66,7 @@ export async function organise(box, desk, id) {
     to.onchange = () => { remove.clear(); paint(); changed(); }; name.maxLength = 300; name.oninput = covers.oninput = changed; paint();
     const checks = rows.map(a => { const c = make("input"); c.type = "checkbox"; c.checked = picked.has(a.id); c.onchange = () => { c.checked ? picked.add(a.id) : picked.delete(a.id); remove.clear(); changed(); }; return make("label", "check", c, a.name); });
     const set = make("fieldset", "", make("legend", "", "Which articles"), ...checks.slice(0, 1), ...(checks.length > 1 ? [make("details", "fold", make("summary", "", `${many(checks.length - 1, "more article")} of “${article.topic}”`), make("div", "stack tight", ...checks.slice(1)))] : []));
-    return { node: make("div", "stack", make("p", "note", "A customer who asks about their accountant thinks about who can see their account, not about which account to choose."), set, field("Where it goes", to), says, fresh), remove,
+    return { node: make("div", "stack", make("p", "note", "It goes where a customer would look for it. For example, whoever asks about their accountant thinks about who can see their account, not about which account to choose."), set, field("Where it goes", to), says, fresh), remove,
       ready: () => !picked.size ? "Choose at least one article." : to.value ? "" : "Choose where it goes.",
       given: () => ({ op: "move", articles: [...picked], ...(to.value === "new" ? { new: { name: name.value, covers: covers.value } } : { to: to.value }), remove: [...remove] }) };
   }
@@ -164,7 +164,7 @@ export async function organise(box, desk, id) {
     return make("div", "stack", make("div", "row", make("h3", "", p.name), make("span", STATE[p.state][1], STATE[p.state][0]), ...(p.kind === "topic" ? [make("span", "note", "Topic")] : [])), ...(p.state === "removed" ? [make("p", "note", "It will not exist when the draft is published. Its history stays, and says where it went.")] : [...p.parts.slice(0, PARTS).map(part), ...(more.length ? [make("details", "fold", make("summary", "", `${many(more.length, "more part")} that ${more.length === 1 ? "changes" : "change"}`), make("div", "stack", ...more.map(part)))] : [])]));
   }
   function notice(n) {
-    const box = make("div", `notice${["empty", "figures"].includes(n.kind) && !n.removed ? " bad" : ""}`, make("p", "", n.text));
+    const box = make("div", `notice${n.kind === "empty" && !n.removed ? " bad" : ""}`, make("p", "", n.text));
     if (n.kind === "alike") box.append(make("ul", "", ...n.articles.map(a => make("li", "", a.name))), ...(form.given().articles?.length === 1 ? n.articles.slice(0, 1).map(a => button(`Join it with “${a.name}”`, () => visit(`/drafts/${id}/reorganise`, { card, op: "join", with: a.id }))) : []));
     if (n.kind === "covers") box.append(link("Adjust the description", address(`/drafts/${id}`, { kind: "topic", card: n.topic }), "button"));
     if (n.kind === "empty" && form.remove) { const c = make("input"); c.type = "checkbox"; c.checked = !!n.removed; c.onchange = () => { c.checked ? form.remove.add(n.topic) : form.remove.delete(n.topic); changed(); }; box.append(make("label", "check", c, "Remove that topic too")); }
@@ -215,7 +215,7 @@ export function steps(desk, id, page) {
         under.replaceChildren(make("div", "boxed stack", make("p", "", "Something was changed on top of it, and would be lost:"), make("ul", "", ...reply.lost.map(x => make("li", "", x))), make("div", "row", yes, button("Leave it", () => { under.replaceChildren(); undo.focus(); })))); yes.focus(); say("Something would be lost"); return true;
       }
       return make("div", "stack tight", make("p", "", s.says), make("p", "note", `By ${s.by}.`), ...(s.lost.length ? [make("details", "fold", make("summary", "", `${many(s.lost.length, "sentence")} not said any more`), make("ul", "", ...s.lost.map(x => make("li", "", `“${x.text}”, in ${x.where}`))))] : []),
-        ...(s.unsure ? [make("div", "notice", make("p", "", `${many(s.unsure, "test")} without its half: ${s.unsure === 1 ? "it stays" : "they stay"} with the first.`), button("Say which", () => place(s, under)))] : []), ...(write ? [make("div", "row", undo)] : []), under);
+        ...(s.unsure ? [make("div", "notice", make("p", "", `Nobody has said which half ${many(s.unsure, "test")} belong${s.unsure === 1 ? "s" : ""} to. Meanwhile, the first.`), button("Say which", () => place(s, under)))] : []), ...(write ? [make("div", "row", undo)] : []), under);
     }));
   }
   async function place(s, under) {

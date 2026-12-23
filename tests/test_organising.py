@@ -10,7 +10,7 @@ import items
 from assistant import loading
 from assistant.db import as_jsonb
 from assistant.loading import check
-from desk import api, drafts, evidence, finding, organise, risk, testing
+from desk import api, drafts, evidence, finding, organise, risk, signing, testing
 from desk.errors import Mistake
 
 BANK, SHOP = "banco-alisio", "tienda-marejada"
@@ -357,16 +357,39 @@ def level(db, draft):
     return risk.of_draft(db, db.one("select * from draft where id = %s", draft.id))["risk"]
 
 
+def asked(db, draft):
+    now = signing._now(db, db.one("select * from draft where id = %s", draft.id))
+    return evidence.question(now["documents"], now["cards"], now["edits"], now["together"])
+
+
 def test_the_risk_is_that_of_the_result(db, draft):
     draft.open(VELA).ask("organise_save", op="move", articles=["vela-accountant"], to="joint-accounts")
     assert level(db, draft) == "low"
     draft.ask("organise_undo", step=draft.step()["id"])
     draft.ask("organise_save", op="split", article="paper-statement-price", sides={"*.q.0": "A", "*.s.0": "A", "*.s.1": "B"}, add={"B": ["Is the PDF free?"]})
     assert level(db, draft) == "medium"
-    assert evidence.question(db, db.one("select * from draft where id = %s", draft.id), drafts._edits(db, draft.id)) is None, "It says nothing that was not said"
+    assert asked(db, draft) is None, "It says nothing that was not said"
     draft.ask("organise_undo", step=draft.step()["id"])
     draft.ask("organise_save", op="join", keep="vela-price", other="paper-statement-price", choices={"*": "B"})
     assert level(db, draft) == "high"
+
+
+def test_a_gap_is_not_a_fact_without_a_source(db, draft):
+    draft.open(WHERE, "alba").ask("organise_save", **divided())
+    assert level(db, draft) == "medium"
+
+
+def test_published_the_history_says_where_the_joined_one_went(db, desk, draft, monkeypatch):
+    monkeypatch.setattr(testing, "ready", lambda db, draft: {"ok": True, "state": "tested", "reasons": []})
+    was = drafts.active(db, BANK)
+    draft.open({"kind": "article", "card": "vela-invoices"}).ask("organise_save", **PAIR)
+    draft.ask("draft_ask", reason="They are asked together")
+    seen = desk("review_get", "luis", draft=draft.id)
+    assert seen["steps"][0]["says"] == "“Does Vela file my taxes?” is joined to “Can I issue invoices from Vela?”."
+    desk("review_decide", "luis", draft=draft.id, decision="approve", revision=seen["draft"]["revision"])
+    assert drafts.active(db, BANK) != was
+    old = desk("version_list", kind="article", card="vela-tax-return")
+    assert old["removed"] and old["organised"][0]["to"]["id"] == "vela-invoices" and not desk("version_list", kind="article", card="vela-invoices")["organised"]
 
 
 def test_whoever_reads_and_does_not_write_cannot(desk, draft):
