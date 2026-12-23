@@ -1,6 +1,7 @@
 """The trace of a conversation: finding one, reading what was said and what happened inside, step by step, and what independent control needs of it.
 Personal data are hidden here, before they are sent. Nothing changes a trace: what somebody adds goes beside it."""
 import datetime
+import functools
 import hashlib
 import json
 
@@ -23,6 +24,7 @@ OP = {"=": "is", "!=": "is not", "<=": "is at most", ">=": "is at least", "in": 
 PRESSED = {"yes": "Pressed the button to confirm", "no": "Pressed the button to say no", "change": "Corrected the value on the card", "simpler": "Pressed the button to have it said more simply", "person": "Pressed the button to talk to a person",
            "manager": "Pressed the button to talk to a manager", "urgent": "Pressed “Theft or fraud”", "complaint": "Sent a formal complaint"}
 RULES = {"ownership": "It is not theirs", "stopped": "It was stopped", "not_in_market": "Not offered in the country", "missing_data": "A datum was missing", "escalated": "A person already had it", "still_checking": "An earlier change was being checked", "changed": "It had changed meanwhile"}
+INVENTED = "~invented"                         # after the name of the company: where measure.py leaves its conversations, so that nothing else counts them
 NOBODY = "You do not have permission to see this conversation."
 
 # What each conversation came to, from the last thing that decided it. `lost`: something was promised and nobody has it
@@ -61,7 +63,7 @@ def _opens(db, who, row):
 
 def _conversation(db, company, who, given):
     people.need_somewhere(who, "see_conversation")
-    row = db.one("select * from conversation where space = %s and number = %s", company, number(given, "number"))
+    row = db.one("select * from conversation where space in (%s, %s) and number = %s", company, company + INVENTED, number(given, "number"))
     if not row:
         raise Mistake("There is no such conversation. “Reset data” deletes them.", "number")
     how = _opens(db, who, row)
@@ -106,11 +108,22 @@ def _short(value):
     return len(value.split()) <= SHORT[0] and len(value) <= SHORT[1]
 
 
-def _mask(db, row, events, values, who=None, off=False):
-    """What hides the data of this conversation. who: the person whose open data are left in view, or nobody for a file."""
+@functools.lru_cache(maxsize=8)
+def _own(db, release):
+    return _vocabulary(drafts._cards(db, release)[1])
+
+
+def customers_named(db, space, words):
+    """The customers whose name has all its words among those: [{id, name}]. The database takes out most of them, because there may be many thousands."""
+    rows = db.all("select id, body->>'name' as name from thing where space = %s and kind = 'customer' and (lower(split_part(body->>'name', ' ', 1)) = any(%s) or body->>'name' ~ '[^ -~]')", space, list(words))
+    return [r for r in rows if r["name"] and set(masking.flat(r["name"])[0].split()) <= words]
+
+
+def _mask(db, row, events, values, who=None, off=False, named=None):
+    """What hides the data of this conversation. who: the person whose open data are left in view, or nobody for a file.
+    named: what customers_named said for the words of several conversations, if it was asked for all of them at once."""
     customer, session = row["session"]["customer"], row["session"]
-    _, cards = drafts._cards(db, row["release"])
-    own = _vocabulary(cards)
+    own = _own(db, row["release"])
     things = db.all("select kind, id, body from thing where space = %s and body->>'owner' = %s", row["space"], customer) if customer else []
     known = list(_of_things(things, own))
     name = next((r["body"].get("name", "") for r in things if r["kind"] == "customer"), "")
@@ -123,7 +136,8 @@ def _mask(db, row, events, values, who=None, off=False):
     said = " ".join(json.dumps(e["body"], ensure_ascii=False) for e in events if e["body"].get("kind") in tracing.MESSAGES)
     words = masking.words(said) - own
     # The names of other customers, if somebody has written one
-    known += [("name", r["name"]) for r in db.all("select body->>'name' as name from thing where space = %s and kind = 'customer' and id is distinct from %s", row["space"], customer) if r["name"] and set(masking.flat(r["name"])[0].split()) <= words]
+    others = customers_named(db, row["space"], words) if named is None else [r for r in named if set(masking.flat(r["name"])[0].split()) <= words]
+    known += [("name", r["name"]) for r in others if r["id"] != customer]
     opened = [r["field"] for r in db.all("select field from reveal where conversation = %s and person = %s and until > %s", row["id"], who.id, hours.clock())] if who and _readers(who, session["market"]) else ()
     return masking.Mask(row["id"], known, name, opened, off)
 
@@ -346,7 +360,7 @@ def _inside(db, says, mask, turn, values, looked):
 def _trace(db, company, row, mask, events, values, clear=False):
     """The trace as data, masked: what the page and the file have in common. With the row of the list, and how things are called."""
     says = Says(db, company, row["release"], mask)
-    found = db.one(f"select * from ({LIST}) x where number = %s", company, row["number"])
+    found = db.one(f"select * from ({LIST}) x where number = %s", row["space"], row["number"])
     looked = {r["event"]: r for r in db.all('select p.event, p.arrived, p."case" from promise_check p join event e on e.id = p.event where e.conversation = %s', row["id"])}
     turns, agent = [], bool(row["session"].get("agent"))
     for n, turn in enumerate(_turns(events), 1):
@@ -355,7 +369,7 @@ def _trace(db, company, row, mask, events, values, clear=False):
     broken = next((e["body"]["to"] for e in events if e["id"] in looked and not looked[e["id"]]["arrived"]), None)
     session = row["session"]
     return {"number": row["number"], "title": _heading(says, found, topic, broken), "result": found["result"], "says": RESULTS[found["result"]], "lost": found["lost"], "cases": [requests.number(x) for x in found["cases"] or []],
-            "country": says.country(session["market"]), "language": says.language(session["language"]), "started": row["started"].isoformat(), "at": row["last_at"].isoformat(), "ended": tracing.ended(row["last_at"]), "test": row["test"],
+            "country": says.country(session["market"]), "language": says.language(session["language"]), "started": row["started"].isoformat(), "at": row["last_at"].isoformat(), "ended": tracing.ended(row["last_at"]), "test": row["test"], "invented": row["space"].endswith(INVENTED),
             "customer": mask.customer if not clear else None, "who": "agent" if agent else session.get("kind", "customer"), "release": row["release"], "forgotten": row["forgotten"] and row["forgotten"].isoformat(), "turns": turns}, found, says
 
 
@@ -388,7 +402,7 @@ def _similar(db, company, who, row, found):
     """The last ones with the same action in the same country."""
     if not found["action"]:
         return []
-    rows = db.all(f"select * from ({LIST}) x where action = %s and market is not distinct from %s and number <> %s and not test order by last_at desc limit 5", company, found["action"], found["market"], row["number"])
+    rows = db.all(f"select * from ({LIST}) x where action = %s and market is not distinct from %s and number <> %s and not test order by last_at desc limit 5", row["space"], found["action"], found["market"], row["number"])
     return [{"number": r["number"], "cases": [requests.number(x) for x in r["cases"] or []], "at": r["last_at"].isoformat(), "result": r["result"], "says": RESULTS[r["result"]], "lost": r["lost"]} for r in rows]
 
 

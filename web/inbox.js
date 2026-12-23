@@ -66,7 +66,11 @@ export async function show(box, desk) {
   /** The original has changed, and a country has its own text */
   const variant = r => make("li", "stack tight", make("div", "row found", make("h3", "", link(`“${r.title}” in ${r.country}`, address(`/markets/${r.kind}/${encodeURIComponent(r.card)}`, { market: r.market }))), make("span", "tag other", "The original has changed")),
     make("p", "", r.decides ? `${r.country} has its own text, and it stays as it is until you decide what is adopted.` : `Nobody has decided what ${r.country} does with the new original${r.who.length ? `. It is for ${or(r.who)}` : ", and nobody reviews that country now"}.`), make("p", "note", `Since ${when(r.at)}.${r.late ? " More than ten working days ago." : ""}`));
+  /** Something seen in the conversations that somebody has given to this person */
+  const seen = r => make("li", "stack tight", make("div", "row found", make("h3", "", link(r.title, address(`/quality/${r.signal}`))), make("span", "tag other", "Seen in conversations"), ...(r.invented ? [make("span", "tag", "Invented")] : [])), make("p", "", `${r.says}. ${r.known}`),
+    ...(r.source ? [make("p", "", "There is a draft with what customers asked, and nobody has written the answer. You are asked which source has it.")] : []), make("p", "note", `${r.self ? "You took it" : `${r.by} gave it to you`}, ${when(r.at)}.`), ...(r.draft ? [make("div", "row", link(r.source ? "Write the answer, with its source" : "See the draft", address(`/drafts/${r.draft}`), "button"))] : []));
   function item(r) {
+    if (r.what === "signal") return seen(r);
     if (r.what === "variant") return variant(r);
     if (r.what === "failure") return failure(r);
     if (r.what === "test") return correction(r);
