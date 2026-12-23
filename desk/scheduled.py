@@ -3,7 +3,7 @@ Somebody has to look at the clock, and here it is the server: when it starts, an
 import threading
 import traceback
 
-from . import drafts, people, publishing, signing
+from . import drafts, people, publishing, signing, suggestions
 from .errors import Mistake
 
 EVERY = 300      # seconds
@@ -27,6 +27,7 @@ def due(db, now=None):
                 if len(signed) < len(needed):
                     raise Mistake("Somebody who signed it could not sign it today, so it needs another signature.")
                 made.append(publishing.publish(c, db, draft, request, program, [s["person"] for s in signed.values()]))
+            suggestions.later(db, row["company"])
         except Exception as error:
             if not isinstance(error, Mistake):
                 traceback.print_exc()

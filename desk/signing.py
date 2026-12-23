@@ -2,7 +2,7 @@
 from assistant.db import as_jsonb
 from assistant.settings import setting
 
-from . import drafts, evidence, full_check, people, proposing, publishing, risk, testing
+from . import drafts, evidence, full_check, people, proposing, publishing, risk, suggestions, testing
 from .content import number, one_of, title
 from .errors import Changed, Mistake, NotAllowed
 from .languages import KIND
@@ -419,6 +419,8 @@ def decide(db, company, who, given):
             why = str(error) if isinstance(error, Mistake) else "It could not be published: something failed while it was being built. Nothing has changed for customers."
             db.run("update signature_request set stuck = %s where draft = %s and ended is null", why, row["id"])
         raise
+    if release:
+        suggestions.later(db, company)
     return {**get(db, company, who, {"draft": row["id"]}), "release": release}
 
 
@@ -504,6 +506,7 @@ def get(db, company, who, given):
             "if_edited": _if_edited(db, draft, now, who, request, names) if can else [], "can": can, "author": who.id in now["authors"], "edit": draft["state"] == "in_review" and (
                 all(drafts.may_write(who, a, documents) for e in now["edits"].values() for a in e["body"]) if any(k == KIND for k, _ in now["edits"]) else any(people.may(who, "propose", d, m, k) for k, d, *_ in now["touched"] for m in (None, *now["markets"]))),
             "steps": [{"says": x["body"]["says"], "by": names.get(x["by"], x["by"]), "lost": x["body"]["lost"], "unsure": len(x["body"]["unsure"])} for x in now["steps"]],
+            "broken": suggestions.broken(db, company, now["edits"], now["cards"], now["markets"], names) if draft["state"] in drafts.WAITING else [],
             "unreviewed": draft["state"] == "in_review" and _unreviewed(db, request, now),
             "versions": [{**v, **({"name": now["texts"].named(v["id"])} if v["kind"] == KIND else {})} for v in db.all("select kind, card as id, version from piece_version where draft = %s order by kind, card", draft["id"])],
             "told": sorted(names.get(t["person"], t["person"]) for t in told), "look": any(t["person"] == who.id and not t["seen"] for t in told),

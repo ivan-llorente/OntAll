@@ -13,7 +13,7 @@ from assistant.guard import Session
 from assistant.knowledge import Company
 from assistant.loading import clear, seed
 from assistant.systems import Systems
-from desk import content
+from desk import content, drafts, suggesting
 from desk.people import Person
 
 PER_TOPIC = 10
@@ -85,6 +85,9 @@ def main():
             print("  console: topic", timed(lambda n: content.topic(company, reader, {"topic": f"t{rng.randrange(topics)}", "market": "ES"}), 50))
             print("  console: words", timed(lambda n: content.search(company, reader, {"words": " ".join(rng.choices(vocabulary[:300], k=2))}), 50))
             print("  console: one very common word", timed(lambda n: content.search(company, reader, {"words": vocabulary[n]}), 5), flush=True)
+            began = time.perf_counter()
+            found = suggesting.find(db, *drafts._cards(db, release))      # after publishing, in the background: nobody waits for it
+            print(f"  suggestions   {time.perf_counter() - began:6.1f} s   {len(found):,} kept", flush=True)
         finally:
             db.run("delete from release where id = %s or (company = 'measure' and not active)", release)
     space = f"measure-{uuid.uuid4().hex}"

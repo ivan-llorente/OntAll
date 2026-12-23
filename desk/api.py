@@ -5,23 +5,23 @@ import traceback
 
 from assistant import loading
 
-from . import clashes, content, correcting, drafts, extracting, failing, finding, full_check, inbox, people, proposing, publishing, reorganising, settings, settling, signing, sources, testing, updating, versions, words
+from . import clashes, content, correcting, drafts, extracting, failing, finding, full_check, inbox, people, proposing, publishing, reorganising, settings, settling, signing, sources, suggestions, testing, updating, versions, words
 from .errors import Changed, Mistake, NotAllowed
 
 # The pages of the web: the name of each one, which is also its address, and the permissions that open it: any of them, in any place.
 # None: everybody, also without having said who they are. Those that are not in READY are not built yet, and nobody sees them in the menu.
 SECTIONS = {
     "bench": ("Test bench", None), "cases": ("Cases", None),
-    "content": ("Content", ["read"]), "words": ("Words and texts", ["read"]), "sources": ("Sources", ["read"]),
+    "content": ("Content", ["read"]), "topics": ("Topic map", ["read"]), "words": ("Words and texts", ["read"]), "sources": ("Sources", ["read"]),
     "inbox": ("Inbox", ["sign_as_owner", "sign_as_market", "sign_as_risk", "sign_as_actions", "sign_language", "propose"]), "history": ("History", ["read"]),
     "quality": ("What to fix", ["sign_test", "sign_as_owner"]), "experiments": ("Experiments", None),
     "policies": ("Policies", ["read"]), "autonomy": ("Autonomy", ["read"]), "access": ("Access", ["give_access", "export"]), "settings": ("Settings", ["read"]),
     "how-it-works": ("How it works", None)}
 INSIDE = {"drafts": ("Drafts", ["read"], "content"), "finding": ("How topics are found", ["read"], "content"), "reviews": ("Review", ["read"], "inbox"), "versions": ("Versions", ["read"], "content"), "tests": ("Tests", ["read"], "experiments")}     # pages inside another one, that is the last value. They are not in the menu
-READY = {"bench", "cases", "content", "words", "sources", "inbox", "history", "experiments", "settings", "how-it-works"}     # each one needs web/<section>.js
+READY = {"bench", "cases", "content", "topics", "words", "sources", "inbox", "history", "experiments", "settings", "how-it-works"}     # each one needs web/<section>.js
 
 # The menu of the header, in its order. A group with more than one page built shows them at the side of each of them
-MENU = {"Test bench": ["bench"], "Cases": ["cases"], "Content": ["content", "words", "sources"], "Review": ["inbox", "history"], "Quality": ["quality", "experiments"],
+MENU = {"Test bench": ["bench"], "Cases": ["cases"], "Content": ["content", "topics", "words", "sources"], "Review": ["inbox", "history"], "Quality": ["quality", "experiments"],
         "Rules": ["policies", "autonomy", "access", "settings"], "How it works": ["how-it-works"]}
 
 
@@ -93,13 +93,14 @@ def home(db, company, who, given):
                      group by person, what, about_kind, about_id order by 1 desc limit 10""", company, who.id, who.id)
     titles = {str(r["id"]): r["title"] for r in db.all("select id, title from draft where company = %s and id::text = any(%s)", company, [r["about_id"] for r in rows if r["about_kind"] == "draft"])}
     loaded = {str(r["id"]): r["name"] for r in db.all("select id, name from source where company = %s and id::text = any(%s)", company, [r["about_id"] for r in rows if r["about_kind"] == "source"])}
+    suggested = {str(r["id"]): r["says"] for r in db.all("select id, found->>'says' as says from suggestion where company = %s and id::text = any(%s)", company, [r["about_id"] for r in rows if r["about_kind"] == "suggestion"])}
     return {"can": people.in_words(who, names_in(db, company), names),
             "record": [{**r, "at": r["at"].isoformat(), "by": names.get(r["person"], r["person"]),
                         "about": names.get(r["about_id"], r["about_id"]) if r["about_kind"] == "person"
-                        else titles.get(r["about_id"]) if r["about_kind"] == "draft" else loaded.get(r["about_id"]) if r["about_kind"] == "source" else f"{r['about_kind']} {r['about_id']}"} for r in rows]}
+                        else titles.get(r["about_id"]) if r["about_kind"] == "draft" else loaded.get(r["about_id"]) if r["about_kind"] == "source" else suggested.get(r["about_id"]) if r["about_kind"] == "suggestion" else f"{r['about_kind']} {r['about_id']}"} for r in rows]}
 
 
-CALLS = {"me": me, "screen": screen, "home": home, **content.CALLS, **drafts.CALLS, **finding.CALLS, **failing.CALLS, **correcting.CALLS, **testing.CALLS, **full_check.CALLS, **proposing.CALLS, **reorganising.CALLS, **signing.CALLS, **publishing.CALLS, **inbox.CALLS, **sources.CALLS, **extracting.CALLS, **clashes.CALLS, **updating.CALLS, **settings.CALLS, **settling.CALLS, **versions.CALLS, **words.CALLS}
+CALLS = {"me": me, "screen": screen, "home": home, **content.CALLS, **drafts.CALLS, **finding.CALLS, **failing.CALLS, **correcting.CALLS, **testing.CALLS, **full_check.CALLS, **proposing.CALLS, **reorganising.CALLS, **signing.CALLS, **publishing.CALLS, **inbox.CALLS, **sources.CALLS, **extracting.CALLS, **clashes.CALLS, **updating.CALLS, **settings.CALLS, **settling.CALLS, **suggestions.CALLS, **versions.CALLS, **words.CALLS}
 WITHOUT_PERSON = {"companies", "sign_in"}     # to pick a company, and then who you are in it
 OPTIONAL = {"screen"}     # some pages are open to whoever has not said who they are
 

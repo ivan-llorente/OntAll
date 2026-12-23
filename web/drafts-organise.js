@@ -31,7 +31,7 @@ export async function organise(box, desk, id) {
     return box.append(make("div", "", trail(link(draft.title, address(`/drafts/${id}`))), make("div", "head", heading)), articles.length ? titled("Which article?", make("ul", "list", ...articles.map(p => make("li", "", link(p.name, address(`/drafts/${id}/reorganise`, { card: p.id }))))))
       : make("div", "empty", make("p", "", "This draft has no article yet. Open the one that you want to move, split or join, and press Change."), link("See the content", address("/content"), "button")));
   }
-  const data = await call("organise_get", { draft: id, card }), { article, can } = data, home = address(`/drafts/${id}`, { kind: "article", card });
+  const data = await call("organise_get", { draft: id, card, ...(asked.get("with") ? { with: asked.get("with") } : {}) }), { article, can } = data, home = address(`/drafts/${id}`, { kind: "article", card });
   const top = make("div", "", trail(link(data.draft.title, address(`/drafts/${id}`)), ...(article.name === data.draft.title ? [] : [link(article.name, home)])), make("div", "head", heading), make("p", "", make("b", "", article.name), ...(article.topic ? [make("span", "note", ` Topic: ${article.topic}`)] : [])));
   if (data.draft.says || !can.all && !can.markets.length) return box.append(top, make("div", "notice", make("p", "", data.draft.says || "You can read this article, but not change it."), link("Back to the draft", home, "button")));
 
@@ -104,8 +104,8 @@ export async function organise(box, desk, id) {
     let with_ = null, keep = "this", table = "", choices = {}; const remove = new Set(), stays = make("div"), compare = make("div", "stack");
     const chosen = a => { with_ = a; choices = {}; table = ""; compare.replaceChildren(); remove.clear();
       stays.replaceChildren(field("Which one stays, with its address and its history", (() => { const s = make("select"); options(s, [["this", article.name], ["other", a.name]], keep); s.onchange = () => { keep = s.value; choices = {}; table = ""; remove.clear(); changed(); }; return s; })())); changed(); };
-    const find = other("join-with", chosen), start = data.alike.find(a => a.id === asked.get("with")) ?? data.same_topic.find(a => a.id === asked.get("with"));
-    find.paint([...(start && !data.alike.includes(start) ? [start] : []), ...data.alike], start?.id); if (start) queueMicrotask(() => chosen(start));
+    const find = other("join-with", chosen), start = data.with;
+    find.paint([...(start && !data.alike.some(a => a.id === start.id) ? [start] : []), ...data.alike], start?.id); if (start) queueMicrotask(() => chosen(start));
     function paint(reply) {      // what each one says in each country, and what stays. Painted again only if the texts are others, so as not to take away what is being typed
       const now = JSON.stringify(reply.rows.map(r => [r.market, r.a, r.b])); if (now === table) return mark(reply); table = now;
       const [a, b] = keep === "this" ? [article.name, with_.name] : [with_.name, article.name];
