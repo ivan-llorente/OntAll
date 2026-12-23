@@ -23,7 +23,7 @@ def publish(c, db, draft, request, who, signers):
             cards[kind][id]["reviewed"] = today      # somebody has just read it and signed it. `cards` has its own copy of what is edited
     release = loading.insert_release(c, company, documents, cards, draft["title"][:200], "draft", base)
     c.execute("update release set draft = %s, draft_revision = %s where id = %s", (draft["id"], draft["revision"], release))
-    loading.activate(c, company, release)
+    loading.activate(c, company, release, "draft")
     c.execute("update draft set state = 'published', release = %s, updated = now() where id = %s", (release, draft["id"]))
     drafts.end_request(c, draft["id"], who, "published")
     drafts._clear(c, draft["id"], release)      # those that were built to test it

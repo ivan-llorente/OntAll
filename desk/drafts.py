@@ -262,9 +262,10 @@ def _names(db, company):
     return {r["id"]: r["name"] for r in db.all("select id, name from person where company = %s", company)}
 
 
-def _named(given):
+def _named(given, write=True):
+    """The piece that the page names. Those that are not written here yet can be seen in a draft that goes back to an earlier version, and undone."""
     kind = one_of(given, "kind", [*check.PLURAL, "department"], "There is no such kind of piece.")
-    if kind not in EDITED:
+    if not kind or write and kind not in EDITED:
         raise Mistake(f"{check.PLURAL.get(kind, 'pieces').capitalize()} cannot be changed here yet.", "kind")
     return kind, text(given, "card")
 
@@ -334,7 +335,7 @@ def _view_of(given, kind=None, id=None):
         return kind, id
     if not isinstance(at, dict):
         raise Mistake(ODD, "page")
-    return _named(at)
+    return _named(at, write=False)
 
 
 def put(db, company, who, given):
@@ -362,7 +363,7 @@ def put(db, company, who, given):
 
 def undo(db, company, who, given):
     """Gives back a field, or the whole piece, as it was when the edit began."""
-    (kind, id), field = _named(given), text(given, "field", needed=False)
+    (kind, id), field = _named(given, write=False), text(given, "field", needed=False)
     with _editing(db, company, given) as (c, draft):
         documents, _, edit, current, before = _now(db, company, draft["id"], kind, id)
         markets = documents["company"]["markets"]
@@ -412,7 +413,7 @@ def remove(db, company, who, given):
 
 def settle(db, company, who, given):
     """The published piece changed after the edit began: `keep` says what stays, "mine" (each field that the draft changed, on the new one) or "published"."""
-    (kind, id), keep = _named(given), one_of(given, "keep", ["mine", "published"], ODD)
+    (kind, id), keep = _named(given, write=False), one_of(given, "keep", ["mine", "published"], ODD)
     with _editing(db, company, given) as (c, draft):
         documents, published, edit, current, before = _now(db, company, draft["id"], kind, id)
         markets = documents["company"]["markets"]
@@ -427,10 +428,11 @@ def settle(db, company, who, given):
     return get(db, company, who, {"id": draft["id"], "edit": True, "page": given.get("page") or {"kind": kind, "card": id}})
 
 
-def _create(c, db, company, who, name, kind, id):
-    row = c.execute("""insert into draft (company, title, kind, card, author, base_release, updated_by) values (%s, %s, %s, %s, %s, %s, %s) returning *""",
-                    (company, name[:200], kind, id, who.id, active(db, company), who.id)).fetchone()
-    people.note(c, company, who, "opened a draft", "draft", row["id"], {"kind": kind, "card": id})
+def _create(c, db, company, who, name, kind, id, version=None):
+    """`version`: the earlier one that it goes back to, if that is what it is for."""
+    row = c.execute("""insert into draft (company, title, kind, card, author, base_release, updated_by, origin, from_version) values (%s, %s, %s, %s, %s, %s, %s, %s, %s) returning *""",
+                    (company, name[:200], kind, id, who.id, active(db, company), who.id, "version" if version else "person", version)).fetchone()
+    people.note(c, company, who, "opened a draft", "draft", row["id"], {"kind": kind, "card": id, **({"version": version} if version else {})})
     return row
 
 
@@ -458,6 +460,7 @@ def _id_for(c, company, cards, name):
     base = "-".join(re.findall("[a-z0-9]+", letters)[:8])[:60].strip("-") or "piece"
     used = {id for group in cards.values() for id in group}
     used |= {r["card"] for r in c.execute("select e.card from draft_edit e join draft d on d.id = e.draft where d.company = %s and starts_with(e.card, %s)", (company, base)).fetchall()}
+    used |= {r["card"] for r in c.execute("select distinct card from piece_version where company = %s and starts_with(card, %s)", (company, base)).fetchall()}      # one that was removed keeps its history
     return next(x for x in (base, *(f"{base}-{n}" for n in range(2, len(used) + 3))) if x not in used)
 
 
@@ -544,6 +547,8 @@ def _said(documents, cards, kind, field, value):
     if wanted.startswith("ref"):
         other = wanted.split()[1]
         return "\n".join(title(other, cards[other][x]) if x in cards[other] else "One that is no longer there" for x in (value if isinstance(value, list) else [value]))
+    if wanted == "conditions":
+        return "\n".join(f"{datum} {operator} {', '.join(map(str, x)) if isinstance(x, list) else x}" for datum, operator, x in value)
     if wanted == "relations":
         return "\n".join(f"{r['verb']} {cards['concept'].get(r['to'], {}).get('name', 'one that is no longer there')}" for r in value)
     if isinstance(value, dict):
@@ -585,7 +590,7 @@ def _piece(db, who, draft, documents, published, cards, edits, kind, id):
         for f in differing(before, body, markets):
             was, is_ = _two(documents, cards, kind, f, before, body)
             changes.append({"field": f, "name": _field_name(f, markets), "before": was, "after": is_})
-    return {"kind": kind, "id": id, "name": title(kind, shown), "department": cards["department"][shown["_dep"]]["name"], "body": shown,
+    return {"kind": kind, "id": id, "name": title(kind, shown), "written_here": kind in EDITED, "department": cards["department"][shown["_dep"]]["name"], "body": shown,
             "state": "published" if not edit else "removed" if not body else "new" if not before else "changed",
             "can": {"common": editable and people.may(who, "propose", shown["_dep"], kind=kind), "markets": [m for m in markets if editable and people.may(who, "propose", shown["_dep"], m, kind)]},
             "undo": bool(edit) and draft["state"] in OPEN and all(people.may(who, "propose", shown["_dep"], f.removeprefix(OWN) if f.startswith(OWN) else None, kind) for f in differing(body, before, markets)),
@@ -595,6 +600,37 @@ def _piece(db, who, draft, documents, published, cards, edits, kind, id):
             "moved": {"gone": not now, "differences": [
                 {"name": _field_name(f, markets), **{k: _said(documents, cards, kind, f, parts(x, markets).get(f)) for k, x in (("began", before), ("published", now), ("yours", body))}}
                 for f in differing(before, now, markets)]} if moved else None}
+
+
+def lost(documents, cards, kind, card):
+    """The kinds of piece that it names and that are not there any more."""
+    fields, found = documents["model"]["types"][kind]["fields"], []
+    for part in (card, *card.get("by_market", {}).values()):
+        for f, wanted in fields.items():
+            other = "concept" if wanted == "relations" else wanted.split()[1] if wanted.startswith("ref") else None
+            if other and f in part:
+                ids = [r["to"] for r in part[f]] if wanted == "relations" else part[f] if isinstance(part[f], list) else [part[f]]
+                found += [other] if any(x not in cards[other] and not (other == "topic" and not cards["topic"]) for x in ids) else []
+    return list(dict.fromkeys(found))
+
+
+def _a(kind):
+    return f"{'an' if kind[0] in 'aeiou' else 'a'} {kind}"
+
+
+def _goes_back(db, draft, documents, cards, edits):
+    """What the page says of a draft that began as an earlier version, or nothing."""
+    if not draft["from_version"] or draft["state"] not in OPEN:
+        return None
+    last = db.one("select version, body is null as gone from piece_version where company = %s and kind = %s and card = %s order by version desc limit 1", draft["company"], draft["kind"], draft["card"])
+    says = f"A draft has been created with the text of version {draft['from_version']}. Test it and ask for a signature. Meanwhile, customers " + (
+        f"still see version {last['version']}." if last and not last["gone"] else "do not get this piece, because it was removed.")
+    body = (edits.get((draft["kind"], draft["card"])) or {}).get("body")
+    gone = lost(documents, cards, draft["kind"], body) if body else []
+    began = db.one("select body from piece_version where (company, kind, card, version) = (%s, %s, %s, %s)", draft["company"], draft["kind"], draft["card"], draft["from_version"])
+    if body and began and began["body"].get("topic") not in (None, body.get("topic"), *cards["topic"]):
+        says += " The topic that it had no longer exists, so it stays in the one that it has now."
+    return {"says": says, "wrong": f"It mentions {people.listed([_a(k) for k in gone])} that no longer exist{'s' if len(gone) == 1 else ''}. Correct it before testing." if gone else None}
 
 
 def _topic_of(card):
@@ -669,7 +705,7 @@ def get(db, company, who, given):
     wanted = {f["wanted"].split()[1] if " " in f["wanted"] else "concept" for p in (piece, topic) if p for f in p["fields"] if " " in f["wanted"] or f["wanted"] == "relations"}
     authors = [r["person"] for r in db.all("select person from draft_author where draft = %s order by person", id)]
     return {"draft": {"id": id, "title": row["title"], "state": row["state"], "says": WAITS if row["state"] == "in_review" else CLOSED.get(row["state"]), "waits": waits, "revision": row["revision"], "updated": row["updated"].isoformat(),
-                      "author": names.get(row["author"], row["author"]), "mine": row["author"] == who.id, "authors": [names.get(a, a) for a in authors],
+                      "author": names.get(row["author"], row["author"]), "mine": row["author"] == who.id, "goes_back": _goes_back(db, row, documents, cards, edits), "authors": [names.get(a, a) for a in authors],
                       "write": row["state"] in OPEN and people.may(who, "propose", kind="article")},
             "pieces": [{"kind": k, "id": i, "name": title(k, e["body"] or e["before"]), "state": "removed" if e["op"] == "remove" else "changed" if e["before"] else "new"} for (k, i), e in edits.items()],
             "piece": piece, "topic": topic, "sees": sees, "problems": found, "left": _signable(row, edits, found, published, info, alternative(db, id)),
