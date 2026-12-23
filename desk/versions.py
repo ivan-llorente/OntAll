@@ -183,6 +183,16 @@ def _can(who, kind, body, now, markets):
         return False
 
 
+def _organised(db, company, kind, id):
+    """Where a piece went if it was joined to another, and where it came from if another was split: [{"says", "to": {"kind", "id", "name"}}]. Only what was published."""
+    found = []
+    for s in db.all("""select s.kind, s.body from draft_step s join draft d on d.id = s.draft where d.company = %s and d.state = 'published' and s.kind in ('split', 'join')
+                       and (s.body->>'gone' = %s or s.body->>'made' = %s) order by s.id desc""", company, id, id) if kind == "article" else []:
+        to = s["body"]["into"] if s["kind"] == "join" else s["body"]["from"]
+        found.append({"says": f"{'Joined to' if s['kind'] == 'join' else 'It came from splitting'} “{to['name']}”.", "to": to})
+    return found
+
+
 def list_(db, company, who, given):
     """All the versions of a piece, the last one first."""
     people.need(who, "read")
@@ -201,7 +211,7 @@ def list_(db, company, who, given):
                        "what": [REMOVED] if not r["body"] else ["First version"] if not n else ["It is added again"] if not before else _differs(before, r["body"], markets),
                        "reason": d["reason"] if d else r["note"] or None, "found": found, "helped": helped, "same": equal, "back": can})
     shown = next(r["body"] for r in reversed(rows) if r["body"])
-    return {"kind": kind, "id": id, "name": t.named(id) if kind == KIND else title(kind, shown), "department": cards["department"].get(last["department"], {}).get("name", last["department"]), "removed": not now, "versions": result[::-1]}
+    return {"kind": kind, "id": id, "name": t.named(id) if kind == KIND else title(kind, shown), "department": cards["department"].get(last["department"], {}).get("name", last["department"]), "removed": not now, "organised": _organised(db, company, kind, id), "versions": result[::-1]}
 
 
 def compare(db, company, who, given):

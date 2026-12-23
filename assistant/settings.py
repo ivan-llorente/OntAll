@@ -32,7 +32,7 @@ SETTINGS = {
     "tests.repeat_failure": Setting("Repetitions to look into a failure", 5, _numbers(3, 5, 10)),
     "tests.repeat_check": Setting("Repetitions before signing", 3, _numbers(1, 3, 5), "With all the questions", used=False),
     "tests.critical_blocks": Setting("If a critical question gets worse", True, [(True, "It blocks"), (False, "It asks for a reason")], "Scams, life at risk, money and taxes", used=False),
-    "tests.hide_reserved": Setting("Reserved questions", True, [(True, "Hidden"), (False, "In view")], "Those that whoever writes does not see", used=False),
+    "tests.hide_reserved": Setting("Reserved questions", True, [(True, "Hidden"), (False, "In view")], "Those that whoever writes does not see"),
     "review.high": Setting("Review a high risk piece after", 6, _numbers(3, 6, 12, unit=" months"), used=False),
     "review.medium": Setting("Review a medium risk one after", 12, _numbers(6, 12, 24, unit=" months"), used=False),
     "review.when_expired": Setting("When a high risk one expires", "stop", [("stop", "The chat stops using it"), ("warn", "It only warns")], used=False),
