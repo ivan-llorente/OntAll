@@ -5,15 +5,15 @@ import traceback
 
 from assistant import loading
 
-from . import clashes, content, conversations, correcting, drafts, extracting, failing, finding, full_check, inbox, people, proposing, publishing, reorganising, settings, settling, signing, sources, suggestions, testing, updating, variants, versions, words
+from . import cases, clashes, content, conversations, correcting, drafts, extracting, failing, finding, full_check, inbox, people, proposing, publishing, reorganising, replying, settings, settling, signing, sources, suggestions, testing, updating, variants, versions, words
 from .errors import Changed, Mistake, NotAllowed
 
 # The pages of the web: the name of each one, which is also its address, and the permissions that open it: any of them, in any place.
 # None: everybody, also without having said who they are. Those that are not in READY are not built yet, and nobody sees them in the menu.
 SECTIONS = {
-    "bench": ("Test bench", None), "cases": ("Cases", None),
+    "bench": ("Test bench", None), "cases": ("Cases", ["handle_case"]),
     "content": ("Content", ["read"]), "topics": ("Topic map", ["read"]), "words": ("Words and texts", ["read"]), "markets": ("Countries", ["read"]), "sources": ("Sources", ["read"]),
-    "inbox": ("Inbox", ["sign_as_owner", "sign_as_market", "sign_as_risk", "sign_as_actions", "sign_language", "propose"]), "history": ("History", ["read"]),
+    "inbox": ("Inbox", ["sign_as_owner", "sign_as_market", "sign_as_risk", "sign_as_actions", "sign_language", "propose", "stop"]), "history": ("History", ["read"]),
     "quality": ("What to fix", ["sign_test", "sign_as_owner"]), "experiments": ("Experiments", None), "conversations": ("Conversations", ["see_conversation"]),
     "policies": ("Policies", ["read"]), "autonomy": ("Autonomy", ["read"]), "access": ("Access", ["give_access", "export"]), "settings": ("Settings", ["read"]),
     "how-it-works": ("How it works", None)}
@@ -97,10 +97,10 @@ def home(db, company, who, given):
     return {"can": people.in_words(who, names_in(db, company), names),
             "record": [{**r, "at": r["at"].isoformat(), "by": names.get(r["person"], r["person"]),
                         "about": names.get(r["about_id"], r["about_id"]) if r["about_kind"] == "person"
-                        else titles.get(r["about_id"]) if r["about_kind"] == "draft" else loaded.get(r["about_id"]) if r["about_kind"] == "source" else suggested.get(r["about_id"]) if r["about_kind"] == "suggestion" else f"{r['about_kind']} {r['about_id']}"} for r in rows]}
+                        else titles.get(r["about_id"]) if r["about_kind"] == "draft" else loaded.get(r["about_id"]) if r["about_kind"] == "source" else suggested.get(r["about_id"]) if r["about_kind"] == "suggestion" else f"case {r['about_id'][:6].upper()}" if r["about_kind"] == "case" else f"{r['about_kind']} {r['about_id']}"} for r in rows]}
 
 
-CALLS = {"me": me, "screen": screen, "home": home, **content.CALLS, **conversations.CALLS, **drafts.CALLS, **finding.CALLS, **failing.CALLS, **correcting.CALLS, **testing.CALLS, **full_check.CALLS, **proposing.CALLS, **reorganising.CALLS, **signing.CALLS, **publishing.CALLS, **inbox.CALLS, **sources.CALLS, **extracting.CALLS, **clashes.CALLS, **updating.CALLS, **settings.CALLS, **settling.CALLS, **suggestions.CALLS, **variants.CALLS, **versions.CALLS, **words.CALLS}
+CALLS = {"me": me, "screen": screen, "home": home, **cases.CALLS, **replying.CALLS, **content.CALLS, **conversations.CALLS, **drafts.CALLS, **finding.CALLS, **failing.CALLS, **correcting.CALLS, **testing.CALLS, **full_check.CALLS, **proposing.CALLS, **reorganising.CALLS, **signing.CALLS, **publishing.CALLS, **inbox.CALLS, **sources.CALLS, **extracting.CALLS, **clashes.CALLS, **updating.CALLS, **settings.CALLS, **settling.CALLS, **suggestions.CALLS, **variants.CALLS, **versions.CALLS, **words.CALLS}
 WITHOUT_PERSON = {"companies", "sign_in"}     # to pick a company, and then who you are in it
 OPTIONAL = {"screen"}     # some pages are open to whoever has not said who they are
 

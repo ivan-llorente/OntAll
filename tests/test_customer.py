@@ -310,7 +310,7 @@ def test_nothing_internal_reaches_the_customer(page):
             r = page.say(text, opens(topic), rests("Vale.", *everything, *([card] if card else [])))
             sent = json.dumps(r, ensure_ascii=False)
             assert not [s for s in secrets if s in sent] and "internal" not in sent and "fraud_alert" not in sent and "escalation" not in sent
-            assert set(r) == {"message", "language", "first", "results", "checking", "reply", "notices", "question", "sources", "looked", "requests", "options"}
+            assert set(r) == {"message", "language", "first", "results", "checking", "reply", "notices", "question", "sources", "looked", "requests", "options", "attended"}
             assert all(set(p) == {"name", "text", "terms", "reviewed", "links"} and p["name"] not in names for p in r["sources"])
             count += len(r["sources"])
         event = db.all("select body from event where conversation = %s and body->>'kind' = 'sources'", page.id)

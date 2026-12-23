@@ -238,8 +238,8 @@ class Systems:
 
     @staticmethod
     def _had(c, conversation):
-        """The last case that somebody has of this conversation. A complaint is apart: another team reviews it, and nobody has taken the rest."""
-        return c.execute("select id, body from support_case where conversation = %s and not waiting and body->>'reason' <> 'complaint' order by at desc limit 1", (conversation,)).fetchone()
+        """The last case that somebody has of this conversation, if it is not closed. A complaint is apart: another team reviews it, and nobody has taken the rest."""
+        return c.execute("select id, body from support_case where conversation = %s and not waiting and closed is null and body->>'reason' <> 'complaint' order by at desc limit 1", (conversation,)).fetchone()
 
     def had(self, conversation):
         with self.db.tx() as c:
@@ -264,7 +264,7 @@ class Systems:
         with self.db.tx() as c:
             c.execute("select pg_advisory_xact_lock(7263, hashtext(%s))", (conversation,))
             package = self._reachable(package, conversation, c)
-            earlier = [r["body"] for r in c.execute("select body from support_case where conversation = %s and not waiting and body->>'reason' <> 'complaint' order by at desc", (conversation,)).fetchall()]
+            earlier = [r["body"] for r in c.execute("select body from support_case where conversation = %s and not waiting and closed is null and body->>'reason' <> 'complaint' order by at desc", (conversation,)).fetchall()]
             has = next((b for b in earlier if not urgent or b["department"] == package["department"] and (b["escalation"] or {}).get("urgent")), None)
             if has:
                 return None, has["department"]
@@ -272,6 +272,11 @@ class Systems:
             new = c.execute("insert into support_case (id, space, conversation, same, body) values (%s, %s, %s, %s, %s) on conflict do nothing",
                             (key, self.space, conversation, same, as_jsonb(package))).rowcount
             return key if new else None, package["department"]
+
+    def new_case(self, c, conversation, same, package, due, earlier):
+        """The case of the team that goes on with another one, inside the caller's transaction."""
+        return c.execute("insert into support_case (id, space, conversation, same, body, due, passed_from) values (%s, %s, %s, %s, %s, %s, %s) returning id",
+                         (uuid.uuid4().hex[:12], self.space, conversation, same, as_jsonb(self._reachable(package, conversation, c)), due, earlier)).fetchone()["id"]
 
     def contact(self, conversation, c=None):
         """The name and telephone that whoever is not identified left for the cases of this conversation."""

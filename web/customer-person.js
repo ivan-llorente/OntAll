@@ -57,7 +57,7 @@ export function people(on) {
       go.disabled = true; error.textContent = "";
       let done;
       try { done = await call("send", { request: r.id, answers: form.elements[`ways-${r.id}`]?.value ?? null, text: what?.note() }); } catch { error.textContent = t("failed"); go.disabled = false; return; }
-      shown.delete(r.id);
+      shown.delete(r.id); watch();
       const end = line(() => r.sent ? t("language_noted") : done.number ? t("sent", { number: done.number }) : t("already", { department: done.team.names[on.language()] }));
       form.replaceChildren(end, ...(r.sent ? [] : [line(() => hours(r.when, team))])); tell(end.textContent, on.language()); down();
       if (done.contact) whom("contact"); else back();

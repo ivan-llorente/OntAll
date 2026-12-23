@@ -121,6 +121,10 @@ interface_texts:
   complaint_number: {en: "Your complaint has the number {number}. Keep it.", es: "Tu queja tiene el número {number}. Guárdalo.", pt: "A sua reclamação tem o número {number}. Guarde-o."}
   copy: {en: "Copy", es: "Copiar", pt: "Copiar"}
   copied: {en: "Copied.", es: "Copiado.", pt: "Copiado."}
+  from_person: {en: "A person of {department}", es: "Una persona de {department}", pt: "Uma pessoa de {department}"}
+  auto_translated: {en: "Automatic translation", es: "Traducción automática", pt: "Tradução automática"}
+  see_original: {en: "See the original", es: "Ver el original", pt: "Ver o original"}
+  prepared: {en: "A person of {department} has prepared this. Nothing changes until you confirm it.", es: "Una persona de {department} ha preparado esto. No cambia nada hasta que lo confirmes.", pt: "Uma pessoa de {department} preparou isto. Nada muda até que o confirme."}
 
 # What code says when something is going to change, is changed or is not known to be: the card to confirm and the result. The model never writes it. The names of the
 # `fixed` ones, and their blanks, are in model.yaml. Each action says what it shows in `shows`. What customers never confirm by themselves is only in English. Drafted by an AI, not reviewed by native speakers.
@@ -138,6 +142,7 @@ action_texts:
     still_checking: {en: "I am still checking the earlier change. Do not repeat it: I will tell you here.", es: "Sigo comprobando el cambio anterior. No lo repitas: te lo diré aquí.", pt: "Ainda estou a verificar a alteração anterior. Não a repita: digo-lhe aqui."}
     never_known: {en: "I still do not know whether the change has been made. Do not repeat it: a person will check it.", es: "Sigo sin saber si el cambio se ha hecho. No lo repitas: lo comprobará una persona.", pt: "Ainda não sei se a alteração foi feita. Não a repita: uma pessoa vai verificar."}
     not_wanted: {en: "All right, I have not changed anything.", es: "De acuerdo, no he cambiado nada.", pt: "Está bem, não alterei nada."}
+    no_longer: {en: "This is no longer waiting for your answer. Nothing has changed.", es: "Esto ya no espera tu respuesta. No ha cambiado nada.", pt: "Isto já não está à espera da sua resposta. Nada mudou."}
     not_proved: {en: "It could not be confirmed that it is you, so I have not changed anything.", es: "No se ha podido confirmar que eres tú, así que no he cambiado nada.", pt: "Não foi possível confirmar que é você, por isso não alterei nada."}
     to_sign: {en: "It has to be signed in the app: it cannot be confirmed here. Until then, nothing changes.", es: "Se tiene que firmar en la app: aquí no se puede confirmar. Hasta entonces no cambia nada.", pt: "Tem de ser assinado na app: aqui não se pode confirmar. Até lá, nada muda."}
   lasts:
@@ -167,8 +172,8 @@ action_texts:
       change: {en: "Change the reason", es: "Cambiar el motivo", pt: "Alterar o motivo"}
       done: {en: "The return is requested.", es: "La devolución está pedida.", pt: "A devolução está pedida."}
     open-warranty:
-      label: {en: "Fault"}
-      title: {en: "Open a warranty claim"}
-      button: {en: "Open the claim"}
-      change: {en: "Change the fault"}
-      done: {en: "The warranty claim is open."}
+      label: {en: "Fault", es: "Avería", pt: "Avaria"}
+      title: {en: "Open a warranty claim", es: "Abrir una reclamación de garantía", pt: "Abrir um pedido de garantia"}
+      button: {en: "Open the claim", es: "Abrir la reclamación", pt: "Abrir o pedido"}
+      change: {en: "Change the fault", es: "Cambiar la avería", pt: "Alterar a avaria"}
+      done: {en: "The warranty claim is open.", es: "La reclamación de garantía está abierta.", pt: "O pedido de garantia está aberto."}

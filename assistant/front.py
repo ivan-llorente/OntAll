@@ -4,8 +4,8 @@ import json
 import re
 import traceback
 
+from . import attending, checking, requests
 from . import chat as talk
-from . import checking, requests
 from .chat import SAME, Busy, start, to_a_person
 from .db import as_jsonb
 from .hiding import hide
@@ -40,6 +40,11 @@ def mine(app, given):
 
 def systems_of(app, row):
     return Systems(app.db, app.company(row["company"], row["release"]), row["space"])
+
+
+def systems_now(app, row):
+    """With what is published now, which is what a person of the staff decides with. The conversation goes on with what it began with."""
+    return Systems(app.db, app.systems(row["company"]).company, row["space"])
 
 
 def identified(row):
@@ -114,7 +119,7 @@ def shown(app, row, r, written=None, text=None):
     pieces = company.pieces(r["market"], who, r["used"]) if r["reply"] else []
     topics = company.group(r["market"], who, "topic")
     return {"message": r["message"], "language": r["language"], "first": r["first"], "results": r["results"], "checking": r["checking"], "requests": r["requests"], "options": r["options"], "reply": r["reply"], "notices": r["notices"],
-            "question": r["question"] and {k: r["question"][k] for k in ("kind", "text", "card")},
+            "attended": attending.attended(app.db, row["id"]), "question": r["question"] and {k: r["question"][k] for k in ("kind", "text", "card")},
             "sources": pieces, "looked": [topics[t]["name"] for t in r["looked"] if t in topics] if r["reply"] and not pieces else [],
             **({"as": r["kind"], "market": r["market"], "contact": r["contact"]} if r["kind"] != "customer" else {}),
             **({"said": text} if text != written else {})}
@@ -126,6 +131,7 @@ def message(app, given):
         raise ValueError("nothing is written")
     # Written down first: if the model is down, whoever is called with the button still gets it
     app.db.run("update conversation set session = jsonb_set(session, '{last_words}', %s) where id = %s", as_jsonb(text), given["id"])
+    attending.answered(app.db, given["id"])
     with app.turn(given, language(given)) as chat:
         return shown(app, row, chat.send(text), given["text"].strip()[:LONGEST], text)
 
@@ -144,9 +150,21 @@ def answer_question(app, given):
 
 
 def news(app, given):
-    """What has been known since the last time about a change that nobody confirmed. The page asks while something is being checked."""
-    mine(app, given)
-    return checking.news(app.db, given["id"], given.get("after"))
+    """What there is since the last time: how a change that nobody confirmed ended, and what the person who has the case has written or prepared. The page asks while something is being checked or somebody has the case."""
+    row, on = mine(app, given), attending.attended(app.db, given["id"])      # asked first: what comes meanwhile is asked for again
+    found = checking.news(app.db, given["id"], given.get("after"))
+    of_person = attending.news(systems_now(app, row), row, given.get("after"))
+    return {"news": sorted([*found["news"], *of_person], key=lambda x: x["id"]), "checking": found["checking"], "attended": on}
+
+
+def prepared(app, given):
+    """The customer answers to an action that a person has prepared. No model takes part."""
+    row, id, kind = mine(app, given), given.get("prepared"), given.get("kind")
+    if not isinstance(id, int) or isinstance(id, bool) or kind not in ("verify", "confirm"):
+        raise ValueError("it does not say which action")
+    systems = systems_now(app, row)
+    done = attending.answer(systems, row, id, given.get("yes") is True, given.get("failed") is True, given.get("silent") is True, kind)
+    return {**done, "language": row["session"]["language"], "checking": systems.checking(given["id"])}
 
 
 def simpler(app, given):
@@ -175,7 +193,7 @@ def send(app, given):
         raise ValueError("it does not say which request")
     done = talk.send_request(app.db, given["id"], id, None if note is None else words(given, "text", LONGEST), given.get("answers"), app.company, language(given))
     company = app.company(row["company"], row["release"])
-    return {"number": done["number"], "team": {"names": requests.names(company, done["to"])}, "contact": done["contact"]}
+    return {"number": done["number"], "team": {"names": requests.names(company, done["to"])}, "contact": done["contact"], "attended": True}
 
 
 def complaint(app, given):
@@ -228,12 +246,12 @@ def report(app, given):
     reply = reply["body"]
     cards = reply["used"] or [{"kind": "topic", "id": t} for t in reply["looked"]]
     app.db.run("""insert into fault_report (company, conversation, message, from_kind, kind, note, cards, release, market, language) values (%s, %s, %s, 'customer', %s, %s, %s, %s, %s, %s)
-        on conflict (conversation, message, from_kind) do update set kind = excluded.kind, note = excluded.note, at = now()""",
+        on conflict (conversation, message) where from_kind = 'customer' do update set kind = excluded.kind, note = excluded.note, at = now()""",
                row["company"], given["id"], number, kind, words({"note": given.get("note") or ""}, "note", NOTE), as_jsonb(cards), row["release"], reply.get("market") or row["session"]["market"], reply["language"])
     return {}
 
 
-CALLS = {"open": open_page, "start": begin, "message": message, "answer": answer_question, "simpler": simpler, "news": news, "person": person, "country": country, "send": send, "complaint": complaint, "complain": complain, "urgent": urgent, "contact": leave_contact, "report": report}
+CALLS = {"open": open_page, "start": begin, "message": message, "answer": answer_question, "simpler": simpler, "news": news, "prepared": prepared, "person": person, "country": country, "send": send, "complaint": complaint, "complain": complain, "urgent": urgent, "contact": leave_contact, "report": report}
 
 
 def answer(app, name, body):

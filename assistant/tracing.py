@@ -132,6 +132,14 @@ def forget(c, key):
     c.execute("""update support_case set body = body || jsonb_build_object('original_words', '', 'customer_note', null, 'explained', null, 'contact', null, 'already_said', '[]'::jsonb,
                  'summary_en', 'The details were deleted, because the time that they are kept has passed.') where conversation = %s and body->>'reason' <> 'complaint'""", (key,))
     c.execute("update support_case set body = body || jsonb_build_object('customer_note', null, 'explained', null, 'contact', null) where conversation = %s and body->>'reason' = 'complaint'", (key,))
+    # What the person who had the case wrote, and what the AI wrote for them. That there was a message, an action or an answer stays
+    of = "case_id in (select id from support_case where conversation = %s)"
+    for r in c.execute(f"select id, text, translated, reason from case_message where {of}", (key,)).fetchall():
+        c.execute("update case_message set text = %s, translated = %s, reason = %s, sources = '[]' where id = %s", (*(r[x] and _without(r[x], values) for x in ("text", "translated", "reason")), r["id"]))
+    c.execute(f"update case_action set parameters = '{{}}', seen = null, note = '' where {of}", (key,))
+    c.execute(f"update case_help set result = null where {of}", (key,))
+    c.execute("delete from event_text where event in (select id from event where conversation = %s)", (key,))
+    c.execute("update support_case set outcome = '' where conversation = %s and outcome is not null", (key,))
     c.execute("delete from should_hide where conversation = %s", (key,))
     c.execute("""update conversation set forgotten = now(), pending = null, aside = '[]',
                  session = session || '{"last_words": "", "unseen": [], "heard": 0}' where id = %s""", (key,))

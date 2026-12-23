@@ -51,22 +51,17 @@ class App:
         for row in self.db.all("select company from release where active and company not like '%%~check' order by company"):
             systems = self.systems(row["company"])
             c, markets = systems.company, systems.company.info["markets"]
-            persons = {r["human_agent"]: r["name"] for r in self.db.all("select human_agent, name from person where company = %s and active and human_agent is not null", row["company"])}
             result[row["company"]] = {
                 "name": c.info["name"],
                 "customers": {k: {"name": x["name"], "market": markets[x["market"]]["name"]} for k, x in systems.customers().items()},
-                "agents": {k: {"team": c.cards["department"][a["department"]]["name"], "market": markets[a["market"]]["name"], "person": persons.get(k)} for k, a in systems.agents().items()},
                 "examples": settings.get(row["company"], {}).get("examples", {}),
                 "tests": self.sets(row["company"])}
         if not result:
             raise ValueError("Nothing is loaded. Run: python load.py")
         return {"companies": result, "model": provider()}
 
-    def cases(self, given):
-        return self.systems(given["company"]).cases()
-
     def start(self, given):
-        key = start(self.systems(given["company"]), given.get("customer"), given.get("agent"), given.get("case"), test=not given.get("agent"))      # the test bench. Whoever has a case is working
+        key = start(self.systems(given["company"]), given.get("customer"), test=True)      # the test bench
         return {"id": key, "verification": self.db.one("select session->>'verification' as v from conversation where id = %s", key)["v"]}
 
     def turn(self, given, language=SAME):
@@ -190,7 +185,7 @@ class Handler(BaseHTTPRequestHandler):
         if name.startswith("desk/"):
             body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
             return self.reply(*desk.answer(self.app.db, name.removeprefix("desk/"), self.headers.get("X-Person"), body))
-        if name not in ("info", "cases", "customer", "start", "message", "answer", "news", "reset", "tests", "test_run", "test_stop", "test_report"):
+        if name not in ("info", "customer", "start", "message", "answer", "news", "reset", "tests", "test_run", "test_stop", "test_report"):
             return self.reply(404, {"error": "not found"})
         try:
             given = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or "{}")
