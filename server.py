@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import evaluate
 import experiments
 import items
-from assistant import front
+from assistant import checking, front
 from assistant.agents import provider
 from assistant.chat import SAME, Conversation, start
 from assistant.db import Database
@@ -76,7 +76,11 @@ class App:
 
     def answer(self, given):
         with self.turn(given) as chat:
-            return chat.answer(given["yes"] is True, given.get("failed") is True)
+            return chat.answer(given.get("yes") is True, given.get("failed") is True, given.get("silent") is True, given.get("change"), given.get("system"))
+
+    def news(self, given):
+        """What was known later about a change that nobody confirmed."""
+        return checking.news(self.db, str(given["id"]), given.get("after"))
 
     def customer(self, given):
         """What the assistant can see of a customer right now."""
@@ -179,7 +183,7 @@ class Handler(BaseHTTPRequestHandler):
         if name.startswith("desk/"):
             body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
             return self.reply(*desk.answer(self.app.db, name.removeprefix("desk/"), self.headers.get("X-Person"), body))
-        if name not in ("info", "cases", "customer", "start", "message", "answer", "reset", "tests", "test_run", "test_stop", "test_report"):
+        if name not in ("info", "cases", "customer", "start", "message", "answer", "news", "reset", "tests", "test_run", "test_stop", "test_report"):
             return self.reply(404, {"error": "not found"})
         try:
             given = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or "{}")
@@ -205,6 +209,7 @@ if __name__ == "__main__":
         people.seed(app.db, company)
         items.seed(app.db, company)
         finding.questions(app.db, company)      # after the tests, because their questions are also phrases
+    checking.begin(app.db, app.company)     # it goes on with whatever another server left without confirming
     try:
         serve(app, port).serve_forever()
     except KeyboardInterrupt:

@@ -54,12 +54,22 @@ types:
     optional: [hands_over_to, only]   # without it a denial is explained and does not reach a person
   action:
     layer: actions
-    fields: {name: text, target: ref concept, parameters: map, conditions: conditions, policies: refs policy, say_if_not: text, level: level, effect: text, only: assistant}
-    optional: [only, say_if_not]   # say_if_not is compulsory when there are conditions
+    fields: {name: text, target: ref concept, parameters: map, conditions: conditions, policies: refs policy, say_if_not: text, level: level, effect: text, only: assistant, shows: map}
+    optional: [only, say_if_not, shows]   # say_if_not is compulsory when there are conditions
   escalation:                # when a person has to come in even if the chat could go on
     layer: policies
     fields: {name: text, signal: text, does_not_count: text, offer_when: conditions, pass_when: conditions, hands_over_to: ref department, urgent: flag, say_first: text, still_allows: refs action}
     optional: [signal, does_not_count, offer_when, pass_when, urgent, say_first, still_allows]
+
+# What an action shows to whoever confirms it, with the data read at that moment. Its texts are in languages.yaml, action_texts.
+# Without `shows`, the question carries the name of the action and its values.
+shows:
+  thing: data of the target that say which one it is. Without them, its id
+  now: the datum of the target that will change
+  new: "what it will be. $x is a parameter, a list shows several, and {add: $x} adds to what there is"
+  money: the data of the target, among those shown, that are amounts of money
+  change: the parameter that can be corrected on the card without asking the model
+  lasts: for how long, one of action_texts.lasts
 
 # A condition is [datum, operator, value]. The datum is read from the target concept or from one of these.
 operators: ["=", "!=", "<=", ">=", "in"]
@@ -90,11 +100,16 @@ results: [allowed, denied, needs_data, needs_verification, needs_confirmation, t
 # The texts of the customer's page that every company needs, in all its languages, with the blanks that code fills in. They go in languages.yaml.
 # The page never leaves one of them to the model.
 interface_texts:
-  {language_name: [], hello: [], assistant: [], you: [], contract: [market], write: [], send: [], writing: [], failed: [], language: [], my_language: [], close: [], person: [], ask_person: [], which_team: [], not_sure: [], already: [department], hours: [hours], all_day: [], theft: [], theft_ask: [department], yes_now: [], not_now: [], confirm_yes: [], confirm_no: [], verify: [], verify_yes: [], verify_fail: [], source: [], looked_at: [topics], original: [], reviewed: [date], public_source: [], simpler: [], not_right: [], what_wrong: [], not_true: [], no_answer: [], not_clear: [], note: [], thanks: []}
+  {language_name: [], hello: [], assistant: [], you: [], contract: [market], write: [], send: [], writing: [], failed: [], language: [], my_language: [], close: [], person: [], ask_person: [], which_team: [], not_sure: [], already: [department], hours: [hours], all_day: [], theft: [], theft_ask: [department], yes_now: [], not_now: [], confirm_yes: [], confirm_no: [], verify: [], verify_yes: [], verify_fail: [], source: [], looked_at: [topics], original: [], reviewed: [date], public_source: [], simpler: [], not_right: [], what_wrong: [], not_true: [], no_answer: [], not_clear: [], note: [], thanks: [],
+   verify_silent: [], cancel: [], your_answer: [answer], not_confirmed: [], read_at: [time]}
+
+# The same for what code says about an action: the card to confirm and its result. They go in languages.yaml, action_texts.fixed.
+action_texts:
+  {now: [], new: [], lasts: [], warning: [], app_notice: [change], it_changed: [now], done: [], not_done: [], unconfirmed: [], still_checking: [], never_known: [], not_wanted: [], not_proved: [], to_sign: []}
 
 # What the customer's chat gives the agent's assistant when it cannot close the case.
 handover:
-  reasons: [reserved_action, policy, not_in_market, no_answer, customer_asks, escalation]
+  reasons: [reserved_action, policy, not_in_market, no_answer, customer_asks, escalation, unconfirmed]
   filled_by_code:
     customer: who it is
     market: which market's rules apply

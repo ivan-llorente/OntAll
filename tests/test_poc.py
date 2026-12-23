@@ -131,7 +131,7 @@ def test_every_answer_can_be_reached_from_the_map(folder, q, companies):
 def test_the_action_runs_once_after_the_confirmation(bank):
     chat = bank([call(LIMIT)], "Hecho")
     r = chat.send("súbeme el límite")
-    assert r["question"]["text"] == "Confírmalo, por favor: the action (600). ¿Lo hago?" and chat.limit() == 500
+    assert r["question"]["text"] == "Confírmalo, por favor: Cambiar el límite diario: 500\u00a0€ → 600\u00a0€. ¿Lo hago?" and chat.limit() == 500
     r = chat.answer(True)
     assert r["reply"] == "Hecho" and chat.limit() == 600
     assert '"done": true' in json.dumps(chat.model.seen[-1]["messages"]).replace('\\"', '"')
@@ -148,8 +148,8 @@ def test_the_confirmation_always_shows_the_real_value(words, value, shown):
 def test_a_model_failure_after_the_confirmation_does_not_block_the_chat(bank):
     chat = bank([call(LIMIT)], RuntimeError("down"), "Hola")
     chat.send("súbelo")
-    with pytest.raises(Exception, match="down"):
-        chat.answer(True)
+    r = chat.answer(True)       # the model is down, and they still have to know that it is done
+    assert r["results"][0]["state"] == "done" and r["reply"] == "" and any(e["kind"] == "error" for e in chat.trace)
     assert chat.limit() == 600 and chat.send("¿hola?")["reply"] == "Hola"
 
 

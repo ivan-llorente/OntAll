@@ -1,16 +1,18 @@
 """One conversation. It lives in the database, so any process can take the next message, also after a restart."""
 import dataclasses
 import datetime
+import math
 import uuid
 
 from .agents import build, make_model
 from .db import as_jsonb
-from .guard import Gate, Session, package
+from .guard import NUMBERS, Gate, Session, package
 from .knowledge import Company, as_json, check
 from .noticing import notice
 from .systems import Systems
 
 
+NOT_DONE = ("failed", "unknown")      # after these, nothing that the model writes is shown in that reply
 SAME = object()     # the language of the replies stays as the customer left it
 SIMPLER = ("The customer pressed a button to have your last reply said more simply. Say it again in easier words and short sentences, with the same facts and figures, "
            "and nothing new. Do not open anything or do anything else.")
@@ -93,11 +95,12 @@ class Conversation:
             self.systems = Systems(self.db, company, row["space"])
             self.session, self.pending, self.trace = Session(**row["session"]), row["pending"], []
             choose_language(self.session, company, self.language)
-            if aside := row["aside"][self.session.heard:]:      # somebody was called with the button meanwhile
-                self.session.unseen, self.session.heard, self.session.handed = [*self.session.unseen, *aside], len(row["aside"]), True
+            if aside := row["aside"][self.session.heard:]:      # somebody was called with the button meanwhile, or it is known at last how a change ended: {"says": ...}
+                self.session.unseen, self.session.heard = [*self.session.unseen, *(x["says"] if isinstance(x, dict) else x for x in aside)], len(row["aside"])
+                self.session.handed = self.session.handed or any(not isinstance(x, dict) for x in aside)
             case = self.systems.case(row["case_id"]) if row["case_id"] else None
             self.agent, self.gate = build(company, self.systems, self.session, self.tell, self.model or make_model(), case)
-            self.gate.told = (self.pending or {}).get("told", {})
+            self.gate.told, self.gate.asked = (self.pending or {}).get("told", {}), (self.pending or {}).get("reason", {}).get("number", 0)
         except BaseException:
             self.__exit__()
             raise
@@ -133,17 +136,43 @@ class Conversation:
                 self.session.unseen.append("The conversation is being passed to a person and the customer is told so after your message. Do not announce it.")
         return self._run({"confirmed": False, "said": text} if self.pending else text, summary)
 
-    def answer(self, yes, failed=False):
-        """The person pressed a button. In a real channel the identity check arrives from the app, never from the chat."""
+    def answer(self, yes, failed=False, silent=False, change=None, system=None):
+        """The person pressed a button. In a real channel the identity check arrives from the app, never from the chat.
+        `failed` and `silent`: the check failed, or its service did not answer. `change`: another value for what can be corrected on the card.
+        `system`: how the simulated system will behave, which only the test pages choose."""
         if not self.pending:
             raise ValueError("nothing is waiting for an answer")
-        if self.pending["reason"]["kind"] == "verify" and (yes or failed):
-            if failed:
+        question = self.pending["reason"]
+        if system is not None:
+            if system not in self.systems.outside.MODES:
+                raise ValueError("the simulated system cannot behave like that")
+            self.systems.outside.mode = system
+        if question["kind"] == "verify" and (yes or failed or silent):
+            if silent:
+                self.tell("no_answer")
+            elif failed:
                 self.session.counters["failed_verifications"] += 1
+                self.tell("not_verified")
             else:
                 self.session.verification = "strong"
-            self.tell("not_verified" if failed else "verified")
-        return self._run({"confirmed": bool(yes) and not failed})
+                self.tell("verified")
+        if change is not None:
+            return self._run({"confirmed": False, "change": self._corrected(question, change)})
+        return self._run({"confirmed": bool(yes) and not failed and not silent, "failed": bool(failed), "silent": bool(silent), "seen": question.get("seen")})
+
+    def _corrected(self, question, value):
+        """The parameter that the card lets them correct, with its new value. The gate still has to allow it."""
+        action = self.gate.company.cards["action"][question["action"]]
+        if question["kind"] != "confirm" or not (question.get("card") or {}).get("change"):
+            raise ValueError("this cannot be changed here")
+        name = action["shows"]["change"]
+        if action["parameters"][name] in NUMBERS:
+            good = isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value > 0
+        else:
+            good = isinstance(value, str) and "\0" not in value and 0 < len(value.strip()) <= 1000
+        if not good:
+            raise ValueError("that is not a value for it")
+        return {name: value.strip() if isinstance(value, str) else value}
 
     def simpler(self):
         """The last reply again, in easier words. It rests on the same pieces."""
@@ -198,9 +227,9 @@ class Conversation:
         try:
             result = self.agent(given)
         except Exception as error:
-            if not escalated:
+            if not escalated and not self.gate.results:
                 raise
-            self.tell("error", error=str(error))    # the customer still has to know that a person is coming
+            self.tell("error", error=str(error))    # the customer still has to know that a person is coming, or how what they confirmed ended
             return self._result([], "")
         if result.stop_reason == "interrupt":   # tools run one after another, so there is never more than one question
             self.pending = {"id": result.interrupts[0].id, "reason": result.interrupts[0].reason, "told": self.gate.told}
@@ -213,18 +242,25 @@ class Conversation:
 
     def _result(self, first, reply, same=None):
         notices, self.gate.notices = [n for n in self.gate.notices if n], []
+        results, self.gate.results = self.gate.results, []
         trace, self.trace = self.trace, []
+        checking = self.systems.checking(self.key)
+        if reply and any(r["state"] in NOT_DONE for r in results):      # the model cannot be left to say how it ended
+            self.session.unseen.append("Your last message was not shown. They only read what code told them.")
+            reply = ""
+        elif reply and checking and not results and (text := self.gate.words().fixed("still_checking")):      # whatever it says, they are reminded that it is not known
+            results = [{"state": "unknown", "text": text, "at": None, "card": None}]
         if first or notices:
             self.session.unseen.append(f"After that, the chat told the customer: {' '.join([*first, *notices])!r}.")
         looked = list(dict.fromkeys(e["topic"] for e in trace if e["kind"] == "topic" and e["cards"]))
-        used = next((e["used"] for e in reversed(trace) if e["kind"] == "sources"), [])
+        used = next((e["used"] for e in reversed(trace) if e["kind"] == "sources"), []) if reply else []
         if same and not used:
             used, looked = same["used"], same["looked"]
         self.session.looked = looked or self.session.looked
         self._save()
-        result = {"first": first, "reply": reply, "notices": notices, "question": self.pending["reason"] if self.pending and not first else None}
+        result = {"first": first, "results": results, "checking": checking, "reply": reply, "notices": notices, "question": self.pending["reason"] if self.pending and not first else None}
         if self.session.agent:
             return {**result, "verification": self.session.verification, "trace": trace}
         about = {"used": used, "looked": looked, "language": self.session.language}       # kept with the reply, so that a report about it says what it rested on
-        message = self.systems.log(self.key, {"kind": "reply", "first": first, "reply": reply, "notices": notices, "question": result["question"] and result["question"]["kind"], **about})
+        message = self.systems.log(self.key, {"kind": "reply", "first": first, "results": results, "reply": reply, "notices": notices, "question": result["question"] and result["question"]["kind"], **about})
         return {**result, **about, "message": message, "verification": self.session.verification, "trace": trace}

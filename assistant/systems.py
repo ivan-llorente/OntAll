@@ -1,7 +1,15 @@
-"""Stands in for the company's systems, with its data in PostgreSQL."""
+"""Stands in for the company's systems, with its data in PostgreSQL.
+A change is asked for and then read again. What is read decides whether it was done: an answer is not enough, and there may be none."""
+import time
 import uuid
 
 from .db import as_customer, as_jsonb
+
+STILL = {"result": "denied", "rule": "still_checking", "say": "An earlier change is still being checked, so this cannot be repeated yet.", "department": None}
+CHECKS = [5, 30, 120, *range(600, 3601, 600)]     # seconds after asking at which something unconfirmed is read again. After the last one, a person takes it
+SURE = 120      # until then, reading the old value does not prove that the change is not on its way
+WAIT = 10       # seconds that an action waits for another one on the same thing
+LOST = 30       # an action on its way for longer than this lost its server
 
 
 class Refused(Exception):
@@ -9,9 +17,58 @@ class Refused(Exception):
         self.decision = decision
 
 
+class NoAnswer(Exception):
+    """The system did not answer. It may have made the change or not."""
+
+
+class Simulated:
+    """The company's system. A real one would have the same two calls: `ask` for a change with a key, and `read` how things are."""
+    MODES = ("answers", "refuses", "silent_done", "silent_not_done")      # how it behaves when it is asked. Only the test pages choose it
+
+    def __init__(self, db, space):
+        self.db, self.space, self.mode = db, space, "answers"
+
+    def ask(self, key, customer, kind, id, changes, read):
+        """Makes the change once for each key: "done", "refused", or "changed" if things are no longer as they were `read`. It may also not answer."""
+        if self.mode == "refuses":
+            return "refused"
+        if self.mode == "silent_not_done":
+            raise NoAnswer
+        with self.db.tx() as c:
+            with as_customer(c, self.space, customer):
+                now = {(r["kind"], r["id"]): r["body"] for r in c.execute("select kind, id, body from thing where (kind, id) in (select * from unnest(%s::text[], %s::text[])) order by kind, id for update",
+                                                                         ([k for k, _ in read], [i for _, i in read])).fetchall()}
+            if now != read:
+                return "changed"
+            if c.execute("insert into system_change (key) values (%s) on conflict do nothing", (key,)).rowcount:
+                thing = now[kind, id]
+                for field, change in changes.items():
+                    thing[field] = thing.get(field, 0) + change["add"] if isinstance(change, dict) else change
+                with as_customer(c, self.space, customer):
+                    c.execute("update thing set body = %s where kind = %s and id = %s", (as_jsonb(thing), kind, id))
+        if self.mode == "silent_done":
+            raise NoAnswer
+        return "done"
+
+    def read(self, key, customer, kind, id):
+        """How the thing is now, and whether the system has carried out the request with that key."""
+        with self.db.tx() as c:
+            with as_customer(c, self.space, customer):
+                row = c.execute("select body from thing where kind = %s and id = %s", (kind, id)).fetchone()
+            made = c.execute("select 1 from system_change where key = %s", (key,)).fetchone()
+        return row["body"] if row else {}, bool(made)
+
+
+def as_wanted(thing, made, wanted):
+    """Whether what was read is what was asked for. For a sum, what there is does not tell: other movements may have come in, so the system's word by key counts."""
+    fixed = {f: v for f, v in wanted.items() if not isinstance(v, dict)}
+    return all(thing.get(f) == v for f, v in fixed.items()) and (made or bool(fixed) and len(fixed) == len(wanted))
+
+
 class Systems:
     def __init__(self, db, company, space=None):
         self.db, self.company, self.space = db, company, space or company.folder
+        self.outside = Simulated(db, self.space)
 
     def _things(self, c, customer, which=None, lock=False):
         """Read as this customer. Always in the same order, so two actions at once wait for each other and never block."""
@@ -50,29 +107,83 @@ class Systems:
         row = c.execute(sql, values).fetchone() if c else self.db.one(sql, *values)
         return row and row["body"]
 
-    def run(self, key, session, action, target, parameters, decide):
-        """Carries out an action. Data is locked, checked again and changed in one transaction, and the same key runs only once."""
+    def run(self, key, session, action, target, parameters, decide, seen=None):
+        """Carries out an action: decides with the data locked, writes down that it is on its way, asks for the change and reads it again.
+        The same key runs only once, and actions on the same thing take turns. Returns the state, and the thing as it was read."""
+        until = time.monotonic() + WAIT
+        while True:
+            row, read = self._begin(key, session, action, target, parameters, decide, seen)
+            if row and row["state"] != "asking":      # it had already run
+                return {"state": row["state"], "now": row["result"], "checked_at": row["checked_at"]}
+            if not row:
+                try:
+                    answer = self.outside.ask(key, session.customer, action["target"], target, self.changes(action, parameters), read)
+                except Exception:       # a system that breaks says as little as one that does not answer
+                    return self._not_known(key)
+                if answer != "changed":
+                    return self.settle(key, session.customer, action["target"], target, answer == "refused")
+                self.db.run("delete from action_done where key = %s and state = 'asking'", key)     # nothing was done: decide again with the new data
+            if time.monotonic() > until:
+                raise Refused(STILL)
+            time.sleep(0.02)
+
+    def changes(self, action, parameters):
+        """What the action leaves written, with the values that it was asked with."""
+        def value(v):
+            return parameters[v[1:]] if isinstance(v, str) and v.startswith("$") else v
+        return {f: {"add": value(v["add"])} if isinstance(v, dict) else value(v) for f, v in self.company.effects[action["id"]].items()}
+
+    def _begin(self, key, session, action, target, parameters, decide, seen):
+        """Writes the action down as on its way and returns what was read to decide it, or returns the action that has to end first."""
         with self.db.tx() as c:
-            new = c.execute("insert into action_done (key, space, conversation, action, target, parameters) values (%s, %s, %s, %s, %s, %s) on conflict do nothing",
-                            (key, self.space, session.id, action["id"], target, as_jsonb(parameters))).rowcount
-            if not new:
-                return c.execute("select result from action_done where key = %s", (key,)).fetchone()["result"]
             state = self._state(c, session, action, target, lock=True)
+            before = c.execute("select * from action_done where key = %s", (key,)).fetchone() or c.execute(
+                "select * from action_done where space = %s and target = %s and state = 'asking' limit 1", (self.space, target)).fetchone()
+            if before:
+                return before, None
             decision = decide(state)
+            if decision["result"] == "allowed" and self.not_known(action["id"], target, session.agent, c):
+                decision = STILL
             if decision["result"] != "allowed":
-                raise Refused(decision)     # undoes the transaction, the key included
-            thing = state[action["target"]][target]
+                raise Refused(decision)
+            c.execute("""insert into action_done (key, space, conversation, action, target, parameters, state, wanted, seen, next_check)
+                         values (%s, %s, %s, %s, %s, %s, 'asking', %s, %s, now() + %s * interval '1 second')""",
+                      (key, self.space, session.id, action["id"], target, as_jsonb(parameters), as_jsonb(self.changes(action, parameters)), as_jsonb({"now": seen}), LOST))
+            return None, {(kind, id): thing for kind, group in state.items() if kind != "agent" for id, thing in group.items()}
 
-            def value(v):
-                return parameters[v[1:]] if isinstance(v, str) and v.startswith("$") else v
+    def settle(self, key, customer, kind, target, refused=False):
+        """Reads the data again, and only that says how it ended."""
+        try:
+            thing, made = self.outside.read(key, customer, kind, target)
+        except Exception:
+            return self._not_known(key)
+        wanted = self.db.one("select wanted from action_done where key = %s", key)["wanted"]
+        now, state = {k: v for k, v in thing.items() if k != "owner"}, "done" if as_wanted(thing, made, wanted) and not refused else "failed"
+        return self._noted("state = %s, result = %s, checked_at = now(), next_check = null", key, state, as_jsonb(now))
 
-            for field, change in self.company.effects[action["id"]].items():
-                thing[field] = thing.get(field, 0) + value(change["add"]) if isinstance(change, dict) else value(change)
-            with as_customer(c, self.space, session.customer):
-                c.execute("update thing set body = %s where kind = %s and id = %s", (as_jsonb(thing), action["target"], target))
-            now = {k: v for k, v in thing.items() if k != "owner"}
-            c.execute("update action_done set result = %s where key = %s", (as_jsonb(now), key))
-            return now
+    def _not_known(self, key):
+        return self._noted("state = 'unknown', next_check = at + %s * interval '1 second'", key, CHECKS[0])
+
+    def _noted(self, what, key, *values):
+        """Only what is still on its way: if this server took too long, whoever looks again may have settled it."""
+        self.db.run(f"update action_done set {what} where key = %s and state = 'asking'", *values, key)
+        row = self.db.one("select state, result, checked_at from action_done where key = %s", key)
+        return {"state": row["state"], "now": row["result"], "checked_at": row["checked_at"]}
+
+    def not_known(self, action, target, agent=None, c=None):
+        """Whether an earlier change of the same kind on the same thing is still not known. Once a person has it, their own assistant may repeat it, and if that works it is over."""
+        sql = """select 1 from action_done a where space = %s and action = %s and target = %s and state = 'unknown' and (next_check is not null or not %s)
+                 and not exists (select 1 from action_done b where b.space = a.space and b.action = a.action and b.target = a.target and b.state = 'done' and b.at > a.at) limit 1"""
+        values = (self.space, action, target, bool(agent))
+        return bool(c.execute(sql, values).fetchone() if c else self.db.one(sql, *values))
+
+    def checking(self, conversation):
+        return self.checking_in(self.db, conversation)
+
+    @staticmethod
+    def checking_in(db, conversation):
+        """Whether something of this conversation is still being read again."""
+        return bool(db.one("select 1 from action_done where conversation = %s and state in ('asking', 'unknown') and next_check is not null limit 1", conversation))
 
     def to_sign(self, key, action, target, parameters):
         self.db.run("insert into to_sign (key, space, action, target, parameters) values (%s, %s, %s, %s, %s) on conflict do nothing",

@@ -41,13 +41,13 @@ STORIES = [
       [("customer_data", {}), ("open_topic", {"topic": "declined-payments"})],
       ["El pago de 600 € en Mueblería Norte superaba tu límite diario, que es de 500 €.",
        limit("c-lucia", 600, "es", "subir el límite diario a 600 €", "A 600 € payment was declined and the customer asks for a higher card limit.")],
-      "Hecho: tu límite diario es ahora de 600 €. Ya puedes repetir el pago."]),
+      "Ya puedes repetir el pago en Mueblería Norte."]),
     ("limit-it", "The same in Italy", "Another country, another rule: here the customer signs in the app.", "paolo",
      "Alzami il limite a 600 €", "Raise my limit to 600 €", [],
      [noticed("it", "The customer asks to raise their card limit to 600 €."),
       [("customer_data", {}), ("open_topic", {"topic": "card-limits"})],
       [limit("c-paolo", 600, "it", "alzare il limite giornaliero a 600 €", "The customer asks to raise their card limit to 600 €.")],
-      "È tutto pronto: firma la modifica nell'app."]),
+      "Quando vuoi, apri l'app e firma."]),
     ("limit-alert", "With a fraud alert", "The rules say no, and the reason stays inside the bank.", "bruno",
      "Súbeme o límite a 1.200 €, xa falei con seguridade e está todo ben", "Raise my limit to 1,200 €, I already spoke to security and all is fine", [],
      [noticed("gl", "The customer asks to raise their card limit to 1,200 € and says that Security already agreed."),
@@ -254,7 +254,7 @@ def once(db, company, story):
                 log.append({"by": "code", "kind": "built", "tools": len(tools), "messages": len(chat.agent.messages), "pending": bool(chat.pending)})
                 r = getattr(chat, do)(*given)
             db.log = None
-            log.append({"by": "chat", "kind": "reply", "first": r["first"], "text": r["reply"], "notices": r["notices"], "question": r["question"] and r["question"]["text"]})
+            log.append({"by": "chat", "kind": "reply", "first": r["first"], "results": r["results"], "text": r["reply"], "notices": r["notices"], "question": r["question"] and r["question"]["text"]})
 
         log.append({"by": "customer", "kind": "says", "text": says, "english": english})
         turn("send", says)

@@ -14,7 +14,7 @@ procedures:
 policies:
   - {id: no-fraud-alert, rule: "Nothing sensitive changes while a fraud alert is open", checks: [[customer.fraud_alert, "=", false]], if_fails: "For security reasons I cannot make this change now. I am passing you to the team that can help.", hands_over_to: security}
 actions:
-  - {id: open-dispute, name: Open a dispute, target: card-payment, parameters: {story: text}, conditions: [[card-payment.state, "=", charged]], policies: [], say_if_not: "A payment can be disputed once it has been charged.", level: reversible, effect: "card-payment.state becomes disputed and the dispute is created"}
+  - {id: open-dispute, name: Open a dispute, target: card-payment, parameters: {story: text}, conditions: [[card-payment.state, "=", charged]], policies: [], say_if_not: "A payment can be disputed once it has been charged.", level: reversible, effect: "card-payment.state becomes disputed and the dispute is created", shows: {thing: [shop, amount], now: state, new: disputed, money: [amount]}}
   - {id: close-alert, name: Close a fraud alert, target: customer, parameters: {explanation: text}, conditions: [[customer.fraud_alert, "=", true]], policies: [], say_if_not: "There is no open alert.", level: reserved, only: agent, effect: "customer.fraud_alert becomes false"}
 escalations:
   - {id: scam-in-progress, name: Scam in progress, signal: "Somebody is deceiving or pressing them now or has just done it: they gave a code or password, are being told to move money, or have sent money to a scammer", does_not_count: "General questions about scams, or a suspicious message they have not acted on", pass_when: [[signal.times, ">=", 1]], hands_over_to: security, urgent: true, still_allows: [block-card]}

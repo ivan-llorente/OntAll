@@ -1,9 +1,11 @@
 # effects: what the simulated systems do when an action is allowed. "$x" is a parameter; {add: n} adds.
 # examples: messages that the web page suggests for each customer.
 # chat: the teams that the buttons of the customer's page call. `urgent`, the one of "Theft or fraud": without it there is no such button. `unsure`, when the customer does not know which team.
+# time_zones: the hour that customers of each country are told.
 # settings: optional, other starting values for the company, such as "trace.days: 30". The keys and their choices are in assistant/settings.py.
 banco-alisio:
   chat: {urgent: security, unsure: customer-care}
+  time_zones: {ES: Europe/Madrid, DE: Europe/Berlin, FR: Europe/Paris, IT: Europe/Rome, PT: Europe/Lisbon, IE: Europe/Dublin}
   effects:
     return-direct-debit: {state: returned}
     close-account: {state: closed}
@@ -35,6 +37,7 @@ banco-alisio:
     aoife: ["Can I pay my friend with just his mobile number?", "How much does the Vela account cost?"]
 tienda-marejada:
   chat: {unsure: orders}
+  time_zones: {ES: Europe/Madrid, PT: Europe/Lisbon}
   effects:
     change-address: {address: $address}
     cancel-order: {state: cancelled}

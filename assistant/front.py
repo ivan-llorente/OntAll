@@ -3,6 +3,7 @@ It answers only with what a customer may read: never the rules, the trace, the n
 import json
 import traceback
 
+from . import checking
 from .chat import SAME, Busy, start, to_a_person
 from .db import as_jsonb
 from .loading import FOLDER, check
@@ -52,7 +53,7 @@ def open_page(app, given):
     systems = app.systems(folder)
     company, customers = systems.company, systems.customers()
     texts, markets = company.languages.get("interface_texts"), company.info["markets"]
-    if not texts:
+    if not texts or not texts.keys() >= company.model["interface_texts"].keys() or not company.languages.get("action_texts"):
         return {"missing": "The published content is from before this page. Run: python load.py"}
     result = {"company": folder, "name": names[folder], "customers": [{"id": k, "name": c["name"], "market": markets[c["market"]]["name"]} for k, c in customers.items()]}
     customer = customers.get(given.get("customer")) if isinstance(given.get("customer"), str) else None
@@ -74,8 +75,8 @@ def shown(app, row, r):
     company, session = app.company(row["company"], row["release"]), row["session"]
     pieces = company.pieces(session["market"], "customer", r["used"]) if r["reply"] else []
     topics = company.group(session["market"], "customer", "topic")
-    return {"message": r["message"], "language": r["language"], "first": r["first"], "reply": r["reply"], "notices": r["notices"],
-            "question": r["question"] and {"kind": r["question"]["kind"], "text": r["question"]["text"]},
+    return {"message": r["message"], "language": r["language"], "first": r["first"], "results": r["results"], "checking": r["checking"], "reply": r["reply"], "notices": r["notices"],
+            "question": r["question"] and {k: r["question"][k] for k in ("kind", "text", "card")},
             "sources": pieces, "looked": [topics[t]["name"] for t in r["looked"]] if r["reply"] and not pieces else []}
 
 
@@ -92,7 +93,13 @@ def message(app, given):
 def answer_question(app, given):
     row = mine(app, given)
     with app.turn(given, language(given)) as chat:
-        return shown(app, row, chat.answer(given.get("yes") is True, given.get("failed") is True))
+        return shown(app, row, chat.answer(given.get("yes") is True, given.get("failed") is True, given.get("silent") is True, given.get("change")))
+
+
+def news(app, given):
+    """What has been known since the last time about a change that nobody confirmed. The page asks while something is being checked."""
+    mine(app, given)
+    return checking.news(app.db, given["id"], given.get("after"))
 
 
 def simpler(app, given):
@@ -129,7 +136,7 @@ def report(app, given):
     return {}
 
 
-CALLS = {"open": open_page, "start": begin, "message": message, "answer": answer_question, "simpler": simpler, "person": person, "report": report}
+CALLS = {"open": open_page, "start": begin, "message": message, "answer": answer_question, "simpler": simpler, "news": news, "person": person, "report": report}
 
 
 def answer(app, name, body):

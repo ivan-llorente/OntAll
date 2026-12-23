@@ -1,6 +1,6 @@
 // The customer's page: /chat/<customer>. Its fixed texts come from the company's cards, in every language, and never from the model.
 // Here nothing is decided: the server says what there is to show, and only what a customer may read.
-import { make } from "./dom.js";
+import { card, correct, make } from "./dom.js";
 
 const $ = id => document.getElementById(id), said = $("said"), text = $("text"), choose = $("choose");
 const asked = new URLSearchParams(location.search).get("company"), customer = (() => { try { return decodeURIComponent(location.pathname.split("/")[2] || ""); } catch { return ""; } })();
@@ -44,14 +44,50 @@ function add(cls, who, ...inside) {
 const from = (words, lang) => { const s = make("span", "", words); s.lang = lang; return s; };
 const fixedText = (name, blanks) => { const m = add("", "assistant", named(make("span"), name, blanks)); tell(m.lastChild.textContent, language); return m; };
 const options = (...buttons) => { const row = make("div", "row choice", ...buttons); said.append(row); down(); return row; };
-const clear = () => { said.querySelectorAll(".choice").forEach(x => x.remove()); };
+let answered = null;     // how to leave the question that is waiting, with what was chosen
+const clear = () => { answered?.(null); said.querySelectorAll(".choice").forEach(x => x.remove()); };
 const back = () => { if (document.activeElement === document.body || !document.activeElement) text.focus({ preventScroll: true }); };      // whoever was on a button that is gone
 
-function question(q) {
-  const verify = q.kind === "verify", go = body => () => { clear(); send("answer", body); };
-  add("fixed", "assistant", q.text ? from(q.text, language) : named(make("span"), "verify"));
-  options(...(verify ? [named(button(go({ yes: true }), "main"), "verify_yes"), named(button(go({ yes: false, failed: true })), "verify_fail"), named(button(go({ yes: false })), "not_now")]
-    : [named(button(go({ yes: true }), "main"), "confirm_yes"), named(button(go({ yes: false })), "confirm_no")]));
+function question(q) {     // the card stays in the conversation, without its buttons and with what was chosen
+  const verify = q.kind === "verify", c = q.card, row = make("div", "row"), place = make("div", "stack", row);
+  const press = (body, name, words, cls) => { const b = button(() => { answered(words ?? t(name)); send("answer", body); }, cls); if (words) { b.textContent = words; b.lang = lang; } else named(b, name); return b; };
+  const lang = language;
+  answered = chosen => { answered = null; place.replaceChildren(chosen === null ? named(make("p", "note"), "not_confirmed") : named(make("p", "note"), "your_answer", () => ({ answer: chosen }))); };
+  if (verify) row.append(press({ yes: true }, "verify_yes", null, "main"), press({ yes: false, failed: true }, "verify_fail"), press({ yes: false, silent: true }, "verify_silent"), press({ yes: false }, "cancel"));
+  else row.append(press({ yes: true }, "confirm_yes", c?.go, "main"), ...(c?.change ? [other()] : []), press({ yes: false }, "confirm_no"));
+  function other() {
+    const b = button(() => {
+      const [form, input] = correct(c, { send: t("send"), cancel: t("cancel") }, (value, shown) => { answered(`${c.change.label}: ${shown}`); send("answer", { yes: false, change: value }); }, () => { place.replaceChildren(row); b.focus(); });
+      place.replaceChildren(form); input.focus(); input.select?.(); down();
+    });
+    b.textContent = c.change.label; b.lang = lang; return b;
+  }
+  const inside = c ? card(c, place) : make("div", "change", make("p", "", q.text), place);
+  inside.lang = lang; add("fixed wide", "assistant", inside);
+}
+
+function ended(r, lang) {     // how a change ended, in the words of the code. The time is the one of the customer's country
+  const text = from(r.text, lang), at = r.at ? [named(make("small"), "read_at", () => ({ time: r.at }))] : [];
+  if (r.card) { const c = card(r.card, make("p", "", r.text)); c.lang = lang; return add("fixed wide", "assistant", c); }
+  return add(`fixed ended ${r.state}`, "assistant", text, ...at);
+}
+
+let watching = false, last = 0;     // while something is not confirmed, the page asks how it went
+async function watch() {
+  if (watching) return;
+  watching = true;
+  for (let on = true, misses = 0; on && misses < 200;) {
+    await new Promise(go => setTimeout(go, 3000));
+    try {
+      const r = await call("news", { after: last });
+      on = r.checking; misses = 0;
+      for (const n of r.news) {
+        last = n.id; ended(n, n.language); n.notices.forEach(x => add("fixed", "assistant", from(x, n.language)));
+        tell([n.text, ...n.notices].join(" "), n.language);
+      }
+    } catch { misses++; }
+  }
+  watching = false;
 }
 
 function piece(p) {     // as it was written, in English
@@ -101,14 +137,15 @@ async function send(name, body, mine) {
     if (mine && !text.value) { text.value = mine; grow(); }      // what they wrote is not lost
   }
   wait.remove(); busy = false; $("send").removeAttribute("aria-disabled");
-  if (!r) { fixedText("failed"); return back(); }
+  if (!r) { fixedText("failed"); if (name === "answer") watch(); return back(); }      // what they confirmed may be on its way
   if (r.first.length && choose.open) choose.close();     // nothing covers an emergency
   if (!fixed) speak(r.language);
-  const place = [...r.first.map(x => add("fixed", "assistant", from(x, r.language))), ...(r.reply ? [add("", "assistant", from(r.reply, r.language))] : [])][0];
+  const place = [...r.first.map(x => add("fixed", "assistant", from(x, r.language))), ...r.results.map(x => ended(x, r.language)), ...(r.reply ? [add("", "assistant", from(r.reply, r.language))] : [])][0];
   if (r.reply) under(r);
   r.notices.forEach(x => add("fixed", "assistant", from(x, r.language)));
   if (r.question) question(r.question);
-  tell([...r.first, r.reply, ...r.notices, r.question?.text].filter(Boolean).join(" "), r.language);
+  if (r.checking) watch();
+  tell([...r.first, ...r.results.map(x => x.text), r.reply, ...r.notices, r.question?.text, r.question?.card?.warning].filter(Boolean).join(" "), r.language);
   back();
   if (place && place.getBoundingClientRect().top < $("top").getBoundingClientRect().bottom) place.scrollIntoView();     // a long reply is read from its beginning
 }
