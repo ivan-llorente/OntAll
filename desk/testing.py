@@ -22,7 +22,7 @@ from assistant.knowledge import Company
 from assistant.settings import setting
 from assistant.systems import Systems
 
-from . import drafts, finding, people, runs
+from . import drafts, finding, people, reserved, runs
 from .content import READER, number, one_of, release_of, text, title
 from .errors import Changed, Mistake
 
@@ -399,6 +399,10 @@ def _reading(before, after):
     return "unclear" if min(before["n"], after["n"]) < 3 or abs(difference) <= CLEAR + 1e-9 else "better" if difference > 0 else "worse"
 
 
+def _reserved(db, test):
+    return reserved.texts(db, db.one("select d.company from draft_test t join draft d on d.id = t.draft where t.id = %s", test)["company"])
+
+
 def report(db, id):
     """Everything about a test, with ids where the page needs names."""
     t = db.one("select *, coalesce((select cost from finding_run where id = after_run), 0) as phrases_cost from draft_test where id = %s", id)
@@ -408,7 +412,7 @@ def report(db, id):
         got[side][r["phrase"]].append(r)
         if side == "before":
             reused.append(r["at"] if r["from_run"] else None)
-    phrases, missing, repeat = {"found": [], "others": []}, 0, 0
+    phrases, missing, repeat, apart = {"found": [], "others": []}, 0, 0, _reserved(db, id)
     rows = {p["id"]: p for p in db.all("select id, text, language, market from phrase where id = any(%s)", scope["found"] + scope["others"])}
     for part, all_ in phrases.items():
         for k in scope[part]:
@@ -417,8 +421,12 @@ def report(db, id):
             repeat += _doubtful([got["before"][k], got["after"][k]]) and min(before["n"], after["n"]) < scope["wanted"]
             one = next(iter(got["after"][k] + got["before"][k]), None)
             all_.append({**rows[k], **({"text": one["text"], "expected": one["expected"]} if one else {"expected": None}), "before": before, "after": after, "reads": _reading(before, after) if before and after else None})
+            if (all_[-1]["market"], all_[-1]["language"], all_[-1]["text"].lower()) in apart:      # it was reserved after it was asked
+                all_[-1] |= {"text": reserved.NAME, "expected": None, **{s: x and {**x, "opened": []} for s, x in (("before", before), ("after", after))}}
     answers = db.all("select * from draft_answer where test = %s order by article, market", id)
     for a in answers:
+        if (a["market"], a["language"], a["asked"].lower()) in apart:
+            a["asked"] = reserved.NAME
         missing += sum(not a[s] or "error" in a[s] for s in ("before", "after"))
         if a["before"]:
             at = datetime.datetime.fromisoformat(a["before"]["at"])

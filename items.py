@@ -46,7 +46,57 @@ def seed(db, company):
         for key, old in have.items():       # no longer in the files: it does not run, and its results still say what it was
             if key not in wanted and old["origin"] == "files" and old["state"] == "active":
                 _save(c, company, key, old["kind"], old["position"], old["body"], "files", "retired", "load.py")
+        for key, why in read(company, "critical", {}).items():      # proposed: what somebody has marked, or taken away, stays
+            if key in wanted:
+                c.execute("insert into test_mark (company, item, critical, by) values (%s, %s, %s, 'load.py') on conflict do nothing", (company, key, why))
     recognise(db, company)
+
+
+def bring_reserved(db, company, tests):
+    """The reserved ones, from a file that is not in the repository: questions as in questions.yaml, some with `critical`. Returns how many are new or have changed."""
+    if errors := check.check_tests({"questions": tests}):
+        raise ValueError("The reserved questions have problems and were not loaded:\n" + "\n".join(errors))
+    for x in tests:
+        if lacks := [k for k in ("market", "language", "asks") if not isinstance(x.get(k), str)]:
+            raise ValueError(f"The reserved question {x['id']} was not loaded: it does not say its {', '.join(lacks)}")
+        if x.get("critical") not in (None, *CRITICAL):
+            raise ValueError(f"The reserved question {x['id']} was not loaded: critical can be {', '.join(CRITICAL)}")
+    n = 0
+    with db.tx() as c:
+        _lock(c, company)
+        have = _current(c, company)
+        last = c.execute("select coalesce(max(position), 0) as n from test_item where company = %s", (company,)).fetchone()["n"]
+        for k, x in enumerate(tests, 1):
+            old, body = have.get(x["id"]), {f: v for f, v in x.items() if f not in ("id", "critical", "reserved")}
+            known = c.execute("select 1 from test_mark where company = %s and item = %s and reserved", (company, x["id"])).fetchone()
+            if old and old["origin"] != "reserved" and not known:
+                raise ValueError(f"There is already a test {x['id']} that did not come from a reserved file. Give this one another id")
+            if old and old["origin"] == "desk":      # somebody has changed it since, and that stays
+                continue
+            if not old or old["body"] != body or old["state"] != "active":
+                _save(c, company, x["id"], "questions", old["position"] if old else last + k, body, "reserved", "active", "load.py")
+                n += 1
+            mark(c, company, x["id"], "load.py", reserved=True, **({"critical": x["critical"]} if "critical" in x else {}))
+    return n
+
+
+# ---- Its marks, which belong to the test and not to one of its versions
+
+CRITICAL = {"scam": "Scams", "life": "Life at risk", "money": "Money", "tax": "Taxes"}
+
+
+def mark(c, company, key, by, **values):
+    """`critical`, with its reason or None, and `reserved`. Whoever may do it agrees with it by doing it."""
+    c.execute("insert into test_mark (company, item, by) values (%s, %s, %s) on conflict do nothing", (company, key, by))
+    if "critical" in values:
+        c.execute("update test_mark set critical = %s, agreed_by = %s, agreed_at = now() where company = %s and item = %s", (values["critical"], by, company, key))
+    if "reserved" in values:
+        c.execute("update test_mark set reserved = %s where company = %s and item = %s", (values["reserved"], company, key))
+    c.execute("update test_mark set by = %s, at = now() where company = %s and item = %s", (by, company, key))
+
+
+def marks(db, company):
+    return {r["item"]: r for r in db.all("select * from test_mark where company = %s", company)}
 
 
 def change(db, company, key, body, by, origin="desk", state="active", was=None, then=lambda c, version: None, **more):
@@ -134,9 +184,10 @@ def apply(c, company, draft, by):
 
 
 def current(db, company):
-    """Those that run now, in order. Each one with its id, its version and its set (`kind`)."""
-    rows = db.all("select id, version, kind, body from test_item where company = %s and current and state = 'active' order by position, id", company)
-    return [(r["kind"], {**r["body"], "id": r["id"], "version": r["version"]}) for r in rows]
+    """Those that run now, in order. Each one with its id, its version and its set (`kind`), and `reserved` if whoever writes the content does not see it."""
+    rows = db.all("""select t.id, t.version, t.kind, t.body, coalesce(m.reserved, false) as reserved from test_item t left join test_mark m on m.company = t.company and m.item = t.id
+                     where t.company = %s and t.current and t.state = 'active' order by t.position, t.id""", company)
+    return [(r["kind"], {**r["body"], "id": r["id"], "version": r["version"], **({"reserved": True} if r["reserved"] else {})}) for r in rows]
 
 
 # ---- What one of them is about

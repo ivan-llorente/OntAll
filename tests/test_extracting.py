@@ -462,7 +462,7 @@ def test_a_second_run_adds_to_the_same_draft_and_the_owner_can_send_it(desk, db,
     review = desk("extract_review", topic=FEES)
     assert review["draft"]["id"] == first and len(review["pieces"]) == 2 and review["gaps"] == 0
     risk = desk("draft_risk", id=first)
-    assert risk["ask"] and risk["left"] == ["The draft has not been tested."]
+    assert risk["ask"] and risk["left"] == ["The draft has not been tested.", "The full check has not been done."]
     db.run("update draft set state = 'in_review' where id = %s", first)
     assert desk("extract_review", topic=FEES)["draft"]["state"] == "in_review"
     says.write[FEES] = [article("Is there a fee for the bags?", ("Bags are free.", "Bags"))]

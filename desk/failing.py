@@ -17,7 +17,7 @@ from assistant.db import as_jsonb
 from assistant.knowledge import Company
 from assistant.settings import setting
 
-from . import drafts, people, runs
+from . import drafts, people, reserved, runs
 from .content import EDITED, READER, in_market, may_change, number, one_of, release_of, text, title
 from .errors import Changed, Mistake, NotAllowed
 
@@ -31,12 +31,13 @@ SAYS = ("answer", "effect", "say", "description", "definition", "internal")     
 
 # ---- The failure and what is known about it
 
-def _failure(db, company, given):
+def _failure(db, company, who, given):
     """All that there is about a test that failed in an experiment."""
     key, item = number(given, "experiment"), text(given, "item")
     e = db.one("select * from experiment where company = %s and id = %s", company, key)
     if not e:
         raise Mistake("There is no such experiment in this company.", "experiment")
+    reserved.need(db, company, who, item)
     results = db.all("select * from experiment_result where experiment = %s and item = %s order by attempt", key, item)
     if not results or results[0]["attempt"] != 1:
         raise Mistake("There is no such question in this experiment.", "item")
@@ -47,7 +48,7 @@ def _failure(db, company, given):
     now = next((x for x in versions.values() if x["current"]), None)
     c = release_of(db, company, e["release"] or drafts.active(db, company))
     f = types.SimpleNamespace(db=db, company=company, experiment=e, item=item, first=r, results=results, c=c, test=versions.get(r["item_version"]) or now, now=now,
-                              row=failures.during(db, key, [item]).get(item), kind=KIND.get(r["kind"]), card=None, topic=r["expected_topic"], market=r["market"], language=r["language"])
+                              row=failures.during(db, key, [item]).get(item), kind=KIND.get(r["kind"]), card=None, reserved=item in reserved.ids(db, company), topic=r["expected_topic"], market=r["market"], language=r["language"])
     if r["card"]:
         found = db.one("""select kind, body from source_card where release = %s and id = %s and kind <> 'topic' and (%s::text is null or kind = %s) order by kind <> 'article', kind limit 1""", c.release, r["card"], f.kind, f.kind)
         if found:
@@ -90,7 +91,7 @@ def _reads(who, f):
 
 def _readers(db, who, f):
     """Who may be asked to read a reply in that language."""
-    return [p for p in people.staff(db, f.company) if p.id != who.id and people.may(p, "sign_language", market=f.market, language=f.language)]
+    return [p for p in people.staff(db, f.company) if p.id != who.id and people.may(p, "sign_language", market=f.market, language=f.language) and (not f.reserved or reserved.sees(db, f.company, p))]
 
 
 def _best(staff, verb, scope, department, market, kind):
@@ -105,6 +106,13 @@ def _best(staff, verb, scope, department, market, kind):
 
 def _takes(f, staff, who, cause):
     """The person who gets a failure with that cause. Without one, why it stays with Quality."""
+    found, why = _finds(f, staff, who, cause)
+    if found and f.reserved and not reserved.sees(f.db, f.company, found):
+        return None, "It is a reserved question, and whoever would correct it may not read it."
+    return found, why
+
+
+def _finds(f, staff, who, cause):
     departments, markets = f.c.cards["department"], f.c.info["markets"]
     if cause == "unknown":
         return who, None
@@ -190,7 +198,7 @@ class Probing(evaluate.Asking):
 def _passed(f):
     """The later experiment on published content, with the same model, where the question passed the first time, if it has not failed since."""
     row = f.db.one("""select e.id, x.outcome from experiment_result x join experiment e on e.id = x.experiment join release r on r.id = e.release
-                      where e.company = %s and x.item = %s and x.attempt = 1 and x.outcome in ('pass', 'fail') and e.model = %s and r.activated is not null and e.id > %s order by e.id desc limit 1""",
+                      where e.company = %s and e.purpose = 'run' and x.item = %s and x.attempt = 1 and x.outcome in ('pass', 'fail') and e.model = %s and r.activated is not null and e.id > %s order by e.id desc limit 1""",
                    f.company, f.item, f.experiment["model"], f.row["first_experiment"] if f.row else f.experiment["id"])
     return row["id"] if row and row["outcome"] == "pass" else None
 
@@ -264,12 +272,13 @@ def _delivered(f, r):
     return None if not f.first["card"] or f.first["kind"] == "conversations" else any(f.first["card"] in e.get("cards", []) for e in r["trace"] if e["kind"] == "topic")
 
 
-def _others(f):
+def _others(f, who):
     """The tests that do not pass in the experiment, in the order of its table: those that always fail, those that sometimes pass, those not repeated and those that did not fail again."""
     rows = f.db.all("""select item, bool_or(attempt = 1 and outcome = 'fail') as failed, count(*) filter (where attempt > 1 and outcome = 'pass') as passed, count(*) filter (where attempt > 1 and outcome in ('pass', 'fail')) as n
                        from experiment_result where experiment = %s and item is not null group by item, position order by position""", f.experiment["id"])
     weight = lambda r: 2 if not r["n"] else 0 if not r["passed"] else 1 if r["passed"] < r["n"] else 3  # noqa: E731
-    return [r["item"] for r in sorted((r for r in rows if r["failed"]), key=weight)]
+    hidden = reserved.hidden(f.db, f.company, who)
+    return [r["item"] for r in sorted((r for r in rows if r["failed"] and r["item"] not in hidden), key=weight)]
 
 
 def _piece(f, who):
@@ -301,12 +310,12 @@ def _engine(f):
 
 def get(db, company, who, given):
     people.need(who, "read")
-    f = _failure(db, company, given)
+    f = _failure(db, company, who, given)
     row, names, staff, info = f.row, drafts._names(db, company), people.staff(db, company), f.c.info
     going, language = runs.current(Probing), f.c.languages["languages"].get(f.language, f.language)
     topics = drafts._cards(db, f.c.release)[1]["topic"]
     called = lambda id: {"id": id, "name": topics[id]["name"] if id in topics else id.replace("-", " ").replace("_", " ")}  # noqa: E731
-    correct, order, can, closed = row and row["correct_for_customer"], _others(f), _can(who, f), bool(row and row["closed"])
+    correct, order, can, closed = row and row["correct_for_customer"], _others(f, who), _can(who, f), bool(row and row["closed"])
     passing = next((r for r in f.results if r["outcome"] == "pass"), None)
     result = {
         "experiment": f.experiment["id"], "item": f.item, "asked": f.first["asked"], "kind": f.first["kind"], "market": info["markets"].get(f.market, {}).get("name"), "language": language,
@@ -359,7 +368,7 @@ def _runs(f):
     """The experiments where it has failed since the failure was opened."""
     if not f.row:
         return [f.experiment["id"]]
-    return [r["id"] for r in f.db.all("""select e.id from experiment_result x join experiment e on e.id = x.experiment where e.company = %s and x.item = %s and x.attempt = 1 and x.outcome = 'fail' and e.id >= least(%s, %s)
+    return [r["id"] for r in f.db.all("""select e.id from experiment_result x join experiment e on e.id = x.experiment where e.company = %s and e.purpose = 'run' and x.item = %s and x.attempt = 1 and x.outcome = 'fail' and e.id >= least(%s, %s)
                                         and (%s::timestamptz is null or e.started <= %s) order by e.id""", f.company, f.item, f.row["first_experiment"], f.experiment["id"], f.row["closed"], f.row["closed"])]
 
 
@@ -373,7 +382,7 @@ def _done(f, names):
 @contextlib.contextmanager
 def _changing(db, company, who, given, allowed=_can):
     """The failure, locked. Without a row, because the run was before there were failures or did not finish, it is opened now."""
-    f = _failure(db, company, given)
+    f = _failure(db, company, who, given)
     if not allowed(who, f):
         raise NotAllowed("Only Quality, the owner of the piece and whoever has the failure can do this.")
     with db.tx() as c:
@@ -499,7 +508,7 @@ def probe(db, company, who, given):
 
 
 def stop(db, company, who, given):
-    f, going = _failure(db, company, given), runs.current(Probing)
+    f, going = _failure(db, company, who, given), runs.current(Probing)
     if not _can(who, f):
         raise NotAllowed(people.NO)
     if going and f.row and going.id == f.row["id"]:
@@ -513,10 +522,10 @@ def waiting(db, company, who):
     """The failures that somebody has to look at: theirs, those that they were asked to read and, for Quality, those that nobody else has."""
     quality = people.somewhere(who, "sign_test")
     rows = db.all("""select f.*, x.experiment, x.asked, x.language, x.market, x.kind as test, x.card from failure f join lateral (
-                         select * from experiment_result where item = f.item and attempt = 1 and outcome = 'fail' and experiment in (select id from experiment where company = f.company) order by experiment desc limit 1) x on true
+                         select * from experiment_result where item = f.item and attempt = 1 and outcome = 'fail' and experiment in (select id from experiment where company = f.company and purpose = 'run') order by experiment desc limit 1) x on true
                      where f.company = %s and f.closed is null and (f.assigned = %s or f.reader = %s or %s and f.assigned is null and f.state = 'looking') order by f.updated""", company, who.id, who.id, quality)
-    names = drafts._names(db, company) if rows else {}
-    for r in rows:
+    names, hidden = drafts._names(db, company) if rows else {}, reserved.hidden(db, company, who) if rows else ()
+    for r in (r for r in rows if r["item"] not in hidden):
         back = _returned(db, r["id"]) if not r["assigned"] and r["cause"] else None
         yield {"what": "failure", "experiment": r["experiment"], "item": r["item"], "title": r["asked"], "at": r["updated"].isoformat(), "kinds": [KIND.get(r["test"], "article")] if r["card"] else [], "markets": [r["market"]] if r["market"] else [], "language": r["language"], "reading": r["reader"] == who.id,
                "correct": r["correct_for_customer"], "cause": r["cause"] and CAUSES[r["cause"]], "why": r["cause_why"], "back": back and {"by": names.get(back["person"], back["person"]), "why": back["body"]["why"]}}

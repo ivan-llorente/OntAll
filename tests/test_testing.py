@@ -12,7 +12,7 @@ import experiments
 import wording
 from assistant import loading
 from assistant.knowledge import Company
-from desk import api, drafts, finding, runs, testing
+from desk import api, drafts, finding, full_check, runs, testing
 
 BANK, SHOP = "banco-alisio", "tienda-marejada"
 FEES, FEE, NEW = "account-fees", "avoid-vela-fee", "What an account costs each month and how to pay nothing"
@@ -577,7 +577,8 @@ def test_the_table_of_topics_does_not_count_what_was_copied(db, desk, model):
     assert finding._price(db, BANK, "claude-sonnet-5-6") == pytest.approx(each) and re.match(r"Published", desk("finding_table")["label"])
 
 
-def test_whoever_signs_sees_what_the_chat_would_answer(db, desk, model):
+def test_whoever_signs_sees_what_the_chat_would_answer(db, desk, model, monkeypatch):
+    monkeypatch.setattr(full_check, "ready", lambda *_: {"ok": True, "state": "ok", "reasons": []})
     draft = Draft(desk, "article", FEE)
     draft.put(answer="Ask us in the app.", source="Price list 2027")
     model.is_new, model.replies = (lambda system, said: "Ask us in the app." in said), (lambda p, new: "Now it is this." if new else "It was that.")

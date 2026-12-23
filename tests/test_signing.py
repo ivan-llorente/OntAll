@@ -17,7 +17,7 @@ from assistant.knowledge import Company
 from assistant.loading import check
 from assistant.settings import setting
 from assistant.systems import Systems
-from desk import api, drafts, evidence, people, risk, signing, testing
+from desk import api, drafts, evidence, full_check, people, risk, signing, testing
 
 
 
@@ -25,6 +25,7 @@ from desk import api, drafts, evidence, people, risk, signing, testing
 def desk(db, published, monkeypatch):
     """What the page can ask, as anybody of the staff, with drafts that need no test. At the end everything is as it was."""
     monkeypatch.setattr(testing, "ready", lambda db, draft: {"ok": True, "state": "tested", "reasons": []})
+    monkeypatch.setattr(full_check, "ready", lambda *_: {"ok": True, "state": "ok", "reasons": []})
     monkeypatch.setattr(evidence, "question", lambda *_: None)      # what proves it is asked in test_inbox.py
     last = {t: db.one(f"select coalesce(max(id), 0) as n from {t}")["n"] for t in ("draft", "setting_request")}
     permissions = db.all("select id, until_date, from_date from permission")

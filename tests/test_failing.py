@@ -14,7 +14,7 @@ import items
 import server
 from assistant import loading
 from assistant.db import as_jsonb
-from desk import api, failing, runs
+from desk import api, failing, people, runs
 from desk.errors import Mistake
 
 BANK, SHOP = "banco-alisio", "tienda-marejada"
@@ -163,7 +163,7 @@ def test_the_page_shows_what_can_be_checked(db, ran, desk):
         assert says in desk("failure_get", status=400, **{**at, **bad})["error"]
     desk("failure_get", company=SHOP, status=403, **at)      # Lena does not work there
     with pytest.raises(Mistake, match="no such experiment"):
-        failing._failure(db, SHOP, at)      # nor is it an experiment of theirs
+        failing._failure(db, SHOP, people.person(db, SHOP, "bea"), at)      # nor is it an experiment of theirs
     passed = ran((KEY, [PASSES]))
     assert "did not fail" in desk("failure_get", status=400, experiment=passed, item=KEY)["error"]
 
@@ -180,7 +180,7 @@ def test_each_sort_of_test_and_the_small_shop_open(db, ran, desk):
     e = ran(*[(k, [("x", [other])], []) for k in keys], company=SHOP)
     for k in keys:
         d = desk("failure_get", who=None, company=SHOP, status=403, experiment=e, item=k)
-        f = failing._failure(db, SHOP, {"experiment": e, "item": k})
+        f = failing._failure(db, SHOP, people.person(db, SHOP, "bea"), {"experiment": e, "item": k})
         assert failing._why_not(f, "topic") and failing._why_not(f, "text") is None and failing._takes(f, [], None, "card")[1]
 
 
@@ -263,7 +263,7 @@ def test_opening_the_right_topic_gives_it_before_the_first_call(db, ran, desk, m
     assert (use["name"], use["input"], result["toolUseId"]) == ("open_topic", {"topic": TOPIC}, use["toolUseId"])
     given = model.calls[0]
     model.calls.clear()
-    evaluate.Asking(db, failing._failure(db, BANK, at).c, MODEL).ask(next(x for _, x in items.current(db, BANK) if x["id"] == KEY), evaluate.question)      # as it is always asked
+    evaluate.Asking(db, failing._failure(db, BANK, people.person(db, BANK, "lena"), at).c, MODEL).ask(next(x for _, x in items.current(db, BANK) if x["id"] == KEY), evaluate.question)      # as it is always asked
     alone, after = model.calls
     assert len(alone["messages"]) == 1 and alone["tools"] == given["tools"] and alone["system"] == given["system"]
     assert after["messages"][2]["content"][0]["toolResult"]["content"] == result["content"]      # the model gets what it would have got by opening it
