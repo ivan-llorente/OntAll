@@ -262,7 +262,7 @@ def check_cards(model, cards):
                     if field not in places.get(origin, set()):
                         errors.append(f"action {a['id']}: cannot read {x}")
             origin, _, field = datum.partition(".")
-            if field == "state" and value not in cards["concept"].get(origin, {}).get("states", []):
+            if field == "state" and any(x not in cards["concept"].get(origin, {}).get("states", []) for x in (value if isinstance(value, list) else [value])):
                 errors.append(f"action {a['id']}: {value} is not a state of {origin}")
     return errors
 

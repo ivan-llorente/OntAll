@@ -287,14 +287,14 @@ def test_who_there_is_to_pick(ask):
 
 def test_the_menu_changes_with_the_person(ask, monkeypatch):
     seen = lambda person: [p["id"] for g in ask("me", person)[1]["menu"] for p in g["pages"]]  # noqa: E731
-    assert seen("iker") == ["bench", "content", "topics", "words", "markets", "sources", "inbox", "history", "experiments", "settings", "how-it-works"] and set(seen("nuria")) - set(seen("claire")) == {"inbox"} and "conversations" in seen("claire") and "conversations" not in seen("nuria")        # what is built. Iker maintains the assistant, so failures reach their inbox
+    assert seen("iker") == ["bench", "content", "topics", "words", "markets", "sources", "inbox", "history", "experiments", "policies", "settings", "how-it-works"] and set(seen("nuria")) - set(seen("claire")) == {"inbox"} and "conversations" in seen("claire") and "conversations" not in seen("nuria")        # what is built. Iker maintains the assistant, so failures reach their inbox
     monkeypatch.setattr(api, "READY", set())
     assert seen("nuria") == ask("sign_in")[1]["menu"] == []
     monkeypatch.setattr(api, "READY", {"content", "inbox", "access"})
     assert (seen("nuria"), seen("iker"), seen("carmen"), seen("claire")) == (["content", "inbox"], ["content", "inbox", "access"], ["content"], ["content", "access"])
     assert ask("screen", "nuria", screen="access") == (403, {"error": "You do not have permission to see this. Ask the access administrator."})
     assert ask("screen", "iker", screen="access") == (200, {"name": "Access", "ready": True, "person": True})
-    assert ask("screen", "iker", screen="policies") == (200, {"name": "Policies", "ready": False, "person": True})
+    assert ask("screen", "iker", screen="autonomy") == (200, {"name": "Autonomy", "ready": False, "person": True})
     for screen in ("nothing", None, ["access"], "__class__"):
         assert ask("screen", "iker", screen=screen)[0] == ask("screen", None, screen=screen)[0] == 400
 
@@ -302,7 +302,7 @@ def test_the_menu_changes_with_the_person(ask, monkeypatch):
 def test_the_groups_of_the_menu(ask, monkeypatch):
     names = lambda person: [(g["name"], len(g["pages"])) for g in ask("me", person)[1]["menu"]]  # noqa: E731
     assert sorted(k for pages in api.MENU.values() for k in pages) == sorted(api.SECTIONS)
-    assert ("Quality", 1) in names("nuria") and ("Quality", 2) in names("claire") and ("Settings", 1) in names("nuria")      # one that is alone in its group gives it its name
+    assert ("Quality", 1) in names("nuria") and ("Quality", 2) in names("claire") and ("Rules", 2) in names("nuria")      # one that is alone in its group gives it its name
     monkeypatch.setattr(api, "READY", {*api.READY, "quality"})
     assert ("Quality", 2) in names("nuria") and ("Quality", 2) in names("claire") and ("Quality", 1) in names("iker")      # the name does not depend on who looks
 
@@ -311,7 +311,7 @@ def test_what_is_open_to_whoever_has_not_said_who_they_are(ask):
     assert ask("screen", None, screen="bench") == (200, {"name": "Test bench", "ready": True, "person": False})
     assert ask("screen", None, screen="content") == (200, {"name": "Content", "ready": True, "person": True})      # the page asks who they are, and the content does not come
     assert ask("screen", "nobody", screen="bench")[0] == 403
-    assert [g["name"] for g in ask("sign_in")[1]["menu"]] == ["Test bench", "Cases", "Content", "Review", "Quality", "Settings", "How it works"]
+    assert [g["name"] for g in ask("sign_in")[1]["menu"]] == ["Test bench", "Cases", "Content", "Review", "Quality", "Rules", "How it works"]
 
 
 def test_the_home_page_says_what_they_can_do(ask, seeded):

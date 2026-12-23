@@ -457,7 +457,7 @@ async function edit(box, desk, id) {
         }
         const body = bodies.get(key(p)).body;
         if (p.kind === "document") main.append(texts(p));
-        else if (!p.written_here) main.append(make("section", "panel", make("h2", "", "What changes"), make("p", "note", `A piece of this kind cannot be written here yet: you can go back to one of its versions, or undo it.`),
+        else if (!p.written_here) main.append(make("section", "panel", make("h2", "", "What changes"), ["policy", "action"].includes(p.kind) ? make("div", "row", make("span", "note", "Its conditions are written in their own editor, with what would have happened with them."), link("Open its editor", address(`/policies/${p.kind === "action" ? "actions/" : ""}${encodeURIComponent(p.id)}`, { draft: id }), "button")) : make("p", "note", `A piece of this kind cannot be written here yet: you can go back to one of its versions, or undo it.`),
           ...data.problems.filter(x => x.kind === p.kind && x.card === p.id).map(x => make("p", "wrong", x.text)),
           ...(p.changes.length ? p.changes : p.state === "new" ? p.fields.filter(f => f.name in p.body).map(f => ({ name: f.label, before: [""], after: [typeof p.body[f.name] === "string" ? p.body[f.name] : JSON.stringify(p.body[f.name])] })) : []).map(c => make("div", "stack tight", make("h3", "", c.name),
             make("div", "versus", make("div", "", make("h4", "", "Before"), marked(c.before, "del")), make("div", "", make("h4", "", "After"), marked(c.after, "ins")))))));

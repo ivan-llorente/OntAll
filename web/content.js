@@ -162,7 +162,7 @@ export async function show(box, desk, kind, id) {
     const country = x => x.state === "own" ? [x.name, make("span", "tag other", "Changes here"), fields(parts(x.fields)), ...(x.sources?.length ? [make("div", "note", "Source: ", origin(x.sources))] : [])]
       : [x.name, make("span", x.state === "same" ? "tag good" : "tag", x.state === "same" ? "The same" : "Does not exist here")];
     return [
-      withButtons(heading([c.department], c.title, make("p", "note", `${kind[0].toUpperCase()}${kind.slice(1)}`), ...(c.internal ? [make("p", "", make("span", "tag other", INTERNAL))] : [])), versions(), ...(c.change ? [change(kind, id)] : [])), columns([
+      withButtons(heading([c.department], c.title, make("p", "note", `${kind[0].toUpperCase()}${kind.slice(1)}`), ...(c.internal ? [make("p", "", make("span", "tag other", INTERNAL))] : [])), versions(), ...(c.change ? [change(kind, id)] : []), ...(["policy", "action"].includes(kind) ? [go("Open its editor", `/policies/${kind === "action" ? "actions/" : ""}${encodeURIComponent(id)}`)] : [])), columns([
         make("section", "panel", make("h2", "", "What it says"), fields(parts(c.fields))),
         make("section", "panel", make("h2", "", "By country"), fields(by_country.map(country))), ...await past()],
       [["Department", c.department], ["Source", origin(c.sources)], ["Id", c.id]])];

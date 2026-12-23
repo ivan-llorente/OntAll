@@ -70,6 +70,16 @@ def failed(check_, left=None, op=None, right=None):
     return {"check": check_, "left": left, "op": op, "right": right, "holds": False}
 
 
+def with_the_rest(model, state, case, action, steps):
+    """The values of the checks that were not reached, too. With them it can be said later what another rule would have decided (desk/replaying.py). They are those of the same rules, never who the customer is."""
+    places = {action["target"]: state[action["target"]][case["target"]], "customer": state["customer"][case["customer"]], "parameter": case["parameter"], "conversation": {k: case[k] for k in model["conversation"] if k != "customer"},
+              **({"agent": state["agent"][case["agent"]]} if "agent" in case else {})}
+    for s in steps:
+        if s["holds"] is None and s["check"] in ("condition", "policy", "verification", "level"):
+            names = [f"agent.{k}" for k in ("department", "market") if "agent" in places] if s["check"] == "level" else [x for x in (s["left"], s["right"]) if check.is_datum(x, places)]
+            s["values"] = {x: v for x in names if (v := places[x.split(".", 1)[0]].get(x.split(".", 1)[1])) is not None}
+
+
 def decide(company, state, session, action, target, parameters, confirmed):
     """Asks check.py's gate and adds what may be said about the result. `steps`: what was checked, in order."""
     if target not in state.get(action["target"], {}):
@@ -84,6 +94,7 @@ def decide(company, state, session, action, target, parameters, confirmed):
         if broken:
             broken.update(holds=False, unknown=True)
         return {"result": "denied", "rule": "missing_data", "say": "This cannot be checked right now, so it cannot be done from here.", "department": None, "steps": steps}
+    with_the_rest(company.model, state, case, action, steps)
     if rule in company.cards["policy"]:
         say = company.group(session.market, session.assistant, "policy")[rule]["if_fails"]
     elif result == "needs_data":

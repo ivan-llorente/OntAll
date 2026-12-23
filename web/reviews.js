@@ -2,6 +2,7 @@
 // The AI gives no opinion here, and the four ways to decide weigh the same.
 import { joined, raise, rejected, signers } from "./drafts-ask.js";
 import { forSigner } from "./drafts-check.js";
+import { forSigner as rules } from "./policies.js";
 import { solves, stopped } from "./stopping.js";
 import { and, button, capital, fold, link, many, or, origin, reasons, risk, sort, when } from "./parts.js";
 
@@ -103,8 +104,8 @@ export async function show(box, desk, id) {
     const edit = data.edit ? button("Edit", () => visit(`/drafts/${draft}`, { edit: 1 })) : null;
     function open() { ask.hidden = !note.how; label.textContent = note.how === "reject" ? "Why it is rejected" : "What has to be put right"; send.textContent = note.how === "reject" ? "Reject it" : "Send it back"; }
     function allowed() {
-      const lacks = q && answer === null, unsaid = data.stops.some(s => s.asks && solved[s.id] === undefined);
-      approve.disabled = busy || lacks || unsaid || q && answer === NOTHING; back.disabled = reject.disabled = send.disabled = busy || lacks; if (edit) edit.disabled = busy;
+      const lacks = q && answer === null, first = !!data.rules?.waits, unsaid = data.stops.some(s => s.asks && solved[s.id] === undefined);
+      approve.disabled = busy || lacks || first || unsaid || q && answer === NOTHING; back.disabled = reject.disabled = send.disabled = busy || lacks; if (edit) edit.disabled = busy;
       nope.hidden = !(q && answer === NOTHING); nope.textContent = nope.hidden ? "" : `You have said that nothing proves ${q.where}. Send it back or edit it.`;
     }
     async function go(decision) {
@@ -130,6 +131,7 @@ export async function show(box, desk, id) {
     }
     if (data.stops.some(s => s.asks)) inside.push(...solves(desk, data.stops, solved, allowed), make("p", "note", "Answer to be able to approve it."));
     const others = data.if_edited;
+    if (data.rules?.waits) inside.push(make("p", "notice", "To approve it, classify first the cases of the rule that changes."));
     inside.push(make("div", "row ways", approve, ...(edit ? [edit] : []), back, reject), ...(edit ? [make("p", "note", `If you edit, you become an author. ${others.length ? `When you finish, ${or(others)} will sign.` : "Nobody else can sign it then, so it could not be sent."}`)] : []), ask, wrong);
     open(); allowed();
     return make("section", "panel decide", make("h2", "", "Your decision"), ...inside);
@@ -169,6 +171,7 @@ export async function show(box, desk, id) {
     page.replaceChildren(
       make("section", "panel", make("div", "row", risk(data.risk), make("span", "note", `Asked by ${request.by}, ${when(request.at)}`)), reasons(data.why, several()), make("p", "quote", request.reason), ...(data.raise.length ? [raise(desk, draft, data.raise, again)] : [])),
       make("section", "panel", make("h2", "", "What changes"), ...organised(), ...linked(), ...pieces.map(changes)),
+      ...rules(desk, data.rules, draft, async answers => { const got = await call("review_classify", { draft, answers }); if (!alive()) return; data = got; paint(); }),
       make("section", "panel", make("h2", "", "What proves each sentence"), ...pieces.map(proof)),
       simulated(),
       forSigner(desk, data.check),
