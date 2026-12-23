@@ -575,3 +575,20 @@ def test_the_table_of_topics_does_not_count_what_was_copied(db, desk, model):
     draft.put(covers=f"{NEW}. More")
     draft.test()
     assert finding._price(db, BANK, "claude-sonnet-5-6") == pytest.approx(each) and re.match(r"Published", desk("finding_table")["label"])
+
+
+def test_whoever_signs_sees_what_the_chat_would_answer(db, desk, model):
+    draft = Draft(desk, "article", FEE)
+    draft.put(answer="Ask us in the app.", source="Price list 2027")
+    model.is_new, model.replies = (lambda system, said: "Ask us in the app." in said), (lambda p, new: "Now it is this." if new else "It was that.")
+    draft.test()
+    r = result(draft.get())
+    for a in r["answers"]:
+        desk("draft_verdict", test=r["id"], article=a["article"], market=a["market"], verdict="worse" if a["market"] == "ES" else "same", note="")
+    desk("draft_accept_loss", test=r["id"], text="It is shorter")
+    desk("draft_ask", id=draft.id, revision=draft.revision, reason="Shorter")
+    test = desk("review_get", "luis", draft=draft.id)["test"]
+    said = test["said"]
+    assert (said["n"], said["better"], said["worse"], said["phrases"]) == (len(r["answers"]), 0, 1, []) and test["accepted_loss"] == "It is shorter"
+    one = next(a for a in said["answers"] if a["verdict"] == "worse")
+    assert one["country"] == "Spain" and one["before"] == {"text": "It was that."} and one["after"] == {"text": "Now it is this."} and one["article"] and one["language"]
