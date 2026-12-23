@@ -47,7 +47,7 @@ Every page has the same header, with the menu, the company and who you are. When
 | **Chat** | `/chat/<customer>` | Pick a customer, write or pick an example, and see on the right the topics opened, what code decided and the customer's data as it is now |
 | **Cases** | `/cases/<case>` | What the chat passed to a person, and an assistant to solve it |
 | **Content** | `/content/<kind>/<id>` | Every topic, article and rule as customers get it now, with what changes in each country, what the assistant sees of it, and a search. It is only for reading |
-| **Experiments** | `/experiments/<number>` | Runs the prepared tests with the real model, shows each reply with what happened inside, and keeps the history of every run to compare them (`?against=<number>`). You can repeat only what failed. It costs money; the price it shows is an estimate from your last run |
+| **Experiments** | `/experiments/<number>` | Runs the prepared tests with the real model, shows each reply with what happened inside, and keeps the history of every run to compare them (`?against=<number>`), also with another model. You can repeat only what failed. It costs money; the price it shows is an estimate from your last run |
 | **How it works** | `/how-it-works` | Explains the design to somebody new, follows a request through every call to the model and every SQL statement, and compares it with a vector RAG that does the same. It is one file, `how-it-works.html`, that also opens on its own. Run `python explain.py` after changing the cards, the code or `web/style.css` |
 | **Profile** | `/profile` | What the person you picked may do, and what they did |
 
@@ -165,7 +165,7 @@ python evaluate.py --history              # what has been run, at no cost
 
 ### Compare models
 
-Run the same set twice with the same cards, changing only the model, and compare the two runs. `--model` takes any name that begins with `claude-` or `gpt-`, if the key of its provider is set: with both keys, both providers can be compared. It only changes the tests: the chat goes on with its own model.
+In the page of an experiment, "Run it again and compare" repeats the same tests with another model and shows both side by side: what came out, the time and the cost. In the terminal, run the same set twice with the same cards, changing only the model. `--model` takes any name that begins with `claude-` or `gpt-`, if the key of its provider is set: with both keys, both providers can be compared. It only changes the tests: the chat goes on with its own model.
 
 Each run keeps what came out, about how much it cost and how many seconds each conversation took. The time does not include checking the reply, but it does depend on the hour and on how many go at once, so compare runs with the same `--parallel`. The language of the replies is always judged by the model of the chat, the same for all, and its small cost is kept apart. The same model can also answer differently twice, so a difference of one or two tests says little: repeat before deciding.
 
