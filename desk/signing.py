@@ -458,6 +458,7 @@ def get(db, company, who, given):
             "question": evidence.question(documents, cards, now["edits"]) if can and draft["risk"] == "high" else None, "again": _again(db, company, now["edits"], draft["id"], names) if draft["state"] == "in_review" else [],
             "will_tell": [{"name": p.name, "of": of} for p, _, of in publishing.told(db, draft, now["edits"], documents, cards, [who.id])] if can else [],
             "if_edited": _if_edited(db, draft, now, who, request, names) if can else [], "can": can, "author": who.id in now["authors"], "edit": draft["state"] == "in_review" and any(people.may(who, "propose", d, m, k) for k, d, _ in now["touched"] for m in (None, *now["markets"])),
+            "versions": db.all("select kind, card as id, version from piece_version where draft = %s order by kind, card", draft["id"]),
             "told": sorted(names.get(t["person"], t["person"]) for t in told), "look": any(t["person"] == who.id and not t["seen"] for t in told),
             "raise": [x for x in risk.LEVELS[1:] if risk.LEVELS.index(x) > risk.LEVELS.index(draft["risk"])] if draft["state"] == "in_review" and _may_raise(who) else []}
 

@@ -151,7 +151,7 @@ def load(db, company, note="", replace=False):
                          + "\n".join(f"  {kind} {id}{'' if card else ', which was removed'}{f': {title}' if title else ''}" for kind, id, card, title in lost)
                          + f"\nTo keep them, take them to the files first: python load.py {company} --export FOLDER. To undo them: --replace")
         release = insert_release(c, company, documents, cards, note)
-        activate(c, company, release)
+        activate(c, company, release, "files")
     return release
 
 
@@ -179,11 +179,20 @@ def export(db, company, folder):
     return names
 
 
-def activate(c, company, release):
+def activate(c, company, release, how=None):
+    """Customers get this release from now on, and each piece that changes with it has a new version. `how`: "files" or "draft". Without it, somebody chose it in the terminal."""
     take_turn(c, company)
-    c.execute("update release set active = false where company = %s and active", (company,))
-    if not c.execute("update release set active = true, activated = now() where company = %s and id = %s", (company, release)).rowcount:
+    row = c.execute("select active, activated, draft, note from release where company = %s and id = %s", (company, release)).fetchone()
+    if not row:
         raise ValueError(f"{company} has no release {release}")
+    if row["active"]:
+        return
+    c.execute("update release set active = false where company = %s and active", (company,))
+    c.execute("update release set active = true, activated = now() where id = %s", (release,))
+    how = how or ("restored" if row["activated"] else "terminal")
+    made = c.execute("insert into publication (company, release, how, draft, note) values (%s, %s, %s, %s, %s) returning id",
+                     (company, release, how, row["draft"] if how == "draft" else None, row["note"])).fetchone()["id"]
+    c.execute("select save_versions(%s)", (made,))
 
 
 def delete(db, company, release):

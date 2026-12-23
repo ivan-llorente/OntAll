@@ -56,6 +56,7 @@ export async function show(box, { call, make, address, visit, options, say, side
     b.className = "main";
     return make("div", "", b, said);
   }
+  const versions = () => go("Versions", `/versions/${kind}/${encodeURIComponent(id)}`);
   const columns = (parts, about) => make("div", "columns", make("div", "stack wide", ...parts), make("aside", "boxed", fields(about)));
 
   const withButtons = (box, ...buttons) => { if (buttons.length) box.querySelector(".head").append(make("div", "row", ...buttons)); return box; };
@@ -126,7 +127,7 @@ export async function show(box, { call, make, address, visit, options, say, side
     add(data);
     const heads = make("tr", "", ...["Question it answers", "Answer", "Countries", "Can be improved"].map(x => { const th = make("th", "", x); th.scope = "col"; return th; }));
     const table = make("div", "table questions", make("table", "", make("thead", "", heads), body));
-    return [withButtons(heading([t.department], t.name, make("p", "note", "Topic")), go("See how it is found", `/finding/${encodeURIComponent(id)}`), ...(t.write ? [go("Write a new article here", "/drafts/new", { kind: "article", topic: id })] : []), ...(t.change ? [change("topic", id)] : [])), columns([
+    return [withButtons(heading([t.department], t.name, make("p", "note", "Topic")), go("See how it is found", `/finding/${encodeURIComponent(id)}`), ...(t.made ? [] : [versions()]), ...(t.write ? [go("Write a new article here", "/drafts/new", { kind: "article", topic: id })] : []), ...(t.change ? [change("topic", id)] : [])), columns([
       make("section", "panel", make("h2", "", "Description"), make("p", "quote", t.covers), make("p", "note", "It is what the assistant reads to decide which topic to open.")),
       make("section", "panel", make("h2", "", "Articles"), data.total ? table : make("p", "", "This topic has no articles."), more),
       panels(data, m => get("topic", { topic: id, market: m })), ...await past()],
@@ -141,7 +142,7 @@ export async function show(box, { call, make, address, visit, options, say, side
       return [c.name, make("span", tag[1], tag[0]), ...(c.answer ? [make("p", "", c.answer)] : []), ...(c.questions ? [make("p", "note", "Its own questions:"), lines(c.questions)] : []), ...(c.sources ? [make("div", "note", "Source: ", origin(c.sources))] : [])];
     };
     return [
-      withButtons(heading([a.department, link("topic", a.topic.id, a.topic.name)], a.questions[0], make("p", "note", "Article")), ...(a.change ? [change("article", id)] : [])), columns([
+      withButtons(heading([a.department, link("topic", a.topic.id, a.topic.name)], a.questions[0], make("p", "note", "Article")), versions(), ...(a.change ? [change("article", id)] : [])), columns([
         make("section", "panel", make("h2", "", applies.length ? "Common answer" : "Answer"), ...applies, ...(a.answer ? [make("p", "quote", a.answer)] : [])),
         ...(a.questions.length > 1 ? [make("section", "panel", make("h2", "", "Other ways to ask it"), lines(a.questions.slice(1)))] : []),
         make("section", "panel", make("h2", "", "By country"), fields(data.by_country.map(country))),
@@ -155,7 +156,7 @@ export async function show(box, { call, make, address, visit, options, say, side
     const country = x => x.state === "own" ? [x.name, make("span", "tag other", "Changes here"), fields(parts(x.fields)), ...(x.sources?.length ? [make("div", "note", "Source: ", origin(x.sources))] : [])]
       : [x.name, make("span", x.state === "same" ? "tag good" : "tag", x.state === "same" ? "The same" : "Does not exist here")];
     return [
-      withButtons(heading([c.department], c.title, make("p", "note", `${kind[0].toUpperCase()}${kind.slice(1)}`), ...(c.internal ? [make("p", "", make("span", "tag other", INTERNAL))] : [])), ...(c.change ? [change(kind, id)] : [])), columns([
+      withButtons(heading([c.department], c.title, make("p", "note", `${kind[0].toUpperCase()}${kind.slice(1)}`), ...(c.internal ? [make("p", "", make("span", "tag other", INTERNAL))] : [])), versions(), ...(c.change ? [change(kind, id)] : [])), columns([
         make("section", "panel", make("h2", "", "What it says"), fields(parts(c.fields))),
         make("section", "panel", make("h2", "", "By country"), fields(by_country.map(country))), ...await past()],
       [["Department", c.department], ["Source", origin(c.sources)], ["Id", c.id]])];
