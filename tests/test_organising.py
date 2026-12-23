@@ -326,9 +326,9 @@ def test_the_tests_of_a_joined_article_go_to_the_one_that_stays(db, desk, draft)
     assert len(draft.ask("organise_try", **d)["tests"]) >= 5
     draft.ask("organise_save", **d)
     release = drafts.release_for(db, draft.id)
-    asked = {t["id"]: t["card"] for t in evaluate.Evaluation(db, BANK, release).tests if t["id"].startswith("complain-further")}
+    asked = {x["id"]: x["card"] for _, x, _ in evaluate.Evaluation(db, BANK, release=release).todo if x["id"].startswith("complain-further")}
     assert asked and set(asked.values()) == {d["keep"]}
-    live = {t["id"]: t["card"] for t in evaluate.Evaluation(db, BANK).tests if t["id"].startswith("complain-further")}
+    live = {x["id"]: x["card"] for _, x, _ in evaluate.Evaluation(db, BANK).todo if x["id"].startswith("complain-further")}
     assert set(live.values()) == {"complain-further"}, "What is published is still asked as before"
     with db.tx() as c:
         items.apply(c, BANK, draft.id, "alba")
@@ -354,7 +354,7 @@ def test_the_tests_that_nobody_places_stay_and_are_marked(db, draft):
 # ---- Risk, proof and who signs
 
 def level(db, draft):
-    return risk.of_draft(db, db.one("select * from draft where id = %s", draft.id))["level"]
+    return risk.of_draft(db, db.one("select * from draft where id = %s", draft.id))["risk"]
 
 
 def test_the_risk_is_that_of_the_result(db, draft):
@@ -363,7 +363,10 @@ def test_the_risk_is_that_of_the_result(db, draft):
     draft.ask("organise_undo", step=draft.step()["id"])
     draft.ask("organise_save", op="split", article="paper-statement-price", sides={"*.q.0": "A", "*.s.0": "A", "*.s.1": "B"}, add={"B": ["Is the PDF free?"]})
     assert level(db, draft) == "medium"
-    assert evidence.question(db, db.one("select * from draft where id = %s", draft.id)) is None, "It says nothing that was not said"
+    assert evidence.question(db, db.one("select * from draft where id = %s", draft.id), drafts._edits(db, draft.id)) is None, "It says nothing that was not said"
+    draft.ask("organise_undo", step=draft.step()["id"])
+    draft.ask("organise_save", op="join", keep="vela-price", other="paper-statement-price", choices={"*": "B"})
+    assert level(db, draft) == "high"
 
 
 def test_whoever_reads_and_does_not_write_cannot(desk, draft):
