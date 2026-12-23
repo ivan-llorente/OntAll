@@ -9,7 +9,7 @@ from assistant.changes import MONEY, number as written
 from assistant.knowledge import check
 from assistant.settings import setting
 
-from . import drafts, masking, people, versions
+from . import drafts, masking, people, stopping, versions
 from .content import number, one_of, text, title
 from .errors import Changed, Mistake, NotAllowed
 
@@ -22,7 +22,7 @@ DECIDED = {"denied": "refused", "needs_data": "halfway", "needs_verification": "
 OP = {"=": "is", "!=": "is not", "<=": "is at most", ">=": "is at least", "in": "is one of"}
 PRESSED = {"yes": "Pressed the button to confirm", "no": "Pressed the button to say no", "change": "Corrected the value on the card", "simpler": "Pressed the button to have it said more simply", "person": "Pressed the button to talk to a person",
            "manager": "Pressed the button to talk to a manager", "urgent": "Pressed “Theft or fraud”", "complaint": "Sent a formal complaint"}
-RULES = {"ownership": "It is not theirs", "not_in_market": "Not offered in the country", "missing_data": "A datum was missing", "escalated": "A person already had it", "still_checking": "An earlier change was being checked", "changed": "It had changed meanwhile"}
+RULES = {"ownership": "It is not theirs", "stopped": "It was stopped", "not_in_market": "Not offered in the country", "missing_data": "A datum was missing", "escalated": "A person already had it", "still_checking": "An earlier change was being checked", "changed": "It had changed meanwhile"}
 NOBODY = "You do not have permission to see this conversation."
 
 # What each conversation came to, from the last thing that decided it. `lost`: something was promised and nobody has it
@@ -193,7 +193,7 @@ class Says:
             return f"{policy}{self.datum(s['left'])} {OP.get(s['op'], s['op'])} {right}"
         return {"ownership": f"The {thing} belongs to the customer", "market": "It is offered in their country", "assistant": "This chat may ask for it", "data": f"The customer has said it: {self.datum(s['left']).lower()}",
                 "level": "It can be done from the chat, without a person or the app", "verification": "They have proved who they are" + (" in the app" if s.get("right") == "strong" else ""), "confirmation": "They have confirmed it",
-                "escalated": "Nobody has the conversation yet", "still_checking": "No earlier change is being checked", "changed": "It is still as they saw it"}.get(kind, kind)
+                "stopped": "Nobody has stopped it", "escalated": "Nobody has the conversation yet", "still_checking": "No earlier change is being checked", "changed": "It is still as they saw it"}.get(kind, kind)
 
     def rule(self, rule):
         if not rule:
@@ -669,7 +669,7 @@ def _history(db, company, kind, id):
 
     def of(all_, draft):
         return [{k: names.get(v, v) if k in ("person", "accepted_by") else v for k, v in x.items() if k != "draft"} for x in all_ if draft and x["draft"] == draft]
-    return {"kind": kind, "id": id, "stops": "Not recorded: stopping a piece is not built yet",
+    return {"kind": kind, "id": id, "stops": stopping.history(db, company, kind, id),
             "versions": [{"version": r["version"], "at": r["at"], "release": r["release"], "how": r["how"], "body": r["body"], "written_by": [x["person"] for x in of(wrote, r["draft"])], "signatures": of(signed, r["draft"]), "tests": of(tests, r["draft"])} for r in rows]}
 
 

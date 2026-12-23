@@ -54,7 +54,7 @@ export async function show(box, desk, id) {
     const cost = !p.least ? "Everything is known already." : `Between ${p.least.toLocaleString("en-GB")} and ${many(p.most, "conversation")}, ${p.costs ? `${about(p.costs[0])} to ${about(p.costs[1])}` : "price not known yet"}.`;
     const go = button(data.experiments ? "Check it again" : "Check the draft", async () => { if (await send(go, "check_start", { revision: data.revision })) { was = true; say("Checking…"); load(); } }, "main");
     go.disabled = !data.engine.ready || data.busy; go.id = "check-go";
-    return [make("section", "panel boxed", make("p", "", cost), make("p", "note", `It asks ${many(data.questions, "question")}, ${data.repeat} ${data.repeat === 1 ? "time" : "times"} each version, and up to ${data.most} when one comes out different.${p.known ? ` ${many(p.known, "answer")} ${p.known === 1 ? "is" : "are"} known already.` : ""}`), make("div", "row", go),
+    return [make("section", "panel boxed", make("p", "", cost), make("p", "note", `It ignores what is stopped now. It asks ${many(data.questions, "question")}, ${data.repeat} ${data.repeat === 1 ? "time" : "times"} each version, and up to ${data.most} when one comes out different.${p.known ? ` ${many(p.known, "answer")} ${p.known === 1 ? "is" : "are"} known already.` : ""}`), make("div", "row", go),
       data.engine.ready ? make("p", "note", data.busy ? "Other tests are running now: wait until they finish." : `It calls ${data.engine.model} with your key and costs money. It reaches no customer.`) : noModel(data.engine))];
   }
 

@@ -90,7 +90,7 @@ function open({ api, address, options, say: tell }, full, { begin, model, hello,
     try {
       id ??= (await api("start", begin())).id;
       const r = await api(name, { id, ...body });
-      wait.remove(); r.first.forEach(approved); r.results.forEach(ended); if (r.reply) add("", r.reply); r.notices.forEach(approved); if (r.question) question(r.question); (r.requests ?? []).forEach(request);
+      wait.remove(); r.first.forEach(approved); r.results.forEach(ended); if (r.stopped) { said.append(make("p", "notice bad", `${r.stopped.says}. `, ...(address ? [make("a", "", "See what is stopped")] : []))); if (address) said.lastChild.querySelector("a").href = address(`/content/${r.stopped.kind}/${encodeURIComponent(r.stopped.id)}`); } if (r.reply) add("", r.reply); r.notices.forEach(approved); if (r.question) question(r.question); (r.requests ?? []).forEach(request);
       trace.append(...r.trace.map(e => event(e, address))); identity.textContent = `Identity check: ${r.verification}`; if (r.checking) watch();
     } catch (e) { wait.remove(); add("error", e.message); tell(e.message); }
     t.busy = false; paint(); await after?.();

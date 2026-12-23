@@ -30,6 +30,8 @@ address: {en: neutral, de: Sie, fr: vous, it: tu, es: tú, ca: tu, gl: ti, eu: z
 
 # Said word for word, never improvised by the model. {action} and {department} are filled in by code.
 approved_texts:
+  # under a text that a program has translated
+  automatic: {en: "Automatic translation", de: "Automatische Übersetzung", fr: "Traduction automatique", it: "Traduzione automatica", es: "Traducción automática", ca: "Traducció automàtica", gl: "Tradución automática", eu: "Itzulpen automatikoa", pt: "Tradução automática"}
   confirm:
     en: "Please confirm: {action}. Shall I go ahead?"
     de: "Bitte bestätigen Sie: {action}. Soll ich das ausführen?"
@@ -81,6 +83,17 @@ approved_texts:
     gl: "Preocúpame o que me contas. Se ti ou outra persoa estades en perigo agora, chama ao 112."
     eu: "Kezkatzen nau kontatzen didazunak. Zu edo beste norbait orain arriskuan bazaudete, deitu 112ra."
     pt: "Preocupa-me o que me está a contar. Se você ou outra pessoa estiver em perigo agora, ligue 112."
+  # stop_<card>: what customers hear if that piece is stopped, instead of `handover`. Not a word of it is left to the model. Drafted by an AI, not reviewed by native speakers.
+  stop_asked-for-a-code:
+    en: "Never share codes or passwords. I am passing you to the fraud team."
+    de: "Geben Sie niemals Codes oder Passwörter weiter. Ich verbinde Sie mit dem Betrugsteam."
+    fr: "Ne partagez jamais de codes ni de mots de passe. Je vous transfère à l'équipe antifraude."
+    it: "Non condividere mai codici o password. Ti passo al team antifrode."
+    es: "No compartas nunca códigos ni contraseñas. Te paso con el equipo de fraude."
+    ca: "No comparteixis mai codis ni contrasenyes. Et passo amb l'equip de frau."
+    gl: "Non compartas nunca códigos nin contrasinais. Pásote co equipo de fraude."
+    eu: "Ez partekatu inoiz koderik edo pasahitzik. Iruzurraren aurkako taldearekin jarriko zaitut."
+    pt: "Nunca partilhe códigos nem palavras-passe. Vou passar para a equipa de fraude."
 
 # Countries, as the customer's page names them. Drafted by an AI, not reviewed by native speakers.
 markets:

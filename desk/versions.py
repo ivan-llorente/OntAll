@@ -31,7 +31,7 @@ def _who(p, signed):
     if p["how"] == "draft":
         d = signed.get(p["draft"])
         return f"Written by {people.listed(d['wrote']) if d['wrote'] else 'the AI'}." + (f" Signed by {people.listed(d['signed'])}." if d["signed"] else "") if d else "From a draft that is no longer there"
-    return {"files": "Loaded from the files", "terminal": f"Release {p['release']} published from the terminal", "restored": f"Release {p['release']} restored from the terminal"}[p["how"]]
+    return {"files": "Loaded from the files", "terminal": f"Release {p['release']} published from the terminal", "emergency": p["note"] and f"{p['note']}." or "Restored in an emergency", "restored": f"Release {p['release']} restored from the terminal"}[p["how"]]
 
 
 def _differs(before, body, markets):

@@ -6,7 +6,7 @@ import math
 import re
 import uuid
 
-from . import attending, complaints, hours, requests, tracing
+from . import attending, complaints, hours, requests, stops, tracing
 from .agents import build, make_model, opening
 from .db import as_jsonb
 from .guard import NUMBERS, OWN, Gate, Session, package
@@ -227,9 +227,10 @@ def complain(db, key, text=None, companies=None, language=SAME, most=4000):
 class Conversation:
     """One turn of a conversation: use it with `with`. Meanwhile nobody else can answer in it."""
 
-    def __init__(self, db, key, model=None, companies=None, notice=notice, language=SAME, opened=None):
-        """`opened`: a topic that the assistant finds already open in the first turn. Only the tests that look for where a failure broke use it."""
+    def __init__(self, db, key, model=None, companies=None, notice=notice, language=SAME, opened=None, stopped=None):
+        """`stopped`: whether what is stopped counts, as in Systems. `opened`: a topic that the assistant finds already open in the first turn. Only the tests that look for where a failure broke use it."""
         self.db, self.key, self.model, self.companies, self.notice, self.language, self.opened = db, key, model, companies, notice, language, opened
+        self.stopped = stopped
 
     def __enter__(self):
         row = self.db.one("""update conversation c set busy_until = now() + interval '5 minutes', last_at = now(), forgotten = null from release r
@@ -238,7 +239,8 @@ class Conversation:
             raise Busy("this conversation does not exist, or is still answering")
         try:
             company = self.companies(row["company"], row["release"]) if self.companies else Company(self.db, row["company"], row["release"])
-            self.systems = Systems(self.db, company, row["space"])
+            self.systems = Systems(self.db, company, row["space"], self.stopped)
+            self.stops = self.systems.stops()      # once in each turn. What an action needs is looked up again when it is decided
             self.session, self.pending, self.trace = Session(**row["session"]), row["pending"], []
             choose_language(self.session, company, self.language)
             mine = self.session.kind != "representative"        # what was changed is only told to the customer
@@ -260,8 +262,10 @@ class Conversation:
         return self
 
     def _build(self, company):
-        """The agent with what this session may see and do. Again, if that changes in the middle of a turn."""
+        """The agent with what this session may see and do. Again, if that changes in the middle of a turn. What it had read and is stopped now is taken out before anybody uses it."""
+        company = stops.Stopped(getattr(company, "whole", company), self.stops)
         self.agent, self.gate = build(company, self.systems, self.session, self.tell, self.model or make_model(), self.case)
+        company.scrub(self.agent.messages, self.session.market, self.session.assistant)
         if self.session.assistant == "customer":
             self.gate.after = {complaints.ACTION: self._complained}
 
@@ -419,8 +423,11 @@ class Conversation:
         last = self.systems.last_reply(self.key, self.session.cut)
         if self.session.agent or self.pending or not last:
             raise ValueError("there is no reply to say again")
-        self.session.unseen.append(SIMPLER)
         _pressed(self.systems, self.session, "simpler")
+        if stop := self.gate.company.under(self.session.market, self.session.assistant, last):      # it cannot be said again in any words
+            self.gate.hand_over(stop["department"], "stopped", "They asked to have the last reply said more simply.", stop=stop)
+            return self._result([], "")
+        self.session.unseen.append(SIMPLER)
         return self._run(None, same=last)
 
     def _earlier(self):
@@ -472,6 +479,7 @@ class Conversation:
     def _run(self, given, summary="", same=None, first=()):
         begin, escalated = len(self.agent.messages), len(self.gate.notices) > 0
         if self.pending:    # forgotten first: if the model fails now, the next message starts afresh
+            self.gate.waited = (self.pending["id"], given)
             given, self.pending = [{"interruptResponse": {"interruptId": self.pending["id"], "response": given}}], None
         elif self.session.unseen:
             given, self.session.unseen = [{"text": f"[From the system] {' '.join(self.session.unseen)}"}, *([{"text": given}] if given else [])], []
@@ -523,7 +531,9 @@ class Conversation:
         self._save()
         result = {"first": first, "results": results, "checking": checking, "reply": reply, "notices": notices, "question": self.pending["reason"] if self.pending and (asks or not first) else None, "requests": []}
         if self.session.agent:
-            return {**result, "verification": self.session.verification, "trace": trace}
+            company, s = self.gate.company, self.session
+            stop = self.gate.met or company.met(s.market, s.assistant, s.looked)
+            return {**result, "verification": s.verification, "trace": trace, "stopped": stop and {"kind": stop["kind"], "id": stop["card"], "says": stops.AGENTS}}
         about = {"used": used, "looked": looked, "language": self.session.language, "market": self.session.market}       # kept with the reply, so that a report about it says what it rested on
         message = self.systems.log(self.key, {"kind": "reply", "first": first, "results": results, "reply": reply, "notices": notices, "question": result["question"] and result["question"]["kind"], **about})
         question, own = result["question"], (self.gate.company.languages.get("interface_texts") or {}).get("on_behalf", {}).values()

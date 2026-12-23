@@ -132,14 +132,15 @@ def draft(db, company, who, given):
     """The AI writes a reply that rests on the numbered pieces of the case. Code drops the references that do not exist, and marks each sentence that has none or that says a figure that they do not have."""
     case = cases.Case(db, company, who, given).mine()
     events = cases._events(case)
-    stands, can = cases.basis(case, events), cases.can_do(case)
+    every, can = cases.basis(case, events), cases.can_do(case)
+    stands = [b for b in every if not b["stopped"]]
     language = case.says.language(case.language)
     blocks, wrote, _ = cases._checked(case)
     secret = [case.says.datum(x) for x in case.internal() for kind, _, field in [x.partition(".")] if any(t.get(field) is True for t in case.things.get(kind, {}).values())]
     asks = {"case": case.body["summary_en"], "conversation": [{"who": m["name"], "says": m["text"]} for m in cases.talk(case, events)][-SHOWN:],
             "based_on": [{"n": b["n"], "what": b["kind"], "name": b["name"], "says": b["text"], "internal": b["internal"]} for b in stands],
             "can_be_done": [{"what": x["name"], "on": x["thing"], "how": x["says"], "needs": [f["label"] for f in x["fields"]]} for x in can if x["fields"] or x["result"] in cases.NEXT],
-            "already_told": cases._told(case, events), "never_promise": _never(stands), "do_not_say": secret}
+            "already_told": cases._told(case, events), "never_promise": _never(every), "do_not_say": secret}
 
     def read(reply):
         sentences, known = [], {b["n"]: b for b in stands}

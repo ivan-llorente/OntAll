@@ -1,12 +1,14 @@
 // The content as customers get it: the search and the departments at the side; a topic, an article, another piece or what a search found in the page.
 // Addresses: /content, /content/<kind>/<id>, and ?words=, ?market=, ?department= and ?kind= after them.
 import { facts as fields, origin } from "./parts.js";
+import { stopped, stopper } from "./stopping.js";
 import { improvements, suggested } from "./suggested.js";
 
-const HOME = "/content";
+const HOME = "/content", STOPS = ["article", "topic", "product", "reason", "action"];
 const first = {};     // the release that this page saw first, by company. Reloading forgets it
 
-export async function show(box, { call, make, address, visit, options, say, alive, side: atSide }, kind, id) {
+export async function show(box, desk, kind, id) {
+  const { call, make, address, visit, options, say, alive, side: atSide } = desk;
   const asked = Object.fromEntries(new URLSearchParams(location.search)), { company } = asked;
   const at = kind && id ? { kind, id } : null, others = !["topic", "article"].includes(kind);
   const newer = make("div");
@@ -184,14 +186,20 @@ export async function show(box, { call, make, address, visit, options, say, aliv
 
   const plural = (n, word) => `${n.toLocaleString("en-GB")} ${word}${n === 1 ? "" : "s"}`;
   async function home() {
-    const tree = await treeCome, figure = (n, name) => make("div", "", make("dt", "", name), make("dd", "", n.toLocaleString("en-GB")));
+    const [tree, now] = await Promise.all([treeCome, call("stop_list").catch(() => ({ stops: [] }))]), figure = (n, name) => make("div", "", make("dt", "", name), make("dd", "", n.toLocaleString("en-GB")));
     return [columnsWith(suggested({ call, make, address, visit, say, alive }), make("div", "head", make("div", "", make("h1", "", "Content"), make("p", "note", `${plural(tree.articles, "article")} in ${plural(tree.topics, "topic")}. Open any of them to change it.`)),
       make("div", "row", go("See how it is found", "/finding"), go("Drafts", "/drafts"), ...(tree.write ? [go("Write a new one", "/drafts/new", {}, "button main")] : []))),
+      ...(now.stops.length ? [make("section", "stack", make("h2", "only-read", "Stopped now"), ...now.stops.map(s => stopped(desk, s, true)))] : []),
       make("dl", "metrics", figure(tree.articles, "articles"), figure(tree.topics, "topics"), figure(tree.departments.length, "departments"), figure(Object.keys(tree.markets).length, "countries")),
       make("section", "panel", make("h2", "", "Other pieces"), make("p", "note", "What the articles and the actions rest on."),
         make("ul", "links", ...tree.kinds.filter(k => k.total).map(k => { const a = make("a", "", `${k.name} (${k.total})`); a.href = address(HOME, { kind: k.id, market }); return make("li", "", a); }))))];
   }
   async function centre() {
+    if (kind && id && STOPS.includes(kind)) {
+      const [page, stop] = await Promise.all([kind === "topic" ? topicPage() : kind === "article" ? articlePage() : piecePage(), stopper(desk, kind, id)]);
+      const buttons = page[0].querySelector(".head"); if (stop.button) (buttons.querySelector(":scope > .row") ?? buttons.appendChild(make("div", "row"))).append(stop.button);
+      return [page[0], stop.node, ...page.slice(1)];
+    }
     if (kind) return !id ? [make("p", "notice", "The address does not say which piece. Pick one from the list.")] : kind === "topic" ? topicPage() : kind === "article" ? articlePage() : piecePage();
     return asked.words ? searchPage() : home();
   }

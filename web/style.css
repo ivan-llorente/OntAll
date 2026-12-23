@@ -337,3 +337,7 @@ tr.opened>td.whole{width:auto!important;padding:var(--s4);background:var(--groun
 /* what each country says of its own */
 .variants :is(th,td):nth-child(1){width:20%}.variants :is(th,td):nth-child(2){width:32%}.variants :is(th,td):nth-child(3){width:26%}.variants th.title>a{display:inline-block;padding-bottom:var(--s1)}.variants .said-text,.versus.three .said-text{overflow-wrap:anywhere}.told:empty{display:none}
 @media(max-width:900px){.variants :is(th,td){width:100%!important}}
+/* something stopped: a red band, and what can be done about it */
+.stopping:empty{display:none}.stop-band>.stack{flex:1 1 20rem;min-width:0}.stop-band .row{gap:var(--s2) var(--s3)}.stop-band p{max-width:none;overflow-wrap:anywhere}.stop-one{gap:0;border:1px solid var(--bad);border-radius:var(--r2);overflow:hidden}
+.inside-stop{padding:var(--s4)}.stop-panel{border:2px solid var(--bad)}.stop-panel fieldset .check{margin-right:var(--s4)}.stop-panel .stop-it{background-color:var(--bad);border-color:var(--bad);color:var(--paper)}
+.stopping .check.version{display:flex;align-items:flex-start;padding-block:var(--s2)}.stopping .check.version input{flex:none;margin-top:2px}.stopping .button{justify-self:start}.stopping q{quotes:"“" "”"}

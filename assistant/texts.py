@@ -8,6 +8,7 @@ from .db import as_jsonb
 
 SECTIONS = ("words", "approved_texts", "interface_texts", "urgent", "action_texts", "departments", "markets")      # what people change. The rest says how the languages are, not what is said
 KIND, CARD = "document", "languages"      # how a draft calls all of this
+STOP, PIECES = "stop_", ("article", "topic", "product", "reason", "action")      # approved_texts.stop_<card>: what is said when that piece is stopped
 BLANK = re.compile(r"\{(\w+)\}")
 
 
@@ -60,6 +61,8 @@ def blanks(text):
 def department(keys, cards, about):
     """`cards`: the departments of the concepts and actions, {(kind, id): department}. `about`: the company's part of settings.yaml."""
     first, second, third = (*keys, None, None)[:3]
+    if first == "approved_texts" and second and second.startswith(STOP):
+        return next((cards[kind, second.removeprefix(STOP)] for kind in PIECES if (kind, second.removeprefix(STOP)) in cards), about["maintains"])
     own = (cards.get(("concept", second)) if first == "words" else second if first == "departments"
            else cards.get(("action" if second == "actions" else "concept", third)) if first == "action_texts" and second in ("actions", "states")
            else (about.get("chat") or {}).get("urgent") if first == "urgent" else None)
@@ -115,7 +118,7 @@ def published(c, company, publication, release, before, how, about):
 
 def _versions(c, company, publication, release, now, where, about):
     last = {r["card"]: r for r in c.execute("select distinct on (card) card, version, body, department from piece_version where company = %s and kind = %s order by card, version desc", (company, KIND)).fetchall()}
-    cards = {(r["kind"], r["id"]): r["department"] for r in c.execute("select kind, id, department from source_card where release = %s and kind in ('concept', 'action')", (release,)).fetchall()}
+    cards = {(r["kind"], r["id"]): r["department"] for r in c.execute("select kind, id, department from source_card where release = %s and kind in ('concept', 'action', 'article', 'topic', 'product', 'reason')", (release,)).fetchall()}
     rows = []
     for address in dict.fromkeys([*now, *last]):
         body, old = {address: now[address]} if address in now else None, last.get(address)

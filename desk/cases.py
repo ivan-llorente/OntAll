@@ -3,7 +3,7 @@ What code has checked, what the customer has said and what the AI writes never g
 import datetime
 import math
 
-from assistant import attending, changes, hours, requests
+from assistant import attending, changes, hours, requests, stops
 from assistant.agents import provider
 from assistant.db import as_jsonb
 from assistant.hiding import hide
@@ -282,7 +282,7 @@ def _prepared(case):
 # ---- What it is based on
 
 def basis(case, events):
-    """The pieces with which this case can be answered, numbered: the thing as it was read, the rules that refused, the internal guides and what the chat opened. Each one has the version that there is now."""
+    """The pieces with which this case can be answered, numbered: the thing as it was read, the rules that refused, the internal guides and what the chat opened. Each one has the version that there is now, and says if somebody has stopped it: no draft rests on it."""
     found, market, target = [], case.market, case.target()
     assistant = {k: case.now.group(market, "agent", k) for k in ("policy", "procedure", "article", "product", "topic")}
     if target:
@@ -300,13 +300,17 @@ def basis(case, events):
     for id in case.body["procedures"]:
         if card := assistant["procedure"].get(id):
             add("procedure", id, card, ". ".join(card["steps"]), True)
+    halted, under = case.systems.stops(), {}
     used = [(u["kind"], u["id"]) for e in events if e["body"]["kind"] == "reply" for u in e["body"].get("used", [])]
     for topic in case.session.looked:
         opened = case.now.topic(market, "agent", topic) if topic in assistant["topic"] else None
+        under |= {id: topic for id in (opened or {}).get("articles", {})}
         used += [("article", id) for id in (opened or {}).get("articles", {})] + [("product", id) for id in (opened or {}).get("products", {})]
     for kind, id in list(dict.fromkeys(used))[:8]:
         if card := assistant[kind].get(id):
             add(kind, id, card, card["answer" if kind == "article" else "description"])
+    for x in found:
+        x["stopped"] = bool(stops.of(halted, x["kind"], x["card"], market) or x["kind"] == "article" and x["card"] in under and stops.of(halted, "topic", under[x["card"]], market))
     versions = {(r["kind"], r["card"]): r["version"] for r in case.db.all("select kind, card, max(version) as version from piece_version where company = %s and (kind, card) in (select * from unnest(%s::text[], %s::text[])) group by kind, card",
                                                                           case.company, [x["kind"] for x in found], [x["card"] for x in found])}
     country = case.says.country(market) if market else None
@@ -343,6 +347,8 @@ def _option(case, action, id, thing, d):
             why, rule_ = f"{own['rule']}. This policy admits no exceptions.", {"kind": "policy", "card": d["rule"], "name": case.says.piece("policy", d["rule"])}
         elif d["rule"].startswith("condition"):
             why = action["say_if_not"]
+        elif d["rule"] == "stopped":
+            says, why = "Stopped.", "Somebody has stopped this action, so it does not run for anybody."
     open_ = result in NEXT or result == "needs_data"
     strong = level["verification"] != "strong" or case.session.verification == "strong"
     return {"action": action["id"], "name": action["name"], "target": id, "thing": case.called(action["target"], id, thing), "kind": action["target"], "about": id == case.body["target"], "result": result, "rule": d["rule"], "says": says, "why": why, "policy": rule_, "to": d["department"],

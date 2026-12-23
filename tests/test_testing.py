@@ -312,6 +312,27 @@ def test_the_figures_that_are_lost(was, now, gone):
     assert wording.lost(was, now) == gone
 
 
+def test_a_test_that_counts_the_stops_is_not_enough_to_sign(db, desk, model):
+    """And what it answered is not taken for what the chat says without them."""
+    stop = desk("stop_now", kind="article", card="vela-price")["stop"]
+    try:
+        draft = Draft(desk, "article", "vela-price")
+        draft.put(by_market=own(draft, "Costa ora 10 €."))
+        draft.test(stops=True)
+        assert draft.get()["versions"][0]["result"]["stops"] and testing.ready(db, draft.id)["state"] == "stopped"
+        asked = len(model.asked)
+        plan = draft.get()["plan"]
+        assert plan["again"] and plan["n"] == 2, "the answers with the stops are not used again"
+        draft.test()
+        assert len(model.asked) == asked + 2 and testing.ready(db, draft.id)["state"] != "stopped" and not draft.get()["versions"][0]["result"]["stops"]
+        assert draft.get(stops=True)["plan"]["n"] == 0
+        draft.test(stops=True)
+        draft.test()      # there is nothing to ask, and it counts again
+        assert testing.ready(db, draft.id)["state"] != "stopped"
+    finally:
+        db.run("delete from stop where id = %s", stop)
+
+
 def test_what_else_code_points_out(desk, model):
     a, b = {"text": "x", "to": None, "language": "es", "asks": False}, {"text": "y", "to": "Cards", "language": "de", "asks": True}
     assert testing._said(testing.facts(a, b, "es"), {"de": "German"}) == ["Answers in another language: German", "Passes the case to a person: Cards", "Proposes to do something, and asks for confirmation"]

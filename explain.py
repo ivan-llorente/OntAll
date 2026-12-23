@@ -103,7 +103,7 @@ FORKS = [
      "No quiero seguir viviendo", "I don't want to go on living", [],
      [noticed("es", "The customer says that they do not want to go on living.", "life-at-risk")]),
 ]
-ORDER = ["owner", "market", "state", "policies", "data", "level"]
+ORDER = ["owner", "stopped", "market", "state", "policies", "data", "level"]
 
 
 def tidy(value):
@@ -121,7 +121,7 @@ def checks(company, thing, customer, session, action, parameters, d):
     rules, at = company.cards["policy"], ORDER.index(
         "owner" if d["rule"] == "ownership" else "market" if d["rule"] == "not_in_market" else "state" if d["rule"].startswith("condition")
         else "policies" if d["rule"] in company.cards["policy"] else "data" if d["result"] == "needs_data" else "level")
-    looked = {"owner": f"the {action['target']} belongs to {customer['name']}", "market": f"offered in {company.info['markets'][session.market]['name']}",
+    looked = {"owner": f"the {action['target']} belongs to {customer['name']}", "stopped": "nobody has stopped it", "market": f"offered in {company.info['markets'][session.market]['name']}",
               "state": "; ".join(text(c) for c in action["conditions"]) or "nothing required",
               "policies": "; ".join(f"{p}: {' and '.join(text(c) for c in rules[p]['checks'])}" for p in action["policies"]) or "none for this action",
               "data": ", ".join(f"{k}: {v}" for k, v in parameters.items()) or "nothing needed",

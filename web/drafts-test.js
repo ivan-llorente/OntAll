@@ -16,13 +16,13 @@ export function improve(desk, id, page) {
   const { call, address, options, say, alive } = desk;
   const box = make("div", "stack wide"), error = make("p", "wrong"), node = make("section", "panel improve", make("h2", "", "Does it improve?"), box, error);
   const typed = new Map(), open = new Set();
-  let data = null, seen = "", extra = null, timer = null, turn = 0, was = false;
+  let data = null, seen = "", extra = null, heeds = false, timer = null, turn = 0, was = false;
   node.id = "improve"; node.tabIndex = -1; error.setAttribute("role", "alert");
 
   async function load() {
     clearTimeout(timer); const now = ++turn;
     try {
-      const got = await call("draft_test_get", { id, ...(extra ? { extra_topics: extra } : {}) });
+      const got = await call("draft_test_get", { id, ...(extra ? { extra_topics: extra } : {}), ...(heeds ? { stops: true } : {}) });
       if (now === turn && alive()) paint(got);
     } catch (e) { if (now === turn) { error.textContent = e.message; if (was) timer = setTimeout(load, WAIT * 3); } }
   }
@@ -116,7 +116,7 @@ export function improve(desk, id, page) {
     const parts = [found(r, key), answers(r, key, live), neighbours(r, key), loss(r, live)].filter(Boolean);
     return make("div", `stack${live ? "" : " old"}`, ...(name ? [make("h3", "", `Version ${name}`)] : []), ...parts,
       make("p", "note small", [repeated && `What changed was asked up to ${r.wanted} times on each side. Repetitions guide, they do not prove.`, `${many(all, "phrase")} and ${many(r.answers.length, "answer")}, with ${r.model}, ${when(r.at)}.`,
-        `${r.base_label}, against ${r.release_label}.`, r.published_at && `Published: tested ${when(r.published_at)}.`, r.cost ? `The test cost ${dollars(r.cost)}.` : null].filter(Boolean).join(" ")));
+        `${r.base_label}, against ${r.release_label}.`, r.stops ? "It counted what is stopped now." : "It ignored what is stopped now.", r.published_at && `Published: tested ${when(r.published_at)}.`, r.cost ? `The test cost ${dollars(r.cost)}.` : null].filter(Boolean).join(" ")));
   }
 
   // ---- Two wordings of a topic
@@ -156,15 +156,19 @@ export function improve(desk, id, page) {
   function action() {
     const p = data.plan, r = data.versions.at(-1)?.result, inside = [];
     if (!p) return inside;
-    const nothing = !p.n && !p.repeat, half = r && r.missing && !r.outdated;
+    const nothing = !p.n && !p.repeat && !p.again, half = r && r.missing && !r.outdated;
     if (nothing && !data.versions.length) return [make("p", "", "There is nothing to test: what you have changed does not move which topic opens or what an article says.")];
     for (const t of p.few) inside.push(make("div", "notice", make("p", "", t.n ? `${t.name}: only ${many(t.n, "phrase")}. This says little.` : `${t.name} has no phrases, so nobody can know whether it is found.`), link("Write more phrases", address(`/finding/${encodeURIComponent(t.id)}`, { draft: id }), "button")));
+    if (data.can && (data.stopped || heeds)) {     // a draft is often the correction of something stopped, so the test does not count it
+      const x = make("input"); x.type = "checkbox"; x.id = "improve-stops"; x.checked = heeds; x.onchange = () => { heeds = x.checked; load(); };
+      inside.push(make("div", "", make("label", "check", x, "Count what is stopped now, as the chat does"), make("p", "note", "Without it, the test answers as if nothing were stopped. A test that counts the stops cannot be sent to sign.")));
+    }
     if (!nothing && data.can) {
-      const name = !p.n ? `Finish repeating ${many(p.repeat, "phrase")}` : half && p.n === data.versions.reduce((n, v) => n + v.result.missing, 0) ? `Repeat the ${p.n} without a result` : r ? "Test again" : "Test the draft";
+      const name = !p.n && !p.repeat ? "Use the results without the stops" : !p.n ? `Finish repeating ${many(p.repeat, "phrase")}` : half && p.n === data.versions.reduce((n, v) => n + v.result.missing, 0) ? `Repeat the ${p.n} without a result` : r ? "Test again" : "Test the draft";
       const go = button(`${name}${p.n ? ` · ${many(p.n, "conversation")} · ${p.cost == null ? "price not known yet" : `${dollars(p.cost)}, more if something changes`}` : ""}`, async () => {
         go.disabled = true; error.textContent = "";
         if (!await page.ready()) { go.disabled = false; error.textContent = "First settle what is above: the last change is not saved."; return; }
-        await send(go, "draft_test", { id, revision: page.revision(), ...(extra ? { extra_topics: extra } : {}) }, "Testing…");
+        await send(go, "draft_test", { id, revision: page.revision(), ...(extra ? { extra_topics: extra } : {}), ...(heeds ? { stops: true } : {}) }, "Testing…");
       }, "main");
       go.id = "improve-go"; go.disabled = !data.engine.ready || data.busy;
       inside.push(make("div", "row", go), ...(!data.engine.ready ? [noModel(data.engine)] : [make("p", "note", data.busy ? "Another test is running now: wait until it finishes." : `It calls ${data.engine.model} with your key and costs money.${p.cost == null ? "" : " The price is an estimate from the last test."}`)]));
