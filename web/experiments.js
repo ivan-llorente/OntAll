@@ -3,15 +3,18 @@ import { button, event, fold, link, noModel } from "./parts.js";
 
 const SETS = { questions: "Questions", cases: "Requests to act", conversations: "When a person comes in" };
 const dollars = n => n < 0.01 ? "less than $0.01" : `$${n.toFixed(2)}`;
+const exact = n => n < 0.01 ? `$${Number(n.toPrecision(2))}` : `$${n.toFixed(3)}`;       // of one conversation, where every tenth of a cent counts
+const seconds = n => `${n < 10 ? n.toFixed(1) : Math.round(n)} s`;
 const when = at => new Date(at).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const ran = r => r.chosen.again ? `What failed in ${r.chosen.again}` : r.source ? "From a file" : [SETS[r.chosen.only] || (r.chosen.limit ? "" : "Everything"), r.chosen.limit ? `${r.chosen.only ? "some" : "Short test"}` : ""].filter(Boolean).join(", ");
 const cards = r => r.release ? `Release ${r.release}${r.unpublished ? ", not published" : ""}${r.release_note ? `, ${r.release_note}` : ""}` : "Not known";
 const wrong = x => x.problems.length > 0;
 let chosen = {};     // by company, the release picked to run with. While it is the published one, it follows what is published
+let picked = null;   // the model to run with. The chat has its own
 
 export async function show(box, desk, id) {
   const { make, address, visit, move, options, api, alive, say } = desk;
-  const [{ tests, model }, found] = await Promise.all([desk.info(), api("tests")]), { runs, releases } = found;
+  const [{ tests }, found] = await Promise.all([desk.info(), api("tests")]), { runs, releases, models } = found, ready = models.some(m => m.ready);
   let running = found.running;
 
   function pickCards() {
@@ -20,9 +23,17 @@ export async function show(box, desk, id) {
     select.onchange = () => { chosen[desk.company] = +select.value === published?.id ? null : +select.value; };
     return select;
   }
-  const begin = async (body, select, note, error, buttons) => {
+  function pickModel(change = () => {}, first = picked) {
+    const select = make("select"), fit = models.find(m => m.model === first && m.ready) || models.find(m => m.ready) || models[0];
+    options(select, models.map((m, n) => [m.model, `${m.model}${n ? "" : ", the one of the chat"}${m.ready ? "" : ` (${m.key} is not set)`}`]), fit.model);
+    [...select.options].forEach((o, n) => { o.disabled = !models[n].ready; });
+    select.onchange = () => { picked = select.value; change(); };
+    return select;
+  }
+  const priced = (select, n) => { const { each } = models.find(m => m.model === select.value); return each && n ? `, ${each * n < 0.01 ? "" : "about "}${dollars(each * n)}` : ""; };
+  const begin = async (body, select, engine, note, error, buttons, against) => {
     buttons.forEach(b => { b.disabled = true; }); error.textContent = "";
-    try { const { id } = await api("test_run", { release: +select.value || null, note: note.trim(), ...body }); await visit(`/experiments/${id}`); }
+    try { const { id } = await api("test_run", { release: +select.value || null, model: engine.value, note: note.trim(), ...body }); await visit(`/experiments/${id}`, against ? { against } : {}); }
     catch (e) { error.textContent = e.message; say(e.message); buttons.forEach(b => { b.disabled = false; }); }
   };
   const stop = () => { const b = button("Stop", async () => { b.disabled = true; b.textContent = "Stopping…"; try { await api("test_stop"); } catch (e) { b.disabled = false; b.textContent = "Stop"; say(e.message); } }); return b; };
@@ -32,18 +43,21 @@ export async function show(box, desk, id) {
 
   // ---- The history, and what to run
   function all() {
-    const total = Object.values(tests).reduce((a, b) => a + b, 0), known = runs.find(r => r.model === model.model && r.cost && r.done), each = known && known.cost / known.done;
-    const price = n => each ? `, about ${dollars(each * n)}` : "", select = pickCards(), note = make("input"), error = message(), sets = make("div", "row");
+    const total = Object.values(tests).reduce((a, b) => a + b, 0), select = pickCards(), engine = pickModel(offer), note = make("input"), error = message(), sets = make("div", "row"), cost = make("p", "note");
     note.maxLength = 200; note.placeholder = "For example: shorter answers";
-    const run = (text, body, cls) => { const b = button(text, () => begin(body, select, note.value, error, [...sets.children]), cls); b.disabled = !!running || !model.ready || !total; return b; };
-    sets.append(run(`Short test (${Math.min(8, total)}${price(Math.min(8, total))})`, { limit: 8 }, "main"), ...Object.entries(tests).map(([k, n]) => run(`${SETS[k]} (${n}${price(n)})`, { only: k })), run(`Everything (${total}${price(total)})`, {}));
-    const cost = `They call ${model.model} with your key and cost money${each ? `: about ${dollars(each * total)} for all of them, going by the last run with this model` : ". Begin with the short one: afterwards this page estimates the price of the others if it knows the model's rates"}. They use data of their own, so your chats stay as they are.`;
-    const form = make("section", "panel boxed", make("h2", "", "Run the tests"), make("div", "pair", make("label", "field", "What are you trying?", note), make("label", "field", "Cards", select)),
-      ...(model.ready ? [make("p", "note", cost)] : [noModel(model)]), sets, error);
+    const run = (text, n, body, cls) => { const b = button(`${text} (${n}${priced(engine, n)})`, () => begin(body, select, engine, note.value, error, [...sets.children]), cls); b.disabled = !!running || !ready || !total; return b; };
+    function offer() {      // again when the model changes, because the price does
+      const m = models.find(m => m.model === engine.value);
+      sets.replaceChildren(run("Short test", Math.min(8, total), { limit: 8 }, "main"), ...Object.entries(tests).map(([k, n]) => run(SETS[k], n, { only: k })), run("Everything", total, {}));
+      cost.textContent = `They call ${m.model} with your key and cost money${m.each ? `: about ${dollars(m.each * total)} for all of them, going by ${m.guess ? "what another model read and wrote and the price of this one, so it can be quite different" : "the last run with this model"}` : ". Begin with the short one: afterwards this page estimates the price of the others if it knows the model's rates"}. To compare models, run the same tests with each one. The chat goes on with its own, and your chats stay as they are.`;
+    }
+    offer();
+    const form = make("section", "panel boxed", make("h2", "", "Run the tests"), make("div", "pair", make("label", "field", "Model", engine), make("label", "field", "Cards", select), make("label", "field", "What are you trying?", note)),
+      ...(ready ? [cost] : [noModel(models[0])]), sets, error);
 
-    const heads = ["No.", "When", "What ran", "Model", "Cards", "Program", "As expected", "Cost", "Note"], figures = ["As expected", "Cost"], extra = ["Program", "Model"];
+    const heads = ["No.", "When", "What ran", "Model", "Cards", "Program", "As expected", "Cost", "Time each", "Note"], figures = ["As expected", "Cost", "Time each"], extra = ["Program", "Model"];
     const body = make("tbody", "", ...runs.map(r => {
-      const values = [link(String(r.id), address(`/experiments/${r.id}`), "open"), when(r.started), ran(r), r.model, cards(r), r.code || "Not known", `${r.good} of ${r.done}`, r.cost === null ? "" : dollars(r.cost), r.note];
+      const values = [link(String(r.id), address(`/experiments/${r.id}`), "open"), when(r.started), ran(r), r.model, cards(r), r.code || "Not known", `${r.good} of ${r.done}`, r.cost === null ? "" : dollars(r.cost), r.seconds === null ? "" : seconds(r.seconds), r.note];
       values[0].setAttribute("aria-label", `Open experiment ${r.id}`);
       const tr = make("tr", "", ...values.map((x, n) => { const td = make("td", figures.includes(heads[n]) ? "num" : extra.includes(heads[n]) ? "extra" : "", x); td.dataset.of = heads[n]; return td; }));
       tr.onclick = e => { if (!e.target.closest("a")) values[0].click(); };
@@ -103,6 +117,7 @@ export async function show(box, desk, id) {
       const calls = r.used?.calls ? `${r.used.calls} calls to the model` : "";
       if (n) parts.push(make("dl", "metrics", metric(`${n - bad} of ${n}`, "as expected", "first"),
         ...(before.size ? [metric(String(count("fixed")), `fixed since ${other.id}`), metric(String(count("broken")), `broken since ${other.id}`), metric(String(count("same")), "with the same result")] : []),
+        ...(r.seconds !== null ? [metric(seconds(r.seconds), "each conversation, the median")] : []),
         ...(r.cost ? [metric(dollars(r.cost), calls ? `about, for ${calls}` : "about")] : calls ? [metric(String(r.used.calls), "calls to the model")] : [])));
       if (r.running) {
         const bar = make("progress"); bar.max = r.planned; bar.value = n; bar.setAttribute("aria-label", "Tests done");
@@ -112,15 +127,17 @@ export async function show(box, desk, id) {
       if (before.size) {
         const apart = n + other.results.length - 2 * before.size;
         const differs = [["model", other.model, r.model], ["cards", cards(other).toLowerCase(), cards(r).toLowerCase()], ["program", other.code || "not known", r.code || "not known"]].filter(([, a, b]) => a !== b).map(([k, a, b]) => `${k}, from ${a} to ${b}`);
-        parts.push(make("p", "", `${differs.length ? `What changed since ${other.id}: ${differs.join("; ")}.` : "The same model, cards and program, so any difference is the model answering differently."}${apart ? ` ${apart} ${apart === 1 ? "test is" : "tests are"} only in one of them.` : ""}`));
+        parts.push(make("p", "", `${differs.length ? `What changed since ${other.id}: ${differs.join("; ")}.` : "The same model, cards and program, so any difference is the model answering differently."}${apart ? ` ${apart} ${apart === 1 ? "test is" : "tests are"} only in one of them.` : ""}`), sideBySide(r, other, before, apart));
       } else if (other && !r.running) parts.push(make("p", "note", `No test is in both this one and ${other.id}, so there is nothing to compare.`));
       if (n) parts.push(cells(r.results, change, before.size > 0));
 
-      // again, only what failed
-      if (bad && !r.running) {
-        const select = pickCards(), error = message(), run = button(`Run only what failed (${bad})`, () => begin({ again: key }, select, "", error, [run]));
-        run.disabled = !model.ready || !!running;
-        parts.push(make("div", "row", make("label", "row", "Cards ", select), run), error);
+      // again: the same with another model, or only what failed
+      if (n && !r.running) {
+        const select = pickCards(), engine = pickModel(() => paintAgain()), error = message(), same = r.source || r.chosen.again ? null : { only: r.chosen.only, limit: r.chosen.limit }, buttons = make("div", "row");
+        const go = (text, count, body) => { const b = button(`${text} (${count}${priced(engine, count)})`, () => begin(body, select, engine, "", error, [...buttons.children], key)); b.disabled = !ready || !!running; return b; };
+        const paintAgain = () => buttons.replaceChildren(...(same ? [go("Run the same tests", r.planned, same)] : []), ...(bad ? [go("Run only what failed", bad, { again: key })] : []));
+        paintAgain();
+        if (buttons.childNodes.length) parts.push(make("section", "panel boxed", make("h2", "", "Run it again and compare"), make("div", "pair", make("label", "field", "Model", engine), make("label", "field", "Cards", select)), ...(ready ? [] : [noModel(models[0])]), buttons, error));
       }
 
       // each test
@@ -139,6 +156,17 @@ export async function show(box, desk, id) {
       if (n) parts.push(tabs, rows);
       body.replaceChildren(...parts);
     }
+  }
+  // ---- The two in figures. Only over the tests that are in both, so that they can be compared
+  function sideBySide(now, then, before, apart) {
+    const sides = [[then, [...before.values()]], [now, [...before.keys()]]];
+    const middle = all => { const x = all.map(y => y.seconds).filter(y => y !== null).sort((a, b) => a - b), half = x.length >> 1; return !x.length ? "Not known" : seconds(x.length % 2 ? x[half] : (x[half - 1] + x[half]) / 2); };
+    const each = r => r.cost === null || apart ? null : (r.cost - (r.used.judge?.cost || 0)) / r.done;
+    const lines = [["As expected", ...sides.map(([, all]) => `${all.filter(x => !wrong(x)).length} of ${all.length}`)], ["Time of each conversation, the median", ...sides.map(([, all]) => middle(all))],
+      ["Cost of each conversation, about", ...sides.map(([r]) => each(r) === null ? apart ? "Only with the same tests" : "Not known" : exact(each(r)))]];
+    const heads = ["", ...sides.map(([r]) => `${r.id}, ${r.model}`)];
+    return make("div", "table", make("table", "", make("thead", "", make("tr", "", ...heads.map((x, n) => { const th = make("th", n ? "num" : "", x); th.scope = "col"; return th; }))),
+      make("tbody", "", ...lines.map(line => make("tr", "", ...line.map((x, n) => { const td = make("td", n ? "num" : "", x); td.dataset.of = heads[n]; return td; }))))));
   }
   function elsewhere(other) {     // a link to the experiment of another company
     const to = new URLSearchParams({ company: other });

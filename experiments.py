@@ -23,8 +23,9 @@ def begin(db, company, provider, model, release, planned, chosen, note=""):
 
 
 def insert(c, key, position, r):
-    c.execute("insert into experiment_result values (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
-              (key, position, r["kind"], r["language"], r.get("about"), r["asked"], r["reply"], as_jsonb(r["problems"]), as_jsonb(r["trace"])))
+    c.execute("""insert into experiment_result (experiment, position, kind, language, about, asked, reply, problems, trace, seconds)
+                 values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+              (key, position, r["kind"], r["language"], r.get("about"), r["asked"], r["reply"], as_jsonb(r["problems"]), as_jsonb(r["trace"]), r.get("seconds")))
 
 
 def add(db, key, position, result, used, cost):
@@ -40,7 +41,8 @@ def finish(db, key):
 
 SELECT = """select e.*, r.note as release_note, r.id is not null and r.activated is null as unpublished,
     (select count(*) from experiment_result x where x.experiment = e.id) as done,
-    (select count(*) from experiment_result x where x.experiment = e.id and x.problems = '[]') as good
+    (select count(*) from experiment_result x where x.experiment = e.id and x.problems = '[]') as good,
+    (select percentile_cont(0.5) within group (order by x.seconds) from experiment_result x where x.experiment = e.id) as seconds
     from experiment e left join release r on r.id = e.release"""
 
 
@@ -53,7 +55,7 @@ def report(db, key):
     found = db.one(f"{SELECT} where e.id = %s", key)
     if not found:
         raise ValueError("there is no such experiment")
-    return {**found, "results": db.all("select kind, language, about, asked, reply, problems, trace from experiment_result where experiment = %s order by position", key)}
+    return {**found, "results": db.all("select kind, language, about, asked, reply, problems, trace, seconds from experiment_result where experiment = %s order by position", key)}
 
 
 def bring_in(db, price, folder=None):

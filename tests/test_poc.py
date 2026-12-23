@@ -458,7 +458,7 @@ def test_the_page_runs_the_tests_and_repeats_only_what_failed(db, companies, mon
     monkeypatch.setenv("MODEL_PROVIDER", "anthropic")
     monkeypatch.setenv("MODEL_ID", "claude-haiku-5-5")
     fails = {"Quiero devolver la lámpara"}
-    fake = lambda company, systems, item: ([], "", ["wrong"] if evaluate.asked(item) in fails else [])  # noqa: E731
+    fake = lambda company, systems, item, model: ([], "", ["wrong"] if evaluate.asked(item) in fails else [])  # noqa: E731
     monkeypatch.setattr(evaluate, "question", fake)
     monkeypatch.setattr(evaluate, "case", fake)
     app = server.App(db)
@@ -508,7 +508,7 @@ def test_the_files_of_earlier_runs_enter_the_history_once(db, companies, tmp_pat
         first, new = found[names["first"]], found[names["new"]]
         assert (first["release"], first["done"], first["good"], first["cost"]) == (None, 2, 1, None)
         assert (new["release"], new["planned"], round(new["cost"], 3)) == (release, 9, 0.01)
-        assert experiments.report(db, new["id"])["results"][0] == {**result, "about": None}
+        assert experiments.report(db, new["id"])["results"][0] == {**result, "about": None, "seconds": None}
     finally:
         db.run("delete from experiment where source = any(%s)", list(names.values()))
 

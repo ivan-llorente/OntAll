@@ -32,7 +32,7 @@ python server.py                     # open http://localhost:8000
 | `MODEL_PROVIDER` | `anthropic` or `openai`, when both keys are set. Anthropic goes first |
 | `DATABASE_URL` | Another PostgreSQL, instead of the one in Docker |
 | `INDEX_LIMIT` | Number of topics up to which the prompt lists them all. 150 by default |
-| `MODEL_ID` | Another model. By default `claude-sonnet-5-6` or `gpt-6.2-sol` |
+| `MODEL_ID` | Another model for everything. By default `claude-sonnet-5-6` or `gpt-6.2-sol`. To try one only in the tests, choose it there |
 
 To update a copy you already had: `git pull`, `pip install -r requirements.txt` and `python server.py`. The database updates itself without losing anything.
 
@@ -47,7 +47,7 @@ Every page has the same header, with the menu, the company and who you are. When
 | **Chat** | `/chat/<customer>` | Pick a customer, write or pick an example, and see on the right the topics opened, what code decided and the customer's data as it is now |
 | **Cases** | `/cases/<case>` | What the chat passed to a person, and an assistant to solve it |
 | **Content** | `/content/<kind>/<id>` | Every topic, article and rule as customers get it now, with what changes in each country, what the assistant sees of it, and a search. It is only for reading |
-| **Experiments** | `/experiments/<number>` | Runs the prepared tests with the real model, shows each reply with what happened inside, and keeps the history of every run to compare them (`?against=<number>`). You can repeat only what failed. It costs money; the price it shows is an estimate from your last run |
+| **Experiments** | `/experiments/<number>` | Runs the prepared tests with the real model, shows each reply with what happened inside, and keeps the history of every run to compare them (`?against=<number>`), also with another model. You can repeat only what failed. It costs money; the price it shows is an estimate from your last run |
 | **How it works** | `/how-it-works` | Explains the design to somebody new, follows a request through every call to the model and every SQL statement, and compares it with a vector RAG that does the same. It is one file, `how-it-works.html`, that also opens on its own. Run `python explain.py` after changing the cards, the code or `web/style.css` |
 | **Profile** | `/profile` | What the person you picked may do, and what they did |
 
@@ -157,10 +157,19 @@ python evaluate.py --only conversations   # only whether a person comes in when 
 python evaluate.py tienda-marejada        # the small shop
 python evaluate.py --note "shorter map"    # with a note, to recognise it in the history
 python evaluate.py --release 7             # with cards that are not published yet
+python evaluate.py --model claude-haiku-5-5   # with another model, to compare it
 python evaluate.py --history              # what has been run, at no cost
 ```
 
 `evaluate.py` checks the topics opened, figures, names, actions, results and the language of each reply. A machine cannot tell whether the wording is good: read them. A `WRONG` line also shows what it said. Each conversation is saved as it ends, so a run you stop with Ctrl+C keeps what it had.
+
+### Compare models
+
+In the page of an experiment, "Run it again and compare" repeats the same tests with another model and shows both side by side: what came out, the time and the cost. In the terminal, run the same set twice with the same cards, changing only the model. `--model` takes any name that begins with `claude-` or `gpt-`, if the key of its provider is set: with both keys, both providers can be compared. It only changes the tests: the chat goes on with its own model.
+
+Each run keeps what came out, about how much it cost and how many seconds each conversation took. The time does not include checking the reply, but it does depend on the hour and on how many go at once, so compare runs with the same `--parallel`. The language of the replies is always judged by the model of the chat, the same for all, and its small cost is kept apart. The same model can also answer differently twice, so a difference of one or two tests says little: repeat before deciding.
+
+The prices are in `PRICES`, in `evaluate.py`. A model that is not there can be tested, but its cost is not known.
 
 ### The history
 
