@@ -6,8 +6,8 @@ import dataclasses
 from assistant import texts
 from assistant.settings import setting
 
-from . import drafts, evidence, failing, people, publishing, risk, signing
-from .content import one_of, text
+from . import clashes, drafts, evidence, failing, people, publishing, risk, signing, wording
+from .content import number, one_of, text
 from .errors import Changed, Mistake, NotAllowed
 
 GRACE = 2                     # working days overdue until whoever is responsible for the area has to be told
@@ -140,6 +140,41 @@ def _reports(db, company, who):
                "can_draft": bool(card) and kind in drafts.EDITED and drafts.may_change(who, kind, card["_dep"], documents["company"]["markets"])}
 
 
+def _clashes(db, company, who):
+    """Where two documents do not agree, for Risk: what somebody has asked them, and where a source with less weight was chosen."""
+    if not people.somewhere(who, "sign_as_risk"):
+        return
+    c, names = clashes._company(db, company), drafts._names(db, company)
+    for k in db.all("""select k.* from clash k where k.company = %s and (k.state = 'asked' or k.state = 'settled' and k.lighter and k.by <> %s
+                       and not exists (select 1 from clash_seen where clash = k.id and person = %s and revision = k.revision)) order by k.at desc limit 100""", company, who.id, who.id):
+        if clashes._risk(who, clashes._place(c, k), k):
+            x = clashes.view(c, who, k, names)
+            yield {"what": "clash", "clash": k["id"], "topic": k["topic"], "title": k["question"], "at": x["at"], "asks": k["state"] == "asked", "lighter": k["lighter"], "by": x["by"], "asked_to": x["asked_to"], "says": x["says"], "document": x["document"],
+                   "full": x, "kinds": sorted({p["kind"] for p in x["pieces"]}), "markets": k["subject"].get("countries") or [], "can_draft": False}
+
+
+def _lost(db, company, who):
+    """Published sentences that no document proves any more, for the owner of the piece. What has changed since is not one."""
+    documents, cards = drafts._cards(db, drafts.active(db, company))
+    markets = documents["company"]["markets"]
+    for r in db.all("select l.*, s.name as document from proof_lost l left join source s on s.id = l.source where l.company = %s and l.decision is null and l.since <= current_date order by l.id desc", company):
+        card = cards[r["kind"]].get(r["card"])
+        where = [r["market"]] if r["market"] else []
+        if card and any(r["text"] in t for t in wording.texts_in(clashes.value_at(card, r["field"], r["market"]))) and any(people.may(who, "sign_as_owner", card["_dep"], m, r["kind"]) for m in where or [None]):
+            yield {"what": "lost", "lost": r["id"], "kind": r["kind"], "card": r["card"], "title": signing.title(r["kind"], card), "text": r["text"], "why": r["why"], "document": r["document"], "at": r["created"].isoformat(), "kinds": [r["kind"]],
+                   "country": markets[r["market"]]["name"] if r["market"] in markets else None, "markets": where or card.get("markets", list(markets)), "can_draft": r["kind"] in drafts.EDITED and drafts.may_change(who, r["kind"], card["_dep"], markets)}
+
+
+def _late(db, company, who):
+    """What was signed for a day and could not be published on it, for its owners."""
+    for d in db.all("""select d.*, q.stuck, q.ended_at from draft d join lateral (select * from signature_request where draft = d.id order by id desc limit 1) q on true
+                       where d.company = %s and d.state = 'returned' and d.publish_on is not null and q.ended_by = %s and q.stuck <> '' order by q.ended_at desc""", company, publishing.PROGRAM):
+        now = signing._now(db, d)
+        if signing.key_of(who, ["owner"], now["touched"]) or who.id in now["authors"]:
+            yield {"what": "late", "draft": d["id"], "title": d["title"], "on": d["publish_on"].isoformat(), "why": d["stuck"], "at": d["ended_at"].isoformat(), "kinds": sorted({k for k, *_ in now["touched"]}),
+                   "markets": [m for m in now["markets"] if any(m in x[2] for x in now["touched"])], "can_draft": False}
+
+
 def _questions(db, company, who):
     """What a reviewer of a language does not understand of an original, for whoever may sign another one. Once the original changes, there is nothing to answer."""
     t, names = drafts.texts_of(db, company, drafts.active(db, company)), drafts._names(db, company)
@@ -177,7 +212,7 @@ def list_(db, company, who, given):
     asked = {"market": one_of(given, "market", info["markets"], "There is no such country."), "kind": one_of(given, "kind", [*evidence.check.PLURAL, texts.KIND], "There is no such kind of piece."), "risk": one_of(given, "risk", risk.LEVELS, "There is no such risk.")}
     waiting = [_proposal(db, company, who, d, days, today) for d in db.all("select * from draft where company = %s and state = 'in_review' order by id", company)]
     tabs = {"sign": [r for r in waiting if r["mine"]], "sent": [r for r in waiting if r["sent"]], "back": list(_back(db, company, who, today)),
-            "look": sorted(_reports(db, company, who), key=lambda r: -r["n"]) + list(_questions(db, company, who)) + list(_changes(db, company, who)) + list(failing.waiting(db, company, who))}
+            "look": list(_late(db, company, who)) + list(_clashes(db, company, who)) + list(_lost(db, company, who)) + sorted(_reports(db, company, who), key=lambda r: -r["n"]) + list(_questions(db, company, who)) + list(_changes(db, company, who)) + list(failing.waiting(db, company, who))}
     chosen = {name: [r for r in rows if _fits(r, asked)] for name, rows in tabs.items()}
     chosen |= {name: ordered(chosen[name]) for name in ("sign", "sent")}
     return {**chosen, "totals": {name: len(rows) for name, rows in tabs.items()}, "markets": {k: m["name"] for k, m in info["markets"].items()}, "kinds": sorted({k for rows in tabs.values() for r in rows for k in r["kinds"]}),
@@ -210,10 +245,29 @@ def _settle(db, company, who, group, decision, reason="", draft=None):
         people.note(c, company, who, "opened a draft from a report" if draft else "decided that a report changes nothing", *about, {"reports": done, "kind": group["kind"], "card": group["card"], **({"why": reason} if reason else {})})
 
 
+def _lost_one(db, company, who, given):
+    found = next((r for r in _lost(db, company, who) if r["lost"] == number(given, "lost")), None)
+    if not found:
+        raise Changed("Somebody has already decided on it.")
+    return found
+
+
+def _decided(db, company, who, lost, decision, reason="", draft=None):
+    with db.tx() as c:
+        if not c.execute("update proof_lost set decision = %s, reason = %s, draft = %s, by = %s, at = now() where id = %s and decision is null", (decision, reason, draft, who.id, lost["lost"])).rowcount:
+            raise Changed("Somebody has already decided on it.")
+        people.note(c, company, who, "opened a draft, because a sentence lost its proof" if draft else "left a sentence that lost its proof as it is", *(("draft", draft) if draft else (lost["kind"], lost["card"])), {"text": lost["text"], **({"why": reason} if reason else {})})
+
+
 def draft(db, company, who, given):
     """Opens a draft with the piece that a report or a published change is about."""
     last = db.one("select coalesce(max(id), 0) as n from draft")["n"]
-    if one_of(given, "what", ["change", "report"], drafts.ODD) == "report":
+    if one_of(given, "what", ["change", "report", "lost"], drafts.ODD) == "lost":
+        lost = _lost_one(db, company, who, given)
+        opened = drafts.open_(db, company, who, {"kind": lost["kind"], "card": lost["card"]})["id"]
+        _decided(db, company, who, lost, "draft", draft=opened)
+        return {"id": opened, "kind": lost["kind"], "card": lost["card"]}
+    if given.get("what") == "report":
         group = _group(db, company, who, given)
         opened = drafts.open_(db, company, who, {"kind": group["kind"], "card": group["card"]})["id"]
         _settle(db, company, who, group, "draft", draft=opened)
@@ -231,10 +285,19 @@ def draft(db, company, who, given):
 
 
 def nothing(db, company, who, given):
-    """Nothing to change, and why."""
-    reason = signing._said(given, "reason", "Say why there is nothing to change.")
-    what = one_of(given, "what", ["change", "report", "question"], drafts.ODD)
-    if what == "question":
+    """Nothing to change, and why. Of a clash, only that Risk has seen it."""
+    what = one_of(given, "what", ["change", "report", "lost", "clash", "question"], drafts.ODD)
+    reason = signing._said(given, "reason", what != "clash" and "Say why there is nothing to change.")
+    if what == "clash":
+        found = next((r for r in _clashes(db, company, who) if r["clash"] == number(given, "clash") and r["lighter"]), None)
+        if not found:
+            raise Changed("There is nothing for you to look at there any more.")
+        with db.tx() as c:
+            c.execute("""insert into clash_seen (clash, person, revision) select id, %s, revision from clash where id = %s on conflict (clash, person) do update set revision = excluded.revision, at = now()""", (who.id, found["clash"]))
+            people.note(c, company, who, "looked at an answer that took the source with less weight", "clash", found["clash"], {"why": reason} if reason else None)
+    elif what == "lost":
+        _decided(db, company, who, _lost_one(db, company, who, given), "nothing", reason)
+    elif what == "question":
         if given.get("question") not in [r["question"] for r in _questions(db, company, who)]:
             raise Changed("Somebody has already answered it, or the original has changed.")
         with db.tx() as c:

@@ -1,6 +1,7 @@
 // The inbox: the proposals that wait for this person, in the order in which the server says that they should be looked at, those they sent,
 // and what they have to look at without signing. Nothing can be approved from here.
 import { and, button, link, many, or, risk, sort, table, when } from "./parts.js";
+import { clash } from "./sources-clashes.js";
 
 const TABS = [["sign", "For me"], ["sent", "Sent by me"], ["back", "Sent back"], ["look", "To look at"]];
 const NONE = { sent: "Nothing of yours waits for a signature.", back: "Nobody has sent back or rejected anything of yours.", look: "Nothing new to look at." };
@@ -33,6 +34,15 @@ export async function show(box, desk) {
   const proposals = all => table(["Change", "Risk", "Why it is up here", "Who can sign", "Due"], all.map(r => [what(r), risk(r.risk), r.here, who(r), due(r)]), "inbox");
 
   // ---- What is not a signature
+  const TAG = { clash: "The documents do not agree", lost: "Without a proof", late: "Not published on its day" };
+  /** Where two documents do not agree and Risk was asked, or a source with less weight was chosen */
+  function unsure(r) {
+    const said = make("p", "wrong"), seen = button("I have seen it", async () => { seen.disabled = true; try { await call("inbox_nothing", { what: "clash", clash: r.clash }); await load(); say("Noted."); focus(); } catch (e) { seen.disabled = false; said.textContent = e.message; } }), topic = link("See its topic", address(`/sources/review/${encodeURIComponent(r.topic)}`), "button");
+    said.setAttribute("role", "alert");
+    if (r.asks) return make("li", "stack tight", make("p", "note", `${r.by} asks Risk and compliance, ${when(r.at)}.`), clash(desk, r.full, async () => { await load(); focus(); }), make("div", "row", topic));
+    return make("li", "stack tight", make("div", "row found", make("h3", "", r.title), make("span", "tag other", "The source with less weight")), make("p", "", `${r.by} chose it, ${when(r.at)}. ${r.says}`), ...(r.document ? [make("p", "", "It is supported by ", link(r.document.name, address(`/sources/${r.document.id}`)), ".")] : []), make("div", "row", topic, seen), said);
+  }
+  const late = r => make("li", "stack tight", make("div", "row found", make("h3", "", link(r.title, address(`/drafts/${r.draft}`))), make("span", "tag bad", TAG.late)), make("p", "", `It was signed for ${r.on.split("-").reverse().join("/")}, and it did not fit any more. Customers still get what they had.`), make("p", "quote", r.why), make("div", "row", link("Open the draft", address(`/drafts/${r.draft}`), "button")));
   function failure(r) {
     const says = r.reading ? "You have been asked to read the reply, because you know its language, and to say whether it is correct."
       : r.back ? `${r.back.by} says that it is not theirs: “${r.back.why}”.` : r.correct === "yes" ? "The reply is correct, so the suspect is the test." : r.cause ? `Cause: ${r.cause.toLowerCase()}.${r.why ? ` “${r.why}”` : ""}` : r.correct === "unknown" ? "Nobody knows yet whether the reply is correct." : "The reply is not correct. The cause is still to be said.";
@@ -41,7 +51,10 @@ export async function show(box, desk) {
   }
   function item(r) {
     if (r.what === "failure") return failure(r);
-    const said = make("p", "wrong"), why = make("textarea"), change = r.what === "change", asks = r.what === "question", key = change ? { what: "change", draft: r.draft } : asks ? { what: "question", question: r.question } : { what: "report", kind: r.kind, card: r.card, market: r.market, fault: r.fault };
+    if (r.what === "clash") return unsure(r);
+    if (r.what === "late") return late(r);
+    const lost = r.what === "lost";
+    const said = make("p", "wrong"), why = make("textarea"), change = r.what === "change", asks = r.what === "question", key = change ? { what: "change", draft: r.draft } : asks ? { what: "question", question: r.question } : lost ? { what: "lost", lost: r.lost } : { what: "report", kind: r.kind, card: r.card, market: r.market, fault: r.fault };
     const send = button(asks ? "Send the answer" : "Nothing to change", () => act(() => call("inbox_nothing", { ...key, reason: why.value }), async () => { await load(); say("Noted, with your reason."); focus(); })), ask = make("div", "stack boxed", make("label", "field", asks ? "What it means, for whoever reviews it" : "Why there is nothing to change", why), make("div", "row", send, button("Cancel", () => { ask.hidden = true; no.focus(); }, "plain")));
     const no = button(asks ? "Answer it" : "Nothing to change", () => { ask.hidden = false; why.focus(); }), draft = button("Create a draft", () => act(() => call("inbox_draft", key), d => visit(`/drafts/${d.id}`, { kind: d.kind, card: d.card })));
     const all = [draft, no, send];
@@ -53,8 +66,9 @@ export async function show(box, desk) {
     const name = change ? link(r.title, address(`/reviews/${r.draft}`)) : asks ? link(r.title, address(`/words/text/${encodeURIComponent(r.text)}`)) : r.card && r.can_draft ? link(r.title, address(`/content/${r.kind}/${encodeURIComponent(r.card)}`, { market: r.market })) : r.title;
     const about = change ? [make("p", "", `Already published with another person's signature, ${when(r.at)}. You are told because ${and(r.keys.map(k => AS[k]))}.`), make("p", "note", `“${r.reason}”`)]
       : asks ? [make("p", "", `${r.by}, who reviews ${r.language}, does not understand the original: “${r.original}”`), make("p", "quote", r.note)]
+      : lost ? [make("p", "quote", r.text), make("p", "", `${r.why === "removed" ? `This sentence has lost its proof: “${r.document ?? "its document"}” does not say it any more` : `Without a source that rules: “${r.document ?? "its document"}” does not rule any more`}${r.country ? `, in ${r.country}` : ""}. It is still published.`)]
       : [make("p", "", `${many(r.n, "report")} ${r.country ? `in ${r.country}` : "from somebody who did not say their country"}: “${r.says}”. The last one, ${when(r.at)}.`), ...r.notes.map(t => make("p", "quote", t)), ...(r.hidden && !r.notes.length ? [make("p", "note", `${many(r.hidden, "note")} in their own words, for whoever may read conversations.`)] : [])];
-    return make("li", "stack tight", make("div", "row found", make("h3", "", name), make("span", "tag other", change ? "Published change" : asks ? "Question" : "Report"), ...(change ? [risk(r.risk)] : [])), ...about,
+    return make("li", "stack tight", make("div", "row found", make("h3", "", name), make("span", "tag other", change ? "Published change" : asks ? "Question" : lost ? TAG.lost : "Report"), ...(change ? [risk(r.risk)] : [])), ...about,
       make("div", "row", ...(r.can_draft ? [draft] : asks ? [link("Change the original", address(`/words/text/${encodeURIComponent(r.text)}`), "button")] : change || r.card ? [] : [link("Write a new piece", address("/drafts/new"), "button")]), no), ask, said);
   }
   const back = r => [[link(r.title, address(`/drafts/${r.id}`)), make("span", "note", and(r.kinds.map(k => sort(k))))], make("span", "tag bad", r.state === "returned" ? "Sent back" : "Rejected"), `“${r.reason ?? ""}”`, r.by, when(r.at)];

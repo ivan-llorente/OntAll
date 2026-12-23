@@ -39,8 +39,10 @@ TODAY = """
   where s.company = %s"""
 
 
-def _all(db, company):
-    return db.all(f"{TODAY} order by s.updated desc, s.id desc", company)
+def _all(db, company, on=None):
+    """`on`: as they will be that day."""
+    today = TODAY.replace("current_date", f"date '{on.isoformat()}'") if on else TODAY
+    return db.all(f"{today} order by s.updated desc, s.id desc", company)
 
 
 def _one(db, company, id):
@@ -331,8 +333,20 @@ def _add_version(db, company, who, given):
         _revised(tx, source, given, kind=read["kind"])
         last = tx.execute("select number, replaces from source_version where source = %s order by number desc limit 1", (source["id"],)).fetchone()
         _save(tx, c, source["id"], last["number"] + 1, who.id, read, content, name, out, passages, dates, last["replaces"], source["language"])
+        _copied(tx, source["id"])
         people.note(tx, company, who, "added a version of a source", "source", source["id"], {"number": last["number"] + 1, "passages": len(passages), **_noted(found)})
     return {"id": source["id"]}
+
+
+def _copied(c, source):
+    """What was understood of a passage, and what somebody decided about it, goes on in another version if its words are the same."""
+    pairs = """select distinct on (n.id) n.id as new, o.id as old from passage n join source_version v on v.id = n.source_version join source_version w on w.source = v.source and w.number < v.number
+               join passage o on o.source_version = w.id and o.hash = n.hash {} where v.source = %s and v.number = (select max(number) from source_version where source = v.source) order by n.id, w.number desc"""
+    c.execute(f"""insert into passage_read (passage, extraction, key, knowledge, why, kinds, topics, concepts, markets, unsaid, internal, valid_from, valid_until, subject, at)
+                  select x.new, r.extraction, r.key, r.knowledge, r.why, r.kinds, r.topics, r.concepts, r.markets, r.unsaid, r.internal, r.valid_from, r.valid_until, r.subject, r.at
+                  from ({pairs.format('join passage_read k on k.passage = o.id')}) x join passage_read r on r.passage = x.old on conflict do nothing""", (source,))
+    c.execute(f"""insert into loose_passage (passage, subject, decision, asked_to, draft, by, at) select x.new, r.subject, r.decision, r.asked_to, r.draft, r.by, r.at
+                  from ({pairs.format('join loose_passage k on k.passage = o.id')}) x join loose_passage r on r.passage = x.old on conflict do nothing""", (source,))
 
 
 def _revised(tx, source, given, **changes):
@@ -344,6 +358,7 @@ def _revised(tx, source, given, **changes):
 
 def source_set(db, company, who, given):
     """Corrects what was said of a source, or gives it a weight. The dates are those of one version."""
+    from . import updating      # it reads the pieces, and they read the sources
     c, source = _company(db, company), _one(db, company, number(given, "id"))
     before = (source["department"], source["markets"])
     changes, said = {}, []
@@ -368,8 +383,10 @@ def source_set(db, company, who, given):
     dates = _dates(given) if "name" in given else None
     if not said:
         raise Mistake(ODD)
+    alone = updating.without_rule(db, company, source) if source["weight"] == "rules" and changes.get("weight", "rules") != "rules" else []
     with db.tx() as tx:
         _revised(tx, source, given, **changes)
+        updating.lose(tx, company, alone, source["id"], "weight")
         if dates:
             version = number(given, "version")
             if version not in {v["id"] for v in versions}:
@@ -446,7 +463,7 @@ def _row(c, who, s):
 
 CAME_OUT = """select distinct s.id as source, e.kind, e.card, d.id as draft, d.kind = 'topic' and d.origin = 'ai' as ai, d.card as topic, d.state from evidence e join draft d on d.id = e.draft
               join passage p on p.id = any(e.passages) join source_version v on v.id = p.source_version join source s on s.id = v.source
-              where s.company = %s and d.state in ('open', 'returned', 'in_review', 'published') and e.card <> '' and (%s::bigint is null or s.id = %s) order by e.kind, e.card, d.id desc"""
+              where s.company = %s and d.state in ('open', 'returned', 'in_review', 'scheduled', 'published') and e.card <> '' and (%s::bigint is null or s.id = %s) order by e.kind, e.card, d.id desc"""
 
 
 def _came_out(c, source=None):
@@ -468,8 +485,8 @@ def source_list(c, who, given):
             "add": people.somewhere(who, "add_source"), "start": _start(c, rows)}
 
 
-def _start(c, rows):
-    """The topics that customers ask about most, by the phrases kept for each one and the tickets that name something it is about."""
+def _start(c, rows, every=False):
+    """The topics that customers ask about most, by the phrases kept for each one and the tickets that name something it is about. `every`: also those that nobody has asked about, at the end."""
     own = own_topics(c)
     topics = c.db.all("select id, department, body->>'name' as name, body->'concepts' as concepts from source_card where release = %s and kind = 'topic'", c.release) if own else \
         [{"id": k, "department": r["department"], "name": r["body"]["name"], "concepts": [k]} for k, r in made_topics(c).items()]
@@ -481,7 +498,7 @@ def _start(c, rows):
         said = re.compile(rf"\b(?:{'|'.join(re.escape(w.casefold()) for w in sorted({w for group in words.values() for w in group}))})\b")
         named[concept] = {n for n, t in enumerate(tickets) if said.search(t)}
     found = [{"id": t["id"], "department": t["department"], "name": t["name"], "phrases": phrases.get(t["id"], 0), "tickets": len(set().union(*(named.get(x, set()) for x in t["concepts"] or [])))} for t in topics]
-    return sorted((t for t in found if t["phrases"] or t["tickets"]), key=lambda t: (-t["phrases"] - t["tickets"], t["name"]))
+    return sorted((t for t in found if every or t["phrases"] or t["tickets"]), key=lambda t: (-t["phrases"] - t["tickets"], t["name"]))
 
 
 def source_form(c, who, given):

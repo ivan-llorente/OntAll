@@ -1,12 +1,35 @@
 """From a signed draft to what customers get: a release made of what is published now plus the draft's edits. All of it is saved, or nothing is.
 Those who should know about the change and did not sign it are told."""
 import datetime
+import zoneinfo
 
-from assistant import loading, texts
+from assistant import hours, loading, texts
+from assistant.loading import FOLDER, check
 
 from . import drafts, languages, people, signing
 from .content import text
 from .errors import Mistake
+
+PROGRAM = "The program"      # who publishes what was signed for a day
+
+
+def today(company, now=None):
+    """The day that it is for the company, which may not be the one of the server."""
+    name = (check.read(FOLDER / "settings.yaml").get(company) or {}).get("timezone") or "UTC"
+    try:
+        zone = zoneinfo.ZoneInfo(name)
+    except zoneinfo.ZoneInfoNotFoundError:      # a computer without the list of zones
+        zone = datetime.UTC
+    return (now or hours.clock()).astimezone(zone).date()
+
+
+def in_words(day):
+    return f"{day.day} {day:%B %Y}"
+
+
+def waits(draft, now=None):
+    """Whether the day on which it has to be published has not come yet."""
+    return bool(draft["publish_on"]) and draft["publish_on"] > today(draft["company"], now)
 
 
 def publish(c, db, draft, request, who, signers):

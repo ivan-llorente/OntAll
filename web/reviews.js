@@ -4,9 +4,10 @@ import { raise, rejected, signers } from "./drafts-ask.js";
 import { and, button, capital, fold, link, many, or, origin, reasons, risk, sort, when } from "./parts.js";
 
 const ENDED = { approve: "Approved", send_back: "Sent back", reject: "Rejected" };
-const STATE = { in_review: ["Waiting for a signature", "tag wait"], published: ["Published", "tag good"], returned: ["Sent back", "tag bad"], rejected: ["Rejected", "tag bad"], discarded: ["Discarded", "tag"], open: ["Being written", "tag"] };
+const STATE = { in_review: ["Waiting for a signature", "tag wait"], scheduled: ["Signed, waiting for its day", "tag good"], published: ["Published", "tag good"], returned: ["Sent back", "tag bad"], rejected: ["Rejected", "tag bad"], discarded: ["Discarded", "tag"], open: ["Being written", "tag"] };
 const FROM = { ai: "Written by the AI from documents", failure: "It came from a test that failed", report: "It came from a report", version: "It came from an earlier version" };
 const PROOF = { sentence: ["With a source for it", "tag good"], piece: ["With the source of the whole piece", "tag"], none: ["Without a source", "tag bad"] };
+const on = d => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const NOTHING = "nothing", text = line => line.parts.join("");
 
 /** "It is version 5.", or that of each piece */
@@ -128,7 +129,7 @@ export async function show(box, desk, id) {
   }
   function after() {
     const n = data.signers.length;
-    return make("section", "panel", make("h2", "", "After your signature"), make("p", "", n === 1 ? "Your signature is enough: it is published at once." : `${n} different people have to sign. It is published with the last signature. You will see what the others say when you have decided.`), ...(n > 1 ? [signers(data.signers)] : []),
+    return make("section", "panel", make("h2", "", "After your signature"), make("p", "", data.draft.on ? `${n === 1 ? "Your signature is enough." : `${n} different people have to sign.`} It is published on ${on(data.draft.on)}, when the day begins, in all countries at once.` : n === 1 ? "Your signature is enough: it is published at once." : `${n} different people have to sign. It is published with the last signature. You will see what the others say when you have decided.`), ...(n > 1 ? [signers(data.signers)] : []),
       ...(data.will_tell.length ? [make("p", "", "These people will be told:"), make("ul", "", ...data.will_tell.map(p => make("li", "", `${p.name}, ${p.of}`)))] : [make("p", "", "Nobody else has to be told.")]));
   }
   function decided() {
@@ -149,6 +150,8 @@ export async function show(box, desk, id) {
       const looked = button("I have looked at it", async () => { looked.disabled = true; try { await call("review_seen", { draft }); await again(); say("Noted."); } catch (e) { looked.disabled = false; say(e.message); } });
       said.push(make("div", "notice", make("p", "", "It was published with another person's signature, and it is yours too. If something is wrong, open the piece and propose another change."), looked));
     }
+    if (d.state === "scheduled") said.push(make("p", "notice good", `It is signed. It will be published on ${on(d.on)}, when the day begins, if everything still fits.`));
+    if (d.state === "returned" && request.stuck) said.push(make("p", "notice bad", `It was not published on its day. ${request.stuck}`));
     if (["open", "discarded"].includes(d.state)) said.push(make("p", "notice", `${request.says ?? "It was changed."} It is not what somebody was asked to sign any more.${d.state === "open" ? " It comes back to the inbox when somebody asks for a signature again." : ""}`));
     if (data.unreviewed) said.push(make("p", "notice", "Nobody who reviews this language has written it or can sign it. If it is published, it is marked “Not reviewed by a native speaker”."));
     if (data.author && d.state === "in_review") said.push(make("p", "notice", "You have edited this draft, so somebody else signs it."));

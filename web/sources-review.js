@@ -1,8 +1,9 @@
 // What came out of the documents: /sources/review/<topic>, the pieces beside the passages that prove them, and /sources/loose, the passages that no piece uses.
 // All the texts are of documents or of the AI: they are shown as text and nothing else.
-import { and, button, facts, fold, link, many } from "./parts.js";
+import { and, button, facts, fold, link, many, risk } from "./parts.js";
 import { signature } from "./drafts-ask.js";
 import { crumbs, day, placed, WEIGHTS } from "./sources.js";
+import { clash } from "./sources-clashes.js";
 import { turn } from "./sources-turn.js";
 
 const MARK = { none: ["Without a document", "tag wait"], published: ["Already published, without a document", "tag"], gap: ["Something is missing", "tag bad"], no_rule: ["Without a source that rules", "tag wait"] };
@@ -11,13 +12,17 @@ const wrong = make => { const p = make("p", "wrong"); p.setAttribute("role", "al
 
 // ---- One topic
 export async function review(box, desk, topic) {
-  const { make, call, address, visit, say } = desk, r = await call("extract_review", { topic }), d = r.draft, n = r.pieces?.length ?? 0;
-  const again = r.owns ? await turn(desk, { topic }, () => visit(`/sources/review/${encodeURIComponent(topic)}`)) : null;
-  const count = [n && many(n, "piece"), r.told?.length && `${many(r.told.length, "rule")} described`, r.gaps && many(r.gaps, "gap")].filter(Boolean);
+  const { make, call, address, visit, say } = desk, which = Number(new URLSearchParams(location.search).get("draft")), r = await call("extract_review", { topic, ...(which ? { draft: which } : {}) }), d = r.draft, n = r.pieces?.length ?? 0;
+  const here = `/sources/review/${encodeURIComponent(topic)}`, reload = () => visit(here, d && r.drafts.length > 1 ? { draft: d.id } : {}), clashing = r.clashes.filter(k => ["open", "asked"].includes(k.state)).length;
+  const again = r.owns ? await turn(desk, { topic }, reload) : null;
+  const count = [n && many(n, "piece"), clashing && `${clashing} clash${clashing === 1 ? "" : "es"}`, r.told?.length && `${many(r.told.length, "rule")} described`, r.gaps && many(r.gaps, "gap")].filter(Boolean);
   const title = make("h1", "", d ? `${r.name}: ${count.length ? and(count) : "nothing to change"}` : r.name);
   box.append(make("div", "", crumbs(desk), make("div", "head", make("div", "", title, make("p", "note", d ? `Written by the AI from the documents, ${day(r.at)}. Nothing reaches customers yet.` : "What the documents say about this topic, turned into pieces that somebody signs.")),
-    make("div", "row", link("See the topic", address(`/content/topic/${encodeURIComponent(topic)}`), "button"), ...(d ? [link("Open the draft", address(`/drafts/${d.id}`), "button")] : [])))));
+    make("div", "row", link("See the topic", address(`/content/topic/${encodeURIComponent(topic)}`), "button"), ...(d ? [link("Open the draft", address(`/drafts/${d.id}`), "button")] : []), ...(r.next && r.next.id !== topic ? [link(`Next topic: ${r.next.name}`, address(`/sources/review/${encodeURIComponent(r.next.id)}`), "button")] : [])))));
   if (d && d.state === "published") title.nextSibling.textContent = `Written by the AI from the documents, ${day(r.at)}. It is published.`;
+  if (d?.on) title.nextSibling.append(` ${d.state === "published" ? "It was for" : "It is for"} ${day(d.on)}: ${d.state === "published" ? "that day it was published" : "it can be signed now, and it is published when that day begins"}.`);
+  if (r.drafts.length > 1) { const tabs = make("nav", "tabs", ...r.drafts.map(x => { const a = link(x.on ? `For ${day(x.on)}` : `Draft ${x.id}`, address(here, { draft: x.id })); if (x.id === d?.id) a.setAttribute("aria-current", "page"); return a; })); tabs.setAttribute("aria-label", "The drafts of this topic"); box.append(tabs); }
+  if (r.clashes.length) box.append(make("section", "stack wide clashes", ...r.clashes.map(k => clash(desk, k, reload))));
   const loose = r.loose ? [make("p", "", link(`${many(r.loose, "passage")} of this topic ${r.loose === 1 ? "has" : "have"} no place`, address("/sources/loose")))] : [];
   if (!d) {
     box.append(make("div", "empty", make("h2", "", "Nothing has been written yet"), make("p", "", r.read ? `${many(r.read, "passage")} ${r.read === 1 ? "speaks" : "speak"} of it.` : "No passage about it has been read yet."), ...(r.owns ? [] : [make("p", "note", "Only the owner of its department can start it.")])), ...loose, ...(again ? [again] : []));
@@ -31,7 +36,7 @@ export async function review(box, desk, topic) {
     lit = lit === id ? null : id;
     for (const [k, all] of [...left, ...right]) for (const x of all) { x.classList.toggle("lit", k === lit); x.querySelectorAll("button.ref").forEach(b => { if (Number(b.dataset.of) === k) b.setAttribute("aria-pressed", k === lit); }); }
     if (!lit) return say("Nothing is marked.");
-    const to = (from === "left" ? right : left).get(id)?.[0]; to?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    const to = (from === "left" ? right : left).get(id)?.[0]; if (to?.closest("details")) to.closest("details").open = true; to?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     say(`Passage ${number.get(id)}: it proves ${many(right.get(id)?.length ?? 0, "sentence")}.`);
   }
   const ref = (id, from) => { const b = button(String(number.get(id)), () => light(id, from), "ref"); b.dataset.of = id; b.setAttribute("aria-pressed", "false"); b.setAttribute("aria-label", `Passage ${number.get(id)}`); return b; };
@@ -48,14 +53,26 @@ export async function review(box, desk, topic) {
     for (const id of s.passages) remember(right, id, li); return li;
   };
   const part = f => make("div", "stack tight", make("h4", "part", [f.name, f.country].filter(Boolean).join(", "), ...(f.internal ? [" ", make("span", "tag", "Only for the staff")] : [])), make("ul", "proved", ...f.sentences.map(sentence)));
-  const knows = r.pieces.map(p => make("section", "panel", make("header", "", make("h3", "", p.name), make("span", "note small", KIND[p.kind] ?? p.kind), make("span", "tag", p.new ? "New" : "Changes a piece"), ...(p.by_ai ? [] : [make("span", "tag other", "Changed by a person")]),
-    ...(r.may_edit && ["open", "returned"].includes(d.state) ? [link("Change it", address(`/drafts/${d.id}`, { kind: p.kind, card: p.id }), "button")] : [])), ...p.fields.map(part)));
+  // Each piece is opened by itself: what nobody has opened is counted, and it is said before sending it
+  const open = ["open", "returned"].includes(d.state), closed = new Set(r.pieces.filter(p => p.by_ai && !p.opened)), told_ = make("p", "note");
+  const tell = () => { told_.textContent = !open || !n ? "" : closed.size ? `You have not opened ${closed.size} of ${n}.` : `You have opened ${n === 1 ? "it" : `all ${n}`}.`; };
+  tell();
+  const knows = r.pieces.map(p => {
+    const box = make("details", "panel piece", make("summary", "", make("h3", "", p.name), make("span", "note small", KIND[p.kind] ?? p.kind), make("span", "tag", p.new ? "New" : "Changes a piece"), ...(p.risk === "high" ? [risk(p.risk)] : []), ...(p.waits ? [make("span", "tag bad", "Waits for an answer")] : []), ...(p.by_ai ? [] : [make("span", "tag other", "Changed by a person")])),
+      ...(p.why ? [make("p", "note small", `${p.risk[0].toUpperCase()}${p.risk.slice(1)} risk: ${p.why}`)] : []), ...p.fields.map(part), ...(r.may_edit && open ? [make("div", "row", link("Change it", address(`/drafts/${d.id}`, { kind: p.kind, card: p.id }), "button"))] : []));
+    box.ontoggle = async () => { if (!box.open || !closed.has(p)) return; closed.delete(p); tell(); try { await call("piece_open", { draft: d.id, kind: p.kind, card: p.id }); } catch (e) { closed.add(p); tell(); say(e.message); } };
+    return box;
+  });
+  const apart = r.waiting && r.waiting < n && open && r.owns ? [button(`Set apart the ${r.waiting === 1 ? "one that waits" : `${r.waiting} that wait`}, to go on with the rest`, async e => {
+    const b = e.target; b.disabled = true; refused.textContent = "";
+    try { const got = await call("clash_apart", { id: d.id, revision: d.revision }); say("They are in another draft."); visit(here, { draft: got.draft }); } catch (x) { b.disabled = false; refused.textContent = x.message; }
+  })] : [], refused = wrong(make);
   const told = r.told.length ? [make("section", "panel", make("h3", "", "Rules and actions"), make("p", "note", "The documents describe them. A person writes their conditions: these texts are not in the draft."), ...r.told.map(t => make("div", "stack tight", make("h4", "part", [KIND[t.kind], t.of].filter(Boolean).join(": ")), make("ul", "proved", ...t.sentences.map(sentence)))))] : [];
   const out = r.refused.length ? [fold(`What code took out (${r.refused.length})`, make("ul", "rows", ...r.refused.map(x => make("li", "", make("div", "", x.why), ...(x.text ? [make("p", "note said-text", `“${x.text}”`)] : []), make("div", "note small", x.piece)))))] : [];
   const same = r.same.length ? [fold(`${many(r.same.length, "piece")} already ${r.same.length === 1 ? "says" : "say"} the same`, make("ul", "", ...r.same.map(x => make("li", "", x.name))))] : [];
   box.append(make("div", "against", make("section", "stack", make("h2", "", "What the documents say"), says.length ? make("ol", "quoted", ...says) : make("p", "note", "No passage proves anything here."), ...loose),
-    make("section", "stack wide", make("h2", "", "What the chat would know"), ...(knows.length || told.length ? knows : [make("p", "note", "Nothing changes: no piece came out, or what is published already says it.")]), ...told, ...same, ...out)));
-  const last = make("div", "columns edit"), ask = n ? signature(desk, d.id, { ready: async () => true, revision: () => d.revision, sends: `Send the ${many(n, "piece")} to be signed` }) : null;
+    make("section", "stack wide", make("h2", "", "What the chat would know"), told_, ...(apart.length ? [make("div", "row", ...apart), refused] : []), ...(knows.length || told.length ? knows : [make("p", "note", "Nothing changes: no piece came out, or what is published already says it.")]), ...told, ...same, ...out)));
+  const last = make("div", "columns edit"), ask = n ? signature(desk, d.id, { ready: async () => true, first: () => { const p = box.querySelector("details.piece:not([open])"); if (p) { p.open = true; p.querySelector("summary").focus(); } }, revision: () => d.revision, sends: `Send the ${many(n, "piece")} to be signed` }) : null;
   if (ask) { last.append(ask.node); ask.changed(); }
   if (again) last.append(again);
   box.append(last);

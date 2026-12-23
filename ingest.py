@@ -58,14 +58,16 @@ def write(db, company, options):
     who = people.person(db, company, options.person) if options.person else everything(company)
     if not who:
         raise SystemExit(f"There is nobody called {options.person} in {company}.")
-    ids, topic = extracting._scope(db, company, who, {"source": options.source} if options.source else {"topic": options.topic}) if options.source or options.topic else (
-        {s["id"] for s in sources._all(db, company) if s["weight"] and s["standing"] in ("in_use", "future") and sources._reads(who, s)}, None)
+    ids, topic, on = extracting._scope(db, company, who, {"source": options.source} if options.source else {"topic": options.topic}) if options.source or options.topic else (
+        {s["id"] for s in sources._all(db, company) if s["weight"] and s["standing"] in ("in_use", "future") and sources._reads(who, s)}, None, None)
     if not ids:
         raise SystemExit("There is no source with a weight. Say how much each one weighs on the web, in Sources.")
-    run = extracting.Extraction(db, company, who, ids, topic)
+    run = extracting.Extraction(db, company, who, ids, topic, on)
     follow(run)
     for r in db.all("select e.topic, e.steps, e.draft from extraction e where e.run = %s and e.topic is not null order by e.id", run.run_id):
         print(f"{r['topic']}: draft {r['draft']}, {len([x for x in r['steps'].get('pieces', []) if x['how'] != 'same'])} pieces, {len(r['steps'].get('refused', []))} things left out")
+    for r in db.all("select question, values from clash where company = %s and state in ('open', 'asked') order by id", company):
+        print(f"The documents do not agree: {r['question']} {' or '.join(x['value'] for x in r['values'])}")
     print(f"Every passage: {said(settling.counted(settling.states(db, company)))}\nLook at them on the web, in Sources.")
 
 
@@ -78,7 +80,7 @@ def said(counts):
 def forget(db, copy):
     with db.tx() as c:
         c.execute("delete from release where company = %s and draft is not null", (copy,))
-        for table in ("source", "draft", "extraction"):
+        for table in ("source", "draft", "extraction", "clash", "proof_lost"):
             c.execute(f"delete from {table} where company = %s", (copy,))
         c.execute("delete from release where company = %s", (copy,))
 
@@ -184,6 +186,11 @@ class Measure:
             found[file] = {id: any(r["card"] == id and mine & set(r["passages"]) for r in self.rows) for id in cards}
         return found
 
+    def clashes(self):
+        """Where the documents do not agree, and whether a person said beforehand that somebody has to choose there."""
+        asked = [{i for q in x["quotes"] for i in self.quoted(q)} for x in check.read(self.raw / "expected.yaml") if x["decision"] == "ask_owner"]
+        return [(r, any(set(r["passages"]) <= ids for ids in asked)) for r in self.db.all("select * from clash where company = %s and state <> 'noted' order by id", self.copy)]
+
     def unproved(self):
         """What is written that its passages do not say. It has to be none: code took it out."""
         return [r for r in self.rows if r["field"] != "markets" and not GAP.search(r["text"]) and set(r["passages"]) <= set(self.passages) and not self.published(r) and self.proof.unproved(r["text"], r["passages"] if r["field"] != "questions" else list(self.passages))]
@@ -194,7 +201,7 @@ def result(measure):
     traps = [(x, measure.trap(x)) for x in check.read(measure.raw / "expected.yaml")]
     parts = {"dangerous": [t for t in traps if t[0]["decision"] in DANGEROUS], "rest": [t for t in traps if t[0]["decision"] not in DANGEROUS]}
     cover, unproved = measure.coverage(), measure.unproved()
-    return {"traps": parts, "coverage": cover, "unproved": unproved, "passages": settling.counted(measure.states)}
+    return {"traps": parts, "coverage": cover, "unproved": unproved, "clashes": measure.clashes(), "passages": settling.counted(measure.states)}
 
 
 def told(r):
@@ -208,6 +215,8 @@ def told(r):
     lines += [f"  {file}: not {', '.join(id for id, ok in found.items() if not ok)}" for file, found in r["coverage"].items() if not all(found.values())]
     lines.append(f"Written without proof: {len(r['unproved'])} (asked: none)")
     lines += [f"  {x['kind']} {x['card']}: {x['text']}" for x in r["unproved"][:10]]
+    lines.append(f"Where the documents do not agree: {len(r['clashes'])}, and {sum(not ok for _, ok in r['clashes'])} that nobody expected (asked: none)")
+    lines += [f"  {'ok ' if ok else 'NO '} {x['question']} {' or '.join(v['value'] for v in x['values'])}" for x, ok in r["clashes"]]
     return "\n".join([*lines, f"Every passage: {said(r['passages'])}"])
 
 

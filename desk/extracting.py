@@ -3,6 +3,7 @@ in a document of weight, nothing internal in a public text, nothing of one count
 import datetime
 import hashlib
 import json
+import re
 import uuid
 
 from pydantic import BaseModel, Field
@@ -13,18 +14,18 @@ from assistant.agents import provider
 from assistant.db import as_jsonb
 from assistant.knowledge import as_json
 
-from . import drafts, evidence, people, proving, risk, runs, sources
+from . import clashes, drafts, evidence, people, proving, risk, runs, sources
 from .content import made_topics, number, own_topics, release_of, text, title
 from .errors import Mistake, NotAllowed
 from .wording import FACT, GAP, called, texts_in
 
-VERSION = "1"                           # of the prompts and of what they ask for. Another one reads everything again
+VERSION = "2"                           # of the prompts and of what they ask for. Another one reads everything again
 AT_ONCE, WRITES_WITH = 25, 40           # passages in each call: to read them, and to write with them
 SHOWN = 40                              # articles of the topic, and other pieces around it, that the model sees to change them instead of writing them again
 KINDS = ("product", "article", "policy", "action", "service", "reason", "procedure")
 ONLY_TOLD = ("policy", "action")        # a document can only describe them: a person writes their conditions
 MAIN = {"article": "answer", "product": "description", "service": "description", "reason": "say", "procedure": "steps"}
-LIVE = ("open", "returned", "in_review", "published")
+LIVE = ("open", "returned", "in_review", "scheduled", "published")
 AI = "ai"                               # who wrote an edit, when it was nobody
 
 READ_PROMPT = """You read passages of the documents of {company}, to prepare what its customer service assistant will know. You say what each one is. You do not answer or write anything for customers.
@@ -59,7 +60,8 @@ Rules
 - What is only for some countries goes in a field with that country, not in the common one. If a product or an answer does not exist in some country, give the countries where it exists in `exists_in`, with the passages that say so.
 - What a passage marks as internal only goes in internal fields or in a procedure.
 - Passages with weight "signal" prove nothing. They show how customers ask, for `questions`, and what is missing.
-- When something that customers need is not in the passages, or two passages say different things about the same, do not choose or guess: write [Missing: what is missing] in its place, with those passages.
+- When something that customers need is not in the passages, do not guess: write [Missing: what is missing] in its place.
+- When two passages give a different value for the same thing, in the same country and at the same time, do not choose: put it in `clashes`, with each value as its passages say it, and write {{clash 1}} where the value goes in every sentence that needs it, with the number that you gave it. A different country, or a different date, is not a clash.
 - An article answers one question: `questions` has how customers ask it, and `answer` what they are told.
 - A policy or an action is only described: say what the document says about it, for whom and in which countries.
 - If the passages have nothing for a new or a changed piece, return none.
@@ -109,8 +111,22 @@ class Piece(BaseModel):
     fields: list[Part]
 
 
+class Value(BaseModel):
+    value: str = Field(description="only the value, as the passage says it: 5 days")
+    passages: list[int] = Field(description="numbers of the passages that say it")
+
+
+class Clash(BaseModel):
+    number: int = Field(description="the one of its marks in the sentences")
+    concept: str = Field("", description="id of the concept it is about")
+    field: str = Field("", description="what of it: fee, limit, deadline")
+    question: str = Field("", description="what somebody has to answer, in one question that names the thing: How long is a hold kept?")
+    values: list[Value]
+
+
 class Pieces(BaseModel):
     pieces: list[Piece]
+    clashes: list[Clash] = Field([], description="where the passages do not agree")
 
 
 # ---- The passages, with what is known of each one
@@ -119,11 +135,13 @@ def key_of(engine):
     return f"{VERSION} {engine['model']}"
 
 
-def gather(db, company, who=None, ids=None):
-    """The passages of the sources that somebody has given a weight and that this person may read, or of some of them: {id: passage}. Without a person, all of them, only to count."""
+def gather(db, company, who=None, ids=None, on=None):
+    """The passages of the sources that somebody has given a weight and that this person may read, or of some of them: {id: passage}. Without a person, all of them, only to count.
+    `on`: as they will be that day, for a document that is not valid yet."""
+    lost = clashes.lost(db, company)
     known, result = {r["passage"]: r for r in db.all("""select r.* from passage_read r join passage p on p.id = r.passage join source_version v on v.id = p.source_version
                                                          join source s on s.id = v.source where s.company = %s""", company)}, {}
-    for s in reversed(sources._all(db, company)):
+    for s in reversed(sources._all(db, company, on)):
         if (ids is not None and s["id"] not in ids) or not s["weight"] or s["standing"] == "stopped" or who and not sources._reads(who, s):
             continue
         own = sources._passages(db, s["version"])
@@ -135,7 +153,7 @@ def gather(db, company, who=None, ids=None):
             result[p["id"]] = {**p, "source": s["id"], "source_name": s["name"], "source_markets": s["markets"], "source_internal": s["internal"], "weight": s["weight"], "department": s["department"],
                                "note_of": [q["text"] for q in own if p["position"] in q["notes"]], "read": read, "internal": read["internal"] if read else [], "from": begins, "until": ends,
                                "time": "history" if s["standing"] in ("expired", "replaced") or ends and ends < s["today"] else "future" if s["standing"] == "future" or begins and begins > s["today"] else None,
-                               "since": s["valid_from"] if s["standing"] == "future" else begins}
+                               "since": s["valid_from"] if s["standing"] == "future" else begins, "lost": lost.get(f"{s['id']}:{p['hash']}", [])}
     return result
 
 
@@ -194,7 +212,7 @@ def understood(c, topics, proof, p, r):
 def others(db, company, draft=None):
     """The pieces that other open drafts write from nothing: {(kind, id): card}. Two drafts must not write the same one twice."""
     return {(r["kind"], r["card"]): r["body"] for r in db.all("""select e.kind, e.card, e.body from draft_edit e join draft d on d.id = e.draft where d.company = %s and d.id is distinct from %s
-                                                                 and d.state in ('open', 'returned', 'in_review') and e.op = 'put' and e.before is null order by d.id desc""", company, draft)}
+                                                                 and d.state in ('open', 'returned', 'in_review', 'scheduled') and e.op = 'put' and e.before is null order by d.id desc""", company, draft)}
 
 
 def _concepts(kind, card):
@@ -243,8 +261,9 @@ class Assembler:
 
     def __init__(self, documents, cards, passages, topic, about):
         self.documents, self.cards, self.topic, self.about = documents, cards, topic, about
+        self.reply = None
         self.model, self.markets, self.passages = documents["model"], documents["company"]["markets"], passages
-        self.proof, self.refused = proving.Proof(documents, cards, passages), []
+        self.proof, self.refused, self.clashes = proving.Proof(documents, cards, passages), [], {}      # clashes: those of the reply that is being used, by its numbers
         scoped = [p for p in passages.values() if p["read"]["markets"] and p["weight"] != "signal" and FACT.search(p["text"])]
         self.apart = {frozenset(p["read"]["concepts"]): set() for p in scoped}
         for p in scoped:
@@ -263,12 +282,20 @@ class Assembler:
         result = {"text": words, "ids": strong, "scope": None, "unsaid": False}
         if not words:
             return None
+        if clashes.MARK.search(words):
+            return self.unsure(what, kind, field, words, ids, old)
         if any(mark in words for mark in ("[customer ", "[hidden]", "[email]", "[phone]", "[account]", "[card number]", "[identity number]")):
             self.out(what, words, "It speaks of one customer")
             return None
         if words in old:      # it is published like that. The passages only count if they do prove it
             good = strong and not self.proof.unproved(words, strong) and (self.staff_only(kind, field) or not self.proof.leaks(words, strong))
             return {**result, "how": "kept", "ids": strong if good else []}
+        if strong and (gone := [i for i in strong if any(clashes.says(v, words) for v in self.passages[i]["lost"])]):      # somebody has said that it is out of date
+            strong = [i for i in strong if i not in gone]
+            ids, result["ids"] = [i for i in ids if i not in gone], strong
+            if not strong:
+                self.out(what, words, "Somebody has already said that this passage is out of date")
+                return None
         if field == "questions":
             loose = self.proof.unproved(words, list(self.passages))
             if loose or self.proof.leaks(words, strong):
@@ -289,6 +316,37 @@ class Assembler:
         if gone:
             self.out(what, words, f"The passages do not say: {', '.join(gone)}")
         return {**result, "text": said, "how": "said", **self.reach(words, strong)}
+
+    def unsure(self, what, kind, field, words, ids, old):
+        """A sentence with a value on which the documents do not agree. `template` keeps where it goes, to write there what somebody answers."""
+        if field in ("questions", "name"):
+            self.out(what, None, "It depends on something on which the documents do not agree")
+            return None
+        rows = {n: self.clashes.get(n) or {"id": None, "says": None, "ids": [], "others": [], "countries": None} for n in map(int, clashes.MARK.findall(words))}
+        for n, x in rows.items():      # each country, or each time, has its own: the one of the passages of this sentence
+            mine = [o for o in x.get("each", []) if set(o["passages"]) & set(ids)]
+            if len(mine) == 1:
+                rows[n] = {**x, "says": mine[0]["value"], "ids": [i for i in mine[0]["passages"] if i in ids]}
+        plain = clashes.MARK.sub(lambda m: rows[int(m[1])]["says"] or "[Missing: which one is right]", words)
+        real = {n: x for n, x in rows.items() if x["id"]}
+        ids = list(dict.fromkeys([*ids, *(i for x in rows.values() for i in x["ids"])]))
+        if not real:      # code does not take it for a clash
+            return self.sentence(what, kind, field, plain, ids, old)
+        others = {i for x in real.values() for i in x["others"]}
+        strong = [i for i in ids if i in self.passages and i not in others and self.passages[i]["weight"] != "signal"]
+        if not self.staff_only(kind, field) and self.proof.leaks(GAP.sub(" ", plain), strong):
+            self.out(what, plain, "It is only for the staff, and this text is for customers", True)
+            return {"text": plain, "ids": strong, "scope": None, "unsaid": False, "how": "internal"}
+        marked = clashes.MARK.sub(lambda m: f"[Missing: clash {rows[int(m[1])]['id']}]" if int(m[1]) in real else rows[int(m[1])]["says"] or "[Missing: which one is right]", words)
+        said, gone = self.proof.with_gaps(marked, strong) if strong else (marked, [])
+        if gone:
+            self.out(what, plain, f"The passages do not say: {', '.join(gone)}")
+        template = re.sub(r"\[Missing: clash (\d+)\]", r"{clash \1}", said)
+        told = {x["id"]: x["says"] for x in real.values()}
+        text = clashes.MARK.sub(lambda m: told[int(m[1])], template)
+        mine, apart = [i for i in strong if i not in {i for x in real.values() for i in x["ids"]}], [x["countries"] for x in real.values() if x["countries"]]
+        reach = {"scope": set.intersection(*apart), "unsaid": False} if apart else self.reach(text, strong) if not GAP.search(text) else self.reach(text, mine)
+        return {"text": text, "ids": strong, **reach, "how": "gap" if GAP.search(text) else "said", "own": True, "template": template, "base": mine}
 
     def reach(self, words, ids):
         """For which countries a sentence is true, by its passages. A sentence that names the country says it itself."""
@@ -386,7 +444,7 @@ class Assembler:
                     result[m].setdefault(field, {})[line] = value
                 else:
                     result[m][field] = value
-                rows += [{"field": f"{field}.{line}" if line else field, "market": m, "sentence": n, "text": x["text"], "ids": x["ids"], "how": x["how"]} for n, x in enumerate(all_, 1) if x["ids"]]
+                rows += [{"field": f"{field}.{line}" if line else field, "market": m, "sentence": n, "text": x["text"], "ids": x["ids"], "how": x["how"], "template": x.get("template"), "base": x.get("base", [])} for n, x in enumerate(all_, 1) if x["ids"]]
                 if not m and any(x["unsaid"] for x in all_):
                     unsaid.append((field, [i for x in all_ for i in x["ids"]]))
         exists = exists & limit if limit and not current else exists
@@ -472,22 +530,24 @@ class Assembler:
 
 # ---- Saving it as a draft
 
-def _draft(c, db, company, topic, about, by):
-    """The draft of the topic that the AI is writing, or a new one. One that waits for a signature is not touched."""
-    row = c.execute("select * from draft where company = %s and origin = 'ai' and kind = 'topic' and card = %s and state in ('open', 'returned') order by id desc limit 1 for update", (company, topic)).fetchone()
-    return row or c.execute("""insert into draft (company, title, kind, card, base_release, updated_by, origin) values (%s, %s, 'topic', %s, %s, %s, 'ai') returning *""",
-                            (company, f"{about['name']}: from the documents"[:200], topic, drafts.active(db, company), AI)).fetchone()
+def _draft(c, db, company, topic, about, on=None, only=()):
+    """The draft of the topic that the AI is writing, or a new one. One that waits for a signature is not touched, nor one where somebody has changed a piece of `only`. `on`: the day on which it has to be published."""
+    row = c.execute("""select * from draft d where company = %s and origin = 'ai' and kind = 'topic' and card = %s and state in ('open', 'returned') and publish_on is not distinct from %s
+                       and not exists (select 1 from draft_edit where draft = d.id and by <> 'ai' and kind || ' ' || card = any(%s)) order by id desc limit 1 for update""", (company, topic, on, [" ".join(k) for k in only or ()])).fetchone()
+    return row or c.execute("""insert into draft (company, title, kind, card, base_release, updated_by, origin, publish_on) values (%s, %s, 'topic', %s, %s, %s, 'ai', %s) returning *""",
+                            (company, f"{about['name']}: from the documents{f', for {on.day} {on:%B %Y}' if on else ''}"[:200], topic, drafts.active(db, company), AI, on)).fetchone()
 
 
-def apply(db, company, who, topic, passages, replies):
-    """Steps 2 and 4 with what the model wrote, and the draft that comes out. Without calling it: with the same words it gives the same draft."""
+def apply(db, company, who, topic, passages, replies, on=None, only=None):
+    """Steps 2 and 4 with what the model wrote, and the draft that comes out. Without calling it: with the same words it gives the same draft.
+    `on`: the day from which it is true. `only`: the pieces that may change, when a document has another version."""
     release = drafts.active(db, company)
     about = topics_of(release_of(db, company, release))[topic]
     with db.tx() as c:
         c.execute("select pg_advisory_xact_lock(7264, hashtext(%s))", (company,))      # nobody takes the same id meanwhile
         documents, published = drafts._cards(db, release)
         markets = documents["company"]["markets"]
-        draft = _draft(c, db, company, topic, about, who)
+        draft = _draft(c, db, company, topic, about, on, only)
         edits = drafts._edits(db, draft["id"])
         cards = drafts._with(published, {k: e for k, e in edits.items() if e["op"] == "put"})
         for (kind, id), card in others(db, company, draft["id"]).items():
@@ -495,9 +555,12 @@ def apply(db, company, who, topic, passages, replies):
         cards = {kind: {id: {**card, "id": id} for id, card in group.items()} for kind, group in cards.items()}
         work, pieces, described, wrote = Assembler(documents, cards, passages, topic, about), [], [], False
         base = drafts._problems(documents, drafts._with(published, edits), edits, company)
-        for piece in [p for reply in replies for p in Pieces.model_validate(reply).pieces]:
+        known = clashes._known(c, company)
+        for reply, piece in [(r, p) for r in map(Pieces.model_validate, replies) for p in r.pieces]:
+            if work.reply is not reply:
+                work.reply, work.clashes = reply, clashes.found(c, company, topic, work.proof, reply.clashes, known)
             got = work.assemble(piece)
-            if not got:
+            if not got or only is not None and (got["kind"], got["id"]) not in only:
                 continue
             if got["kind"] in ONLY_TOLD:
                 described.append({k: got[k] for k in ("kind", "id", "says")})
@@ -512,9 +575,12 @@ def apply(db, company, who, topic, passages, replies):
             body = {"id": id, **{k: v for k, v in body.items() if k != "id"}}
             if kind == "article":
                 _own_questions(work, got["what"], cards, id, body)
+            if not on:      # what is true from another day does not contradict what is published now
+                clashes.against(c, company, topic, kind, id, got["what"], before, body, got["rows"], passages, known, documents, markets)
             same = not drafts.differing(edit["body"], body, markets) if edit else before and not drafts.differing(_unsourced(before), _unsourced(body), markets)      # a source more is not worth a signature
             if same:
                 _prove(c, draft["id"], kind, id, got["rows"], passages)      # the documents say what it says already
+                clashes.used(c, draft["id"], kind, id, body, got["rows"])
                 pieces.append({"kind": kind, "id": id, "how": "same"})
                 continue
             if drafts.differing(before, body, markets) and evidence.already_refused(db, company, documents, published, kind, id, body):
@@ -530,6 +596,7 @@ def apply(db, company, who, topic, passages, replies):
             c.execute("""insert into draft_edit (draft, kind, card, op, body, before, by) values (%s, %s, %s, 'put', %s, %s, %s)
                          on conflict (draft, kind, card) do update set body = excluded.body, at = now()""", (draft["id"], kind, id, as_jsonb(body), as_jsonb(edits[kind, id]["before"]) if edits[kind, id]["before"] else None, AI))
             _prove(c, draft["id"], kind, id, got["rows"], passages)
+            clashes.used(c, draft["id"], kind, id, body, got["rows"])
             pieces.append({"kind": kind, "id": id, "how": "changed" if edits[kind, id]["before"] else "new"})
             wrote = True
         if wrote:
@@ -572,8 +639,9 @@ def _prove(c, draft, kind, id, rows, passages):
 
 # ---- The run: one topic after another
 
-def fingerprint(topic, passages, engine):
-    return hashlib.sha256(json.dumps([key_of(engine), topic, sorted(passages)]).encode()).hexdigest()[:32]
+def fingerprint(topic, passages, engine, on=None):
+    """By what the passages say, not by their numbers: another version of a document with the same words has nothing new to write."""
+    return hashlib.sha256(json.dumps([key_of(engine), topic, sorted({clashes.key(p) for p in passages.values()}), *([on.isoformat()] if on else [])]).encode()).hexdigest()[:32]
 
 
 def done_with(db, company, key):
@@ -581,12 +649,12 @@ def done_with(db, company, key):
     return db.one("""select e.* from extraction e join draft d on d.id = e.draft where e.company = %s and e.key = %s and e.state = 'done' and d.state = any(%s) order by e.id desc limit 1""", company, key, list(LIVE))
 
 
-def ready_topics(db, company, passages, engine, only=None):
+def ready_topics(db, company, passages, engine, only=None, on=None):
     """The topics with something to write that has not been written: {topic: (passages, key)}."""
     found = {}
     for t in dict.fromkeys(t for p in passages.values() if not p["time"] and p["read"] and p["read"]["knowledge"] for t in p["read"]["topics"]):
         mine = for_topic(passages, t)
-        key = fingerprint(t, mine, engine)
+        key = fingerprint(t, mine, engine, on)
         if (only is None or t in only) and not done_with(db, company, key):
             found[t] = (mine, key)
     return found
@@ -595,8 +663,11 @@ def ready_topics(db, company, passages, engine, only=None):
 class Extraction:
     """Reads the passages of some sources and writes the pieces of their topics, or of one. What is done is kept, also if it is stopped, and going on does not pay for it again."""
 
-    def __init__(self, db, company, who, ids, topic=None):
-        self.db, self.company, self.who, self.ids, self.topic = db, company, who, ids, topic
+    version = None      # of a source, when it is because of it that some pieces are done again
+
+    def __init__(self, db, company, who, ids, topic=None, on=None):
+        """`on`: the day from which a document is valid, if it is not yet. Then only what it says is written, for that day."""
+        self.db, self.company, self.who, self.ids, self.topic, self.on = db, company, who, ids, topic, on
         self.c, self.engine = release_of(db, company, drafts.active(db, company)), provider()
         self.topics, self.key, self.run_id = topics_of(self.c), key_of(self.engine), uuid.uuid4().hex
         self.documents, self.cards = drafts._cards(db, self.c.release)
@@ -618,9 +689,9 @@ class Extraction:
             self.read()
             if self.stopped or self.error:
                 return
-            passages = gather(self.db, self.company, self.who)
+            passages = gather(self.db, self.company, self.who, self.ids if self.on else None, self.on)
             about = [t for i, p in passages.items() if p["source"] in self.ids and p["read"] and p["read"]["knowledge"] for t in p["read"]["topics"]]
-            todo = ready_topics(self.db, self.company, passages, self.engine, [self.topic] if self.topic else about)
+            todo = ready_topics(self.db, self.company, passages, self.engine, [self.topic] if self.topic else about, self.on)
             waiting = {t: self.db.one("""insert into extraction (company, run, sources, topic, passages, key, provider, model, by) values (%s, %s, %s, %s, %s, %s, %s, %s, %s) returning id""", self.company, self.run_id,
                                       sorted({p["source"] for p in mine.values()}), t, sorted(mine), key, self.engine["provider"], self.engine["model"], self.who.id)["id"] for t, (mine, key) in todo.items()}
             for t, id in waiting.items():
@@ -638,7 +709,7 @@ class Extraction:
 
     def read(self):
         """Step 1, a few passages of one source at a time, in the order of the document."""
-        passages = gather(self.db, self.company, self.who, self.ids)
+        passages = gather(self.db, self.company, self.who, self.ids, self.on)
         left = to_read(passages, self.key)
         if not left:
             return
@@ -697,7 +768,7 @@ class Extraction:
                 return self.end(id, "failed", self.error)
             steps["replies"] = [*steps["replies"], got.model_dump()]
             self.spent(id, model, steps)
-        draft, came = apply(self.db, self.company, self.who, topic, passages, steps["replies"])
+        draft, came = apply(self.db, self.company, self.who, topic, passages, steps["replies"], self.on)
         self.db.run("update extraction set steps = %s where id = %s", as_jsonb({**steps, **came}), id)
         self.end(id, "done", draft=draft)
 
@@ -723,14 +794,14 @@ def _scope(db, company, who, given):
             raise Mistake("Nobody has said how much this source weighs, so it cannot be used.")
         if s["standing"] == "stopped":
             raise Mistake("This source is not used any more.")
-        return {s["id"]}, None
+        return {s["id"]}, None, s["valid_from"] if s["standing"] == "future" else None
     c = release_of(db, company, drafts.active(db, company))
     topic, topics = text(given, "topic"), topics_of(c)
     if topic not in topics:
         raise Mistake("There is no such topic in what customers get now.", "topic")
     if not _owns(c, who, topics[topic]["department"]):
         raise NotAllowed("Only the owner of its department can turn passages into pieces of this topic.")
-    return {s["id"] for s in sources._all(db, company) if s["weight"] and s["standing"] in ("in_use", "future") and sources._reads(who, s)}, topic
+    return {s["id"] for s in sources._all(db, company) if s["weight"] and s["standing"] in ("in_use", "future") and sources._reads(who, s)}, topic, None
 
 
 def _owns(c, who, department):
@@ -746,28 +817,28 @@ def _each(db, company, model, reading):
 
 def plan(db, company, who, given):
     """How many passages there are to read and to write with, and about how much it costs, before anybody presses the button."""
-    ids, topic = _scope(db, company, who, given)
-    engine, passages = provider(), gather(db, company, who)
+    ids, topic, on = _scope(db, company, who, given)
+    engine, passages = provider(), gather(db, company, who, ids if on else None, on)
     mine = {i: p for i, p in passages.items() if p["source"] in ids}
     left, about = to_read(mine, key_of(engine)), [t for p in mine.values() if p["read"] and p["read"]["knowledge"] for t in p["read"]["topics"]]
-    todo = ready_topics(db, company, passages, engine, [topic] if topic else about)
+    todo = ready_topics(db, company, passages, engine, [topic] if topic else about, on)
     writing = sum(len(x) for x, _ in todo.values())
     first, second = _each(db, company, engine["model"], True), _each(db, company, engine["model"], False)
     known = (first is not None or not left) and (second is not None or not left and not writing)
-    return {"passages": sum(p["kind"] != "heading" and not p["time"] for p in mine.values()), "to_read": len(left), "to_write": writing, "topics": len(todo), "nothing": not left and not todo,
+    return {"passages": sum(p["kind"] != "heading" and not p["time"] for p in mine.values()), "to_read": len(left), "to_write": writing, "topics": len(todo), "on": on and on.isoformat(), "nothing": not left and not todo,
             "cost": (first or 0) * len(left) + (second or 0) * (writing + (len(left) if not topic else 0)) if known else None, "engine": {k: engine[k] for k in ("model", "key", "ready")}, "busy": runs.busy(),
             "waiting": sum(not s["weight"] and s["state"] == "in_use" for s in sources._all(db, company)) if topic else 0}
 
 
 def start(db, company, who, given):
-    ids, topic = _scope(db, company, who, given)
+    ids, topic, on = _scope(db, company, who, given)
     if not (engine := provider())["ready"]:
         raise Mistake(f"{engine['key']} is not set, so the model cannot be called.")
     if not ids:
         raise Mistake("There is no source with a weight to read.")
     if plan(db, company, who, given)["nothing"]:
         raise Mistake("There is nothing new to turn into pieces: these passages have already been used.")
-    runs.begin(lambda: Extraction(db, company, who, ids, topic))
+    runs.begin(lambda: Extraction(db, company, who, ids, topic, on))
     return state(db, company, who, {})
 
 

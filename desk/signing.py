@@ -191,7 +191,7 @@ def get_risk(db, company, who, given):
     shown = plan or {"risk": draft["risk"], "calculated": None, "why": draft["risk_why"], "covers": False, "unreviewed": False, "left": [], "setting": request and request["setting"]}
     signers = _in_words(db, draft, None, who, now, plan["needed"])[0] if plan else _in_words(db, draft, request, who, now)[0] if request else []
     return {"id": draft["id"], "revision": draft["revision"], "state": state, "pieces": len(now["edits"]), "risk": shown["risk"], "why": _named(shown["why"], names), "covers": shown["covers"], "unreviewed": shown["unreviewed"], "left": shown["left"], "signers": signers,
-            "ask": state in drafts.OPEN and _may_ask(who, draft, now["authors"]), "withdraw": state == "in_review" and _may_ask(who, draft, now["authors"]),
+            "ask": state in drafts.OPEN and _may_ask(who, draft, now["authors"]), "on": _on(draft), "withdraw": state in drafts.WAITING and _may_ask(who, draft, now["authors"]),
             "raise": [x for x in risk.LEVELS[1:] if risk.LEVELS.index(x) > risk.LEVELS.index(shown["risk"] or "low")] if (*drafts.OPEN, "in_review").count(state) and _may_raise(who) and now["edits"] else [],
             "unproved": _unproved(plan), "again": _again(db, company, now["edits"], draft["id"], names) if plan else [],
             "reason": draft["reason"], "last": _last(db, request, names)}
@@ -205,6 +205,11 @@ def _unproved(plan):
 
 def _again(db, company, edits, draft, names):
     return [{**r, "ended_by": names.get(r["ended_by"], r["ended_by"]), "ended_at": r["ended_at"].isoformat()} for r in evidence.rejected_before(db, company, edits, draft)]
+
+
+def _on(draft):
+    """The day on which it is published, for the page."""
+    return draft["publish_on"] and draft["publish_on"].isoformat()
 
 
 def _named(why, names):
@@ -235,13 +240,15 @@ def ask(db, company, who, given):
     """Sends the draft to whoever can sign it. From here on, any edit withdraws it."""
     reason = _said(given, "reason", "Say why you make this change. Whoever signs will read it.")
     with drafts._editing(db, company, given) as (c, draft):
-        if draft["state"] == "in_review":
-            raise Mistake("It is already waiting for a signature.")
+        if draft["state"] in drafts.WAITING:
+            raise Mistake("It is already waiting for a signature." if draft["state"] == "in_review" else "It is already signed.")
         plan = _plan(db, draft)
         if not _may_ask(who, draft, plan["authors"]):
             raise NotAllowed("Only somebody who has written this draft can ask for its signature.")
         if plan["left"]:
             raise Mistake("It cannot be sent yet. " + " ".join(plan["left"][:3]))
+        if (closed := drafts.unopened(db, draft, who, plan["edits"])) and given.get("sure") is not True:
+            return {"unopened": len(closed), "of": len(plan["edits"])}
         c.execute("update draft set state = 'in_review', reason = %s, risk = %s, risk_why = %s where id = %s", (reason, plan["risk"], as_jsonb(plan["why"]), draft["id"]))
         edits = [{"kind": kind, "card": id, "op": e["op"], "body": e["body"]} for (kind, id), e in plan["edits"].items()]
         request = c.execute("insert into signature_request (draft, revision, reason, setting, edits, asked_by) values (%s, %s, %s, %s, %s, %s) returning id",
@@ -286,6 +293,8 @@ def raise_risk(db, company, who, given):
         draft = c.execute("select * from draft where id = %s for update", (given["id"],)).fetchone()
         if draft["state"] in drafts.CLOSED:
             raise Mistake(drafts.CLOSED[draft["state"]])
+        if draft["state"] == "scheduled":
+            raise Mistake("It is already signed. Withdraw it if something is wrong.")
         waits = draft["state"] == "in_review"
         now = draft["risk"] if waits else _plan(db, draft)["risk"]
         if risk.LEVELS.index(level) <= risk.LEVELS.index(now):
@@ -360,6 +369,8 @@ def decide(db, company, who, given):
             if revision != draft["revision"]:
                 sent = db.one("select * from signature_request where draft = %s and revision = %s order by id desc limit 1", draft["id"], revision)
                 raise Changed(f"Your decision was not saved. Revision {draft['revision']} changed {_what_changed(sent, now['edits'], now['cards']) if sent else 'the draft'} while you were deciding. Your notes are still here.", {"revision": draft["revision"]})
+            if draft["state"] == "scheduled":
+                raise Changed(f"It is already signed. It will be published on {publishing.in_words(draft['publish_on'])}.", {"state": "scheduled"})
             if draft["state"] != "in_review" or request["ended"]:
                 raise Changed(f"{'You' if request['ended_by'] == who.id else names.get(request['ended_by'], 'Somebody')} {SAYS[request['ended']].replace('has', 'have', 1) if request['ended_by'] == who.id else SAYS[request['ended']]}.", {"state": draft["state"]})
             if who.id in now["authors"]:
@@ -390,7 +401,13 @@ def decide(db, company, who, given):
                 c.execute("update draft set state = %s, updated = now() where id = %s", (state, draft["id"]))
             elif len(valid) + 1 == len(needed):
                 publishing_now = True
-                release = publishing.publish(c, db, draft, request, who, [*(s["person"] for s in valid.values()), who.id])
+                if publishing.waits(draft):      # it has all its signatures, and its day has not come
+                    if not (found := drafts.signable(db, draft["id"]))["ok"]:
+                        raise Mistake("It could not be scheduled. " + " ".join(found["reasons"][:3]))
+                    c.execute("update draft set state = 'scheduled', updated = now() where id = %s", (draft["id"],))
+                    people.note(c, company, who, "left a change signed for its day", "draft", draft["id"], {"on": draft["publish_on"].isoformat()})
+                else:
+                    release = publishing.publish(c, db, draft, request, who, [*(s["person"] for s in valid.values()), who.id])
     except Exception as error:
         if publishing_now:      # nothing was saved, not even the signature: it stays as it was, and says why
             why = str(error) if isinstance(error, Mistake) else "It could not be published: something failed while it was being built. Nothing has changed for customers."
@@ -474,7 +491,7 @@ def get(db, company, who, given):
     test = _test(db, draft, now["edits"])
     if test:
         test["accepted_by"] = names.get(test["accepted_by"], test["accepted_by"])
-    return {"draft": {"id": draft["id"], "title": draft["title"], "state": draft["state"], "revision": draft["revision"], "release": draft["release"], "authors": [names.get(a, a) for a in sorted(now["authors"])]},
+    return {"draft": {"id": draft["id"], "title": draft["title"], "state": draft["state"], "on": _on(draft), "revision": draft["revision"], "release": draft["release"], "authors": [names.get(a, a) for a in sorted(now["authors"])]},
             "risk": draft["risk"], "why": _named(draft["risk_why"], names), "request": _last(db, request, names), "pieces": pieces, "test": _tested(db, draft, now["edits"], test, documents), "signers": signers, "decided": decided, "origin": draft["origin"],
             "question": evidence.question(documents, cards, now["edits"]) if can and draft["risk"] == "high" else None, "again": _again(db, company, now["edits"], draft["id"], names) if draft["state"] == "in_review" else [],
             "will_tell": [{"name": p.name, "of": of} for p, _, of in publishing.told(db, draft, now["edits"], documents, cards, [who.id])] if can else [],

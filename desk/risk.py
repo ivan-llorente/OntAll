@@ -183,6 +183,14 @@ def _unsourced(kind, before, body, how, own=None):
 
 # ---- The risk
 
+def _same_proof(a, b, markets):
+    """Whether the same documents prove the same sentences, and only their words are others: another version of a document says it another way, and code has seen that it still proves it."""
+    def of(part):
+        return [(x["where"], x.get("proves")) for x in check.sources(part)]
+    each = lambda x: [x, *(x.get("by_market", {}).get(m, {}) for m in markets)]  # noqa: E731
+    return all(of(x) == of(y) and all(p for _, p in of(x)) for x, y in zip(each(a), each(b), strict=True))
+
+
 def of_edit(kind, before, body, documents, vocabulary, unsourced="same sentence"):
     """The reasons of one piece, [(level, text)], the most serious first. The first one is its risk."""
     markets, fields = documents["company"]["markets"], documents["model"]["types"][kind]["fields"]
@@ -205,7 +213,7 @@ def of_edit(kind, before, body, documents, vocabulary, unsourced="same sentence"
     for m, x, y in views:
         if m and (not x or not y) and before and body:
             continue      # it begins or stops existing there, and that is said already
-        for f in [f for f in dict.fromkeys([*y, *x]) if f in fields and x.get(f) != y.get(f)]:
+        for f in [f for f in dict.fromkeys([*y, *x]) if f in fields and f != "reviewed" and x.get(f) != y.get(f)]:
             wanted, said = fields[f], the(f)
             if not wanted.startswith("ref") and wanted != "relations":
                 for text in changed_figures(x.get(f), y.get(f)):
@@ -225,7 +233,7 @@ def of_edit(kind, before, body, documents, vocabulary, unsourced="same sentence"
             else:
                 add("medium", f"it changes {said}", m)
     if before and body and a.get("source") != b.get("source") or any(a.get("by_market", {}).get(m, {}).get("source") != b.get("by_market", {}).get(m, {}).get("source") for m in markets if before and body):
-        add("medium", "it changes the source")
+        add(*("low", "it only updates the words of its source") if _same_proof(a, b, markets) else ("medium", "it changes the source"))
     result = [(level, text if "" in where else f"in {listed([names[m] for m in where])}, {text}") for (level, text), where in why.items()]
     base = highest([level for level, _ in result])
     lacks = list(dict.fromkeys(s for m, x, y in views for s in _unsourced(kind, x, y, unsourced, b.get("by_market", {}).get(m))))

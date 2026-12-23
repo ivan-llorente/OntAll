@@ -34,7 +34,7 @@ async function list(box, { call, make, address, move, say }) {
     const cell = (name, x) => { const td = make("td", "", x); td.dataset.of = name; return td; };
     const head = make("tr", "", ...["Draft", "By", "Pieces changed", "Last change"].map(x => { const th = make("th", "", x); th.scope = "col"; return th; }));
     rows.replaceChildren(drafts.length ? make("div", "table", make("table", "", make("thead", "", head), make("tbody", "", ...drafts.map(d => {
-      const th = make("th", "title", link(d.title, address(`/drafts/${d.id}`)), ...(d.state === "open" ? [] : [make("span", "tag wait", { in_review: "Waiting for a signature", returned: "Sent back" }[d.state])])); th.scope = "row";
+      const th = make("th", "title", link(d.title, address(`/drafts/${d.id}`)), ...(d.state === "open" ? [] : [make("span", "tag wait", { in_review: "Waiting for a signature", returned: "Sent back", scheduled: `Signed, for ${d.on && day(`${d.on}T12:00`)}` }[d.state])])); th.scope = "row";
       return make("tr", "", th, cell("By", d.mine ? "You" : d.author || "The AI"), cell("Pieces changed", String(d.pieces)), cell("Last change", day(d.updated)));
     })))) : make("div", "empty", make("p", "", only ? "You have no drafts. Open any piece of the content and press Change." : "Nobody has a draft now."), link("See the content", address("/content"), "button")));
     say(many(drafts.length, "draft"));

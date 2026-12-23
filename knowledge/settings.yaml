@@ -1,6 +1,7 @@
 # effects: what the simulated systems do when an action is allowed. "$x" is a parameter; {add: n} adds.
 # examples: messages that the web page suggests for each customer.
 # chat: the teams that the buttons of the customer's page call. `urgent`, the one of "Theft or fraud": without it there is no such button. `unsure`, when the customer does not know which team. `representative`, who checks the authorisation of somebody who writes for another person: without it, that of `unsure`. `complaints`, who receives the formal complaints: without it, that of `unsure`.
+# timezone: the zone of the company, where the day begins for a change that is published on a date, in all its countries at once.
 # maintains: the department that looks after the fixed texts that are of no other one (desk/languages.py).
 # time_zones: the zone of each country, for the hours that customers are told and to know whether a team is there. The public holidays are in holidays/, a file for each year.
 # maintainer: optional, who looks after the assistant itself, a person of people.yaml. They get the failures of the tests that are not of the content. Without one, they stay with Quality.
@@ -9,6 +10,7 @@ banco-alisio:
   maintainer: iker
   maintains: customer-care
   chat: {urgent: security, unsure: customer-care, representative: customer-care, complaints: customer-care}
+  timezone: Europe/Madrid
   time_zones: {ES: Europe/Madrid, DE: Europe/Berlin, FR: Europe/Paris, IT: Europe/Rome, PT: Europe/Lisbon, IE: Europe/Dublin}
   effects:
     return-direct-debit: {state: returned}
@@ -42,6 +44,7 @@ banco-alisio:
 tienda-marejada:
   maintains: orders
   chat: {unsure: orders, complaints: returns}
+  timezone: Europe/Madrid
   time_zones: {ES: Europe/Madrid, PT: Europe/Lisbon}
   effects:
     change-address: {address: $address}

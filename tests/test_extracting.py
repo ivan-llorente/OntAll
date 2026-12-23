@@ -35,13 +35,16 @@ class Extractor(Scripted):
         self.says.calls.append(("read" if reading else given["topic"]["id"], given))
         if self.says.fails and self.says.fails(given):
             raise RuntimeError("no model")
-        self.turns = [[("Passages", {"passages": [self.read(p) for p in given["passages"]]})] if reading else [("Pieces", {"pieces": [self.piece(x, given["passages"]) for x in self.says.write.get(given["topic"]["id"], [])]})]]
+        self.turns = [[("Passages", {"passages": [self.read(p) for p in given["passages"]]})] if reading else [("Pieces", {"pieces": [self.piece(x, given["passages"]) for x in self.says.write.get(given["topic"]["id"], [])], "clashes": [self.clash(x, given["passages"]) for x in self.says.clashes.get(given["topic"]["id"], [])]})]]
         async for event in super().stream(messages, tool_specs, system_prompt, **more):
             yield event
 
     def read(self, p):
         said = next((x for words, x in self.says.read.items() if words in p["text"]), {})
         return {"passage": p["passage"], "knowledge": True, "topics": [FEES], **said}
+
+    def clash(self, x, passages):
+        return {**x, "values": [{"value": v, "passages": [next((p["passage"] for p in passages if w in p["text"]), 0) for w in words]} for v, *words in x["values"]]}
 
     def piece(self, x, passages):
         ids = lambda words: [next((p["passage"] for p in passages if w in p["text"]), 0) for w in words]  # noqa: E731
@@ -51,9 +54,9 @@ class Extractor(Scripted):
 @pytest.fixture
 def says(monkeypatch):
     class Says:
-        read, write, calls, fails = {}, {}, [], None
+        read, write, clashes, calls, fails = {}, {}, {}, [], None
     said = Says()
-    said.read, said.write, said.calls = {}, {}, []
+    said.read, said.write, said.clashes, said.calls = {}, {}, {}, []
     monkeypatch.setattr(evaluate, "make_model", lambda model=None: Extractor(said))
     return said
 
@@ -77,6 +80,8 @@ def desk(db, published, key, says):  # noqa: F811
     runs.stop()
     until(lambda: not runs.busy())
     db.run("delete from source where company = any(%s)", [BANK, SHOP])
+    db.run("delete from clash where company = any(%s)", [BANK, SHOP])
+    db.run("delete from proof_lost where company = any(%s)", [BANK, SHOP])
     db.run("delete from extraction where id > %s", run)
     db.run("delete from release where draft > %s", last)
     db.run("delete from draft where id > %s", last)
