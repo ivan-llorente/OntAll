@@ -260,6 +260,13 @@ ins,del{border-radius:2px;text-decoration-thickness:2px}ins{background:var(--on-
 /* sources: each passage with its place beside it */
 .passages{list-style:none;margin:0;padding:0}.passages>li{max-width:none;display:grid;grid-template-columns:170px minmax(0,1fr);gap:var(--s2) var(--s4);padding:var(--s3) 0;border-top:1px solid var(--line)}.passages .strong{font-weight:650}.passages .note{overflow-wrap:anywhere}.passages .stack .note{padding-left:var(--s3);border-left:2px solid var(--line)}.check input{flex:none}.sources th.title>a{display:inline-block;padding:11px 0;margin:-11px 0 -9px}.start a{display:inline-flex;align-items:center;min-height:44px;margin:-12px 0}
 @media(max-width:900px){.passages>li{grid-template-columns:minmax(0,1fr)}.sources th.title{display:block;border:0;padding:0}.sources tr{padding-block:var(--s3)}}
+/* what the documents say, and beside it what the chat would know, joined by numbers */
+.against{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:var(--s5) var(--s6);align-items:start}.against h3{font-size:var(--t3)}.quoted,.proved{list-style:none;margin:0;padding:0}.quoted>li,.proved>li{max-width:none;scroll-margin:calc(var(--bar) + 16px)}
+.quoted>li{display:grid;align-items:start;grid-template-columns:44px minmax(0,1fr);gap:var(--s2);padding:var(--s3) var(--s3) var(--s3) 0;border-top:1px solid var(--line)}.quoted .said-text,.quoted .facts{padding-top:var(--s2)}
+.proved>li{display:flex;align-items:flex-start;gap:var(--s2) var(--s3);padding-left:var(--s3)}.proved>li>:first-child{flex:1;padding-block:var(--s2)}.refs{display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:140px}
+.ref{width:44px;padding:0;border-color:transparent;background:none;font-size:var(--t1);font-weight:650}.ref::before{content:"["}.ref::after{content:"]"}.ref{gap:1px;color:var(--main)}.ref[aria-pressed=true]{background:var(--main);color:var(--on-main)}
+.lit{background:var(--lime);color:var(--on-lime);box-shadow:inset 4px 0 var(--main)}.lit .note,.lit a,.lit dt{color:inherit}
+@media(max-width:900px){.against{grid-template-columns:minmax(0,1fr)}}
 /* the versions of a piece, and the history */
 .versions th.title .note,.versions td .note{display:block}.versions :is(th,td):nth-child(1){width:16%}.versions :is(th,td):nth-child(2){width:24%}.versions td a{display:inline-flex;align-items:center;min-height:44px}.versions td button{margin:-6px 0}
 @media(max-width:900px){.versions th.title{display:block;border:0;padding:0}.versions :is(th,td):nth-child(n){width:100%}.versions tr{padding-block:var(--s3)}.versions td button{margin:0}}

@@ -3,7 +3,7 @@ Each function gets the database, the company, the person and what the page sent,
 import json
 import traceback
 
-from . import content, drafts, finding, inbox, people, publishing, signing, sources, testing, versions
+from . import content, drafts, extracting, finding, inbox, people, publishing, settling, signing, sources, testing, versions
 from .errors import Changed, Mistake, NotAllowed
 
 # The pages of the web: the name of each one, which is also its address, and the permissions that open it: any of them, in any place.
@@ -25,7 +25,7 @@ MENU = {"Test bench": ["bench"], "Cases": ["cases"], "Content": ["content", "sou
 
 def companies(db):
     return {r["company"]: r["name"] for r in db.all("""select r.company, d.body->>'name' as name from release r
-        join document d on d.release = r.id and d.name = 'company' where r.active order by r.company""")}
+        join document d on d.release = r.id and d.name = 'company' where r.active and r.company not like '%%~check' order by r.company""")}
 
 
 def names_in(db, company):
@@ -97,7 +97,7 @@ def home(db, company, who, given):
                         else titles.get(r["about_id"]) if r["about_kind"] == "draft" else loaded.get(r["about_id"]) if r["about_kind"] == "source" else f"{r['about_kind']} {r['about_id']}"} for r in rows]}
 
 
-CALLS = {"me": me, "screen": screen, "home": home, **content.CALLS, **drafts.CALLS, **finding.CALLS, **testing.CALLS, **signing.CALLS, **publishing.CALLS, **inbox.CALLS, **sources.CALLS, **versions.CALLS}
+CALLS = {"me": me, "screen": screen, "home": home, **content.CALLS, **drafts.CALLS, **finding.CALLS, **testing.CALLS, **signing.CALLS, **publishing.CALLS, **inbox.CALLS, **sources.CALLS, **extracting.CALLS, **settling.CALLS, **versions.CALLS}
 WITHOUT_PERSON = {"companies", "sign_in"}     # to pick a company, and then who you are in it
 OPTIONAL = {"screen"}     # some pages are open to whoever has not said who they are
 

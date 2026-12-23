@@ -103,6 +103,11 @@ def test_a_web_page_leaves_out_what_is_not_content_and_says_so():
     assert texts(r["passages"]) == ["Seen", "Fee | Price\nA¹ | 3 €", "¹ Not in Spain"] and r["passages"][1]["notes"] == [3] and "does not show" in r["notices"][0]
 
 
+def test_an_email_that_does_not_say_how_it_is_written_keeps_its_signs():
+    assert "from 1,500 € to 2,000 €" in " ".join(texts(read("cards/memo-costa-limit-2027.eml")["passages"]))
+    assert "2 €, señora" in texts(reading.read("a.eml", "From: x@example.com\nSubject: Fee\n\n2 €, señora\n".encode("cp1252"))["passages"])[-1]
+
+
 def test_messages_have_their_author_and_their_minute():
     call = read("shared/call-transcript-2026-12-04.vtt")["passages"]
     assert (one(call, "send it back")["place"]["minute"], one(call, "send it back")["place"]["author"], call[0]["kind"]) == ("00:00:24", "CUSTOMER", "message")

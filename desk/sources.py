@@ -444,12 +444,26 @@ def _row(c, who, s):
             "internal": s["internal"], "language": c.languages["languages"].get(s["language"], s["language"]), "markets": [named[m]["name"] if m in named else m for m in s["markets"]], "updated": s["updated"].isoformat()}
 
 
+CAME_OUT = """select distinct s.id as source, e.kind, e.card, d.id as draft, d.kind = 'topic' and d.origin = 'ai' as ai, d.card as topic, d.state from evidence e join draft d on d.id = e.draft
+              join passage p on p.id = any(e.passages) join source_version v on v.id = p.source_version join source s on s.id = v.source
+              where s.company = %s and d.state in ('open', 'returned', 'in_review', 'published') and e.card <> '' and (%s::bigint is null or s.id = %s) order by e.kind, e.card, d.id desc"""
+
+
+def _came_out(c, source=None):
+    """The pieces that rest on some passage of each source, the last draft of each one: {source: {(kind, id): row}}."""
+    found = {}
+    for r in c.db.all(CAME_OUT, c.folder, source, source):
+        found.setdefault(r["source"], {}).setdefault((r["kind"], r["card"]), r)
+    return found
+
+
 def source_list(c, who, given):
     """The sources, the departments with what the person may do in each, and the topics to start with."""
     rows, counted = _all(c.db, c.folder), {r["v"]: r["n"] for r in c.db.all("""select p.source_version as v, count(*) as n from passage p join source_version v on v.id = p.source_version
                                                                               join source s on s.id = v.source where s.company = %s group by 1""", c.folder)}
+    came = {k: len(x) for k, x in _came_out(c).items()}
     mine = [d for d in c.cards["department"] if any(d in p["departments"] for p in who.permissions)]
-    return {"sources": [{**_row(c, who, s), "passages": counted.get(s["version"], 0)} for s in rows],
+    return {"sources": [{**_row(c, who, s), "passages": counted.get(s["version"], 0), "pieces": came.get(s["id"], 0)} for s in rows],
             "departments": [{"id": k, "name": d["name"]} for k, d in c.cards["department"].items()], "department": mine[0] if mine else None,
             "add": people.somewhere(who, "add_source"), "start": _start(c, rows)}
 
@@ -502,8 +516,9 @@ def source_get(c, who, given):
     outside = {n for p in passages for n in p["notes"]} - {p["position"] for p in passages}
     calls = c.db.all("select position, text from passage where source_version = %s and position = any(%s)", shown["id"], list(outside | {n for p in passages for n in p["notes"]}))
     by_new = c.db.one("select s.id, s.name from source_version v join source s on s.id = v.source where v.replaces = %s and s.state = 'in_use' order by v.id desc limit 1", s["id"])
-    dated = {"valid_from", "valid_until"}
-    return {**result, "customer_data": any(v["customer_data"] for v in versions), "replaced_by": by_new if s["standing"] == "replaced" else None, "counts": s["number"],
+    dated, came = {"valid_from", "valid_until"}, _came_out(c, s["id"]).get(s["id"], {})
+    topics = {r["id"]: r["name"] for r in c.db.all("select id, body->>'name' as name from source_card where release = %s and kind in ('topic', 'concept') order by kind", c.release)}
+    return {**result, "pieces": len(came), "topics": [{"id": t, "name": topics.get(t, t)} for t in dict.fromkeys(r["topic"] for r in came.values() if r["ai"])], "customer_data": any(v["customer_data"] for v in versions), "replaced_by": by_new if s["standing"] == "replaced" else None, "counts": s["number"],
             "versions": [{**{k: v[k] for k in ("id", "number", "file_name", "replaces", "replaces_name", "customer_data", "pages", "unread", "notices", "bytes", "passages")},
                           **{k: v[k] and v[k].isoformat() for k in dated}, "added": v["added"].isoformat(), "by": names.get(v["by"], v["by"])} for v in versions],
             "shown": shown["number"], "passages": passages, "notes": {p["position"]: p["text"] for p in calls}, "after": passages[-1]["position"] if passages and passages[-1]["position"] < shown["passages"] else None,
@@ -516,9 +531,10 @@ CALLS = {"source_list": on_published(source_list), "source_form": on_published(s
 
 # ---- The invented documents of the example
 
-def examples(db, company):
-    """Loads the documents of knowledge-raw/<company>, described in its sources.yaml, as somebody without a department would: without a weight. Returns how many came in."""
-    folder, count = RAW / company, 0
+def examples(db, folder, company=None):
+    """Loads the documents of knowledge-raw/<folder>, described in its sources.yaml, as somebody without a department would: without a weight. Returns how many came in.
+    `company`: where they go, if it is not the one of that folder."""
+    folder, company, count = RAW / folder, company or folder, 0
     if not (folder / "sources.yaml").is_file():
         return 0
     c = _company(db, company)

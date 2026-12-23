@@ -33,7 +33,7 @@ def write(db, company, folder):
 
 def show(db):
     for r in db.all("""select r.*, (select count(*) from source_card where release = r.id and kind = 'article') as articles
-                       from release r order by company, id"""):
+                       from release r where company not like '%%~check' order by company, id"""):
         print(f"{'*' if r['active'] else ' '} {r['company']} release {r['id']}, {r['loaded']:%Y-%m-%d %H:%M}, {r['articles']} articles{'' if r['activated'] else ', test'} {r['note']}")
 
 

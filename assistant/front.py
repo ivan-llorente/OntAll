@@ -65,7 +65,7 @@ def team(company, market, department):
 def open_page(app, given):
     """What the page needs before anybody writes. Without a customer, those there are to choose from: the sign-in is simulated."""
     names = {r["company"]: r["name"] for r in app.db.all("""select r.company, d.body->>'name' as name from release r
-        join document d on d.release = r.id and d.name = 'company' where r.active order by r.company""")}
+        join document d on d.release = r.id and d.name = 'company' where r.active and r.company not like '%%~check' order by r.company""")}
     folder = given.get("company") or next(iter(names), None)
     if folder not in names:
         return {"missing": "There is no such company" if names else "Nothing is loaded. Run: python load.py"}

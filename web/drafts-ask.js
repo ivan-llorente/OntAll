@@ -24,7 +24,7 @@ export function raise({ call, options, say }, id, levels, done) {
   return fold("I see more risk", make("p", "note", "A person can raise it. Nobody can lower it."), form);
 }
 
-/** `page`: what the draft does for it. ready() saves what is being typed and says whether it could */
+/** `page`: what the draft does for it. ready() saves what is being typed and says whether it could. `sends`: the text of the button, if it is another one */
 export function signature(desk, id, page) {
   const { call, address, visit, say, alive } = desk;
   const box = make("div", "stack"), error = make("p", "wrong"), node = make("section", "panel improve", make("h2", "", "Ask for a signature"), box, error);
@@ -47,7 +47,7 @@ export function signature(desk, id, page) {
       make("div", "row", link("See it as whoever signs", address(`/reviews/${id}`), "button"), ...(d.withdraw ? [back] : []))];
   }
   function sending(d) {
-    const go = button("Ask for a signature", async () => {
+    const go = button(page.sends ?? "Ask for a signature", async () => {
       go.disabled = true; error.textContent = "";
       if (!await page.ready()) { go.disabled = false; error.textContent = "First settle what is above: the last change is not saved."; return; }
       try { await call("draft_ask", { id, revision: page.revision(), reason: why.value }); say("Sent. Customers do not get it until somebody signs."); visit(`/drafts/${id}`); }
