@@ -93,7 +93,10 @@ The cards' `escalations` say when to offer a person and when to pass the convers
 
 1. Before the agent answers, a separate call to the model reads the message and points out signals. It costs one more small call per message.
 2. Code counts the signals, the requests without a solution and the failed checks, and `check.py` decides. Passing on happens before any action.
-3. After that, the chat only does what the rule still allows. If a life may be at risk, the agent says nothing: the customer gets the approved text with 112.
+3. After that, the chat only does what the rule still allows. If a life may be at risk, the agent says nothing: the customer gets the approved text with 112. If the team of something urgent is closed, the case goes to the one that the rule names in `if_closed`, or to any that is open.
+4. What can wait is not sent by itself. The customer sees a card, written by code: whether there is somebody now or when they open, in the time of their country; in which language to go on, if the team does not speak theirs; and what will be passed on, which they can correct. Nobody has the request until they press "Send request".
+
+When the chat refuses something, or the customer does not agree, the page also offers to talk to a manager and to make a formal complaint. A complaint keeps the customer's exact words, gets a number and reaches the team of `complaints` in `settings.yaml`. The deadline comes from `complaint_rules` in `company.yaml`, and is only told once somebody responsible has filled in `signed`. Those in this repository are proposals and nobody has signed them, so the chat says that the deadline will be told later.
 
 ## What the database adds
 
@@ -122,7 +125,7 @@ docker compose down                       # stop it; add -v to delete the data t
 
 The tables are made by the files in `migrations/`, plain SQL with a number, as in Flyway. [yoyo](https://ollycope.com/software/yoyo/latest/) runs the ones a database lacks, each in a transaction, and notes them in the database itself. `server.py`, `load.py` and `evaluate.py` do it when they start.
 
-To change something, add `0019.what-it-does.sql`, beginning with `-- depends: 0018.versions`. Never edit a file that has already run somewhere: it would not run again, and nothing would warn you. The contents, that is the cards, do not go here: they come in with `load.py`, as releases.
+To change something, add `0020.what-it-does.sql`, beginning with `-- depends: 0019.requests-and-complaints`. Never edit a file that has already run somewhere: it would not run again, and nothing would warn you. The contents, that is the cards, do not go here: they come in with `load.py`, as releases.
 
 ```bash
 python migrate.py --list                  # what this database has and what it lacks
@@ -142,7 +145,7 @@ About 110 actions per second, ten at a time, each one asked for and read again. 
 
 | File | What it does |
 |---|---|
-| `knowledge/` | The cards: 510 articles of the bank, and the shop. `model.yaml` says what a card can be, `check.py` checks them and holds the gate, and `settings.yaml` says what the simulated systems do, the examples of the page, the time zone of each country, the teams that the customer's page calls and, under `settings:`, the starting values that a company changes. Only `load.py` reads the cards |
+| `knowledge/` | The cards: 510 articles of the bank, and the shop. `model.yaml` says what a card can be, `check.py` checks them and holds the gate, and `settings.yaml` says what the simulated systems do, the examples of the page, the time zone of each country, the teams that the customer's page calls and, under `settings:`, the starting values that a company changes. Only `load.py` reads the cards. `holidays/` has the public holidays of each country, a file for each year: the national ones, not those of a region or a town. Without the file of a year, the chat does not say when a team opens |
 | `knowledge-raw/` | The bank's loose documents, invented, with what has to be noticed in them (`expected.yaml`) and which cards should come out of each (`coverage.yaml`) |
 | `migrations/` | The tables, with a comment on each, in the order in which they were added |
 | `migrate.py` | Runs the migrations that a database lacks, or lists them |
@@ -156,11 +159,14 @@ About 110 actions per second, ten at a time, each one asked for and read again. 
 | `assistant/front.py` | What the customer's page can ask for, and the only things it gets back |
 | `assistant/chat.py` | One turn of a conversation, with its pauses |
 | `assistant/systems.py` | Simulated systems of the company, asking them for a change and reading them again |
+| `assistant/hours.py` | Whether there is somebody in a team now, when it opens and deadlines in working days, with the hours of the cards and the public holidays |
+| `assistant/requests.py` | The card of a request to a person, before and after the customer sends it |
+| `assistant/complaints.py` | Formal complaints: their text, number and deadline |
 | `assistant/changes.py` | The card to confirm and how each action ended, in the customer's words, without the model |
 | `assistant/checking.py` | Reads again, in the background, the actions that nobody answered |
 | `assistant/db.py` | The connection, the customer's role, and where Strands saves conversations |
 | `desk/` | The server's side of the pages that depend on who you are: `people.py` has the people, their permissions and the record of what they do, `content.py` reads the content, `drafts.py` changes it without customers noticing and builds the release to test each draft, `finding.py` measures which topic opens and keeps the phrases, `testing.py` tests a draft against what is published, `risk.py` says how risky a change is, `signing.py` who signs it, `evidence.py` what proves each sentence, `inbox.py` what waits for each person, `publishing.py` makes it reach customers, `versions.py` says what has changed in each piece and goes back, `sources.py` keeps the documents, `reading.py` turns each type of file into passages, `hiding.py` takes customers' data out of them, `runs.py` lets one long run go at a time, `wording.py` says its problems in plain words, and `api.py` has what the page can ask for |
-| `web/` | The pages, in plain JavaScript: `customer.html` and `customer.js` are the customer's, and the others are for the staff: `frame.js` is the header and what they share, `style.css` the design of all of them, and each page is a module with the name of its address |
+| `web/` | The pages, in plain JavaScript: `customer.html`, `customer.js` and `customer-person.js` are the customer's, and the others are for the staff: `frame.js` is the header and what they share, `style.css` the design of all of them, and each page is a module with the name of its address |
 | `server.py`, `how-it-works.html` | The local web server, and the page that explains it all |
 | `explain.py` | Plays the messages of `how-it-works.html`, records each step and statement, and writes it into the page |
 | `evaluate.py` | The tests with a real model, for the page and for the terminal |

@@ -56,6 +56,11 @@ class Page:
     def say(self, text, *turns, **given):
         return self.do("message", *turns, text=text, **given)
 
+    def press_send(self, r, answers=None, **given):
+        """Sends the request that a reply, or the button of a person, left on the screen."""
+        found = r["request"] if "request" in r else next(x for x in r["requests"] if not x["sent"])
+        return self.do("send", request=found["id"], answers=answers or (found["languages"] and "translation"), **given)
+
     def cases(self):
         return list(self.app.systems(BANK).cases().values())
 
@@ -100,7 +105,7 @@ def test_every_text_is_in_every_language(companies):
 
 
 def test_the_page_uses_only_texts_that_exist(companies):
-    code = (server.WEB / "customer.js").read_text(encoding="utf-8")
+    code = "".join((server.WEB / x).read_text(encoding="utf-8") for x in ("customer.js", "customer-person.js"))
     known = set(companies[BANK].model["interface_texts"])
     used = {m for m in re.findall(r'"([a-z_]+)"', code)} & known
     assert used == known, known - used
@@ -150,7 +155,9 @@ def test_a_person_with_the_model_down_is_one_case(page):
     r = page.do("person")
     assert {"id": "cards", "names": {**page.company.languages["departments"]["cards"]}} in r["teams"] and r["unsure"] and not page.cases()
     r = page.do("person", team="cards", language=None)
-    assert r["texts"] == ["Te paso con Tarjetas. Ya tienen lo que me has contado, no tendrás que repetirlo."] and not r["already"] and r["team"]["hours"].startswith("Every day")
+    assert r["texts"] == [] and not r["request"]["sent"] and not r["already"] and not page.cases() and r["team"]["hours"].startswith("Every day")
+    assert page.do("person")["request"]["id"] == r["request"]["id"]       # the same card, until it is sent
+    assert re.fullmatch("[0-9A-F]{6}", page.press_send(r)["number"])
     for given in ({}, {"team": "cards"}, {"team": "lending"}, {"unsure": True}):
         again = page.do("person", **given)
         assert again["already"] and again["texts"] == [] and again["team"]["names"]["en"] == "Cards"
@@ -161,12 +168,14 @@ def test_a_person_with_the_model_down_is_one_case(page):
 
 
 def test_not_knowing_the_team_goes_to_customer_care(page):
-    assert page.start().do("person", unsure=True)["team"]["names"]["en"] == "Customer Care" and len(page.cases()) == 1
+    r = page.start().do("person", unsure=True)
+    assert r["team"]["names"]["en"] == "Customer Care" and page.press_send(r) and len(page.cases()) == 1
 
 
 def test_the_topic_opened_says_the_team(page):
     page.start().say("¿Qué impuestos pago?", opens("savings-tax"), "El 19 %")
-    assert page.do("person")["team"]["names"]["en"] == "Savings"
+    r = page.do("person")
+    assert r["team"]["names"]["en"] == "Savings" and page.press_send(r)
     assert "Savings" not in page.cases()[0]["summary_en"] and "looked at" in page.cases()[0]["summary_en"]
     page.start().say("Dos cosas", opens("savings-tax", "card-limits"), "Vale")
     assert len(page.do("person")["teams"]) == 7
@@ -176,20 +185,23 @@ def test_pressing_many_times_at_once_is_one_case(page):
     page.start()
     with concurrent.futures.ThreadPoolExecutor(8) as pool:
         found = list(pool.map(lambda n: page.call("person", id=page.id, team=["cards", "savings"][n % 2]), range(10)))
-    assert all(status == 200 for status, _ in found) and sum(not r["already"] for _, r in found) == 1 and len(page.cases()) == 1
+    assert all(status == 200 for status, _ in found) and len({r["request"]["id"] for _, r in found}) == 2 and not page.cases()      # one card for each team
+    with concurrent.futures.ThreadPoolExecutor(8) as pool:
+        sent = list(pool.map(lambda x: page.call("send", id=page.id, request=x[1]["request"]["id"]), found))
+    assert {status for status, _ in sent} <= {200, 400} and len({r["number"] for _, r in sent if r.get("number")}) == 1 and len(page.cases()) == 1
 
 
 def test_a_person_does_not_wait_for_the_assistant(page):
     page.start().turns = ["Hola"]
     with page.app.turn({"id": page.id}) as chat:
         assert page.call("message", id=page.id, text="hola") == (409, {"error": "busy"})
-        assert page.do("person", team="cards")["texts"]
+        page.press_send(page.do("person", team="cards"))
         page.turns = []
         chat.send("hola")       # it saves what it had, which did not know about the person
     r = page.say("¿sigues ahí?", "Sí")
     assert "asked for a person with a button" in json.dumps(page.model.seen[-1]["messages"]) and r["reply"] == "Sí"
     page.say("¿y ahora?", "Sí")
-    assert json.dumps(page.model.seen[-1]["messages"]).count("asked for a person with a button") == 1
+    assert json.dumps(page.model.seen[-1]["messages"]).count("asked for a person with a button") == 1 == json.dumps(page.model.seen[-1]["messages"]).count("somebody has it now")
     page.signals = ["upset"]
     page.say("¡inútiles!", "Lo siento")
     page.say("¡inútiles!", "Lo siento")
@@ -197,7 +209,7 @@ def test_a_person_does_not_wait_for_the_assistant(page):
 
 
 def test_theft_goes_to_security_even_if_somebody_has_the_case(page):
-    page.start().do("person", team="cards")
+    page.press_send(page.start().do("person", team="cards"))
     r = page.do("person", urgent=True)
     assert not r["already"] and r["team"]["all_day"] and r["team"]["names"]["es"] == "Seguridad"
     assert page.do("person", urgent=True)["already"]
@@ -206,8 +218,10 @@ def test_theft_goes_to_security_even_if_somebody_has_the_case(page):
 
 def test_a_team_that_does_not_speak_the_language_says_so(page):
     r = page.start("jonas").do("person", team="savings", language="de")
-    assert r["texts"][0].startswith("Ich verbinde Sie mit Sparen") and "spricht Ihre Sprache nicht" in r["texts"][1]
-    assert page.cases()[0]["human_language"] == ["es", "ca", "en", "translation"]
+    assert r["request"]["languages"] == ["translation", "es", "ca", "en"] and r["request"]["names"]["de"] == "Sparen"
+    assert page.call("send", id=page.id, request=r["request"]["id"]) == (400, {"error": "refused"}) and not page.cases()      # the language is needed
+    assert page.press_send(r, "ca")
+    assert page.cases()[0]["human_language"] == ["es", "ca", "en", "translation"] and page.cases()[0]["language_chosen"] == "ca"
 
 
 # ---- The language
@@ -297,7 +311,7 @@ def test_nothing_internal_reaches_the_customer(page):
             r = page.say(text, opens(topic), rests("Vale.", *everything, *([card] if card else [])))
             sent = json.dumps(r, ensure_ascii=False)
             assert not [s for s in secrets if s in sent] and "internal" not in sent and "fraud_alert" not in sent and "escalation" not in sent
-            assert set(r) == {"message", "language", "first", "results", "checking", "reply", "notices", "question", "sources", "looked"}
+            assert set(r) == {"message", "language", "first", "results", "checking", "reply", "notices", "question", "sources", "looked", "requests", "options"}
             assert all(set(p) == {"name", "text", "terms", "reviewed", "links"} and p["name"] not in names for p in r["sources"])
             count += len(r["sources"])
         event = db.all("select body from event where conversation = %s and body->>'kind' = 'sources'", page.id)

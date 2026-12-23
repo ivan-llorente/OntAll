@@ -1,5 +1,6 @@
 // The customer's page: /chat/<customer>. Its fixed texts come from the company's cards, in every language, and never from the model.
 // Here nothing is decided: the server says what there is to show, and only what a customer may read.
+import { people } from "./customer-person.js";
 import { card, correct, make } from "./dom.js";
 
 const $ = id => document.getElementById(id), said = $("said"), text = $("text"), choose = $("choose");
@@ -114,6 +115,7 @@ function under(r) {     // what goes below a reply: where it comes from, not rig
   const box = make("div", "under"), row = make("div", "row");
   if (r.sources.length) row.append(make("details", "fold", named(make("summary"), "source"), ...r.sources.map(piece)));
   row.append(wrong(r.message));
+  if (r.options) box.append(make("div", "row ways", named(button(() => person({ manager: true })), "manager"), named(button(take.complain), "complain")));     // they do not agree, or something was refused
   if (!r.question) { latest = named(button(() => { latest?.remove(); latest = null; send("simpler", {}); }, "plain"), "simpler"); row.append(latest); }
   if (!r.sources.length && r.looked.length) box.append(live(make("p", "note small"), e => { e.textContent = t("looked_at", { topics: r.looked.join(", ") }); }));
   box.append(row); said.append(box); down();
@@ -126,7 +128,8 @@ function wrong(message) {
     return make("label", "check", input, named(make("span"), kind));
   });
   note.rows = 2; note.maxLength = 1000; error.setAttribute("role", "alert");
-  form.append(make("fieldset", "", named(make("legend"), "what_wrong"), ...kinds), make("label", "field", named(make("span"), "note"), note), error, named(go, "send"));
+  const answer = who === "customer" ? [make("div", "row", named(make("p", "note small"), "wants_answer"), named(button(take.complain), "complain"))] : [];     // this is not a complaint
+  form.append(make("fieldset", "", named(make("legend"), "what_wrong"), ...kinds), make("label", "field", named(make("span"), "note"), note), error, make("div", "row", named(go, "send")), ...answer);
   const all = make("details", "fold", named(make("summary"), "not_right"), form);
   form.onsubmit = async e => {
     e.preventDefault(); go.disabled = true; error.textContent = "";
@@ -156,9 +159,10 @@ async function send(name, body, mine, own) {
   if (r.reply) under(r);
   r.notices.forEach(x => add("fixed", "assistant", from(x, r.language)));
   if (r.question) question(r.question);
+  r.requests.forEach(x => take.request(x));
   if (r.contact) whom("contact");
   if (r.checking) watch();
-  tell([...r.first, ...r.results.map(x => x.text), r.reply, ...r.notices, r.question?.text, r.question?.card?.warning].filter(Boolean).join(" "), r.language);
+  tell([...r.first, ...r.results.map(x => x.text), r.reply, ...r.notices, r.question?.text, r.question?.card?.warning, r.requests.length ? t("send_request") : ""].filter(Boolean).join(" "), r.language);
   back();
   if (place && place.getBoundingClientRect().top < $("top").getBoundingClientRect().bottom) place.scrollIntoView();     // a long reply is read from its beginning
 }
@@ -180,12 +184,8 @@ async function person(body) {
 function handed(r) {     // who has the case, and when there are people
   if (r.already) return fixedText("already", () => ({ department: r.team.names[language] }));
   r.texts.forEach(x => add("fixed", "assistant", from(x, language)));
-  if (!r.team.hours) return tell(r.texts.join(" "), language);
-  const hours = add("", "assistant", live(make("span"), e => {      // the cards only say it in English, except when it is always
-    const [before, after] = t("hours").split("{hours}"), h = from(r.team.all_day ? t("all_day") : r.team.hours, r.team.all_day ? language : "en");
-    e.replaceChildren(before, h, after);
-  }));
-  tell([...r.texts, hours.lastChild.textContent].join(" "), language);
+  if (r.request) take.request(r.request, r.team);
+  tell(r.texts.join(" "), language);
 }
 
 let form = null;     // only one at a time
@@ -208,6 +208,7 @@ function whom(name, body = {}) {     // where to call somebody who is not identi
   said.append(mine); down();
   if (name === "urgent") called.focus({ preventScroll: true });
 }
+const take = people({ t, named, live, call, add, tell, button, down, whom, watch, back, language: () => language, country });
 const clearTeams = () => { said.querySelectorAll(".teams").forEach(x => x.remove()); };
 
 const browser = () => {     // a random name for this browser, to count its warnings. It says nothing of who it is

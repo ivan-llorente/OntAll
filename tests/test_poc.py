@@ -16,7 +16,7 @@ import explain
 import server
 from assistant import db as database
 from assistant import knowledge, loading
-from assistant.chat import Conversation, start
+from assistant.chat import Conversation, send_request, start
 from assistant.db import Database, as_customer
 from assistant.guard import with_values
 from assistant.knowledge import Company, as_json
@@ -108,6 +108,7 @@ def test_every_case_through_the_agent(folder, case, talk, companies):
     assert any(e["kind"] == "done" for e in chat.trace) == (case["expect"] == "allowed")
     assert (chat.everything() == before) == (case["expect"] != "allowed")
     if case.get("to"):
+        press_send(chat, r)
         (package,) = chat.systems.cases().values()
         shape = companies[folder].model["handover"]
         assert set(package) == {*shape["filled_by_code"], *shape["filled_by_model"]}
@@ -292,18 +293,28 @@ def test_the_human_agents_model_does_see_it(bank):
     assert "never_promise" in json.dumps(chat.model.seen) and "close_alert" in json.dumps(chat.model.seen)
 
 
+def press_send(chat, r):
+    """The customer sends the requests that this turn left on their screen."""
+    for x in r["requests"]:
+        if not x["sent"]:
+            send_request(chat.systems.db, chat.key, x["id"], answers=x["languages"] and "translation")
+
+
 def test_asking_for_a_person_twice_opens_one_case(bank):
     ask = [("pass_to_team", {"department": "customer-care", "reason": "customer_asks", "language": "eu", "case_in_english": "Wants a person"})]
     chat = bank(ask, "Bai", ask, "Bai", customer="ane")
     r = chat.send("Pertsona batekin hitz egin nahi dut")
-    assert len(r["notices"]) == 2 and not chat.send("Pertsona bat!")["notices"]
+    assert not r["notices"] and not chat.systems.cases()          # nobody has it until they send it
+    again = chat.send("Pertsona bat!")
+    assert [x["id"] for x in again["requests"]] == [x["id"] for x in r["requests"]]        # the same card again
+    press_send(chat, again)
     (package,) = chat.systems.cases().values()
     assert package["summary_en"] == "Wants a person" and package["human_language"] == ["es", "ca", "en", "translation"]
 
 
 def test_the_agent_starts_from_the_case(bank, companies):
     chat = bank([call({"action": "cancel-deposit", "target": "p-ane", "parameter": {}, "language": "eu"})], "Bai", customer="ane")
-    chat.send("Nire gordailua bertan behera utzi nahi dut")
+    press_send(chat, chat.send("Nire gordailua bertan behera utzi nahi dut"))
     (case,) = chat.systems.cases()
     model = Scripted("Start here")
     with Conversation(chat.systems.db, start(chat.systems, agent="es-savings", case_id=case), model) as c:

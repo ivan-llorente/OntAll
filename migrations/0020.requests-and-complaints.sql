@@ -1,4 +1,4 @@
--- depends: 0018.versions
+-- depends: 0019.extractions
 
 -- A request that the customer has in front of them and has not sent yet. Nobody of the staff sees it until they do
 alter table support_case add column waiting boolean not null default false;

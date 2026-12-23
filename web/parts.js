@@ -79,7 +79,9 @@ export function event(e, address) {
     unknown: ["code", "Not confirmed", `${thing}. The system did not answer. It will be read again`, ["wait", "Not known"]],
     news: ["code", "Read again", "The data says how it ended", { done: ["good", "Done"], failed: ["bad", "Not done"], unknown: ["wait", "A person will check it"] }[e.state]],
     no_answer: ["person", "The identity service did not answer", "Simulated", ["bad", "No answer"]],
-    handover: ["code", `Passed to ${words(e.to)}`, `Reason: ${words(e.reason)}`],
+    handover: ["code", e.waiting ? `Wrote a request for ${words(e.to)}` : `Passed to ${words(e.to)}`, `Reason: ${words(e.reason)}`, e.waiting ? ["wait", "The customer has to send it"] : null],
+    sent: ["person", `Sent the request to ${words(e.to)}`, "With its button. Now somebody has it"],
+    said: ["person", "Wrote", e.text],
     country: ["code", e.market ? `They chose the country ${e.market}` : "Asked for the country", e.topic ? `${capital(words(e.topic))} is not the same in all of them` : ""],
     signals: ["model", `Noticed: ${(e.signals || []).map(words).join(", ")}`, "It only points it out. Code decides what follows"],
     escalation: ["code", e.how === "pass" ? "A rule passes it to a person" : "A rule offers a person", `${capital(words(e.rule))}. Team: ${words(e.to)}`],
@@ -88,6 +90,6 @@ export function event(e, address) {
     error: ["model", "The model failed", e.error, ["bad", "Error"]],
   }[e.kind] || ["code", words(e.kind), ""];
   const inside = make("div", "", make("div", "row", make("b", "", title), ...(tag ? [make("span", `tag ${tag[0]}`, tag[1])] : [])), ...(text ? [make("p", "", text)] : []));
-  if (e.kind === "handover" && address) inside.append(link("Open the case", address(`/cases/${encodeURIComponent(e.case)}`), "small"));
+  if ((e.kind === "handover" && !e.waiting || e.kind === "sent") && address) inside.append(link("Open the case", address(`/cases/${encodeURIComponent(e.case)}`), "small"));
   return make("li", "", make("span", `by by-${by}`, capital(by)), inside);
 }

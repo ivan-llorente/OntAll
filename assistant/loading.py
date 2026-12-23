@@ -225,5 +225,5 @@ def seed(db, company, space=None):
 def clear(db, space):
     with db.tx() as c:
         c.execute("delete from snapshot s using conversation v where v.space = %s and starts_with(s.key, 'session/' || v.id || '/')", (space,))
-        for table in ("thing", "human_agent", "conversation", "action_done", "to_sign", "support_case", "complaint", "event"):
+        for table in ("thing", "human_agent", "conversation", "action_done", "to_sign", "support_case", "event"):
             c.execute(f"delete from {table} where space = %s", (space,))

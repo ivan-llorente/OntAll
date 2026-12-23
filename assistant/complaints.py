@@ -75,7 +75,7 @@ def file(db, company, systems, session, text, act=True):
             c.execute("insert into event (space, conversation, body) values (%s, %s, %s)", (systems.space, session.id, as_jsonb({"at": now.isoformat(timespec="seconds"), "kind": "handover", "case": key, "to": to, "reason": "complaint"})))
             c.execute("update conversation set aside = aside || %s where id = %s",
                       (as_jsonb([{"says": f"The customer has made a formal complaint, number {row['number']}, and the chat has given them the number. Another team reviews it."}]), session.id))
-    if act:
+    if new and act:
         _ask(company, systems, session, row)
     return {"number": row["number"], "text": row["text"], "at": row["at"].isoformat(), "due": row["due"] and row["due"].isoformat(), "next": row["about"]["next"], "until": row["about"]["until"]}
 
