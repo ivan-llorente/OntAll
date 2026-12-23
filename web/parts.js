@@ -1,0 +1,48 @@
+// Pieces that several pages show the same way.
+import { make } from "./frame.js";
+
+export const words = x => String(x).replaceAll("_", " ").replaceAll("-", " ");
+export const capital = x => x.charAt(0).toUpperCase() + x.slice(1);
+export const button = (text, work, cls = "") => { const b = make("button", cls, text); b.type = "button"; b.onclick = work; return b; };
+export const fold = (title, ...inside) => make("details", "fold", make("summary", "", title), ...inside);
+
+export function link(text, href, cls = "") { const a = make("a", cls, text); a.href = href; return a; }
+
+export function facts(rows) {     // [name, ...what it is]
+  const dl = make("dl", "facts");
+  for (const [name, ...value] of rows) dl.append(make("dt", "", name), make("dd", "", ...value));
+  return dl;
+}
+
+export function data(value) {     // any value of the program, to be read by a person
+  if (value === null || value === undefined || value === "") return "None";
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (typeof value !== "object") return String(value);
+  if (Array.isArray(value)) return value.length ? value.every(x => typeof x !== "object") ? value.join(", ") : make("div", "stack", ...value.map(data)) : "None";
+  return facts(Object.entries(value).map(([k, v]) => [capital(words(k)), data(v)]));
+}
+
+export function noModel(model) {
+  return make("div", "notice", make("p", "", `${model.key} is not set, so the model cannot be called. Stop the server, set it and start it again.`));
+}
+
+// ---- What happened inside: one row for each event, with who did it. The same list for the chat and for the experiments
+export function event(e, address) {
+  const thing = e.action && `${capital(words(e.action))} on ${e.target}` + (Object.keys(e.parameters || {}).length ? `, ${Object.entries(e.parameters).map(([k, v]) => `${words(k)}: ${v}`).join(", ")}` : "");
+  const [by, title, text, tag] = {
+    topic: ["model", `Opened the topic ${words(e.topic)}`, (e.cards || []).join(", ")],
+    search: ["model", `Looked for topics: ${e.words}`, (e.topics || []).join(", ")],
+    data: ["data", "Read the customer's data", (e.read || []).join(", ")],
+    decision: ["code", "Decided", `${thing}. Rule: ${words(e.rule)}${e.to ? `. Goes to ${words(e.to)}` : ""}`, [/^(needs|to)_/.test(e.result) ? "wait" : e.result === "allowed" ? "good" : "bad", capital(words(e.result || ""))]],
+    done: ["code", "Action done", thing, ["good", "Done"]],
+    handover: ["code", `Passed to ${words(e.to)}`, `Reason: ${words(e.reason)}`],
+    signals: ["model", `Noticed: ${(e.signals || []).map(words).join(", ")}`, "It only points it out. Code decides what follows"],
+    escalation: ["code", e.how === "pass" ? "A rule passes it to a person" : "A rule offers a person", `${capital(words(e.rule))}. Team: ${words(e.to)}`],
+    not_verified: ["person", "Identity check failed", "Simulated", ["bad", "Failed"]],
+    verified: ["person", "Identity verified", "Simulated: a real channel gets it from the app", ["good", "Verified"]],
+    error: ["model", "The model failed", e.error, ["bad", "Error"]],
+  }[e.kind] || ["code", words(e.kind), ""];
+  const inside = make("div", "", make("div", "row", make("b", "", title), ...(tag ? [make("span", `tag ${tag[0]}`, tag[1])] : [])), ...(text ? [make("p", "", text)] : []));
+  if (e.kind === "handover" && address) inside.append(link("Open the case", address(`/cases/${encodeURIComponent(e.case)}`), "small"));
+  return make("li", "", make("span", `by by-${by}`, capital(by)), inside);
+}

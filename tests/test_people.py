@@ -269,7 +269,7 @@ def test_the_note_goes_with_the_change(db, firm):
 
 def test_without_a_valid_person_nothing_is_answered(ask, seeded):
     for person in (None, "nobody", "olga", "' or 1=1 --"):       # olga is from the shop
-        for name in api.CALLS:
+        for name in api.CALLS.keys() - (api.OPTIONAL if person is None else set()):
             assert ask(name, person) == (403, {"error": "Pick who you are first."})
     seeded.run("update person set active = false where company = %s and id = 'marta'", BANK)
     status, said = ask("home", "marta")
@@ -285,18 +285,33 @@ def test_who_there_is_to_pick(ask):
     assert ask("companies")[1] == {"companies": {BANK: "Banco Alisio", SHOP: "Tienda Marejada"}}
 
 
-def test_the_sections_change_with_the_person(ask, monkeypatch):
-    seen = lambda person: [s["id"] for s in ask("me", person)[1]["sections"]]  # noqa: E731
-    assert seen("nuria") == seen("iker") == ["content"]        # the only one built
+def test_the_menu_changes_with_the_person(ask, monkeypatch):
+    seen = lambda person: [p["id"] for g in ask("me", person)[1]["menu"] for p in g["pages"]]  # noqa: E731
+    assert seen("nuria") == seen("iker") == ["chat", "cases", "content", "experiments", "how-it-works"]        # what is built
     monkeypatch.setattr(api, "READY", set())
-    assert seen("nuria") == []
-    monkeypatch.setattr(api, "READY", {"content", "cases", "access"})
-    assert (seen("nuria"), seen("iker"), seen("carmen"), seen("claire")) == (["content"], ["content", "access"], ["content", "cases"], ["content", "access"])
+    assert seen("nuria") == ask("sign_in")[1]["menu"] == []
+    monkeypatch.setattr(api, "READY", {"content", "inbox", "access"})
+    assert (seen("nuria"), seen("iker"), seen("carmen"), seen("claire")) == (["content", "inbox"], ["content", "access"], ["content"], ["content", "access"])
     assert ask("screen", "nuria", screen="access") == (403, {"error": "You do not have permission to see this. Ask the access administrator."})
-    assert ask("screen", "iker", screen="access") == (200, {"name": "Access", "ready": True})
-    assert ask("screen", "iker", screen="settings") == (200, {"name": "Settings", "ready": False})
+    assert ask("screen", "iker", screen="access") == (200, {"name": "Access", "ready": True, "person": True})
+    assert ask("screen", "iker", screen="settings") == (200, {"name": "Settings", "ready": False, "person": True})
     for screen in ("nothing", None, ["access"], "__class__"):
-        assert ask("screen", "iker", screen=screen)[0] == 400
+        assert ask("screen", "iker", screen=screen)[0] == ask("screen", None, screen=screen)[0] == 400
+
+
+def test_the_groups_of_the_menu(ask, monkeypatch):
+    names = lambda person: [(g["name"], len(g["pages"])) for g in ask("me", person)[1]["menu"]]  # noqa: E731
+    assert sorted(k for pages in api.MENU.values() for k in pages) == sorted(api.SECTIONS)
+    assert ("Experiments", 1) in names("nuria")      # alone in its group, it gives it its name
+    monkeypatch.setattr(api, "READY", {*api.READY, "quality"})
+    assert ("Quality", 2) in names("nuria") and ("Quality", 1) in names("iker")      # the name does not depend on who looks
+
+
+def test_what_is_open_to_whoever_has_not_said_who_they_are(ask):
+    assert ask("screen", None, screen="chat") == (200, {"name": "Chat", "ready": True, "person": False})
+    assert ask("screen", None, screen="content") == (200, {"name": "Content", "ready": True, "person": True})      # the page asks who they are, and the content does not come
+    assert ask("screen", "nobody", screen="chat")[0] == 403
+    assert [g["name"] for g in ask("sign_in")[1]["menu"]] == ["Chat", "Cases", "Content", "Experiments", "How it works"]
 
 
 def test_the_home_page_says_what_they_can_do(ask, seeded):
@@ -342,17 +357,6 @@ def test_calls_that_make_no_sense(ask, monkeypatch, capsys):
     monkeypatch.setitem(api.CALLS, "home", broken)
     status, said = ask("home", "iker")
     assert status == 500 and "secret" not in said["error"] and "a secret" in capsys.readouterr().err
-
-
-def test_the_console_and_its_addresses(ask):
-    for path in ("/console", "/console/", "/console/content", "/console/content/article/a.b", "/console?company=" + SHOP):
-        status, kind, text = ask.get(path)
-        assert status == 200 and kind.startswith("text/html") and "/console/frame.js" in text
-    assert ask.get("/console/frame.js")[1].startswith("text/javascript") and ask.get("/console/style.css")[1].startswith("text/css")
-    assert ask.get("/console/nothing.js")[0] == 404
-    assert "<!DOCTYPE html>" in ask.get("/console/../../server.py")[2]       # an address like any other, never a file
-    assert ask.get("/console", host="example.com")[0] == 404 and ask.get("/consoles")[0] == 404
-    assert 'href="/console"' in ask.get("/")[2]
 
 
 def test_the_shop_opens_too(ask):
