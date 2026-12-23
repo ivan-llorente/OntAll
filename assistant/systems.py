@@ -3,6 +3,7 @@ A change is asked for and then read again. What is read decides whether it was d
 import time
 import uuid
 
+from . import tracing
 from .db import as_customer, as_jsonb
 
 STILL = {"result": "denied", "rule": "still_checking", "say": "An earlier change is still being checked, so this cannot be repeated yet.", "department": None}
@@ -305,4 +306,4 @@ class Systems:
         return {r["id"]: r["body"] for r in self.db.all("select id, body from support_case where space = %s and not waiting order by at desc limit 50", self.space)}
 
     def log(self, conversation, event):
-        return self.db.one("insert into event (space, conversation, body) values (%s, %s, %s) returning id", self.space, conversation, as_jsonb(event))["id"]
+        return tracing.save(self.db, self.company.folder, self.space, conversation, event)

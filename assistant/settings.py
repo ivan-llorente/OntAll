@@ -41,8 +41,8 @@ SETTINGS = {
     "policies.country_may_tighten": Setting("May a country make a common policy stricter?", True, YES_NO, "It can never relax it"),
     "due": Setting("Working days to sign", {"high": 1, "medium": 2, "low": 5},
                    [({"high": 1, "medium": 2, "low": 5}, "1, 2 and 5"), ({"high": 2, "medium": 5, "low": 10}, "2, 5 and 10")], "High, medium and low risk"),
-    "trace.keep_values": Setting("Keep what was checked in each decision", True, YES_NO, "Apart from the customer's identity", used=False),
-    "trace.days": Setting("Days that it is kept", 90, _numbers(30, 90, 365), "Then it is deleted", used=False),
+    "trace.keep_values": Setting("Keep what was checked in each decision", True, YES_NO, "Apart from the customer's identity"),
+    "trace.days": Setting("Days that it is kept", 90, _numbers(30, 90, 365), "Then it is deleted"),
 }
 
 

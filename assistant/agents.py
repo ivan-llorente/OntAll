@@ -8,7 +8,8 @@ from strands.tools.tools import PythonAgentTool
 
 from .db import Snapshots
 from .guard import NUMBERS, Gate
-from .knowledge import as_json
+from .knowledge import as_json, check
+from .tracing import pieces
 
 DEFAULTS = {"anthropic": ("ANTHROPIC_API_KEY", "claude-sonnet-5-6"), "openai": ("OPENAI_API_KEY", "gpt-6.2-sol")}
 STARTS = {"anthropic": "claude-", "openai": "gpt-"}     # how the names of their models begin
@@ -118,6 +119,9 @@ def make_model(model=None):
     return OpenAIResponsesModel(client_args=args, model_id=p["model"])
 
 
+ONE = {all_: kind for kind, all_ in check.PLURAL.items()}      # articles: article
+
+
 def tool(name, description, properties, function, optional=()):
     def call(tool_use, **_):
         value = function(tool_use["input"], tool_use["toolUseId"])
@@ -133,7 +137,9 @@ def opening(company, session, tell, topic, **more):
     found = company.topic(session.market, session.assistant, topic)
     if found and topic not in session.opened:
         session.opened.append(topic)
-    tell("topic", topic=topic, cards=[c for kind, group in (found or {}).items() if kind != "department" for c in group], **more)
+    given = [(ONE[kind], c) for kind, group in (found or {}).items() if kind != "department" for c in group]
+    known = [("topic", topic)] if found and topic in company.group(session.market, session.assistant, "topic") else []
+    tell("topic", topic=topic, cards=[c for _, c in given], release=company.release, pieces=pieces(company.db, company.folder, company.release, [*known, *given]), **more)
     return found or "There is no such topic. Use one from the map."
 
 
