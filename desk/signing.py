@@ -2,7 +2,7 @@
 from assistant.db import as_jsonb
 from assistant.settings import setting
 
-from . import drafts, evidence, people, publishing, risk, testing
+from . import drafts, evidence, people, proposing, publishing, risk, testing
 from .content import number, one_of, title
 from .errors import Changed, Mistake, NotAllowed
 from .languages import KIND
@@ -480,7 +480,7 @@ def get(db, company, who, given):
     signers, can = _in_words(db, draft, request, who, now)
     pieces = [{"kind": kind, "id": id, "name": title(kind, e["body"] or e["before"]), "department": " and ".join(dict.fromkeys(cards["department"][x[1]]["name"] for x in _touched({(kind, id): e}, now["markets"], now["texts"]))),
                "state": "removed" if not e["body"] else "changed" if e["before"] else "new", "changes": _changes(documents, cards, kind, e), "countries": _where(e, now["markets"], now["staff"]),
-               "sources": drafts.check.sources(e["body"] or e["before"]), "proof": evidence.of_piece(documents, cards, kind, e)}
+               "sources": drafts.check.sources(e["body"] or e["before"]), "proof": evidence.of_piece(documents, cards, kind, e), "asked": proposing.history(db, draft["id"], kind, id, e["body"])}
               for (kind, id), e in now["edits"].items()]
     decided = [] if can else [{"by": names.get(s["person"], s["person"]), "as": s["as_key"], "decision": s["decision"], "reason": s["reason"], "evidence": s["evidence"], "at": s["at"].isoformat()}
                               for s in db.all("select * from signature where request = %s order by id", request["id"])]

@@ -250,6 +250,8 @@ ins,del{border-radius:2px;text-decoration-thickness:2px}ins{background:var(--on-
 .improve .fold>*+*{margin-top:var(--s2)}.improved table{table-layout:fixed}.improved :is(th,td):nth-child(n+2){width:28%}
 @media(max-width:900px){.improved th.title{display:block;border:0;padding:0}.improved :is(th,td):nth-child(n+2){width:100%}.improved tr{padding-block:var(--s3)}}
 
+/* asking for a change */
+.wish{scroll-margin-top:calc(var(--bar) + 16px)}.wish:focus{outline:none}.wish .tabs button{border-color:var(--edge)}
 /* signing a change: the ways to decide weigh the same */
 .decide .ways>button{flex:1 1 140px;max-width:220px}#signature{scroll-margin-top:calc(var(--bar) + 16px)}.quote:is(p){white-space:pre-wrap}.panel h3+ul.links{gap:var(--s2) var(--s5)}
 /* the inbox, and a proposal sentence by sentence */

@@ -36,7 +36,7 @@ export async function show(box, { call, make, address, move, visit, options, say
     rows.replaceChildren(table(["Version", "What changed", "Who", "Found", "Did it help?", ""], shown.map(v => [
       [make("div", "row", make("b", "", `Version ${v.version}`), ...(v.in_use ? [make("span", "tag good", "In use")] : v.removed ? [make("span", "tag bad", "Removed")] : [])), make("span", "note", day(v.at))],
       [make("p", "", v.what.join(", ")), ...(v.reason ? [make("p", "note", `“${v.reason}”`)] : [])],
-      [make("p", "", v.who), ...(v.draft ? [link("See the change", address(`/reviews/${v.draft}`))] : [])],
+      [make("p", "", v.who), ...v.asked.map(x => make("p", "note", `${x}.`)), ...(v.draft ? [link("See the change", address(`/reviews/${v.draft}`))] : [])],
       v.found ? [make("p", "", `${v.found.right} of ${v.found.n}`), make("p", "note", `${v.found.model}, ${day(v.found.at)}`)] : make("span", "note", "Not tested"),
       helped(v), back(v)]), "versions"),
     ...(shown.length < all.length ? [button(`Show all ${all.length}`, () => { paint(true); say(many(all.length, "version")); rows.querySelectorAll("tbody tr")[FIRST].querySelector("a, button")?.focus(); })] : []));

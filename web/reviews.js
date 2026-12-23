@@ -44,7 +44,7 @@ export async function show(box, desk, id) {
   }
   function changes(p) {
     const old = data.draft.state === "published", says = { new: "New", removed: "It is removed", changed: "Changed" }, was = before;
-    return make("div", "stack", make("div", "row", make("h3", "", p.name), make("span", "tag", says[p.state]), make("span", "note", `${sort(p.kind)}, ${p.department}`), p.kind === "document" ? link("See them in Words and texts", address("/words/texts")) : link("See it in Content", address(`/content/${p.kind}/${encodeURIComponent(p.id)}`))),
+    return make("div", "stack", make("div", "row", make("h3", "", p.name), make("span", "tag", says[p.state]), make("span", "note", `${sort(p.kind)}, ${p.department}`), p.kind === "document" ? link("See them in Words and texts", address("/words/texts")) : link("See it in Content", address(`/content/${p.kind}/${encodeURIComponent(p.id)}`))), ...p.asked.map(x => make("p", "note", `${x}.`)),
       ...p.changes.map(c => {
         const fresh = was && (l => !was.has(`${p.id} ${c.field} ${text(l)}`)), sides = [...(p.state === "new" ? [] : [side(old ? "Before" : "Published now", c.before, "del", "Removed", false, was && (() => false))]),
           ...(p.state === "removed" ? [] : [side(old ? "After" : "Proposed", c.after, "ins", "Added", p.proof.some(x => x.field === c.field), fresh)])];
