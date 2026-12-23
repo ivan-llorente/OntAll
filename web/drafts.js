@@ -2,6 +2,7 @@
 // What is typed is kept here and saved by itself a second later. Nothing on the page is painted again while somebody types: only what is said about it.
 import { improve } from "./drafts-test.js";
 import { signature } from "./drafts-ask.js";
+import { wish } from "./drafts-propose.js";
 import { button, facts, fold, link, marked, sort, words } from "./parts.js";
 
 const WAIT = 1000, OWN = "by_market.";
@@ -137,12 +138,12 @@ async function edit(box, desk, id) {
     await flush();
     if (clash || failed) return say("First settle what is above.");
     try {
-      const reply = await call(`draft_${name}`, { id, revision: data.draft.revision, page: at, ...args });
+      const reply = await call(name.includes("_") ? name : `draft_${name}`, { id, revision: data.draft.revision, page: at, ...args });
       if (done && done(reply)) return;
       data = reply; sync(); render(focus); status(`Saved ${clock(data.draft.updated)}`);
     } catch (e) {
       if (e.status === 409) { data = await call("draft_get", { id, edit: change, page: at }); sync(); render(); }
-      paintTop(e.status === 409 ? `${e.message} This is how it is now. Do it again if you still want to.` : e.message);
+      paintTop(e.status === 409 && !name.includes("_") ? `${e.message} This is how it is now. Do it again if you still want to.` : e.message);
     }
   }
 
@@ -426,7 +427,8 @@ async function edit(box, desk, id) {
   // Testing it against what is published. The panel is made once, and asks again after each change
   const ready = async () => { await flush(); return !clash && !failed; }, revision = () => data.draft.revision;
   const sign = signature(desk, id, { revision, ready }), test = improve(desk, id, { act, revision, ready, painted: () => sign.changed() });
-  function refresh() { watch.forEach(w => w()); if (alive()) paintTop(); test.changed(); sign.changed(); }
+  const ask = at && at.kind !== "document" && !data.draft.says ? wish(desk, id, at, { act, revision, ready }) : null;
+  function refresh() { watch.forEach(w => w()); if (alive()) paintTop(); test.changed(); sign.changed(); ask?.changed(); }
   function repaint() {     // everything, leaving who is typing where they were
     const now = document.activeElement, box = now?.closest(".edit [id]"), all = x => [...x.querySelectorAll("input,textarea,select,button")], n = box ? all(box).indexOf(now) : -1, [from, to] = n < 0 ? [] : [now.selectionStart, now.selectionEnd];
     render(); if (n < 0) return;
@@ -437,6 +439,7 @@ async function edit(box, desk, id) {
     watch = []; const p = data.piece, y = scrollY;
     heads.replaceChildren(head()); main.replaceChildren(); side.replaceChildren();
     if (p) {
+      if (ask && p.state !== "removed" && p.written_here) main.append(ask.node);
       if (p.state === "removed") main.append(make("section", "panel", make("p", "", "It will not exist when this draft is published. Until then, customers still get it.")));
       else {
         if (p.kind === "article") {
