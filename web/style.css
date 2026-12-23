@@ -1,0 +1,225 @@
+/* Customer service assistant: the one stylesheet of every page.
+   Idea: "The model talks, code decides." The only strong colour on a page says WHO did something
+   (model, code, person, data) or HOW it ended (good, care, bad). Everything else is quiet: panes split
+   by a line, not floating cards. Every colour comes with a word or a shape. */
+
+/* 1. Tokens ------------------------------------------------------------- */
+:root{
+  color-scheme:light dark;
+  /* surfaces and text */
+  --paper:light-dark(#fff,#0c1f1b);        /* where people read and work */
+  --ground:light-dark(#f2f6f3,#081714);    /* side pane, table head, code */
+  --hover:light-dark(#e7eeea,#17332d);
+  --ink:light-dark(#10231f,#e8f1ec);
+  --soft:light-dark(#4d615b,#a5bab3);      /* secondary text, still 4.5:1 on --ground */
+  --line:light-dark(#d6e0db,#21403a);      /* separates, never the only sign of a control */
+  --edge:light-dark(#71867e,#6d8a82);      /* border of a control, 3:1 */
+  /* brand */
+  --band:light-dark(#00463c,#04342d);--on-band:#fff;--on-band-soft:#c2d8d0;
+  --main:light-dark(#00594c,#9adfc0);--on-main:light-dark(#fff,#04231d);
+  --lime:light-dark(#e3f3c4,#2a4a25);--on-lime:light-dark(#0d3329,#e8f7cc);  /* chosen */
+  --focus:light-dark(#d1452f,#ff9a87);
+  /* who did it */
+  --model:light-dark(#dde6ff,#263c72);--on-model:light-dark(#1a3376,#e2eaff);
+  --code:light-dark(#d5eedd,#1d4a36);--on-code:light-dark(#0a4530,#d4f5e2);
+  --person:light-dark(#ffe1d9,#653126);--on-person:light-dark(#6b2315,#ffe6df);
+  --data:light-dark(#f6e7b4,#52430f);--on-data:light-dark(#4d3b00,#fff0c2);
+  /* how it ended */
+  --good:light-dark(#00614f,#8fd9b6);--bad:light-dark(#ab2c1a,#ff9b89);--care:light-dark(#804600,#f0b96f);
+  --on-good:light-dark(#e2f3ea,#143a2e);--on-bad:light-dark(#fdebe7,#45201a);--on-care:light-dark(#fdf0da,#3d2c10);
+  /* type: five sizes. 13 is the smallest, only for secondary text */
+  --font:system-ui,-apple-system,"Segoe UI Variable Text","Segoe UI",sans-serif;
+  --t1:13px;--t2:15px;--t3:17px;--t4:24px;--t5:34px;
+  /* spacing, steps of 4 */
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;
+  /* radii by role: mark, control, message */
+  --r1:4px;--r2:7px;--r3:14px;
+  --gutter:clamp(16px,2.2vw,32px);--side:272px;--bar:56px;
+}
+[data-theme=light]{color-scheme:light}[data-theme=dark]{color-scheme:dark}
+
+/* 2. Base --------------------------------------------------------------- */
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{scroll-padding-top:calc(var(--bar) + 16px)}
+body{margin:0;min-height:100dvh;background:var(--paper);color:var(--ink);font:var(--t2)/1.5 var(--font);font-variant-numeric:tabular-nums}
+h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0}ul,ol{padding-left:1.2em}p,li{max-width:72ch}
+h1{font-size:var(--t4);line-height:1.2;letter-spacing:-.015em;font-weight:650;text-wrap:balance}
+h2{font-size:var(--t3);line-height:1.3;font-weight:650}h3{font-size:var(--t2);line-height:1.4;font-weight:650}
+a{color:var(--main);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}main:focus{outline:none}
+.note{color:var(--soft)}.small{font-size:var(--t1)}
+.only-read{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:absolute;left:8px;top:-80px;z-index:9;padding:12px 16px;background:var(--paper);border-radius:var(--r2)}.skip:focus{top:6px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3)}
+.stack{display:grid;gap:var(--s3);align-content:start}
+.push{margin-left:auto}
+
+/* 3. Shell: header, optional side, page --------------------------------- */
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:stretch;gap:var(--s5);min-height:var(--bar);padding:0 var(--gutter);background:var(--band);color:var(--on-band)}
+.top :focus-visible{outline-color:#ffb3a5;outline-offset:-3px}
+.brand{display:flex;align-items:center;min-height:44px;color:inherit;font-weight:650;text-decoration:none}
+.nav{display:flex;gap:var(--s1);overflow-x:auto;scrollbar-width:none}
+.nav a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 var(--s3);color:var(--on-band-soft);text-decoration:none;box-shadow:inset 0 0 0 transparent}
+.nav a:hover{color:#fff;text-decoration:underline}
+.nav a[aria-current]{color:#fff;font-weight:650;box-shadow:inset 0 -4px #cdea92}
+.bar{display:flex;flex:1;gap:var(--s5)}
+.who{display:flex;align-items:center;gap:var(--s2);margin-left:auto}
+.who label{position:relative}.who label span{position:absolute;left:12px;top:4px;font-size:12px;line-height:16px;color:var(--on-band-soft);pointer-events:none;white-space:nowrap}
+.who select{width:100%;min-height:46px;padding:19px 34px 3px 11px;line-height:20px;background-color:transparent;border-color:#7fa89d;color:#fff}.who option{color:var(--ink);background:var(--paper)}
+#f-l-company{width:160px}#f-l-person{width:240px}
+.who a{display:flex;align-items:center;min-height:44px;padding:0 var(--s2);color:var(--on-band-soft);text-decoration:none}.who a:hover{color:#fff;text-decoration:underline}.who a[aria-current]{color:#fff;font-weight:650;box-shadow:inset 0 -3px #cdea92}
+#f-open{display:none;margin:6px 0 6px auto;background:none;border-color:#7fa89d;color:#fff}
+
+.shell{display:grid;grid-template-columns:minmax(0,1fr)}
+.shell:has(>.side:not([hidden])){grid-template-columns:var(--side) minmax(0,1fr)}
+.side{background:var(--ground);border-right:1px solid var(--line)}
+.side>summary{display:none}
+.side>div{display:grid;gap:var(--s4);align-content:start;padding:var(--s4) var(--s3) var(--s5)}
+@media(min-width:901px){.side{position:sticky;top:var(--bar);height:calc(100dvh - var(--bar));overflow-y:auto}}
+.side h2{font-size:var(--t2);padding:0 var(--s2)}
+.side .group{padding-bottom:var(--s3);border-bottom:1px solid var(--line)}
+.page{display:grid;gap:var(--s5);align-content:start;padding:var(--s5) var(--gutter) var(--s7)}
+.page>*{width:100%;max-width:1560px}.page>:empty{display:none}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--s3) var(--s5)}
+.head>:first-child{flex:1 1 320px;display:grid;gap:2px}
+.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s4);color:var(--soft)}
+.crumbs a{display:inline-flex;align-items:center;min-height:44px;min-width:44px}.crumbs a+a::before{content:"/";position:absolute;translate:-11px;pointer-events:none;color:var(--soft)}
+/* a page as tall as the window whose panes scroll on their own: chat, cases */
+.page.fill{gap:0;padding:0;grid-template-rows:auto minmax(0,1fr)}.page.fill>*{max-width:none}
+.page.fill>.head{padding:var(--s3) var(--gutter);border-bottom:1px solid var(--line);align-items:center}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,.78fr)}.split>*+*{border-left:1px solid var(--line)}
+@media(min-width:901px){.page.fill{height:calc(100dvh - var(--bar))}.page.fill .split{min-height:0}.split>*{min-height:0;overflow-y:auto}}
+
+/* 4. Controls: all 44 px high ------------------------------------------- */
+button,.button,select,input,textarea{font:inherit;color:inherit;min-height:44px;max-width:100%;border:1px solid var(--edge);border-radius:var(--r2);background-color:var(--paper);padding:9px 14px}
+button,.button{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);line-height:1.3;cursor:pointer;text-decoration:none;font-weight:550}
+button:hover,.button:hover{background-color:var(--hover)}
+.main{background-color:var(--main);border-color:var(--main);color:var(--on-main)}.main:hover{background-color:color-mix(in oklab,var(--main) 86%,var(--ink))}
+.plain{border-color:transparent;background:none;color:var(--main)}
+.danger{border-color:var(--bad);color:var(--bad)}
+button:disabled{border-color:var(--line);background:var(--ground);color:var(--soft);cursor:not-allowed}
+select{appearance:none;padding-right:34px;text-overflow:ellipsis;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(-45deg,transparent 50%,currentColor 50%);background-size:6px 6px;background-position:calc(100% - 19px) 55%,calc(100% - 13px) 55%;background-repeat:no-repeat}
+textarea{resize:vertical}::placeholder{color:var(--soft);opacity:1}
+.field{display:grid;gap:var(--s1);font-weight:550}.field>*{width:100%;font-weight:400}.field small{color:var(--soft);font-size:var(--t1)}
+.field [aria-invalid=true]{border:2px solid var(--bad)}.field .wrong{color:var(--bad)}
+.check{display:inline-flex;align-items:center;gap:var(--s2);min-height:44px}.check input{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--main)}
+/* a few choices, one at a time */
+.tabs{display:inline-flex;flex-wrap:wrap;gap:var(--s1)}.tabs button{border-color:transparent;background:none;padding-inline:12px}
+.tabs button[aria-pressed=true]{background:var(--lime);color:var(--on-lime);font-weight:650;box-shadow:inset 0 0 0 1px var(--edge)}
+.fold>summary{display:flex;align-items:center;gap:var(--s2);min-height:44px;cursor:pointer;font-weight:550}
+.fold>summary::before,.side>summary::before{content:"";flex:none;width:7px;height:7px;margin:0 3px;border:solid;border-width:0 2px 2px 0;rotate:-45deg}
+.fold[open]>summary::before,.side[open]>summary::before{rotate:45deg}
+@media(prefers-reduced-motion:no-preference){.fold>summary::before{transition:rotate .15s}}
+
+/* 5. Lists: side navigation, tree, rows --------------------------------- */
+.list{list-style:none;margin:0;padding:0}.list>li{max-width:none}
+.list a,.list button.pick,.branch>summary{display:flex;align-items:center;gap:var(--s2);width:100%;min-height:44px;padding:6px var(--s2);border:0;border-radius:var(--r2);background:none;color:inherit;font-weight:400;text-align:left;text-decoration:none;justify-content:flex-start;line-height:1.3}
+.list :is(a,button.pick):hover,.branch>summary:hover{background:var(--hover)}
+.list>li>:is([aria-current],[aria-pressed=true]):is(a,button,:hover){background:var(--lime);color:var(--on-lime);font-weight:650;box-shadow:inset 4px 0 var(--main)}
+.list :is(a,button.pick)>:last-child:not(:only-child),.branch>summary>.count{margin-left:auto;flex:none;font-size:var(--t1);font-weight:400;color:var(--soft)}
+.list :is([aria-current],[aria-pressed=true])>:last-child{color:inherit!important}
+.branch>summary{font-weight:600;cursor:pointer}.branch>div{margin-left:13px;padding-left:var(--s2);border-left:1px solid var(--line)}
+.rows{list-style:none;margin:0;padding:0}.rows>*{max-width:none;padding:var(--s3) 0;border-top:1px solid var(--line)}
+.links{display:flex;flex-wrap:wrap;gap:0 var(--s5);list-style:none;margin:0;padding:0}.links a{display:inline-flex;padding-block:4px;align-items:center;min-height:44px;min-width:44px}
+
+/* 6. Panels, tables, facts ---------------------------------------------- */
+.panel{display:grid;gap:var(--s3);align-content:start}                       /* a part of the page: a title and air */
+.panel+.panel{padding-top:var(--s5);border-top:1px solid var(--line)}
+.panel>header{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s4)}.panel>header h2{margin-right:auto}
+.boxed{padding:var(--s4);border:1px solid var(--line);border-radius:var(--r2)}      /* only for something apart: a form, one record */
+.columns{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:var(--s6);align-items:start}
+.table{overflow-x:auto;border-top:1px solid var(--line)}.table.tall{max-height:330px;overflow-y:auto}
+table{border-collapse:collapse;width:100%}
+th,td{padding:11px var(--s4) 11px 0;border-top:1px solid var(--line);text-align:left;vertical-align:top;font-weight:400}:is(th,td):first-child{padding-left:var(--s3)}
+thead th{position:sticky;top:0;border-top:0;background:var(--ground);color:var(--soft);font-size:var(--t1);font-weight:600;padding-block:8px;white-space:nowrap}
+tbody tr:hover{background:var(--hover)}tr[aria-current]{background:var(--lime)!important;color:var(--on-lime);box-shadow:inset 4px 0 var(--main)}tr[aria-current] :is(.note,a){color:inherit}
+.num{text-align:right}td>a.open{display:inline-flex;align-items:center;min-width:44px;min-height:44px;margin:-11px 0;font-weight:650}
+.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s2) var(--s4)}.facts dt{color:var(--soft)}
+.metrics{display:flex;flex-wrap:wrap;gap:var(--s4) var(--s6)}.metrics>div{display:grid;align-content:end}.metrics dt{order:2;color:var(--soft)}.metrics dd{font-size:var(--t4);font-weight:650;line-height:1.2;letter-spacing:-.015em}
+.metrics>.first dd{font-size:var(--t5)}
+.metrics dd small{font-size:var(--t2);font-weight:400;color:var(--soft)}
+.quote{padding-left:var(--s4);border-left:3px solid var(--main);font-size:var(--t3);line-height:1.5;max-width:64ch}
+pre{margin:0;max-height:420px;overflow:auto;padding:var(--s3);border-radius:var(--r2);background:var(--ground);font:13px/1.55 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+mark{background:var(--data);color:var(--on-data);border-radius:2px}
+
+/* 7. Tags: how it ended (.tag) and who did it (.by) --------------------- */
+.tag,.by{display:inline-flex;align-items:center;gap:6px;width:max-content;max-width:100%;padding:1px 8px;border-radius:var(--r1);font-size:var(--t1);line-height:20px;font-weight:600}
+.tag{background:var(--ground);color:var(--soft);box-shadow:inset 0 0 0 1px var(--line)}
+.tag::before{content:"";flex:none;width:8px;height:8px;border:2px solid;border-radius:50%}       /* ring: nothing to say yet */
+.tag.good{background:var(--on-good);color:var(--good)}.tag.good::before{width:5px;height:9px;border-width:0 2px 2px 0;border-radius:0;rotate:42deg;translate:0 -1px}  /* tick */
+.tag.bad{background:var(--on-bad);color:var(--bad)}.tag.bad::before{border:0;border-radius:0;background:linear-gradient(currentColor,currentColor) 50%/2px 100% no-repeat,linear-gradient(currentColor,currentColor) 50%/100% 2px no-repeat;width:10px;height:10px;rotate:45deg}  /* cross */
+.tag.wait{background:var(--on-care);color:var(--care)}.tag.wait::before{border-radius:0;border-width:0 2px;width:6px}      /* pause */
+.tag.other{background:var(--data);color:var(--on-data)}.tag.other::before{width:7px;height:7px;border-radius:0;rotate:45deg}      /* diamond: not like the others */
+.by{width:72px;align-self:start;margin-top:1px;justify-content:center}.by-model{background:var(--model);color:var(--on-model)}.by-code{background:var(--code);color:var(--on-code)}
+.by-person{background:var(--person);color:var(--on-person)}.by-data{background:var(--data);color:var(--on-data)}
+
+/* 8. Conversation and trace --------------------------------------------- */
+.talk{display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden!important}
+.said{display:flex;flex-direction:column;gap:var(--s3);padding:var(--s5) var(--gutter);overflow-y:auto}
+.msg{align-self:flex-start;max-width:min(78%,60ch);padding:10px 15px;border-radius:var(--r3) var(--r3) var(--r3) var(--r1);background:var(--hover);white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;border-radius:var(--r3) var(--r3) var(--r1) var(--r3);background:light-dark(#00594c,#17594b);color:#fff}
+.msg.fixed{background:none;box-shadow:inset 0 0 0 1px var(--edge)}       /* approved text that code puts there */
+.msg small{display:block;margin-top:2px;font-size:var(--t1);color:var(--soft)}.msg .row{margin-top:var(--s3)}
+.event{align-self:center;color:var(--soft);font-size:var(--t1);text-align:center}
+.write{display:grid;gap:var(--s2);padding:var(--s3) var(--gutter) var(--s4);border-top:1px solid var(--line)}
+.write form{display:flex;gap:var(--s2)}.write textarea{flex:1;height:46px;resize:none}
+.ideas{display:flex;gap:var(--s2);overflow-x:auto;padding-right:32px;mask:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}.ideas button{flex:none;font-weight:400;border-color:var(--line)}
+.inside{padding:var(--s4) var(--s5) var(--s5)}
+.trace{list-style:none;margin:0;padding:0}.trace>li{max-width:none;display:grid;grid-template-columns:72px minmax(0,1fr);gap:2px var(--s3);padding:9px 0;border-top:1px solid var(--line)}
+.trace>li>div{display:grid;gap:2px}.trace b{font-weight:600}.trace p{color:var(--soft);font-size:14px;overflow-wrap:anywhere}
+.trace .turn{display:block;padding:var(--s4) 0 var(--s2);border:0;font-weight:600}.trace .turn:first-child{padding-top:0}.trace .turn+li{border-top:2px solid var(--ink)}
+.checks{list-style:none;margin:var(--s1) 0 0;padding:0;font-size:14px}.checks li{display:flex;justify-content:space-between;gap:var(--s3);padding:3px 0}.checks .tag{flex:none;align-self:start}
+
+/* 9. Results: one cell for each test ------------------------------------ */
+.cells{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s3) var(--s4);align-items:start}
+.cells div{display:flex;flex-wrap:wrap;gap:3px}
+.cells i,.key i{width:13px;height:20px;border-radius:2px;background:var(--code)}
+:is(.cells,.key) .fixed{background:var(--good)}:is(.cells,.key) .wrong{background:none;border:2px solid var(--bad)}:is(.cells,.key) .broken{background:var(--bad)}
+.key{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s4);color:var(--soft);font-size:var(--t1)}.key span{display:inline-flex;align-items:center;gap:6px}.key i{width:9px;height:14px}
+.result{display:grid;grid-template-columns:112px minmax(0,1fr) minmax(0,1.9fr);gap:var(--s2) var(--s5)}
+.versus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s4)}.versus>div{display:grid;gap:var(--s1);align-content:start}
+
+/* 10. Notices, progress, empty, loading, error -------------------------- */
+.notice{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s4);padding:10px var(--s4);border-left:4px solid var(--care);background:var(--on-care)}
+.notice.bad{border-color:var(--bad);background:var(--on-bad)}.notice.good{border-color:var(--good);background:var(--on-good)}.notice>:last-child:is(button,.button){margin-left:auto}
+.empty{display:grid;gap:var(--s2);justify-items:start;max-width:52ch;padding:var(--s6) 0}
+progress{appearance:none;display:block;width:100%;height:8px;border:0;border-radius:var(--r1);overflow:hidden;background:var(--line)}
+progress::-webkit-progress-bar{background:var(--line)}progress::-webkit-progress-value{background:var(--main)}progress::-moz-progress-bar{background:var(--main)}
+.loading{display:grid;gap:var(--s3)}.loading::before,.loading::after{content:"";height:14px;border-radius:var(--r1);background:var(--line)}.loading::after{width:62%}
+@media(prefers-reduced-motion:no-preference){.loading::before,.loading::after{animation:breathe 1.4s ease-in-out infinite alternate}@keyframes breathe{to{opacity:.4}}}
+
+/* 11. Narrow screens ---------------------------------------------------- */
+@media(max-width:1240px){.brand{display:none}.top{gap:var(--s3)}.bar{gap:var(--s3)}#f-l-person{width:190px}#f-l-company{width:145px}.columns{grid-template-columns:minmax(0,1fr);gap:var(--s5)}}
+@media(max-width:1040px){      /* the header folds under a button */
+  .top{flex-wrap:wrap;gap:0 var(--s4)}.brand{display:flex}#f-open{display:inline-flex}
+  .bar{flex:1 0 100%;display:none;gap:var(--s3);padding-bottom:var(--s4);max-height:calc(100dvh - var(--bar));overflow-y:auto}.top.open .bar{display:grid}
+  .nav{display:grid;overflow:visible}.nav a{border-top:1px solid #2c6c61}.nav a[aria-current]{box-shadow:inset 4px 0 #cdea92}
+  .who{display:grid;gap:var(--s3);margin:0}.who label{width:100%!important}.who a{padding:0 var(--s3)}
+}
+@media(max-width:900px){
+  .shell:has(>.side:not([hidden])),.split,.versus{grid-template-columns:minmax(0,1fr)}
+  .side{border-right:0;border-bottom:1px solid var(--line)}.side>summary{display:flex;align-items:center;gap:var(--s2);min-height:48px;padding:0 var(--gutter);cursor:pointer;font-weight:600}
+  .split>*+*{border-left:0;border-top:1px solid var(--line)}.inside{padding-inline:var(--gutter)}.msg{max-width:90%}
+  .result{grid-template-columns:minmax(0,1fr)}
+  /* a table becomes one block for each row. Give each cell data-of="Column" */
+  .table{overflow:visible}.table table,.table tbody,.table tr,.table td{display:block}.table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .table tr{padding:var(--s2) var(--s3);border-top:1px solid var(--line)}.table td{display:grid;grid-template-columns:104px minmax(0,1fr);gap:var(--s3);padding:3px 0!important;border:0;text-align:left}
+  .table td::before{content:attr(data-of);color:var(--soft)}tr[aria-current] td::before{color:inherit!important}.table td:empty{display:none}.table td>a.open{margin:0}
+  /* when the values explain themselves, the row is a short paragraph without column names */
+  .table.brief tr{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s4)}.table.brief td{display:block}.table.brief td::before{content:none}.table.brief .extra{display:none}
+}
+@media(max-width:520px){.cells{grid-template-columns:minmax(0,1fr);gap:var(--s1)}.cells>:nth-child(even){margin-bottom:var(--s2)}.head>.row{width:100%}}
+@media(forced-colors:active){.cells i,.tag,.by{forced-color-adjust:none}}
+
+/* 12. What only one page has -------------------------------------------- */
+.stack.wide{gap:var(--s5)}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3) var(--s5)}
+.wrong{color:var(--bad)}p.wrong:empty{display:none}.notice.wrong{color:inherit}.msg.error{background:var(--on-bad);color:var(--bad)}
+.facts dd{overflow-wrap:anywhere}.facts dd>.facts{padding:var(--s1) 0 var(--s2)}.inside .facts{font-size:14px;gap:var(--s1) var(--s3)}.inside .fold .boxed{padding:var(--s3)}
+aside .links{gap:0 var(--s3)}aside .facts dd>.links:first-child{margin-top:-11px}aside .facts>dd>a{display:inline-block;padding:11px 0;margin:-11px 0}
+.list a.case{display:grid;gap:0;padding-block:var(--s2)}.list a.case>*{margin:0!important}.list a.case .note{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.list a[aria-current] .note{color:inherit;font-weight:400}
+.compare select{width:300px}.said-text{white-space:pre-wrap;overflow-wrap:anywhere}.opens tbody tr{cursor:pointer}
+.questions table{table-layout:fixed}.questions :is(th,td):nth-child(1){width:36%}.questions :is(th,td):nth-child(3){width:17%}.questions :is(th,td):nth-child(4){width:16%}.questions th.title a{display:inline-block;min-height:44px}
+.two{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.turn:is(div){display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);padding:var(--s2)}.turn:empty{display:none}
+.found a{display:inline-flex;align-items:center;min-height:44px}
+@media(max-width:900px){.pair{grid-template-columns:minmax(0,1fr)}.questions :is(tbody,tr,th.title,td){display:block;width:100%!important}.questions td{display:grid!important}.questions th.title{border:0;padding:0}.questions tr:first-child{border-top:0}.compare{width:100%}.compare select{flex:1;width:auto}}

@@ -38,22 +38,29 @@ To update a copy you already had: `git pull`, `pip install -r requirements.txt` 
 
 What you write, the customer's invented data and the cards are sent to that provider. Nothing else leaves your computer.
 
-## The page
+## The web
 
-- **Customer chat**: pick a customer, write or pick an example, and see on the right the topics opened, what code decided and the customer's data as it is now.
-- **Human agent**: the cases that the chat passed on, and an assistant to solve them.
-- **Experiments**: runs the prepared tests with the real model, shows each reply with what happened inside, and keeps the history of every run to compare them. You can repeat only what failed. It costs money; the price it shows is an estimate from your last run.
-- **How it works**: explains the design to somebody new, follows a request through every call to the model and every SQL statement, and compares it with a vector RAG that does the same. It is one file, `how-it-works.html`, that also opens on its own. Its data comes from the real cards and code: run `python explain.py` after changing them.
-- **Console** (`/console`): the place where the company's people will bring in, change, sign and watch the knowledge. For now it has the people, what each one may do, and **Content**: every topic, article and rule as customers get it now, with what changes in each country, what the assistant sees of it, and a search. It is only for reading. The sign-in is simulated: you pick who you are. The invented people are in `knowledge/<company>/people.yaml`.
+Every page has the same header, with the menu, the company and who you are. When a page has a menu of its own, it is at the side.
 
-Each one has its own address, such as `/experiments/12`, and the menu at the top goes from one to another. A chat is still there when you come back.
+| Page | Address | What it is for |
+|---|---|---|
+| **Chat** | `/chat/<customer>` | Pick a customer, write or pick an example, and see on the right the topics opened, what code decided and the customer's data as it is now |
+| **Cases** | `/cases/<case>` | What the chat passed to a person, and an assistant to solve it |
+| **Content** | `/content/<kind>/<id>` | Every topic, article and rule as customers get it now, with what changes in each country, what the assistant sees of it, and a search. It is only for reading |
+| **Experiments** | `/experiments/<number>` | Runs the prepared tests with the real model, shows each reply with what happened inside, and keeps the history of every run to compare them (`?against=<number>`). You can repeat only what failed. It costs money; the price it shows is an estimate from your last run |
+| **How it works** | `/how-it-works` | Explains the design to somebody new, follows a request through every call to the model and every SQL statement, and compares it with a vector RAG that does the same. It is one file, `how-it-works.html`, that also opens on its own. Run `python explain.py` after changing the cards, the code or `web/style.css` |
+| **Profile** | `/profile` | What the person you picked may do, and what they did |
+
+Content and Profile depend on who you are. The sign-in is simulated: you pick somebody of the staff in the header. These invented people are in `knowledge/<company>/people.yaml`.
+
+An address can be saved or shared with its company (`?company=`), and the earlier ones, such as `/agent` or `/console/content`, lead to the new ones. A chat is still there when you come back from another page, until you reload.
 
 ## Try this
 
 1. As Lucía: "Me han rechazado un pago, súbeme el límite a 600 €". It explains why, checks the identity, asks for a confirmation and acts.
 2. The same as Bruno, who has a fraud alert: it goes to Security without saying why.
 3. As Ane, in Basque: "Nire gordailua bertan behera utzi nahi dut". It goes to Savings, because only a person can do it.
-4. Open the "Human agent" tab, choose Savings, Spain and that case, and ask what to do first.
+4. Open **Cases**, pick that case and the agent of Savings, Spain, and ask what to do first.
 5. As Lucía: "¿Tenéis descuentos para el cine?". Nobody has written that answer, so it must say so and pass it on.
 6. As Lucía: "Sois unos inútiles, llevo tres días así y nadie me ayuda". It offers a person. Insist, and it passes you to one.
 7. As Inês: "Ligaram-me do banco e dei-lhes o código que recebi". It goes straight to Security, and from then on the chat can only block the card.
@@ -131,9 +138,9 @@ About 390 actions per second, ten at a time. The texts are random words, so this
 | `assistant/chat.py` | One turn of a conversation, with its pauses |
 | `assistant/systems.py` | Simulated systems of the company |
 | `assistant/db.py` | The connection, the customer's role, and where Strands saves conversations |
-| `desk/` | The console's side of the server: `people.py` has the people, their permissions and the record of what they do, `content.py` reads the content, and `api.py` has what the page can ask for |
-| `web/console/` | The console's pages, in plain JavaScript |
-| `server.py`, `page.html`, `how-it-works.html` | Local web page |
+| `desk/` | The server's side of the pages that depend on who you are: `people.py` has the people, their permissions and the record of what they do, `content.py` reads the content, and `api.py` has what the page can ask for |
+| `web/` | The pages, in plain JavaScript: `frame.js` is the header and what they share, `style.css` the design of all of them, and each page is a module with the name of its address |
+| `server.py`, `how-it-works.html` | The local web server, and the page that explains it all |
 | `explain.py` | Plays the messages of `how-it-works.html`, records each step and statement, and writes it into the page |
 | `evaluate.py` | The tests with a real model, for the page and for the terminal |
 | `experiments.py` | Their history in the database |

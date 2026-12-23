@@ -1,4 +1,4 @@
-"""What the console can ask the server for: POST /api/desk/<name>. Nothing outside CALLS can be called.
+"""What the pages for the staff can ask the server for: POST /api/desk/<name>, and the menu of the web. Nothing outside CALLS can be called.
 Each function gets the database, the company, the person and what the page sent, and checks the permission itself."""
 import json
 import traceback
@@ -6,15 +6,20 @@ import traceback
 from . import content, people
 from .errors import Changed, Mistake, NotAllowed
 
-# The sections of the console, in the order of the menu, and the permissions that open each one: any of them, in any place.
-# Those that are not in READY are not built yet, and nobody sees them in the menu.
+# The pages of the web: the name of each one, which is also its address, and the permissions that open it: any of them, in any place.
+# None: everybody, also without having said who they are. Those that are not in READY are not built yet, and nobody sees them in the menu.
 SECTIONS = {
-    "sources": ("Sources", ["read"]), "content": ("Content", ["read"]),
-    "inbox": ("Inbox", ["sign_as_owner", "sign_as_market", "sign_as_risk", "sign_as_actions"]),
-    "history": ("History", ["read"]), "quality": ("Quality", ["sign_test", "sign_as_owner"]),
-    "policies": ("Policies", ["read"]), "autonomy": ("Autonomy", ["read"]), "cases": ("Cases", ["handle_case"]),
-    "access": ("Access", ["give_access", "export"]), "settings": ("Settings", ["read"])}
-READY = {"content"}     # each one needs web/console/<section>.js
+    "chat": ("Chat", None), "cases": ("Cases", None),
+    "content": ("Content", ["read"]), "sources": ("Sources", ["read"]),
+    "inbox": ("Inbox", ["sign_as_owner", "sign_as_market", "sign_as_risk", "sign_as_actions"]), "history": ("History", ["read"]),
+    "quality": ("What to fix", ["sign_test", "sign_as_owner"]), "experiments": ("Experiments", None),
+    "policies": ("Policies", ["read"]), "autonomy": ("Autonomy", ["read"]), "access": ("Access", ["give_access", "export"]), "settings": ("Settings", ["read"]),
+    "how-it-works": ("How it works", None)}
+READY = {"chat", "cases", "content", "experiments", "how-it-works"}     # each one needs web/<section>.js
+
+# The menu of the header, in its order. A group with more than one page built shows them at the side of each of them
+MENU = {"Chat": ["chat"], "Cases": ["cases"], "Content": ["content", "sources"], "Review": ["inbox", "history"], "Quality": ["quality", "experiments"],
+        "Rules": ["policies", "autonomy", "access", "settings"], "How it works": ["how-it-works"]}
 
 
 def companies(db):
@@ -37,30 +42,44 @@ def everybody(db, company):
 
 
 def opens(who, section):
-    return any(people.somewhere(who, verb) for verb in SECTIONS[section][1])
+    """Without a person, only what is open to everybody."""
+    verbs = SECTIONS[section][1]
+    return verbs is None or bool(who) and any(people.somewhere(who, verb) for verb in verbs)
+
+
+def menu(allowed):
+    """The groups of the header with the pages that `allowed` lets through. A group with a single page built has the name of that page, for everybody."""
+    result = []
+    for group, all_ in MENU.items():
+        built = [k for k in all_ if k in READY]
+        pages = [{"id": k, "name": SECTIONS[k][0]} for k in built if allowed(k)]
+        if pages:
+            result.append({"name": SECTIONS[built[0]][0] if len(built) == 1 else group, "pages": pages})
+    return result
 
 
 def sign_in(db, company):
-    """Who there is to pick from."""
+    """Who there is to pick from, and the menu until somebody is picked: all that is built, so that it can be found. Each page then asks who they are."""
     names = names_in(db, company)
     found = [people.person(db, company, r["id"]) for r in db.all("select id from person where company = %s and active order by name", company)]
-    return {"people": [{"id": p.id, "name": p.name, "role": people.role(p, names)} for p in found]}
+    return {"people": [{"id": p.id, "name": p.name, "role": people.role(p, names)} for p in found], "menu": menu(lambda _: True)}
 
 
 def me(db, company, who, given):
-    """The person of the bar and the sections of their menu."""
+    """The person of the header and their menu."""
     return {"id": who.id, "name": who.name, "role": people.role(who, names_in(db, company)),
-            "sections": [{"id": k, "name": name} for k, (name, _) in SECTIONS.items() if k in READY and opens(who, k)]}
+            "menu": menu(lambda section: opens(who, section))}
 
 
 def screen(db, company, who, given):
-    """Whether this person may open the page of an address."""
+    """Whether the page of an address may be opened. `person`: it depends on who they are, so without one it cannot be shown yet."""
     section = given.get("screen")
     if not isinstance(section, str) or section not in SECTIONS:
-        raise Mistake("There is no such page in the console.")
-    if not opens(who, section):
+        raise Mistake("There is no such page.")
+    name, verbs = SECTIONS[section]
+    if who and not opens(who, section):
         raise NotAllowed("You do not have permission to see this. Ask the access administrator.")
-    return {"name": SECTIONS[section][0], "ready": section in READY}
+    return {"name": name, "ready": section in READY, "person": verbs is not None}
 
 
 def home(db, company, who, given):
@@ -75,6 +94,7 @@ def home(db, company, who, given):
 
 CALLS = {"me": me, "screen": screen, "home": home, **content.CALLS}
 WITHOUT_PERSON = {"companies", "sign_in"}     # to pick a company, and then who you are in it
+OPTIONAL = {"screen"}     # some pages are open to whoever has not said who they are
 
 
 def answer(db, name, person, body):
@@ -96,9 +116,9 @@ def answer(db, name, person, body):
         if name == "sign_in":
             return 200, sign_in(db, company)
         who = people.person(db, company, person) if person else None
-        if not who:
+        if not who and (person or name not in OPTIONAL):
             raise NotAllowed("Pick who you are first.")
-        if not who.active:
+        if who and not who.active:
             raise NotAllowed("Your access is not active. Ask the access administrator.")
         return 200, CALLS[name](db, company, who, given)
     except (Mistake, NotAllowed, Changed) as error:

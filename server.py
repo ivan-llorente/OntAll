@@ -21,9 +21,11 @@ from assistant.systems import Systems
 from desk import api as desk
 from desk import people
 
-PAGES = {"/": "page.html", "/agent": "page.html", "/experiments": "page.html", "/how-it-works": "page.html", "/how-it-works.html": "how-it-works.html"}
-CONSOLE = pathlib.Path(__file__).with_name("web") / "console"
-KINDS = {".js": "text/javascript", ".css": "text/css"}
+HERE = pathlib.Path(__file__).parent
+WEB = HERE / "web"
+KINDS = {".html": "text/html", ".js": "text/javascript", ".css": "text/css"}
+PAGES = {*desk.SECTIONS, "profile"}     # the first part of each address. web/frame.js shows the page of the rest of it
+MOVED = {"": "/chat", "agent": "/cases", "console": "/profile", "how-it-works.html": "/how-it-works"}     # addresses that somebody may have saved
 
 
 class App:
@@ -132,21 +134,33 @@ class Handler(BaseHTTPRequestHandler):
         return self.headers.get("Host", "").rsplit(":", 1)[0] in ("127.0.0.1", "localhost")
 
     def do_GET(self):
-        path = re.sub(r"^/experiments/\d+$", "/experiments", self.path.split("?")[0])      # page.html shows the one in the address
-        if path in PAGES and self.local():
-            return self.reply(200, pathlib.Path(__file__).with_name(PAGES[path]).read_bytes(), "text/html")
-        if (path == "/console" or path.startswith("/console/")) and self.local():
-            return self.console(path)
-        self.reply(404, {"error": "not found"})
-
-    def console(self, path):
-        """Its files, by name, and for any other address the frame, which shows the page of that address."""
-        file = re.fullmatch(r"/console/([a-z-]+(\.js|\.css))", path)
-        if not file:
-            return self.reply(200, (CONSOLE / "index.html").read_bytes(), "text/html")
-        if not (CONSOLE / file[1]).is_file():
+        path, _, asked = self.path.partition("?")
+        if not self.local():
             return self.reply(404, {"error": "not found"})
-        self.reply(200, (CONSOLE / file[1]).read_bytes(), KINDS[file[2]])
+        if path.startswith("/static/"):
+            return self.static(path.removeprefix("/static/"))
+        first, _, rest = path.strip("/").partition("/")
+        if first == "console" and rest:      # everything that was in the console is now a page like the others
+            to = f"/{rest.strip('/')}"
+        else:
+            to = MOVED.get(first) if not rest else None
+        if to:
+            return self.move(to + (f"?{asked}" if asked else ""))
+        self.reply(200 if first in PAGES else 404, (WEB / "index.html").read_bytes(), "text/html")      # an unknown address also gets the frame, which says so
+
+    def static(self, name):
+        """The files of the web, by name. how-it-works.html is not with them because it is also opened by itself."""
+        file = HERE / name if name == "how-it-works.html" else WEB / name
+        if not re.fullmatch(r"[a-z-]+\.(js|css|html)", name) or not file.is_file():
+            return self.reply(404, {"error": "not found"})
+        self.reply(200, file.read_bytes(), KINDS[file.suffix])
+
+    def move(self, to):
+        """Not for ever: a browser would remember it for whatever else runs in this port."""
+        self.send_response(302)
+        self.send_header("Location", to)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def do_POST(self):
         name = self.path.removeprefix("/api/")
