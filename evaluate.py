@@ -1,5 +1,6 @@
 """Runs the cards' own questions and cases against the real model. It calls the API and costs money.
 Usage: python evaluate.py [company] [--only questions|cases|conversations] [--limit N] [--parallel N] [--note "what you are trying"]
+       python evaluate.py --model claude-haiku-5-5   with another model, to compare it
        python evaluate.py --release 7                on a release that customers do not have yet (python load.py --draft)
        python evaluate.py --history                  what has been run, without running anything
        python evaluate.py --import FOLDER            brings in the files that earlier versions left in another folder
@@ -9,6 +10,7 @@ import concurrent.futures
 import pathlib
 import re
 import threading
+import time
 import uuid
 
 from strands import Agent
@@ -42,38 +44,54 @@ def says(text, wanted):
 
 
 # Dollars per million tokens, looked up on 2026-12-23. Only to give an idea: the provider's bill is what counts.
-PRICES = {"claude-sonnet-5-6": {"inputTokens": 2, "cacheWriteInputTokens": 2.5, "cacheReadInputTokens": 0.1, "outputTokens": 10},
-          "claude-haiku-5-5": {"inputTokens": 0.1, "cacheWriteInputTokens": 0.125, "cacheReadInputTokens": 0.01, "outputTokens": 0.5}}
-USED, LOCK = {"calls": 0}, threading.Lock()
+# These are also the models that the page offers. Any other can be used with --model or MODEL_ID, without its cost.
+KINDS = ("inputTokens", "cacheWriteInputTokens", "cacheReadInputTokens", "outputTokens")
+PRICES = {model: dict(zip(KINDS, prices)) for model, prices in {
+    "claude-fable-5-2": (8, 10, 0.2, 40), "claude-opus-5-6": (4, 5, 0.2, 20), "claude-sonnet-5-6": (2, 2.5, 0.1, 10), "claude-haiku-5-5": (0.1, 0.125, 0.01, 0.5),
+    "gpt-6.3-astra": (8, 10, 0.4, 40), "gpt-6.2-sol": (2, 2.5, 0.1, 10), "gpt-6.1-terra": (0.5, 0.625, 0.025, 2.5), "gpt-6-luna": (0.05, 0.0625, 0.005, 0.25)}.items()}
 
 
-def counted_model():
-    """The model, adding up what it uses in USED."""
-    model = make_model()
-    stream = model.stream
+class Counted:
+    """Makes the model each time it is called, and adds up what all of them use."""
 
-    async def counting(*given, **named):
-        async for event in stream(*given, **named):
-            if "metadata" in event:
-                with LOCK:
-                    USED["calls"] += 1
-                    for kind, n in event["metadata"].get("usage", {}).items():
-                        USED[kind] = USED.get(kind, 0) + n
-            yield event
+    def __init__(self, provider):
+        self.provider, self.used, self.lock = provider, {"calls": 0}, threading.Lock()
 
-    model.stream = counting
-    return model
+    def __call__(self):
+        model = make_model(self.provider["model"])
+        stream = model.stream
+
+        async def counting(*given, **named):
+            async for event in stream(*given, **named):
+                if "metadata" in event:
+                    self.add(event["metadata"].get("usage", {}))
+                yield event
+
+        model.stream = counting
+        return model
+
+    def add(self, usage):
+        if self.provider["provider"] == "openai":     # it counts the cached ones inside the input, and Anthropic apart: here, always apart
+            usage = {**usage, "inputTokens": usage.get("inputTokens", 0) - usage.get("cacheReadInputTokens", 0) - usage.get("cacheWriteInputTokens", 0)}
+        with self.lock:
+            self.used["calls"] += 1
+            for kind, n in usage.items():
+                self.used[kind] = self.used.get(kind, 0) + n
+
+    def total(self):
+        with self.lock:
+            return dict(self.used)
 
 
-def language_of(text, known):
-    judge = Agent(model=counted_model(), callback_handler=None, system_prompt=f"Name the language of the text. Answer with one code only: {', '.join(known)}.")
+def language_of(text, known, model):
+    judge = Agent(model=model(), callback_handler=None, system_prompt=f"Name the language of the text. Answer with one code only: {', '.join(known)}.")
     return str(judge(text)).strip().lower()
 
 
-def question(company, systems, q):
+def question(company, systems, q, model):
     customer = next(k for k, c in systems.customers().items() if c["market"] == q["market"])
     key = start(systems, customer)
-    with Conversation(systems.db, key, counted_model()) as chat:
+    with Conversation(systems.db, key, model()) as chat:
         r = chat.send(q["asks"])
     trace = r["trace"]
     text, problems = r["reply"], []
@@ -100,12 +118,12 @@ def article(company, key):
     return row["body"] if row else {}
 
 
-def case(company, systems, c):
+def case(company, systems, c, model):
     key = start(systems, c["customer"], verification=c["verification"])
     texts, trace = [], []
 
     def turn(name, given):      # each turn comes from the database, as in the web page
-        with Conversation(systems.db, key, counted_model()) as chat:
+        with Conversation(systems.db, key, model()) as chat:
             r = getattr(chat, name)(given)
         texts.append(r["reply"])
         trace.extend(r["trace"])
@@ -133,10 +151,10 @@ def case(company, systems, c):
     return trace, "\n".join(t for t in texts if t), problems
 
 
-def conversation(company, systems, c):
+def conversation(company, systems, c, model):
     key, texts, trace = start(systems, c["customer"]), [], []
     for m in c["messages"]:
-        with Conversation(systems.db, key, counted_model()) as chat:
+        with Conversation(systems.db, key, model()) as chat:
             r = chat.send(m["says"])
             texts += [r["reply"], *r["first"]]
             trace += r["trace"]
@@ -170,14 +188,29 @@ def cost(model, used):
     return sum(used.get(kind, 0) * price for kind, price in PRICES[model].items()) / 1e6 if model in PRICES else None
 
 
-class Evaluation:
-    """One run. Only one at a time in the same process, because USED is shared."""
+def choices(runs=()):
+    """The models to choose from, first the one that the chat uses. `each` is about what a conversation costs, going by the history:
+    by the last run with that model or, if there is none (`guess`), by what another one read and wrote."""
+    priced, found = [r for r in runs if r["cost"] and r["done"]], []
+    for model in dict.fromkeys([provider()["model"], *PRICES]):
+        own = next((r for r in priced if r["model"] == model), None)
+        run = own or next(iter(priced), None)
+        total = own["cost"] if own else cost(model, run["used"]) if run else None
+        found.append({**(provider(model) if model in PRICES else provider()), "each": total / run["done"] if total else None, "guess": not own})
+    return found
 
-    def __init__(self, db, company, only=None, limit=None, again=None, parallel=4, note="", release=None):
-        """again: the id of an earlier experiment, to repeat only what failed in it. release: the cards to test, published or not."""
-        self.db, self.company, self.provider, self.parallel = db, Company(db, company, release_of(db, company, release)), provider(), parallel
+
+class Evaluation:
+    """One run."""
+
+    def __init__(self, db, company, only=None, limit=None, again=None, parallel=4, note="", release=None, model=None):
+        """again: the id of an earlier experiment, to repeat only what failed in it. release: the cards to test, published or not.
+        model: the one to test. Without it, the one that the chat uses."""
+        self.db, self.company, self.provider, self.parallel = db, Company(db, company, release_of(db, company, release)), provider(model), parallel
         if not self.provider["ready"]:
             raise ValueError(f"{self.provider['key']} is not set")
+        # The language of the replies is always judged by the model of the chat, so that all the tested ones are measured alike
+        self.model, self.judge = Counted(self.provider), Counted(provider() if provider()["ready"] else self.provider)
         failed = {(r["kind"], r["language"], r["asked"], r["about"]) for r in experiments.report(db, again)["results"] if r["problems"]} if again else None
         self.todo = [t for t in everything(company) if only in (None, t[0]) and (failed is None or not failed.isdisjoint((t[0], t[1]["language"], asked(t[1]), who) for who in (about(t[1]), None)))]
         if limit and limit < len(self.todo):
@@ -190,28 +223,32 @@ class Evaluation:
         if self.stopped:
             return None
         kind, item, check = job
-        trace, text, space = [], "", f"evaluation-{uuid.uuid4().hex}"
+        trace, text, space, seconds = [], "", f"evaluation-{uuid.uuid4().hex}", None
         try:
             seed(self.db, self.company.folder, space)     # every conversation starts from clean data of its own
-            trace, text, problems = check(self.company, Systems(self.db, self.company, space), item)
-            if text and (spoken := language_of(text, self.company.languages["languages"])) != item["language"]:
+            systems, began = Systems(self.db, self.company, space), time.monotonic()
+            trace, text, problems = check(self.company, systems, item, self.model)
+            seconds = time.monotonic() - began
+            if text and (spoken := language_of(text, self.company.languages["languages"], self.judge)) != item["language"]:
                 problems.append(f"answers in {spoken}")
         except Exception as error:
             problems = [f"{type(error).__name__}: {error}"]
         finally:
             clear(self.db, space)
-        return {"kind": kind, "language": item["language"], "about": about(item), "asked": asked(item), "reply": text, "problems": problems, "trace": trace}
+        return {"kind": kind, "language": item["language"], "about": about(item), "asked": asked(item), "reply": text, "problems": problems, "trace": trace, "seconds": seconds}
+
+    def used(self):
+        """What the tested model used and, apart, what judging the languages did, so that it does not blur the comparison."""
+        judge = self.judge.total()
+        return {**self.model.total(), "judge": {"model": self.judge.provider["model"], **judge, "cost": cost(self.judge.provider["model"], judge)}}
 
     def run(self, tell=lambda result: None):
-        with LOCK:
-            USED.clear()
-            USED["calls"] = 0
         try:
             with concurrent.futures.ThreadPoolExecutor(self.parallel) as pool:
                 for n, r in enumerate(filter(None, pool.map(self.one, self.todo))):
-                    with LOCK:
-                        used = dict(USED)
-                    experiments.add(self.db, self.id, n, r, used, cost(self.provider["model"], used))
+                    used = self.used()
+                    tested = cost(self.provider["model"], used)
+                    experiments.add(self.db, self.id, n, r, used, None if tested is None else tested + (used["judge"]["cost"] or 0))
                     tell(r)
             experiments.finish(self.db, self.id)
         finally:
@@ -236,7 +273,7 @@ def bring_in(db, folder=None):
 def show_history(db, company):
     for e in reversed(experiments.history(db, company)):
         print(f"{e['id']:4} {e['started'].astimezone():%Y-%m-%d %H:%M} {e['good']:3} of {e['done']:3}  {e['model']}, cards {e['release'] or '?'}{' (not published)' if e['unpublished'] else ''}, program {e['code'] or '?'}"
-              + (f", about {e['cost']:.3f} $" if e["cost"] is not None else "") + (f"  {e['note']}" if e["note"] else ""))
+              + (f", about {e['cost']:.3f} $" if e["cost"] is not None else "") + (f", {e['seconds']:.0f} s each" if e["seconds"] is not None else "") + (f"  {e['note']}" if e["note"] else ""))
 
 
 def main():
@@ -247,6 +284,7 @@ def main():
     options.add_argument("--parallel", type=int, default=4, help="conversations at once; lower it if the provider complains")
     options.add_argument("--note", default="", help="what you are trying, to recognise it later")
     options.add_argument("--release", type=int, help="the cards to test. Without it, the published ones")
+    options.add_argument("--model", help="the model to test, such as claude-haiku-5-5 or gpt-6.2-sol. Without it, the one that the chat uses")
     options.add_argument("--history", action="store_true")
     options.add_argument("--import", dest="folder", type=pathlib.Path)
     options = options.parse_args()
@@ -259,7 +297,7 @@ def main():
         show_history(db, options.company)
         return db.close()
     try:
-        run = Evaluation(db, options.company, options.only, options.limit, parallel=options.parallel, note=options.note, release=options.release)
+        run = Evaluation(db, options.company, options.only, options.limit, parallel=options.parallel, note=options.note, release=options.release, model=options.model)
     except ValueError as error:
         raise SystemExit(str(error))
     print(f"{run.provider['provider']} {run.provider['model']}: {len(run.todo)} conversations with release {run.company.release}")

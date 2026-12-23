@@ -32,7 +32,7 @@ python server.py                     # open http://localhost:8000
 | `MODEL_PROVIDER` | `anthropic` or `openai`, when both keys are set. Anthropic goes first |
 | `DATABASE_URL` | Another PostgreSQL, instead of the one in Docker |
 | `INDEX_LIMIT` | Number of topics up to which the prompt lists them all. 150 by default |
-| `MODEL_ID` | Another model. By default `claude-sonnet-5-6` or `gpt-6.2-sol` |
+| `MODEL_ID` | Another model for everything. By default `claude-sonnet-5-6` or `gpt-6.2-sol`. To try one only in the tests, choose it there |
 
 To update a copy you already had: `git pull`, `pip install -r requirements.txt` and `python server.py`. The database updates itself without losing anything.
 
@@ -150,10 +150,19 @@ python evaluate.py --only conversations   # only whether a person comes in when 
 python evaluate.py tienda-marejada        # the small shop
 python evaluate.py --note "shorter map"    # with a note, to recognise it in the history
 python evaluate.py --release 7             # with cards that are not published yet
+python evaluate.py --model claude-haiku-5-5   # with another model, to compare it
 python evaluate.py --history              # what has been run, at no cost
 ```
 
 `evaluate.py` checks the topics opened, figures, names, actions, results and the language of each reply. A machine cannot tell whether the wording is good: read them. A `WRONG` line also shows what it said. Each conversation is saved as it ends, so a run you stop with Ctrl+C keeps what it had.
+
+### Compare models
+
+Run the same set twice with the same cards, changing only the model, and compare the two runs. `--model` takes any name that begins with `claude-` or `gpt-`, if the key of its provider is set: with both keys, both providers can be compared. It only changes the tests: the chat goes on with its own model.
+
+Each run keeps what came out, about how much it cost and how many seconds each conversation took. The time does not include checking the reply, but it does depend on the hour and on how many go at once, so compare runs with the same `--parallel`. The language of the replies is always judged by the model of the chat, the same for all, and its small cost is kept apart. The same model can also answer differently twice, so a difference of one or two tests says little: repeat before deciding.
+
+The prices are in `PRICES`, in `evaluate.py`. A model that is not there can be tested, but its cost is not known.
 
 ### The history
 

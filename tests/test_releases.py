@@ -197,7 +197,7 @@ def test_a_release_that_is_not_of_the_company_starts_nothing(db, published, key)
 
 
 def test_the_page_offers_the_published_one_first_and_repeats_with_the_chosen_one(db, published, key, monkeypatch):
-    fake = lambda company, systems, item: ([], "", ["wrong"])  # noqa: E731
+    fake = lambda company, systems, item, model: ([], "", ["wrong"])  # noqa: E731
     monkeypatch.setattr(evaluate, "question", fake)
     monkeypatch.setattr(evaluate, "case", fake)
     app, release, ids = server.App(db), shop(db, note="to try"), []

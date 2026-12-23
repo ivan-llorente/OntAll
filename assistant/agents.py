@@ -11,6 +11,7 @@ from .guard import NUMBERS, Gate
 from .knowledge import as_json
 
 DEFAULTS = {"anthropic": ("ANTHROPIC_API_KEY", "claude-sonnet-5-6"), "openai": ("OPENAI_API_KEY", "gpt-6.2-sol")}
+STARTS = {"anthropic": "claude-", "openai": "gpt-"}     # how the names of their models begin
 
 COMMON = """- Answer only from the topics you open and the customer's data. If they do not hold the answer, say so and use pass_to_team. Never fill a gap from general knowledge.
 - Open the topic before you answer, even if the map seems to say it. If the answer is not there, open another likely topic before giving up.
@@ -53,8 +54,13 @@ Map of what you can open
 {map}"""
 
 
-def provider():
-    """Which model to use: MODEL_PROVIDER if set, otherwise the first one with a key."""
+def provider(model=None):
+    """Which model to use. Without one, MODEL_ID of MODEL_PROVIDER if they are set, otherwise that of the first provider with a key."""
+    if model:
+        name = next((p for p, start in STARTS.items() if model.startswith(start)), None)
+        if not name:
+            raise ValueError(f"The name of a model must begin with {' or '.join(STARTS.values())}, not {model}")
+        return {"provider": name, "model": model, "key": DEFAULTS[name][0], "ready": bool(os.environ.get(DEFAULTS[name][0]))}
     name = os.environ.get("MODEL_PROVIDER") or next((p for p, (key, _) in DEFAULTS.items() if os.environ.get(key)), "anthropic")
     if name not in DEFAULTS:
         raise ValueError(f"MODEL_PROVIDER must be one of: {', '.join(DEFAULTS)}")
@@ -62,8 +68,8 @@ def provider():
     return {"provider": name, "model": os.environ.get("MODEL_ID") or model_id, "key": key, "ready": bool(os.environ.get(key))}
 
 
-def make_model():
-    p = provider()
+def make_model(model=None):
+    p = provider(model)
     if not p["ready"]:
         raise RuntimeError(f"{p['key']} is not set")
     args = {"api_key": os.environ[p["key"]]}
