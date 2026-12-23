@@ -324,6 +324,11 @@ dialog{width:min(24rem,calc(100vw - 32px));max-height:calc(100dvh - 32px);overfl
 /* the settings: each one with its choices beside it. The dashed one is chosen and not sent */
 .columns.settings{grid-template-columns:minmax(0,1fr) 400px}.setting{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s2) var(--s5);align-items:start}.choices button{min-width:44px;border-color:var(--edge)}.setting p>a{display:inline-flex;align-items:center;min-height:44px}.choices button.next{border:2px dashed var(--main);font-weight:650}.choices button[aria-pressed=true]:disabled{color:var(--on-lime)}
 @media(max-width:1240px){.columns.settings{grid-template-columns:minmax(0,1fr)}}@media(max-width:900px){.setting{grid-template-columns:minmax(0,1fr)}}
+/* what the system suggests, and the map of topics */
+.suggested{gap:var(--s2)}.suggested .rows>:first-child{border-top:0}.suggestion .row{gap:var(--s2)}.suggestion .plain{padding-inline:0;margin-right:var(--s3)}.suggestion ul{padding-left:1.2em}
+.topics :is(th,td):nth-child(1){width:20%}.topics :is(th,td):nth-child(5){width:30%}.topics th.title>a{display:inline-flex;align-items:center;min-height:44px;margin:-11px 0;font-weight:650}.topics a.ask{display:inline-block;margin:0}.topics button.ask,.questions button.ask{margin:0;padding:0}
+tr.opened>td.whole{width:auto!important;padding:var(--s4);background:var(--ground)}tr.opened:hover{background:none}
+@media(max-width:900px){.topics :is(th,td){width:100%!important}.topics th.title{display:block;border:0;padding:0}.topics tr{padding-block:var(--s3)}tr.opened>td.whole{display:block!important;padding:var(--s3)!important}tr.opened>td.whole::before{content:none}}
 /* a conversation: each turn with what was said beside what happened inside */
 .columns.trace-page{grid-template-columns:minmax(0,1fr) 300px}.exchange{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:var(--s4) var(--s6);padding:var(--s4) 0;border-top:1px solid var(--line)}
 .exchange .spoken{justify-items:start}.exchange .msg{max-width:92%}.exchange .msg.me{justify-self:end}.exchange .msg.me small{color:var(--on-band-soft)}.exchange .trace ul{margin:0}.exchange .trace p{color:inherit;font-size:var(--t2)}.exchange .trace p.note{color:var(--soft)}.exchange .trace p.wrong{color:var(--bad)}

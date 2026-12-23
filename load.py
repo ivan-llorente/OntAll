@@ -18,7 +18,7 @@ import items
 from assistant.db import Database
 from assistant.loading import FOLDER, Edited, activate, build, check, companies, delete, export, from_files, load, seed
 from assistant.settings import of_file
-from desk import finding, people, sources
+from desk import finding, people, sources, suggestions
 
 
 def draft(db, company, note):
@@ -109,6 +109,7 @@ def main():
                 people.seed(db, company)
                 items.seed(db, company)
                 finding.questions(db, company)
+                suggestions.compute(db, company)
         show(db)
         if stopped:
             raise SystemExit("\n" + "\n\n".join(stopped))

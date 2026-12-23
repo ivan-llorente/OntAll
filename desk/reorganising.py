@@ -266,7 +266,7 @@ def get(db, company, who, given):
     return {"draft": {"id": d["id"], "title": d["title"], "revision": d["revision"], "says": drafts.CLOSED.get(d["state"]), "waits": d["state"] in drafts.WAITING},
             "article": place.ref(id), "can": {"all": place.may(card), "markets": [m for m in organise.exists(card, place.markets) if place.may(card, m)]},
             "divide": organise.to_divide(card, place.markets), "tests": _tests(place, id), "same_topic": [place.ref(a) for a in there if a != id][:drafts.MOST] if own_topics else [],
-            "alike": _near(place, [id], [a for a in [*there, *concepts] if a != id]),
+            "alike": _near(place, [id], [a for a in [*there, *concepts] if a != id]), "with": place.ref(other) if (other := text(given, "with", needed=False)) in place.cards["article"] and other != id else None,      # the one that the address asks for, if there is one
             "topics": [{"id": t["id"], "name": t["name"], "covers": t["covers"], "department": place.cards["department"][t["_dep"]]["name"], "n": count[t["id"]]} for t in place.cards["topic"].values() if t["id"] != card.get("topic")],
             "markets": {m: x["name"] for m, x in place.markets.items()},
             "answers": [{"market": m, "name": x["name"], "exists": m in organise.exists(card, place.markets), "own": "answer" in organise.own(card, m), "answer": organise.in_full(card, m)["answer"] if m in organise.exists(card, place.markets) else None} for m, x in place.markets.items()],
