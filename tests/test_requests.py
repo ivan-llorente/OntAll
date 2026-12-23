@@ -57,7 +57,7 @@ def test_the_customer_sends_it_and_only_then_it_is_a_case(page):
         systems.case(card["id"])
     assert not systems.cases() and len(waiting(page)) == 1
     done = page.press_send(r, text="Quiero cancelarlo en enero")
-    assert done == {"number": card["id"][:6].upper(), "team": {"names": card["names"]}, "contact": False, "attended": True}
+    assert done == {"number": card["id"][:6].upper(), "team": {"names": card["names"]}, "contact": False, "attended": True, "by": {"at": "2026-12-17T11:00:00+00:00", "zone": "Europe/Madrid"}}
     (case,) = page.cases()
     assert case["original_words"] == "¿Y mi depósito?" and case["customer_note"] == "Quiero cancelarlo en enero" and case["explained"] == "Lo prepara Ahorro" and case["human_language"] == "es"
     assert page.press_send(r, text="Otra cosa")["number"] == done["number"] and page.cases() == [case]         # a second click changes nothing

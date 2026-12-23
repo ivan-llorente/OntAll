@@ -7,13 +7,14 @@ import { button, fold, link, many, table, when } from "./parts.js";
 
 const EVERY = 10000;      // ms between two looks at whether the customer has answered
 const TAG = { open: "", for_customer: "wait", passed: "", solved: "good" };
+const ASKED = { "Waiting for a decision": "wait", Authorised: "good", "Another amount": "wait" };
 const SHOW = [["", "My team's", "all"], ["mine", "Mine", "mine"], ["free", "Without anybody", "free"]];
 
 export async function show(box, desk, id) { return id ? one(box, desk, id) : list(box, desk); }
 
 // ---- The list
 async function list(box, desk) {
-  const { call, address, visit, say, alive } = desk, tabs = make("div", "tabs"), rows = make("div", "stack wide"), wrong = alarm(); let asked = new URLSearchParams(location.search).get("show"), turn = 0;
+  const { call, address, visit, say, alive } = desk, tabs = make("div", "tabs"), moved = make("div", "stack told"), rows = make("div", "stack wide"), wrong = alarm(); let asked = new URLSearchParams(location.search).get("show"), turn = 0;
   if (!SHOW.some(([k]) => k === asked)) asked = "";
   tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", "Which cases");
 
@@ -25,13 +26,20 @@ async function list(box, desk) {
     [link(c.customer, address(`/cases/${encodeURIComponent(c.id)}`)), make("span", "note", `${c.number}, ${c.team}, ${c.country}`)],
     [make("span", "", c.words && !c.by_model ? `“${c.words}”` : c.needs), make("span", "note small", c.words && !c.by_model ? "Their words" : c.by_model ? "Summed up by the AI" : "Written by code")],
     c.language,
-    [make("span", "row", ...(c.kind === "urgent" ? [make("span", "tag bad", "Urgent")] : c.kind === "complaint" ? [make("span", "tag other", "Complaint")] : []), make("span", `tag ${TAG[c.state]}`, c.state_says), ...(c.test ? [make("span", "tag", "Test")] : []))],
-    c.due ? [make("span", c.overdue ? "wrong" : "", c.due), ...(c.overdue ? [make("span", "note", "The day has passed")] : [])] : make("span", "note", "No term set"),
+    [make("span", "row", ...(c.kind === "urgent" ? [make("span", "tag bad", "Urgent")] : c.kind === "complaint" ? [make("span", "tag other", "Complaint")] : []), make("span", `tag ${TAG[c.state]}`, c.state_says), ...(c.exception ? [make("span", `tag ${ASKED[c.exception] ?? "bad"}`, `Exception: ${c.exception[0].toLowerCase()}${c.exception.slice(1)}`)] : []), ...(c.test ? [make("span", "tag", "Test")] : []))],
+    c.due ? make("span", c.overdue ? "tag bad" : "", c.due) : make("span", "note", c.state === "for_customer" ? "When they answer" : "No term set"),
     c.assigned ? (c.mine ? "You" : c.assigned) : take(c)];
 
+  /** What a supervisor has given or taken away, until this person says that they have seen it */
+  const told = m => {
+    const node = make("div", "notice", make("p", "", m.says), ...(m.case ? [link("Open the case", address(`/cases/${encodeURIComponent(m.case)}`))] : []), button("Got it", async e => {
+      e.currentTarget.disabled = true; try { await call("case_moved_seen", { id: m.id }); node.remove(); say("Noted."); (tabs.querySelector("[aria-pressed=true]") ?? box).focus(); } catch (error) { wrong.textContent = error.message; node.querySelector("button").disabled = false; }
+    })); return node;
+  };
   async function load() {
     const now = ++turn, got = await call("case_list", asked ? { show: asked } : {}); if (now !== turn) return null;
     tabs.replaceChildren(...SHOW.map(([k, name, n]) => { const b = button(`${name}, ${got.totals[n]}`, async () => { asked = k; wrong.textContent = ""; try { await load(); if (!alive()) return; desk.move("/cases", { show: asked }); tabs.querySelector("[aria-pressed=true]").focus(); say(many(got.totals[n], "case")); } catch (e) { wrong.textContent = e.message; } }); b.setAttribute("aria-pressed", k === asked); return b; }));
+    moved.replaceChildren(...got.moved.map(told));
     rows.replaceChildren(got.cases.length ? table(["Customer", "What they need", "Language", "State", "Answer before", "Who has it"], got.cases.map(row), "attended")
       : make("div", "empty", make("h2", "", asked === "mine" ? "You have no case" : asked === "free" ? "Every case has somebody" : "There are no open cases"), make("p", "", asked === "mine" ? "Take one from “Without anybody”." : "A case appears here when the chat passes a customer to a person of your team."), ...(asked ? [] : [link("Open the test bench", address("/bench"), "button")])),
       ...(got.elsewhere ? [make("p", "note", `There ${got.elsewhere === 1 ? "is" : "are"} ${many(got.elsewhere, "more open case")} of other teams or countries. You cannot see what is in ${got.elsewhere === 1 ? "it" : "them"}.`)] : []),
@@ -39,7 +47,7 @@ async function list(box, desk) {
     return got;
   }
   await load();
-  box.append(make("div", "head", make("div", "", make("h1", "", "Cases"), make("p", "note", "What the chat could not solve and has passed to a person. The urgent ones come first."))), tabs, wrong, rows);
+  box.append(make("div", "head", make("div", "", make("h1", "", "Cases"), make("p", "note", "What the chat could not solve and has passed to a person. The urgent ones come first."))), moved, tabs, wrong, rows);
 }
 
 /** The faults that this person has reported, with what was decided */
@@ -55,20 +63,20 @@ async function one(box, desk, id) {
   /** What the page asks for goes with what it had read, so the server says what has changed since then */
   async function ask(name, given = {}) {
     try { return await call(name, { case: id, before: data.read, ...given }); } catch (e) {
-      if (e.status === 409 && alive()) { try { update(await call("case_get", { case: id, before: data.read })); } catch { /* the first reason is the one that matters */ } }
+      if (e.status === 409 && !e.now?.may_ask && alive()) { try { update(await call("case_get", { case: id, before: data.read })); } catch { /* the first reason is the one that matters */ } }
       throw e;
     }
   }
   function update(got, words) { if (!alive()) return; data = got; paint(); if (words) say(words); }
   const lit = n => { right.querySelectorAll(".lit").forEach(x => x.classList.remove("lit")); const at = right.querySelector(`[data-n="${n}"]`); if (at) { at.classList.add("lit"); at.open = true; at.scrollIntoView({ block: "nearest" }); at.querySelector("summary").focus({ preventScroll: true }); } };
-  const middle = conversation({ id, ask, update, lit, address, data }), side = doing({ id, ask, update, address, reports, visit: desk.visit, say });
+  const middle = conversation({ id, call, ask, update, lit, address, data }), side = doing({ id, ask, update, address, reports, visit: desk.visit, say });
 
   function paint() {
     const h1 = make("h1", "", data.title), crumbs = make("nav", "crumbs", link("Cases", address("/cases"))); crumbs.setAttribute("aria-label", "Where you are"); h1.tabIndex = -1;
     const take = button("Take it", async () => { take.disabled = true; wrong.textContent = ""; try { update(await ask("case_take"), "The case is yours."); top.querySelector("h1").focus(); } catch (e) { take.disabled = false; wrong.textContent = e.message; } }, "main");
     const facts = [`Case ${data.number}`, data.team, data.assigned ? (data.mine ? "You have it" : `${data.assigned} has it`) : "Nobody has it"];
     top.replaceChildren(crumbs, make("div", "head", make("div", "", h1, make("p", "note", facts.join(". ")),
-      make("div", "row", ...data.labels.map(x => make("span", "label", x)), ...(data.kind === "urgent" ? [make("span", "tag bad", "Urgent")] : []), ...(data.due ? [make("span", "tag wait", `Answer before ${data.due}`)] : []), ...(data.state === "open" ? [] : [make("span", `tag ${TAG[data.state]}`, data.state_says)]))), ...(data.can_take ? [take] : [])), wrong,
+      make("div", "row", ...data.labels.map(x => make("span", "label", x)), ...(data.kind === "urgent" ? [make("span", "tag bad", "Urgent")] : []), ...(data.due ? [make("span", `tag ${data.overdue ? "bad" : "wait"}`, data.overdue ? data.due : `Answer before ${data.due}`)] : []), ...(data.state === "open" ? [] : [make("span", `tag ${TAG[data.state]}`, data.state_says)]))), ...(data.can_take ? [take] : [])), wrong,
       ...(data.secret.length ? [make("div", "notice bad", ...data.secret.map(x => make("p", "", make("b", "", x))))] : []),
       ...(data.stop ? [make("div", "notice", make("p", "", data.stop), ...(data.outcome ? [make("p", "", `What was agreed: ${data.outcome}`)] : []))] : []));
     paintLeft(); middle.paint(data); right.replaceChildren(...side.paint(data));
@@ -93,7 +101,7 @@ async function one(box, desk, id) {
 
   async function look() {     // whether the customer has answered. It only touches the conversation, so nobody loses what they were doing
     clearTimeout(clock); if (!alive()) return;
-    if (!document.hidden && data.mine && data.acts) try { const got = await call("case_get", { case: id, before: data.read }); if (alive()) { data = { ...data, messages: got.messages, prepared: got.prepared, state: got.state }; if (middle.news(data)) say("There is something new in the conversation."); } } catch { /* the next time */ }
+    if (!document.hidden && data.mine && data.acts) try { const got = await call("case_get", { case: id, before: data.read }); if (alive()) { data = { ...data, messages: got.messages, prepared: got.prepared, state: got.state, exceptions: got.exceptions }; if (side.news(data)) say("There is something new about what you asked for."); if (middle.news(data)) say("There is something new in the conversation."); } } catch { /* the next time */ }
     clock = setTimeout(look, EVERY);
   }
   paint(); clock = setTimeout(look, EVERY);

@@ -24,21 +24,59 @@ export function doing({ ask, update, address, reports, visit, say }) {
   }
 
   function option(x) {
-    const [tag, name] = x.rule === "stopped" ? ["bad", "Stopped"] : TAG[x.result] || ["good", "Allowed"], wrong = alarm();
+    const [tag, name] = x.rule === "stopped" ? ["bad", "Stopped"] : TAG[x.result] || ["good", "Allowed"];
     const head = [make("div", "row", make("b", "", x.name), make("span", `tag ${tag}`, name)), ...(x.rule === "stopped" ? [] : [make("p", "", x.says.replace(/^(Allowed|Blocked)\. (?=.)/, ""))]), ...(x.why ? [make("p", "note", x.why)] : []), ...(x.policy ? [link("See the policy", address(`/content/policy/${encodeURIComponent(x.policy.card)}`))] : [])];
-    if (!x.chat && !x.phone) return make("li", "stack tight", ...head);
-    const form = leave => {
-      const [phone, label] = box("phone", "The customer has confirmed by phone"), inputs = x.fields.map(f => { const i = make("input"); i.name = f.name; if (f.number) { i.type = "number"; i.min = 0; i.step = "any"; } else i.maxLength = 1000; return [f, i]; });
+    if (!x.chat && !x.phone) return make("li", "stack tight", ...head, ...(x.may_ask ? [opener("Ask for authorisation", asking(x))] : []));
+    return make("li", "stack tight", ...head, opener("Prepare the change", preparing(x)));
+  }
+
+  /** The data that an action needs, and how to read them */
+  function data_(x, values = {}) {
+    const inputs = x.fields.map(f => { const i = make("input"); i.name = f.name; if (f.number) { i.type = "number"; i.min = 0; i.step = "any"; } else i.maxLength = 1000; i.value = values[f.name] ?? ""; return [f, i]; });
+    return { inputs, labels: inputs.map(([f, i]) => make("label", "field", f.label + (f.money ? ", in euros" : ""), i)), read: () => Object.fromEntries(inputs.map(([f, i]) => [f.name, f.number ? (i.value === "" ? null : Number(i.value)) : i.value])) };
+  }
+  /** Why it should be done although the policy says no, and the button that asks for it */
+  function reasoned(x, read, wrong, node) {
+    const reason = make("textarea"); reason.name = "reason"; reason.rows = 2; reason.maxLength = 500;
+    const go = sender("Ask for authorisation", async () => update(await ask("exception_ask", { action: x.action, target: x.target, parameters: read(), reason: reason.value }), "It is asked for. A supervisor has to decide."), wrong, node);
+    return { fields: [make("label", "field", "Why it should be done", reason), make("p", "note", "Another person decides. If they authorise it, it counts for an hour, once, and only for exactly this.")], go };
+  }
+  const asking = (x, values) => leave => {
+    const wrong = alarm(), given = data_(x, values), r = reasoned(x, given.read, wrong, () => node), node = make("div", "boxed stack", ...given.labels, ...r.fields, make("div", "row", r.go, button("Cancel", leave, "plain")), wrong); return node;
+  };
+
+  /** `values`: those that were authorised, which cannot be others */
+  function preparing(x, values) {
+    return leave => {
+      const [phone, label] = box("phone", "The customer has confirmed by phone"), wrong = alarm(), given = data_(x, values), may = make("div", "stack");
+      if (values) given.inputs.forEach(([, i]) => { i.readOnly = true; });
       if (!x.chat) phone.checked = phone.disabled = true;
       const go = sender("", async () => {
-        const parameters = Object.fromEntries(inputs.map(([f, i]) => [f.name, f.number ? (i.value === "" ? null : Number(i.value)) : i.value]));
-        update(await ask("case_prepare", { action: x.action, target: x.target, parameters, phone: phone.checked }), phone.checked ? "It is written down that they confirmed it by telephone." : "The customer has the card to confirm it.");
+        may.replaceChildren(); let got;
+        try { got = await ask("case_prepare", { action: x.action, target: x.target, parameters: given.read(), phone: phone.checked }); } catch (e) {
+          if (e.now?.may_ask) { const r = reasoned(x, given.read, wrong, () => node); may.replaceChildren(...r.fields, r.go); }
+          throw e;
+        }
+        update(got, phone.checked ? "It is written down that they confirmed it by telephone." : "The customer has the card to confirm it.");
       }, wrong, () => node), words = make("p", "note");
       const say_ = () => { go.textContent = phone.checked ? "Do it now" : "Prepare the change"; words.textContent = phone.checked ? "It is done as soon as you press. It is noted that you say that they confirmed it." : "The customer gets a card in the chat. Nothing changes until they confirm it."; };
       phone.onchange = say_; say_();
-      const node = make("div", "boxed stack", ...inputs.map(([f, i]) => make("label", "field", f.label + (f.money ? ", in euros" : ""), i)), ...(x.phone ? [label] : []), words, make("div", "row", go, button("Cancel", leave, "plain")), wrong); return node;
+      const node = make("div", "boxed stack", ...given.labels, ...(x.phone ? [label] : []), words, make("div", "row", go, button("Cancel", leave, "plain")), wrong, may); return node;
     };
-    return make("li", "stack tight", ...head, opener("Prepare the change", form));
+  }
+
+  // ---- What was asked of a supervisor
+  const HOW = { asked: "wait", authorised: "good", another: "wait", refused: "bad" }, asked = make("div", "stack");
+  let shown = "";
+  function exceptions(data) {
+    const one = r => {
+      const x = data.can.find(o => o.action === r.action && o.target === r.target);
+      return make("li", "stack tight", make("div", "row", make("b", "", r.name), make("span", `tag ${HOW[r.state] ?? ""}`, r.state_says)), make("p", "", r.values), make("p", "", r.says), ...(r.note ? [make("p", "quote small", r.note)] : []),
+        ...(data.acts && x && (r.chat || r.phone) ? [opener("Prepare it", preparing({ ...x, chat: r.chat, phone: r.phone, fields: r.fields }, r.parameters), "main")] : []),
+        ...(data.acts && x && r.other ? [opener("Ask for that", asking({ ...x, fields: r.fields }, r.other))] : []));
+    };
+    shown = JSON.stringify(data.exceptions);
+    asked.replaceChildren(...(data.exceptions.length ? [make("h3", "", "What you have asked a supervisor"), make("ul", "rows", ...data.exceptions.map(one))] : []));
   }
 
   function fault(data) {
@@ -72,12 +110,15 @@ export function doing({ ask, update, address, reports, visit, say }) {
   }
 
   let told = "";
-  return { paint(data) {
+  /** Whether a supervisor has decided something. It waits while a form is open in it, so nobody loses what they were writing */
+  const news = data => { if (JSON.stringify(data.exceptions) === shown || asked.querySelector("input,textarea")) return false; exceptions(data); return true; };
+  return { news, paint(data) {
+    exceptions(data);
     const own = data.can.filter(x => x.about), rest = data.can.filter(x => !x.about), first = own.length ? own : rest, things = [...new Set(rest.map(x => x.thing))], done = make("p", "note", told); done.setAttribute("role", "status");
     const none = data.known ? data.acts || data.can.length ? "There is no action on what they have." : data.stop : "It is not known who writes, so nothing can be done in anybody's name.";
     return [
       make("section", "panel", make("h2", "", "What it is based on"), ...(data.basis.length ? data.basis.map(based) : [make("p", "note", "The chat used no piece in this conversation.")])),
-      make("section", "panel", make("h2", "", "What you can do"), ...(data.prepared.length ? [make("ul", "rows", ...data.prepared.map(a => make("li", "", `${a.says} ${a.state_says}`)))] : []),
+      make("section", "panel", make("h2", "", "What you can do"), ...(data.prepared.length ? [make("ul", "rows", ...data.prepared.map(a => make("li", "", `${a.says} ${a.state_says}`)))] : []), asked,
         ...(first.length && data.acts ? [...(own.length ? [make("ul", "rows", ...own.map(option))] : []), ...things.map(t => fold(t, make("ul", "rows", ...rest.filter(x => x.thing === t).map(option))))] : [make("p", "note", none)]),
         ...(data.services.length ? [fold("What else the team has", make("ul", "rows", ...data.services.map(s => make("li", "stack tight", make("b", "", s.name), make("p", "", s.text), ...(s.hours ? [make("p", "note", s.hours)] : []), ...(s.phone ? [make("p", "note", s.phone)] : [])))))] : [])),
       make("section", "panel", make("h2", "", "Something is wrong here"), fault(data), done, ...(data.reports.length ? [reports(data.reports)] : [])),
