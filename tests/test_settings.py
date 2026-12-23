@@ -114,7 +114,7 @@ def test_changing_one_company_does_not_change_the_other(db, ask, two):
 
 def test_another_release_does_not_change_the_settings(db, published, ask):
     ask(SHOP, {"review.medium": 24})
-    loading.load(db, SHOP, "tests")
+    loading.load(db, SHOP, "tests", replace=True)
     assert setting(db, SHOP, "review.medium") == 24
 
 

@@ -11,7 +11,7 @@ const and = names => new Intl.ListFormat("en-GB").format(names);
 const WHY = { concepts: "shares concepts with it", words: "uses similar words", mistake: "has opened by mistake", added: "added by you" };
 const VERDICTS = [["better", "Better"], ["same", "Same"], ["worse", "Worse"]];
 
-/** `page`: what the draft does for it. ready() saves what is being typed and says whether it could; act(name, args, focus) changes the draft */
+/** `page`: what the draft does for it. ready() saves what is being typed and says whether it could; act(name, args, focus) changes the draft; painted() knows that the result may be another */
 export function improve(desk, id, page) {
   const { call, address, options, say, alive } = desk;
   const box = make("div", "stack wide"), error = make("p", "wrong"), node = make("section", "panel improve", make("h2", "", "Does it improve?"), box, error);
@@ -178,7 +178,7 @@ export function improve(desk, id, page) {
     clearTimeout(timer); if (run) timer = setTimeout(load, WAIT);
     if (was && !run) { say("The test has finished."); typed.clear(); }
     was = !!run;
-    const next = JSON.stringify([got, extra]); if (next === seen) return; seen = next;
+    const next = JSON.stringify([got, extra]); if (next === seen) return; seen = next; page.painted();
     const focus = node.contains(document.activeElement) ? document.activeElement.id : null, inside = [], tried = data.versions.length, r = data.versions.at(-1)?.result, live = data.versions.at(-1);
     const tested = live && (!data.two?.written || live.name === "B");
     if (run) inside.push(make("p", "note", "Neither the test nor the draft reaches customers. You can go on writing: the test uses the text as it was when it began."), running(run));

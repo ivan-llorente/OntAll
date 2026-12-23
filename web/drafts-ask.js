@@ -1,0 +1,78 @@
+// "Ask for a signature", in a draft: how risky the change is and why, who can sign it, what is left, and what became of the request.
+import { button, fold, link, reasons, risk } from "./parts.js";
+import { make } from "./frame.js";
+
+const when = at => new Date(at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
+const or = names => new Intl.ListFormat("en-GB", { type: "disjunction" }).format(names);
+const AS = { owner: "for the department", market: "for the countries", risk: "for Risk and compliance", actions: "as owner of actions" };
+
+/** Who signs, a line for each one. While somebody can still decide, the server does not say who has */
+export function signers(all) {
+  return make("ol", "", ...all.map(s => make("li", "", `${s.who.length ? or(s.who) : "Nobody can now"}, ${s.keys.map(k => AS[k]).join(" or ")}`, ...("signed" in s && s.signed ? [" ", make("span", "tag good", `Signed by ${s.signed}`)] : []))));
+}
+
+/** A form to raise the risk. Nobody can lower it */
+export function raise({ call, options, say }, id, levels, done) {
+  const level = make("select"), why = make("textarea"), wrong = make("p", "wrong"), go = make("button", "", "Raise the risk");
+  options(level, levels.map(x => [x, x[0].toUpperCase() + x.slice(1)]), levels[0]); why.rows = 2; why.maxLength = 2000; why.required = true; wrong.setAttribute("role", "alert");
+  const form = make("form", "stack", make("label", "field narrow", "Risk", level), make("label", "field", "Why it is higher", why), wrong, make("div", "row", go));
+  form.onsubmit = async e => {
+    e.preventDefault(); go.disabled = true; wrong.textContent = "";
+    try { await call("draft_raise_risk", { id, risk: level.value, reason: why.value }); say("The risk is higher now."); await done(); } catch (x) { wrong.textContent = x.message; } finally { go.disabled = false; }
+  };
+  return fold("I see more risk", make("p", "note", "A person can raise it. Nobody can lower it."), form);
+}
+
+/** `page`: what the draft does for it. ready() saves what is being typed and says whether it could */
+export function signature(desk, id, page) {
+  const { call, address, visit, say, alive } = desk;
+  const box = make("div", "stack"), error = make("p", "wrong"), node = make("section", "panel improve", make("h2", "", "Ask for a signature"), box, error);
+  const why = make("textarea"); why.rows = 3; why.maxLength = 2000; why.id = "ask-why";
+  let timer = null, turn = 0, seen = "";
+  node.id = "signature"; node.tabIndex = -1; error.setAttribute("role", "alert");
+
+  async function load() {
+    clearTimeout(timer); const now = ++turn;
+    try { const got = await call("draft_risk", { id }); if (now === turn && alive()) { error.textContent = ""; paint(got); } } catch (e) { if (now === turn) error.textContent = e.message; }
+  }
+  function changed() { clearTimeout(timer); timer = setTimeout(load, seen ? 700 : 0); }
+
+  function waiting(d) {
+    const back = button("Withdraw the request", async () => {
+      back.disabled = true; error.textContent = "";
+      try { await call("draft_withdraw", { id }); say("Withdrawn. You can go on writing."); visit(`/drafts/${id}`); } catch (e) { back.disabled = false; error.textContent = e.message; }
+    });
+    return [make("p", "", `Sent by ${d.last.by}, ${when(d.last.at)}: “${d.last.reason}”`), ...(d.last.stuck ? [make("p", "notice bad", d.last.stuck)] : []), make("p", "", "It waits for:"), signers(d.signers),
+      make("div", "row", link("See it as whoever signs", address(`/reviews/${id}`), "button"), ...(d.withdraw ? [back] : []))];
+  }
+  function sending(d) {
+    const go = button("Ask for a signature", async () => {
+      go.disabled = true; error.textContent = "";
+      if (!await page.ready()) { go.disabled = false; error.textContent = "First settle what is above: the last change is not saved."; return; }
+      try { await call("draft_ask", { id, revision: page.revision(), reason: why.value }); say("Sent. Customers do not get it until somebody signs."); visit(`/drafts/${id}`); }
+      catch (e) { go.disabled = false; error.textContent = e.message; if (e.field === "reason") why.focus(); else load(); }
+    }, "main");
+    go.disabled = d.left.length > 0; go.id = "ask-go";
+    if (!why.value) why.value = d.reason;
+    const n = d.signers.length;
+    return [...(n ? [make("p", "", n === 1 ? "One signature publishes it. Any of them can give it:" : `${n} different people have to sign it. It is published with the last signature:`), signers(d.signers)] : []),
+      ...(d.covers ? [make("p", "note", "Nobody reviews the countries in this company, so the owner of the department covers them.")] : []),
+      ...(d.left.length ? [make("div", "notice", make("div", "stack", make("p", "", "Before it can be sent:"), make("ul", "", ...d.left.slice(0, 8).map(x => make("li", "", x)), ...(d.left.length > 8 ? [make("li", "", `And ${d.left.length - 8} more`)] : []))))] : []),
+      ...(d.ask ? [make("label", "field", "Why you make this change", why, make("small", "", "Whoever signs reads it, and it stays in the history.")), make("div", "row", go), make("p", "note", "Somebody else signs, with the before and after in front of them.")]
+        : [make("p", "note", "Only somebody who has written this draft can ask for its signature.")])];
+  }
+  function paint(d) {
+    const next = JSON.stringify(d); if (next === seen) return; seen = next;
+    const focus = box.contains(document.activeElement) ? document.activeElement.id : null, open = box.querySelector("details[open] form"), inside = [];
+    if (open?.querySelector("textarea").value && open.contains(document.activeElement)) { seen = ""; return; }      // somebody is writing there: it is painted later
+    if (d.last && ["returned", "rejected"].includes(d.state)) inside.push(make("div", "notice", make("p", "", `${d.state === "returned" ? "Sent back" : "Rejected"} by ${d.last.ended_by}, ${when(d.last.ended_at)}: “${d.last.why}”`)));
+    if (!d.pieces) inside.push(make("p", "", "Change something first."));
+    else if (d.risk) inside.push(make("div", "row", risk(d.risk)), reasons(d.why, d.pieces > 1), ...(d.raise.length ? [raise(desk, id, d.raise, load)] : []));
+    if (d.state === "in_review") inside.push(...waiting(d));
+    else if (d.state === "published") inside.push(make("div", "row", make("span", "tag good", "Published"), link("See what was signed", address(`/reviews/${id}`), "button")));
+    else if (d.pieces && ["open", "returned"].includes(d.state)) inside.push(...sending(d));
+    box.replaceChildren(...inside);
+    if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
+  }
+  return { node, changed, jump() { node.focus({ preventScroll: true }); node.scrollIntoView({ block: "start" }); } };
+}

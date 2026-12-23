@@ -1,0 +1,74 @@
+"""From a signed draft to what customers get: a release made of what is published now plus the draft's edits. All of it is saved, or nothing is.
+Those who should know about the change and did not sign it are told."""
+import datetime
+
+from assistant import loading
+
+from . import drafts, people, risk
+from .content import text
+from .errors import Mistake
+
+
+def publish(c, db, draft, request, who, signers):
+    """Inside the caller's transaction, that has the draft locked. Raises Mistake, with the reason, if it cannot be published as it is."""
+    company = draft["company"]
+    loading.take_turn(c, company)      # from here on, nobody else publishes: what is active now is what this goes on top of
+    found = drafts.signable(db, draft["id"])
+    if not found["ok"]:
+        raise Mistake("It could not be published. " + " ".join(found["reasons"][:3]))
+    base, edits, today = drafts.active(db, company), drafts._edits(db, draft["id"]), datetime.date.today()
+    documents, cards = drafts.cards_with(db, draft["id"], base)
+    for (kind, id), e in edits.items():
+        if kind == "article" and e["op"] == "put":
+            cards[kind][id]["reviewed"] = today      # somebody has just read it and signed it. `cards` has its own copy of what is edited
+    release = loading.insert_release(c, company, documents, cards, draft["title"][:200], "draft", base)
+    c.execute("update release set draft = %s, draft_revision = %s where id = %s", (draft["id"], draft["revision"], release))
+    loading.activate(c, company, release)
+    c.execute("update draft set state = 'published', release = %s, updated = now() where id = %s", (release, draft["id"]))
+    drafts.end_request(c, draft["id"], who, "published")
+    drafts._clear(c, draft["id"], release)      # those that were built to test it
+    people.note(c, company, who, "published a change", "draft", draft["id"], {"release": release, "parent": base, "request": request["id"], "signed by": signers})
+    _tell(c, db, draft, edits, documents["company"]["markets"], signers)
+    return release
+
+
+def _tell(c, db, draft, edits, markets, signers):
+    """The owners of its departments, the reviewers of the countries where something changes and, if the risk is high, Risk. Neither who wrote it nor who signed it."""
+    done = {*signers, *(r["person"] for r in db.all("select person from draft_author where draft = %s", draft["id"]))}
+    touched = [(kind, (e["body"] or e["before"])["_dep"], risk.affected(e["before"], e["body"], markets)) for (kind, _), e in edits.items()]
+    for p in people.staff(db, draft["company"]):
+        keys = [key for key in ("owner", "market", *(["risk"] if draft["risk"] == "high" else []))
+                if any(people.may(p, f"sign_as_{key}", dep, m, kind) for kind, dep, where in touched for m in (where if where or key == "market" else [None]))]
+        if keys and p.id not in done:
+            c.execute("insert into change_told (draft, person, keys) values (%s, %s, %s)", (draft["id"], p.id, keys))
+
+
+def to_look_at(db, company, who):
+    """The published changes that are theirs and that they did not sign, the last one first."""
+    return db.all("""select d.id, d.title, d.risk, d.release, q.ended_at as at, q.reason, t.keys from change_told t join draft d on d.id = t.draft
+                     join signature_request q on q.draft = d.id and q.ended = 'published'
+                     where d.company = %s and t.person = %s and t.seen is null order by q.ended_at desc limit 100""", company, who.id)
+
+
+def seen(db, company, who, given):
+    id = given.get("draft")
+    with db.tx() as c:
+        if not isinstance(id, int) or isinstance(id, bool) or not c.execute("""update change_told t set seen = now() from draft d
+                where d.id = t.draft and d.company = %s and t.draft = %s and t.person = %s and t.seen is null""", (company, id, who.id)).rowcount:
+            raise Mistake("There is nothing for you to look at in this change.")
+        people.note(c, company, who, "looked at a change", "draft", id)
+    return {}
+
+
+def history(db, company, who, given):
+    """The changes of a piece that were published from the console, the last one first."""
+    people.need(who, "read")
+    names = {p.id: p.name for p in people.staff(db, company)}
+    rows = db.all("""select d.id, d.title, d.release, q.reason, q.asked_by, q.ended_at as at, exists (select 1 from change_told where draft = d.id and person = %s and seen is null) as look,
+                     (select array_agg(distinct person) from signature where request = q.id and decision = 'approve') as signed
+                     from draft d join draft_edit e on e.draft = d.id join signature_request q on q.draft = d.id and q.ended = 'published'
+                     where d.company = %s and e.kind = %s and e.card = %s order by q.ended_at desc limit 20""", who.id, company, text(given, "kind"), text(given, "card"))
+    return {"changes": [{**r, "at": r["at"].isoformat(), "asked_by": names.get(r["asked_by"], r["asked_by"]), "signed": [names.get(p, p) for p in r["signed"] or []]} for r in rows]}
+
+
+CALLS = {"review_seen": seen, "review_history": history}

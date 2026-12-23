@@ -11,6 +11,12 @@ def label(field):
     return LABELS.get(field) or field.replace("_", " ").capitalize()
 
 
+def the(field):
+    """The name of a field inside a sentence: "the answer", "what the customer is told"."""
+    name = label(field).lower()
+    return name if name.startswith(("what ", "when ")) else f"the text {name}" if name.startswith("only ") else f"the {name}"
+
+
 def called(kind, card):
     """How to call a piece in a sentence, also when somebody has just emptied its name."""
     name = card and next((x for x in (card.get("name"), *(card.get("questions") or [])[:1], card.get("means"), card.get("when"), card.get("rule")) if x), None)

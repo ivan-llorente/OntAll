@@ -94,6 +94,15 @@ export async function show(box, { call, make, address, visit, options, say, side
   }
 
   // ---- The pages of the centre
+  /** What was changed in this piece from the console, or nothing. If it cannot be read, the page opens the same */
+  async function past() {
+    const { changes } = await call("review_history", { kind, card: id }).catch(() => ({ changes: [] }));
+    return changes.length ? [make("section", "panel", make("h2", "", "Published changes"), make("ul", "rows", ...changes.map(c => {
+      const a = make("a", "", c.title); a.href = address(`/reviews/${c.id}`);
+      return make("li", "row found", a, ...(c.look ? [make("span", "tag wait", "You have not looked at it")] : []), make("span", "note", `${c.reason} Written by ${c.asked_by}, signed by ${and(c.signed)}.`), make("span", "note push", new Date(c.at).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" })));
+    })))] : [];
+  }
+
   async function topicPage() {
     const data = await get("topic", { topic: id, market: market || undefined }), t = data.topic;
     const body = make("tbody"), more = make("div", "turn");
@@ -120,7 +129,7 @@ export async function show(box, { call, make, address, visit, options, say, side
     return [withButtons(heading([t.department], t.name, make("p", "note", "Topic")), go("See how it is found", `/finding/${encodeURIComponent(id)}`), ...(t.write ? [go("Write a new article here", "/drafts/new", { kind: "article", topic: id })] : []), ...(t.change ? [change("topic", id)] : [])), columns([
       make("section", "panel", make("h2", "", "Description"), make("p", "quote", t.covers), make("p", "note", "It is what the assistant reads to decide which topic to open.")),
       make("section", "panel", make("h2", "", "Articles"), data.total ? table : make("p", "", "This topic has no articles."), more),
-      panels(data, m => get("topic", { topic: id, market: m }))],
+      panels(data, m => get("topic", { topic: id, market: m })), ...await past()],
     [["Department", t.department], ["Articles", String(data.total)], ["Concepts", links(t.concepts)], ...(t.made ? [["Origin", make("span", "tag other", "Made from the concept")]] : [])])];
   }
 
@@ -136,7 +145,7 @@ export async function show(box, { call, make, address, visit, options, say, side
         make("section", "panel", make("h2", "", applies.length ? "Common answer" : "Answer"), ...applies, ...(a.answer ? [make("p", "quote", a.answer)] : [])),
         ...(a.questions.length > 1 ? [make("section", "panel", make("h2", "", "Other ways to ask it"), lines(a.questions.slice(1)))] : []),
         make("section", "panel", make("h2", "", "By country"), fields(data.by_country.map(country))),
-        panels(data, m => get("article", { article: id, market: m }))],
+        panels(data, m => get("article", { article: id, market: m })), ...await past()],
       [["Topic", link("topic", a.topic.id, a.topic.name), ...(a.topic.made ? [make("p", "", make("span", "tag other", "Made from the concept"))] : [])], ["Concepts", links(a.concepts)], ["Last review", day(a.reviewed)], ["Source", origin(a.sources)], ["Id", a.id]])];
   }
 
@@ -148,7 +157,7 @@ export async function show(box, { call, make, address, visit, options, say, side
     return [
       withButtons(heading([c.department], c.title, make("p", "note", `${kind[0].toUpperCase()}${kind.slice(1)}`), ...(c.internal ? [make("p", "", make("span", "tag other", INTERNAL))] : [])), ...(c.change ? [change(kind, id)] : [])), columns([
         make("section", "panel", make("h2", "", "What it says"), fields(parts(c.fields))),
-        make("section", "panel", make("h2", "", "By country"), fields(by_country.map(country)))],
+        make("section", "panel", make("h2", "", "By country"), fields(by_country.map(country))), ...await past()],
       [["Department", c.department], ["Source", origin(c.sources)], ["Id", c.id]])];
   }
 

@@ -234,7 +234,7 @@ def test_publishing_meanwhile_keeps_the_result_and_says_so(db, desk, model):
     draft.put(covers=NEW)
     add(desk, "one")
     draft.test()
-    loading.load(db, BANK, "tests")
+    loading.load(db, BANK, "tests", replace=True)
     r = result(draft.get())
     assert r["outdated"] and r["found"]["after"]["n"] == 1 and draft.get()["plan"]["n"] == 2
     assert testing.ready(db, draft.id)["state"] == "outdated"

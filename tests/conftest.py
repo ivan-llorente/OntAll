@@ -36,11 +36,12 @@ def companies(db):
 
 @pytest.fixture
 def published(db):
-    """The active release of each company, loading what is missing. At the end, everything is as it was."""
+    """The active release of each company, with what its files say: if it is missing, or somebody has changed it from the console, they are loaded. At the end, everything is as it was."""
     names, before = loading.companies(), [r["id"] for r in db.all("select id from release")]
-    was = db.all("select id, company, activated from release where active and company = any(%s)", names)
+    was = db.all("select id, company, activated, origin from release where active and company = any(%s)", names)
     try:
-        yield {**{r["company"]: r["id"] for r in was}, **{name: loading.load(db, name, "tests") for name in names if name not in [r["company"] for r in was]}}
+        ready = {r["company"]: r["id"] for r in was if r["origin"] == "files"}
+        yield {**ready, **{name: loading.load(db, name, "tests", replace=True) for name in names if name not in ready}}
     finally:
         with db.tx() as c:
             c.execute("update release set active = false where active and company = any(%s)", (names,))
