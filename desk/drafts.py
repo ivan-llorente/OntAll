@@ -22,6 +22,8 @@ from .wording import OWN, called, label
 NEW = ("article", "topic")                    # what can be written from nothing, and removed
 FIXED = ("id", "_dep", "topic", "reviewed", "needs_market_answer")      # not edited here: moving is another task, and the review has the date of the publication
 OPEN = ("open", "returned")
+WAITING = ("in_review", "scheduled")          # somebody has sent it: a change withdraws it
+ALIVE = "('open', 'returned', 'in_review', 'scheduled')"      # it can still be published
 WAITS = "This draft is waiting for a signature. If you change something, the request is withdrawn."
 CLOSED = {"published": "This draft is already published.",
           "rejected": "This draft was rejected.", "discarded": "This draft was discarded."}
@@ -233,21 +235,40 @@ def with_alternative(edits, a):
     return {**edits, ("topic", a["card"]): {**a, "kind": "topic", "op": "put"}}
 
 
-def _signable(draft, edits, found, documents, published, two=None):
-    """Why it cannot be signed yet, or an empty list. `two`: version A of a topic, if there is one."""
+def unsettled(db, company, edits):
+    """The pieces that say something on which the documents do not agree, until somebody answers, whatever draft they are in: {(kind, id): the question}."""
+    rows = db.all(f"""select u.kind, u.card, min(k.question) as question from clash_use u join clash k on k.id = u.clash join draft d on d.id = u.draft join draft_edit e on (e.draft, e.kind, e.card) = (u.draft, u.kind, u.card)
+                      where k.company = %s and k.state in ('open', 'asked') and d.state in {ALIVE} group by 1, 2""", company)
+    return {(r["kind"], r["card"]): r["question"] for r in rows if (r["kind"], r["card"]) in edits}
+
+
+def unopened(db, draft, who, edits):
+    """The pieces that the AI wrote and that this person has not opened since."""
+    seen = {(r["kind"], r["card"]): r["at"] for r in db.all("select kind, card, at from piece_opened where draft = %s and person = %s", draft["id"], who.id)}
+    return [k for k, e in edits.items() if draft["origin"] == "ai" and e["by"] == "ai" and not (k in seen and seen[k] >= e["at"])]
+
+
+def opened(db, draft, who, kind, id):
+    db.run("""insert into piece_opened (draft, kind, card, person) select draft, kind, card, %s from draft_edit where (draft, kind, card) = (%s, %s, %s) and by = 'ai'
+              on conflict (draft, kind, card, person) do update set at = now()""", who.id, draft, kind, id)
+
+
+def _signable(draft, edits, found, documents, published, two=None, waits=()):
+    """Why it cannot be signed yet, or an empty list. `two`: version A of a topic, if there is one. `waits`: the pieces of `unsettled`."""
     info = documents["company"]
     reasons = [CLOSED[draft["state"]]] if draft["state"] in CLOSED else [] if edits else ["Nothing has been changed yet."]
     reasons += [f"{name[0].upper()}{name[1:]}: the published version has changed since you began." for (kind, id), e in edits.items()
                 if _moved(e, _published(documents, published, kind, id, e), info["markets"]) for name in [called(kind, e["body"] or e["before"])]]
     reasons += [f"There are two wordings of {called('topic', two['body'])}. Choose one."] if two else []
-    return reasons + [p["text"] for p in found] + [g["text"] for e in edits.values() if e["body"] for g in wording.gaps(e["body"], info)]
+    reasons += [f"{name[0].upper()}{name[1:]} waits for an answer, because the documents do not agree. {waits[k]}" for k in waits for name in [called(k[0], edits[k]["body"] or edits[k]["before"])]]
+    return reasons + [p["text"] for p in found] + [g["text"] for k, e in edits.items() if e["body"] for g in wording.gaps(e["body"], info) if k not in waits or not g["what"].startswith("which one is right")]
 
 
 def signable(db, draft):
     row = db.one("select * from draft where id = %s", draft)
     documents, published = _cards(db, active(db, row["company"]))
     edits = _edits(db, draft)
-    reasons = _signable(row, edits, _problems(_papers(documents, edits), _with(published, edits), edits, row["company"]), documents, published, alternative(db, draft))
+    reasons = _signable(row, edits, _problems(_papers(documents, edits), _with(published, edits), edits, row["company"]), documents, published, alternative(db, draft), unsettled(db, row["company"], edits))
     return {"ok": not reasons, "reasons": reasons}
 
 
@@ -568,11 +589,11 @@ def list_(db, company, who, given):
     """Those that somebody is working on, the last changed first. One where nothing has been changed is not shown."""
     people.need(who, "read")
     names = _names(db, company)
-    rows = db.all("""select d.id, d.title, d.state, d.author, d.updated, count(*) as pieces from draft d join draft_edit e on e.draft = d.id
-                     where d.company = %s and d.state in ('open', 'returned', 'in_review')
+    rows = db.all("""select d.id, d.title, d.state, d.author, d.updated, d.publish_on as "on", count(*) as pieces from draft d join draft_edit e on e.draft = d.id
+                     where d.company = %s and d.state in ('open', 'returned', 'in_review', 'scheduled')
                        and (not %s or d.author = %s or exists (select 1 from draft_author where draft = d.id and person = %s))
                      group by d.id order by d.updated desc limit 100""", company, given.get("mine") is True, who.id, who.id)
-    return {"drafts": [{**r, "author": names.get(r["author"], r["author"]), "mine": r["author"] == who.id, "updated": r["updated"].isoformat()} for r in rows]}
+    return {"drafts": [{**r, "author": names.get(r["author"], r["author"]), "mine": r["author"] == who.id, "updated": r["updated"].isoformat(), "on": r["on"] and r["on"].isoformat()} for r in rows]}
 
 
 # ---- What the page shows
@@ -642,7 +663,7 @@ def _piece(db, who, draft, documents, published, cards, edits, kind, id):
     editable = draft["state"] in OPEN and bool(body)
     names, moved = _names(db, draft["company"]), edit and _moved(edit, now, markets)
     others = db.all("""select d.id, d.author from draft d join draft_edit e on e.draft = d.id where d.company = %s and d.id <> %s and e.kind = %s and e.card = %s
-                       and d.state in ('open', 'returned', 'in_review') and (e.kind <> %s or e.body ?| %s::text[]) order by d.id""", draft["company"], draft["id"], kind, id, texts.KIND, list(shown))
+                       and d.state in ('open', 'returned', 'in_review', 'scheduled') and (e.kind <> %s or e.body ?| %s::text[]) order by d.id""", draft["company"], draft["id"], kind, id, texts.KIND, list(shown))
     changes = []
     if edit and body and before:
         for f in differing(before, body, markets):
@@ -750,7 +771,9 @@ def get(db, company, who, given):
     row = db.one("select * from draft where company = %s and id = %s", company, id) if isinstance(id, int) and not isinstance(id, bool) else None
     if not row:
         raise Mistake("There is no such draft.", "id")
-    waits = row["state"] == "in_review"
+    waits = row["state"] in WAITING
+    on = row["publish_on"] and f"{row['publish_on'].day} {row['publish_on']:%B %Y}"
+    says = f"This draft is signed, and it will be published on {on}. If you change something, its signatures no longer count." if row["state"] == "scheduled" else WAITS if waits else CLOSED.get(row["state"])
     if waits and given.get("edit") is True:      # they have said that they want to change it, although it is waiting
         row["state"] = "open"
     kind, card = _view_of(given, row["kind"], row["card"])
@@ -768,14 +791,16 @@ def get(db, company, who, given):
         made = not topic and kind == "article" and cards["concept"].get(key)
         sees = _sees(db, who, documents, cards, release, key)
         piece["topic"] = {"id": key, "name": topic["name"] if topic else made["name"] if made else piece["name"], "made": bool(made), "articles": shared}
+    if row["origin"] == "ai" and (kind, card) in edits:
+        opened(db, id, who, kind, card)
     found = _problems(_papers(documents, edits), cards, edits, company)
     wanted = {f["wanted"].split()[1] if " " in f["wanted"] else "concept" for p in (piece, topic) if p for f in p["fields"] if " " in f["wanted"] or f["wanted"] == "relations"}
     authors = [r["person"] for r in db.all("select person from draft_author where draft = %s order by person", id)]
-    return {"draft": {"id": id, "title": row["title"], "state": row["state"], "says": WAITS if row["state"] == "in_review" else CLOSED.get(row["state"]), "waits": waits, "revision": row["revision"], "updated": row["updated"].isoformat(),
+    return {"draft": {"id": id, "title": row["title"], "state": row["state"], "says": says, "on": row["publish_on"] and row["publish_on"].isoformat(), "waits": waits, "revision": row["revision"], "updated": row["updated"].isoformat(),
                       "author": names.get(row["author"], row["author"]), "mine": row["author"] == who.id, "goes_back": _goes_back(db, row, documents, cards, edits), "authors": [names.get(a, a) for a in authors],
                       "write": row["state"] in OPEN and people.may(who, "propose", kind="article") and (texts.KIND, texts.CARD) not in edits},
             "pieces": [{"kind": k, "id": i, "name": title(k, e["body"] or e["before"]), "state": "removed" if e["op"] == "remove" else "changed" if e["before"] else "new"} for (k, i), e in edits.items()],
-            "piece": piece, "topic": topic, "sees": sees, "problems": found, "left": _signable(row, edits, found, documents, published, alternative(db, id)),
+            "piece": piece, "topic": topic, "sees": sees, "problems": found, "left": _signable(row, edits, found, documents, published, alternative(db, id), unsettled(db, company, edits)),
             "markets": {k: m["name"] for k, m in info["markets"].items()},
             "choices": {k: [{"id": i, "name": title(k, c)} for i, c in cards[k].items()] for k in wanted}}
 

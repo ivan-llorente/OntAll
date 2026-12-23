@@ -2,6 +2,7 @@
 // What comes out of them, /sources/review/<topic> and /sources/loose, is in sources-review.js.
 // What a document says is shown as text and nothing else. The server reads the files, hides customers' data and checks everything again when it saves.
 import { button, facts, fold, link } from "./parts.js";
+import { affected } from "./sources-clashes.js";
 import { turn } from "./sources-turn.js";
 
 const HOME = "/sources", BIGGEST = 20e6, TYPES = ".pdf,.docx,.html,.htm,.md,.markdown,.txt,.csv,.xlsx,.eml,.vtt,.json";
@@ -31,7 +32,7 @@ function meanings({ make }) {
 
 // ---- Every source
 async function all(box, desk) {
-  const { make, call, address, options, say, move } = desk, data = await call("source_list"), left = await call("loose_count");
+  const { make, call, address, options, say, move } = desk, [data, left, queue] = await Promise.all([call("source_list"), call("loose_count"), call("topic_queue")]);
   const asked = new URLSearchParams(location.search).get("department"), known = data.departments.some(d => d.id === asked);
   const pick = make("select"), title = make("h1"), figures = make("div"), rows = make("div"), start = make("section", "panel");
   options(pick, [["all", "All departments"], ...data.departments.map(d => [d.id, d.name])], known || asked === "all" ? asked : data.department || "all");
@@ -46,9 +47,11 @@ async function all(box, desk) {
       const th = make("th", "title", link(s.name, address(`${HOME}/${s.id}`)), make("div", "note small", [s.kind, s.pages ? many(s.pages, "page") : many(s.passages, "passage"), ...(team ? [] : [data.departments.find(d => d.id === s.department)?.name ?? s.department]), ...(s.internal ? ["Internal"] : [])].join(" · "))); th.scope = "row";
       return make("tr", "", th, cell(1, make("div", "", s.weight ? WEIGHTS[s.weight][0] : "Not said yet"), standing(desk, s.standing)), cell(2, `${s.language}. ${where(s.markets)}`), cell(3, day(s.updated)), cell(4, s.pieces ? many(s.pieces, "piece") : make("span", "note", "Nothing yet")));
     })))) : make("div", "empty", make("h2", "", "There are no sources yet"), make("p", "", "Add the documents where this knowledge is written: terms, manuals, pages, tables or emails."), ...(data.add ? [link("Add a source", address(`${HOME}/new`, { department: team }), "button")] : [])));
-    const topics = data.start.filter(t => !team || t.department === team), top = topics.slice(0, 12);
-    start.replaceChildren(make("h2", "", "Where to start"), ...(top.length ? [make("ol", "rows start", ...top.map(t => make("li", "row", link(t.name, address(`${HOME}/review/${encodeURIComponent(t.id)}`)), make("span", "note small push", [many(t.phrases, "phrase"), ...(t.tickets ? [many(t.tickets, "ticket")] : [])].join(", "))))),
-      make("p", "note small", `Ordered by the test phrases of each topic and the tickets that name what it is about${topics.length > top.length ? `. And ${many(topics.length - top.length, "more topic")}` : ""}. It does not count real conversations yet. Open one to turn into pieces what the documents say about it.`)] : [make("p", "note", "No phrase or ticket is about these topics yet.")]));
+    const topics = queue.topics.filter(t => !team || t.department === team), row = t => make("li", "stack tight", make("div", "row", link(t.name, address(`${HOME}/review/${encodeURIComponent(t.id)}`)), make("span", "note small push", [many(t.phrases, "phrase"), ...(t.tickets ? [many(t.tickets, "ticket")] : [])].join(", "))), make("span", t.todo ? "tag wait" : "note small", t.says));
+    const of_ = x => topics.filter(t => t.state === x).length;
+    start.replaceChildren(make("h2", "", "Where to start"), ...(topics.length ? [make("p", "", `${many(topics.length, "topic")}: ${of_("published")} published, ${of_("review")} in review, ${of_("none")} not started.`), ...(topics.some(t => t.todo) ? [make("div", "row", link("Go to the first with something to do", address(`${HOME}/review/${encodeURIComponent(topics.find(t => t.todo).id)}`), "button"))] : []),
+      make("ol", "rows start", ...topics.slice(0, 12).map(row)), ...(topics.length > 12 ? [fold(`${many(topics.length - 12, "more topic")}`, make("ol", "rows start", ...topics.slice(12).map(row)))] : []),
+      make("p", "note small", `Ordered by the test phrases of each topic and the tickets that name what it is about. It does not count real conversations yet. Open one to turn into pieces what the documents say about it.`)] : [make("p", "note", "This department has no topics yet.")]));
   }
   pick.onchange = () => { move(HOME, { department: pick.value }); paint(); say(title.textContent); };
   paint();
@@ -233,6 +236,7 @@ async function one(box, desk, id) {
     top.push(part);
   }
   const pieces = s.may.weigh && s.weight && s.standing !== "stopped" && s.shown === s.counts ? await turn(desk, { source: id }, again) : null;
+  const touched = s.versions.length > 1 && s.weight && s.weight !== "signal" ? await affected(desk, id, again) : null;
   const came = s.pieces ? make("div", "", many(s.pieces, "piece"), ...(s.topics.length ? [make("ul", "links", ...s.topics.map(t => make("li", "", link(t.name, address(`${HOME}/review/${encodeURIComponent(t.id)}`)))))] : [])) : "None yet";
   const valid = x => x.valid_from && x.valid_until ? `${day(x.valid_from)} to ${day(x.valid_until)}` : x.valid_from ? `From ${day(x.valid_from)}` : x.valid_until ? `Until ${day(x.valid_until)}` : "It does not say";
   const rows = make("div", "stack"), listed = list(desk, s.passages, s.notes, s.language_id), next = button("Show more", async () => {
@@ -241,7 +245,7 @@ async function one(box, desk, id) {
   });
   next.hidden = !s.after; rows.append(listed, make("div", "row", next));
   const past = make("ul", "list", ...s.versions.map(x => { const a = link("", address(`${HOME}/${id}`, { version: x.number })); a.append(make("span", "", `Version ${x.number}`, make("span", "note small", ` ${day(x.added)}, ${x.by}`)), make("span", "", x.number === s.counts ? "It counts" : "")); if (x.number === s.shown) a.setAttribute("aria-current", "true"); return make("li", "", a); }));
-  box.append(make("div", "", crumbs(desk), make("div", "head", make("div", "", make("h1", "", s.name), make("p", "note", `${s.department_name}. ${s.kind}.`)), buttons)), tags, error, ...top.map(x => make("div", "", x)), ...(pieces ? [pieces] : []),
+  box.append(make("div", "", crumbs(desk), make("div", "head", make("div", "", make("h1", "", s.name), make("p", "note", `${s.department_name}. ${s.kind}.`)), buttons)), tags, error, ...top.map(x => make("div", "", x)), ...(touched ? [touched] : []), ...(pieces ? [pieces] : []),
     make("div", "columns", make("div", "stack wide", ...(s.changes ? [changes(desk, s.changes)] : []), make("section", "panel", make("h2", "", `${many(v.passages, "passage")}${s.versions.length > 1 ? ` in version ${v.number}` : ""}`), ...read(desk, v), rows)),
       make("aside", "stack wide", facts([["Countries", where(s.markets)], ["Language", s.language], ["Valid", valid(v)], ["Internal", s.internal ? "Yes" : "No"], ["Replaces", v.replaces ? link(v.replaces_name, address(`${HOME}/${v.replaces}`)) : "Nothing"], ["File", v.file_name || "Pasted text"], ["Customers' data", v.customer_data ? "It had. It is hidden, and the file is not kept" : "None found"], ["Pieces", came]]),
         make("section", "panel", make("h2", "", "Versions"), past), meanings(desk))));

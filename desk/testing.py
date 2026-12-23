@@ -674,7 +674,7 @@ def two(db, company, who, given):
     """`do` try: keeps the wording of a topic as version A, and what is written from now on is B. `do` use: leaves only the one of `keep`, A or B."""
     do, keep = one_of(given, "do", ("try", "use"), ODD), one_of(given, "keep", ("A", "B"), ODD)
     with drafts._editing(db, company, given) as (c, draft):
-        if draft["state"] == "in_review":
+        if draft["state"] in drafts.WAITING:
             raise Mistake("This draft is waiting for a signature. Withdraw the request first.")
         a, edits = drafts.alternative(db, draft["id"]), drafts._edits(db, draft["id"])
         card = text(given, "card") if do == "try" else a and a["card"]

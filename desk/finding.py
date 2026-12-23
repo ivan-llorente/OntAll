@@ -366,7 +366,7 @@ def table(db, company, who, given):
     rows.sort(key=lambda r: (not r["tested"], r["right"] / r["tested"] if r["tested"] else 0, -r["tested"], not r["errors"]))      # sorted keeps the order of the company among equals
     ready = collections.Counter(topics[p["expected"]]["department"] for all_ in of.values() for p in all_ if not p["reason"])
     mine = next((d for p in who.permissions for d in p["departments"] if d in names), None) or next((d for d in names if ready[d]), next(iter(names)))
-    open_ = db.all("""select d.id, d.title from draft d where company = %s and (state in ('open', 'returned', 'in_review') and exists (select 1 from draft_edit where draft = d.id) or id = %s)
+    open_ = db.all("""select d.id, d.title from draft d where company = %s and (state in ('open', 'returned', 'in_review', 'scheduled') and exists (select 1 from draft_edit where draft = d.id) or id = %s)
                       order by updated desc limit 100""", company, about["draft"])
     return {**_common(db, who, c, about), "model": model, "rows": rows[:ROWS], "more": max(0, len(rows) - ROWS), "topics": len(topics), "phrases": sum(ready.values()), "department": mine,
             "departments": [{"id": k, "name": n, "phrases": ready[k]} for k, n in names.items()], "drafts": open_, "run": _run_now(db, c, topics, names),
