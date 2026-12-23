@@ -7,6 +7,7 @@ from strands.hooks import BeforeToolCallEvent, HookProvider
 
 from . import changes
 from .knowledge import as_json, check
+from .loading import teams
 from .systems import STILL, Refused
 
 NUMBERS = {"amount", "number"}
@@ -295,7 +296,7 @@ class Gate(HookProvider):
         if self.session.kind == "representative" and reason in ("no_answer", "customer_asks"):
             reason = "representative"
         case = package(self.company, self.session, department, reason, summary, attempt, target, said, escalation)
-        waits = not self.session.agent and not escalation and reason != "representative"      # what a rule passes does not depend on a button
+        waits = not self.session.agent and not escalation and reason != "representative" and department != teams(self.company.folder).get("urgent")      # what a rule passes, or cannot wait, does not depend on a button
         key = self.systems.save_case(self.session.id, as_json([department, reason, target, (attempt or {}).get("action"), (escalation or {}).get("rule")]), case, waits)
         if not key:     # already passed in this conversation
             return

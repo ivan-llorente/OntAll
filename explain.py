@@ -2,12 +2,14 @@
 It plays the conversations below with the real agents, database, gate and cards. Only the model is missing: STORIES says
 what it writes and which tools it asks for, because that page must not depend on a key. Run it after changing cards or rules."""
 import contextlib
+import datetime
 import json
 import pathlib
 import re
 import sys
 import uuid
 
+from assistant import hours
 from assistant.chat import Conversation, start
 from assistant.db import Database
 from assistant.guard import Session, decide

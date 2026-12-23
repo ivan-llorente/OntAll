@@ -543,6 +543,8 @@ def _said(documents, cards, kind, field, value):
             return "It does not exist here."
         return "\n".join(f"{label(f)}: {_said(documents, cards, kind, f, v)}" for f, v in value["own"].items()) or "The same as the common one."
     wanted = fields.get(field, "text")
+    if wanted == "opening":
+        return "\n".join(check.hours_text([x]) for x in value)
     if wanted == "source":
         return "\n".join(". ".join(filter(None, (x["where"], x.get("proves") and f"It proves: {x['proves']}", x.get("sentence") and f"It says: {x['sentence']}"))) for x in check.sources({"source": value}))
     if wanted.startswith("ref"):
