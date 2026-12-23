@@ -1,5 +1,5 @@
 """Loads the companies in knowledge/ into the database.
-python load.py                         loads every company, and the invented customers if there are none
+python load.py                         loads every company, and the invented customers and people of the console if there are none
 python load.py banco-alisio            loads one, for example after changing its cards
 python load.py banco-alisio --draft    builds a release to test: customers keep the one they have
 python load.py --list                  shows what is loaded. * is what customers use, and test what they never had
@@ -9,6 +9,7 @@ import argparse
 
 from assistant.db import Database
 from assistant.loading import activate, build, companies, delete, from_files, load, seed
+from desk import people
 
 
 def draft(db, company, note):
@@ -51,6 +52,7 @@ def main():
                 load(db, company, options.note)
                 if not db.one("select 1 from thing where space = %s limit 1", company):
                     seed(db, company)
+                people.seed(db, company)
         show(db)
     except ValueError as error:
         raise SystemExit(str(error))

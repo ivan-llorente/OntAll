@@ -50,7 +50,7 @@ summary{cursor:pointer;font-weight:600;font-size:14px}pre{white-space:pre-wrap;o
 <header>
   <div class="bar"><h1 id="title">Customer service assistant</h1><label id="l-company" hidden>Company<select id="company"></select></label><div id="model"></div></div>
   <nav aria-label="Pages">
-    <a href="/" id="to-customer">Customer chat</a><a href="/agent" id="to-agent">Human agent</a><a href="/experiments" id="to-tests">Experiments</a><a href="/how-it-works" id="to-how">How it works</a>
+    <a href="/" id="to-customer">Customer chat</a><a href="/agent" id="to-agent">Human agent</a><a href="/experiments" id="to-tests">Experiments</a><a href="/how-it-works" id="to-how">How it works</a><a href="/console" id="to-console">Console</a>
   </nav>
 </header>
 
@@ -287,9 +287,9 @@ async function show_page() {     // the address says which page: it can be saved
 const visit = path => { history.pushState(null, "", path); return show_page(); };
 async function choose() {
   const c = company(); if (!c.customers[customer]) customer = Object.keys(c.customers)[0]; $("title").textContent = `${c.name}: customer service`;
-  options($("agent"), Object.entries(c.agents).map(([k, x]) => [k, `${x.team}, ${x.market}`])); await show_page();
+  options($("agent"), Object.entries(c.agents).map(([k, x]) => [k, `${x.team}, ${x.market}${x.person ? ` · ${x.person}` : ""}`])); $("to-console").href = `/console?company=${encodeURIComponent($("company").value)}`; await show_page();
 }
-for (const a of document.querySelectorAll("nav a")) a.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); visit(a.getAttribute("href")); };
+for (const a of document.querySelectorAll("nav a:not(#to-console)")) a.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); visit(a.getAttribute("href")); };
 onpopstate = show_page;
 $("company").onchange = () => { shown = against = other = report = null; releases = []; if (view === "tests") history.replaceState(null, "", "/experiments"); choose(); }; $("agent").onchange = $("case").onchange = $("again").onclick = () => fresh();
 $("reset").onclick = async () => { await api("reset"); await loadCases(); fresh("Customers' data is back to the beginning and the cases are gone."); };

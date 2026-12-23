@@ -36,3 +36,8 @@ agent:
   es-cards: {department: cards, market: ES, goodwill_limit: 20}
   es-security: {department: security, market: ES, goodwill_limit: 0}
   es-care: {department: customer-care, market: ES, goodwill_limit: 30}
+  es-care-2: {department: customer-care, market: ES, goodwill_limit: 30}
+  es-care-lead: {department: customer-care, market: ES, goodwill_limit: 100}
+  es-lending: {department: lending, market: ES, goodwill_limit: 20}
+  es-security-2: {department: security, market: ES, goodwill_limit: 0}
+  es-security-3: {department: security, market: ES, goodwill_limit: 0}
