@@ -11,7 +11,7 @@ from test_drafts import BANK, FEE, PRICE, SHOP, TOPIC, Draft, own
 from assistant import loading, texts
 from assistant.db import as_jsonb
 from assistant.knowledge import Company
-from desk import api, drafts, evidence, finding, testing, versions
+from desk import api, drafts, evidence, finding, full_check, testing, versions
 
 CODE, MODEL = "abc1234", "claude-sonnet-5-6"
 SHOPKEEPER = "olga"      # who asks, in the shop
@@ -21,6 +21,7 @@ SHOPKEEPER = "olga"      # who asks, in the shop
 def desk(db, published, monkeypatch):
     """What the page can ask, as anybody of the staff, with drafts that need no test nor proof, and where each piece of the bank has one version. At the end everything is as it was."""
     monkeypatch.setattr(testing, "ready", lambda db, draft: {"ok": True, "state": "tested", "reasons": []})
+    monkeypatch.setattr(full_check, "ready", lambda *_: {"ok": True, "state": "ok", "reasons": []})
     monkeypatch.setattr(evidence, "question", lambda *_: None)
     last = {t: db.one(f"select coalesce(max(id), 0) as n from {t}")["n"] for t in ("draft", "phrase", "finding_run")}
     with db.tx() as c:      # the history that there was is put apart: these tests count from 1

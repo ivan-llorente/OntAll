@@ -28,7 +28,7 @@ export async function show(box, desk) {
   }
 
   // ---- The proposals
-  const page = (r, draft) => r.what === "setting" ? `${address("/settings")}#request-${r.id}` : address(`/${draft}/${r.id}`);     // a change of settings is decided in their page
+  const page = (r, draft) => r.what === "hint" ? address(`/drafts/${r.id}/check`) : r.what === "setting" ? `${address("/settings")}#request-${r.id}` : address(`/${draft}/${r.id}`);     // a change of settings is decided in their page
   const what = r => [link(r.title, page(r, "reviews")), make("span", "note", `${and(r.kinds.map(k => sort(k)))}. ${r.ai ? "Proposed by the AI at the request of" : "Proposed by"} ${r.by}`), ...(r.again ? [make("span", "tag wait", "The same text was rejected before")] : [])];
   const due = r => [make("div", "", r.overdue ? make("span", "tag bad", r.due_says) : r.due_says), ...(r.tell.length ? [make("p", "note", `${and(r.tell)} has to be told. Only whoever can sign it decides.`)] : [])];
   const who = r => r.signers.length === 1 ? (r.signers[0].who.length ? or(r.signers[0].who) : "Nobody can now") : make("ol", "", ...r.signers.map(s => make("li", "", s.signed ? `Signed by ${s.signed}` : s.who.length ? or(s.who) : "Nobody can now")));
@@ -50,6 +50,7 @@ export async function show(box, desk) {
     return make("li", "stack tight", make("div", "row found", make("h3", "", link(r.title, address(`/experiments/${r.experiment}/${encodeURIComponent(r.item)}`))), make("span", "tag other", "Failure of a test")), make("p", "", says),
       make("p", "note", `${[data.markets[r.markets[0]], when(r.at)].filter(Boolean).join(", ")}.`));
   }
+  const check = r => make("li", "stack tight", make("div", "row found", make("h3", "", link(r.title, address(`/drafts/${r.draft}/check`))), make("span", "tag other", "Reserved question")), make("p", "", `${many(r.n, "reserved question")} ${r.n === 1 ? "gets" : "get"} worse with this draft of ${r.by}, who cannot read ${r.n === 1 ? "it" : "them"}. Send it back with a hint.`), make("p", "note", `${when(r.at)}.`));
   function correction(r) {     // of a test, written by somebody else, or one's own that was not accepted
     const what = { form: "a correction of how this test is written", fact: "a correction of the fact that this test asks for", new: "a new question", withdrawal: "to withdraw this question" }[r.changes];
     return make("li", "stack tight", make("div", "row found", make("h3", "", link(r.title, address(`/tests/${encodeURIComponent(r.item)}`))), make("span", "tag other", "Test")),
@@ -58,6 +59,7 @@ export async function show(box, desk) {
   function item(r) {
     if (r.what === "failure") return failure(r);
     if (r.what === "test") return correction(r);
+    if (r.what === "check") return check(r);
     if (r.what === "clash") return unsure(r);
     if (r.what === "late") return late(r);
     const lost = r.what === "lost";

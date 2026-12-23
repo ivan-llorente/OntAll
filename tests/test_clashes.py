@@ -5,7 +5,7 @@ import pytest
 from test_extracting import BANK, FEES, HOLDS, add, article, desk, only, piece, run, says, written  # noqa: F401
 from test_finding import key, until  # noqa: F401
 
-from desk import drafts, evidence, people, publishing, runs, scheduled, sources, testing
+from desk import drafts, evidence, full_check, people, publishing, runs, scheduled, sources, testing
 
 SEVEN = "Money on hold is released when the shop collects it, or after 7 days."
 FIVE = "The money comes back when the shop confirms it, or 5 days later."
@@ -317,6 +317,7 @@ MEMO = f"The Pricing Committee has approved raising the maximum daily limit of C
 @pytest.fixture
 def signing(monkeypatch):
     monkeypatch.setattr(testing, "ready", lambda db, draft: {"ok": True, "state": "tested", "reasons": []})
+    monkeypatch.setattr(full_check, "ready", lambda *_: {"ok": True, "state": "ok", "reasons": []})
     monkeypatch.setattr(evidence, "question", lambda *_: None)
 
 

@@ -22,7 +22,7 @@ from assistant.noticing import notice
 from assistant.settings import setting
 from assistant.systems import Systems
 from desk import api as desk
-from desk import finding, people, runs, scheduled
+from desk import finding, people, reserved, runs, scheduled
 
 HERE = pathlib.Path(__file__).parent
 WEB = HERE / "web"
@@ -112,9 +112,11 @@ class App:
             self.run.stopped = True     # those already talking finish
         return {}
 
-    def test_report(self, given):
+    def test_report(self, given, person=None):
+        """An experiment with its replies. `person`: who asks for it, because not everybody may read the reserved questions."""
         running = bool(self.run and self.run.id == given["id"] and not self.run.finished)     # asked first: if it ends meanwhile, the page asks again
         report = experiments.report(self.db, given["id"])
+        report = reserved.masked(self.db, report, people.person(self.db, report["company"], person) if person else None)
         return {**report, "running": running, "topics": items.coverage(self.db, report["company"], report["release"]), "names": self.names(report["company"]), "failures": failures.shown(self.db, report)}
 
     def names(self, company):
@@ -192,7 +194,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(404, {"error": "not found"})
         try:
             given = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or "{}")
-            self.reply(200, getattr(self.app, name)(given))
+            self.reply(200, self.app.test_report(given, self.headers.get("X-Person")) if name == "test_report" else getattr(self.app, name)(given))
         except Exception as error:   # shown in the page: this is a tool for whoever is testing
             traceback.print_exc()
             self.reply(500, {"error": f"{type(error).__name__}: {error}"})

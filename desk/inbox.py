@@ -6,7 +6,7 @@ import dataclasses
 from assistant import texts
 from assistant.settings import setting
 
-from . import clashes, conversations, correcting, drafts, evidence, failing, people, publishing, risk, settings, signing, wording
+from . import clashes, conversations, correcting, drafts, evidence, failing, full_check, people, publishing, risk, settings, signing, wording
 from .content import number, one_of, text
 from .errors import Changed, Mistake, NotAllowed
 
@@ -207,6 +207,8 @@ def _back(db, company, who, today):
     for d in db.all("""select d.*, q.id as request, q.ended_by, q.ended_at from draft d join lateral (select * from signature_request where draft = d.id order by id desc limit 1) q on true
                        where d.company = %s and (q.asked_by = %s or exists (select 1 from draft_author where draft = d.id and person = %s))
                        and (d.state = 'returned' or d.state = 'rejected' and q.ended_at::date > %s) order by q.ended_at desc limit 100""", company, who.id, who.id, today - datetime.timedelta(KEPT)):
+        if d["state"] == "returned" and full_check.last_hint(db, d["id"]):      # it came back later, with a hint
+            continue
         said = db.one("select reason from signature where request = %s and decision <> 'approve' order by id desc limit 1", d["request"])
         edits = drafts._edits(db, d["id"])
         markets = drafts._cards(db, drafts.active(db, company))[0]["company"]["markets"]
@@ -226,8 +228,8 @@ def list_(db, company, who, given):
     info = drafts._cards(db, drafts.active(db, company))[0]["company"]
     asked = {"market": one_of(given, "market", info["markets"], "There is no such country."), "kind": one_of(given, "kind", [*evidence.check.PLURAL, texts.KIND, "setting"], "There is no such kind of piece."), "risk": one_of(given, "risk", risk.LEVELS, "There is no such risk.")}
     waiting = [_proposal(db, company, who, d, today) for d in db.all("select * from draft where company = %s and state = 'in_review' order by id", company)] + list(_settings(db, company, who, info["markets"], today))
-    tabs = {"sign": [r for r in waiting if r["mine"]], "sent": [r for r in waiting if r["sent"]], "back": sorted([*_back(db, company, who, today), *_back_settings(db, company, who, info["markets"], today)], key=lambda r: r["at"], reverse=True),
-            "look": list(_late(db, company, who)) + list(_clashes(db, company, who)) + list(_lost(db, company, who)) + sorted(_reports(db, company, who), key=lambda r: -r["n"]) + list(_questions(db, company, who)) + list(_changes(db, company, who)) + list(failing.waiting(db, company, who)) + list(correcting.waiting(db, company, who)) + list(conversations.findings(db, company, who))}
+    tabs = {"sign": [r for r in waiting if r["mine"]], "sent": [r for r in waiting if r["sent"]], "back": sorted([*_back(db, company, who, today), *full_check.returned(db, company, who), *_back_settings(db, company, who, info["markets"], today)], key=lambda r: r["at"], reverse=True),
+            "look": list(_late(db, company, who)) + list(_clashes(db, company, who)) + list(_lost(db, company, who)) + sorted(_reports(db, company, who), key=lambda r: -r["n"]) + list(_questions(db, company, who)) + list(_changes(db, company, who)) + list(full_check.waiting(db, company, who)) + list(failing.waiting(db, company, who)) + list(correcting.waiting(db, company, who)) + list(conversations.findings(db, company, who))}
     chosen = {name: [r for r in rows if _fits(r, asked)] for name, rows in tabs.items()}
     chosen |= {name: ordered(chosen[name]) for name in ("sign", "sent")}
     return {**chosen, "totals": {name: len(rows) for name, rows in tabs.items()}, "markets": {k: m["name"] for k, m in info["markets"].items()}, "kinds": sorted({k for rows in tabs.values() for r in rows for k in r["kinds"]}),

@@ -12,7 +12,7 @@ from assistant.agents import provider
 from assistant.knowledge import as_json
 from assistant.loading import FOLDER, check
 
-from . import drafts, failing, finding, people
+from . import drafts, failing, finding, people, reserved
 from .content import in_market, number, one_of, release_of, text, title
 from .errors import Changed, Mistake, NotAllowed
 from .extracting import _asks
@@ -170,7 +170,7 @@ def _bad_ones(conditions, examples, language):
 
 def _changing(db, company, key, was, now):
     """The saved replies that the test as it is now and the corrected one do not judge alike. Everything else that a test checks, such as the topic, stays as it was."""
-    rows = db.all("""select x.*, e.release, e.started from experiment_result x join experiment e on e.id = x.experiment where e.company = %s and x.item = %s and x.outcome in ('pass', 'fail')
+    rows = db.all("""select x.*, e.release, e.started from experiment_result x join experiment e on e.id = x.experiment where e.company = %s and x.item = %s and x.outcome in ('pass', 'fail') and x.from_experiment is null
                      and e.started > now() - make_interval(days => %s) order by e.id desc, x.position, x.attempt limit %s""", company, key, DAYS, MOST)
     found, published = {"right": [], "wrong": []}, drafts.active(db, company)
     for r in rows:
@@ -197,14 +197,14 @@ def _began_now(db, company, body, r):
 
 # ---- Who may do what, and who accepts it
 
-def _about(db, company, kind, body):
-    """The piece that a test needs, in what is published: its kind, card, department, topic and country."""
+def _about(db, company, kind, body, apart=False):
+    """The piece that a test needs, in what is published: its kind, card, department, topic and country. `apart`: whether it is reserved, so that not everybody may read it."""
     c, card, found = release_of(db, company, drafts.active(db, company)), items.card_of(kind, body), None
     kinds = {"cases": ["action"], "conversations": ["escalation"]}.get(kind) or [k for k in check.PLURAL if k != "topic"]
     if card:
         found = db.one("select kind, body from source_card where release = %s and id = %s and kind = any(%s) order by kind <> 'article', kind limit 1", c.release, card, kinds)
     market = body.get("market") or items.markets(company).get(body.get("customer"))
-    return {"c": c, "id": card, "kind": found["kind"] if found else kinds[0] if card and len(kinds) == 1 else None, "card": found and found["body"], "department": found and found["body"]["_dep"], "topic": found and found["body"].get("topic"), "market": market}
+    return {"c": c, "id": card, "kind": found["kind"] if found else kinds[0] if card and len(kinds) == 1 else None, "card": found and found["body"], "department": found and found["body"]["_dep"], "topic": found and found["body"].get("topic"), "market": market, "reserved": apart, "reads": (lambda p: reserved.sees(db, company, p)) if apart else lambda p: True}
 
 
 def _writes(who, staff, about):
@@ -218,6 +218,11 @@ def _owns(who, about):
     return people.may(who, "sign_as_owner", about["department"], about["market"], about["kind"])
 
 
+def _knows(who, about):
+    """Who may change the fact: an owner. That of a reserved question, Quality, because the owners do not read it."""
+    return _owns(who, about) or about["reserved"] and people.may(who, "sign_test", about["department"], about["market"])
+
+
 def _drafting(db, company, about):
     """Who has taken part in a draft of that topic that is not over yet: {person: the title of the draft}. They would be marking their own exam."""
     if not about["id"]:
@@ -228,10 +233,10 @@ def _drafting(db, company, about):
 
 
 def _signers(staff, about, author, drafting, changes):
-    """Who may accept it: another person of Quality and, if there is none, an owner of the piece. A new fact, the other way round. Never whoever wrote it, nor who is in a draft of the topic."""
-    free = [p for p in staff if p.active and p.id != author and p.id not in drafting]
+    """Who may accept it: another person of Quality and, if there is none, an owner of the piece. A new fact, the other way round. Of a reserved question, only who may read it, Risk too. Never whoever wrote it, nor who is in a draft of the topic."""
+    free = [p for p in staff if p.active and p.id != author and p.id not in drafting and about["reads"](p)]
     quality, owners = [p for p in free if people.may(p, "sign_test", about["department"], about["market"])], [p for p in free if _owns(p, about)]
-    return (owners or quality) if changes == "fact" else (quality or owners)
+    return ((owners or quality) if changes == "fact" else (quality or owners)) or [p for p in free if about["reserved"] and people.somewhere(p, "sign_as_risk")]
 
 
 def _needs_another(changes, who, drafting):
@@ -240,7 +245,7 @@ def _needs_another(changes, who, drafting):
 
 def _allowed(who, staff, about, changes):
     if changes == "fact":
-        if not _owns(who, about):
+        if not _knows(who, about):
             raise NotAllowed("This changes the fact that the test asks for, not only how it looks for it. Only an owner of the piece can do it, with the source.")
     elif not _writes(who, staff, about):
         raise NotAllowed("Only Quality can change how a test is written." if changes == "form" else "Only Quality can withdraw a question or write a new one.")
@@ -248,12 +253,17 @@ def _allowed(who, staff, about, changes):
 
 # ---- What the page shows
 
-def _row(db, company, given):
+def _row(db, company, who, given):
     key = text(given, "item")
+    reserved.need(db, company, who, key)
     row = db.one("select * from test_item where company = %s and id = %s order by current desc, version desc limit 1", company, key)
     if not row:
         raise Mistake("There is no such test in this company.", "item")
     return row
+
+
+def _apart(db, company, key):
+    return key in reserved.ids(db, company)
 
 
 def _waiting(db, company, key):
@@ -300,14 +310,14 @@ def get(db, company, who, given):
     people.need(who, "read")
     if given.get("new") is True:
         return _begin(db, company, who, given)
-    row = _row(db, company, given)
+    row = _row(db, company, who, given)
     kind, body, key = row["kind"], row["body"], row["id"]
-    about, staff, names = _about(db, company, kind, body), people.staff(db, company), drafts._names(db, company)
+    about, staff, names = _about(db, company, kind, body, _apart(db, company, key)), people.staff(db, company), drafts._names(db, company)
     drafting, waits, c = _drafting(db, company, about), _waiting(db, company, key), about["c"]
     began = _began(db, company, key, given) if kind == "questions" and row["current"] else None
     language, open_ = body["language"], row["state"] == "active" and row["current"]
     examples = row["examples"] or _first_examples(db, company, key, body, began)
-    may = {"form": open_ and kind == "questions" and _writes(who, staff, about), "fact": open_ and kind == "questions" and bool(about["card"]) and _owns(who, about), "question": open_ and _writes(who, staff, about)}
+    may = {"form": open_ and kind == "questions" and _writes(who, staff, about), "fact": open_ and kind == "questions" and bool(about["card"]) and _knows(who, about), "question": open_ and _writes(who, staff, about)}
     past = db.all("select version, state, changes, why, source, by, at, signed_by, signed_at, answer from test_item where company = %s and id = %s order by version desc limit 30", company, key)
     result = {
         "item": key, "kind": kind, "asked": items.asked(body), "market": c.info["markets"].get(about["market"], {}).get("name"), "language": language, "version": row["version"], "state": row["state"], "card": _piece(about),
@@ -316,6 +326,8 @@ def get(db, company, who, given):
         "accept": {k: [p.name for p in _signers(staff, about, who.id, drafting, k)] for k in ("form", "fact")},
         "began": began and {"experiment": began["experiment"], "reply": began["reply"], **_began_now(db, company, body, began)}, "experiment": number(given, "experiment") or None, **_around(db, company, who, about, language),
         "past": [{**{k: p[k] for k in ("version", "state", "changes", "why", "source", "answer")}, "by": names.get(p["by"], p["by"]), "at": p["at"].isoformat(), "signed_by": names.get(p["signed_by"], p["signed_by"]), "signed_at": p["signed_at"] and p["signed_at"].isoformat()} for p in past]}
+    m = items.marks(db, company).get(key, {})
+    result["marks"] = {"critical": m.get("critical"), "agreed": bool(m.get("agreed_by")), "reserved": bool(m.get("reserved")), "reasons": items.CRITICAL, "can": reserved.may_mark(who)}
     if waits:
         signers = _signers(staff, about, waits["by"], drafting, waits["changes"])
         result["waits"] = {**_judged(db, company, kind, key, row["body"], waits), "by": names.get(waits["by"], waits["by"]), "mine": waits["by"] == who.id, "can": who.id in {p.id for p in signers}, "who": [p.name for p in signers]}
@@ -341,14 +353,17 @@ def _first_examples(db, company, key, body, began):
 
 
 def list_(db, company, who, given):
-    """All the tests, those that wait and those that were withdrawn."""
+    """All the tests, those that wait and those that were withdrawn. Of the reserved ones, whoever may not read them only gets how many there are."""
     people.need(who, "read")
     c = release_of(db, company, drafts.active(db, company))
     rows, countries = db.all("""select distinct on (id) id, version, kind, body, state, position, current, exists (select 1 from test_item w where w.company = t.company and w.id = t.id and w.state = 'proposed') as waits
                                 from test_item t where company = %s order by id, current desc, version desc""", company), items.markets(company)
+    marks, hidden, release = items.marks(db, company), reserved.hidden(db, company, who), c.release
+    rows, apart = [r for r in rows if r["id"] not in hidden], sum(r["id"] in hidden and r["state"] == "active" for r in rows)
     order = lambda r: (not r["waits"], r["state"] not in ("active", "proposed"), r["position"], r["id"])  # noqa: E731
     return {"tests": [{"item": r["id"], "kind": r["kind"], "asked": items.asked(r["body"]), "market": c.info["markets"].get(r["body"].get("market") or countries.get(r["body"].get("customer")), {}).get("name"), "language": c.languages["languages"].get(r["body"]["language"], r["body"]["language"]),
-                       "state": r["state"], "waits": r["waits"], "looks": _looks(r["kind"], r["body"])} for r in sorted(rows, key=order)],
+                       "state": r["state"], "waits": r["waits"], "looks": _looks(r["kind"], r["body"]), "critical": (m := marks.get(r["id"], {})).get("critical"), "agreed": bool(m.get("agreed_by")), "reserved": bool(m.get("reserved"))} for r in sorted(rows, key=order)],
+            "hidden": apart, "reserved": None if hidden else reserved.many(db, company, release), "reasons": items.CRITICAL, "mark": reserved.may_mark(who), "agree": people.somewhere(who, "sign_as_owner"),
             "write": _anywhere(who, people.staff(db, company))}
 
 
@@ -360,7 +375,7 @@ def _anywhere(who, staff):
 
 def _weighed(db, company, who, given):
     """A correction, checked: what the page shows before saving, and what saving asks for."""
-    row = _row(db, company, given)
+    row = _row(db, company, who, given)
     if row["kind"] != "questions":
         raise Mistake("This one is not checked by what a reply says. Its question can be withdrawn.", "item")
     if row["state"] != "active":
@@ -383,12 +398,12 @@ def try_(db, company, who, given):
         language = one_of(given, "language", release_of(db, company, drafts.active(db, company)).languages["languages"], "The assistant does not answer in that language.") or "en"
         return {"says": _in_words(now, language), "examples": tried(now, examples), "more": _bad_ones(now, examples, language), "stops": _not_enough(now, examples)}
     row, body, examples, changes, same = _weighed(db, company, who, given)
-    about, staff = _about(db, company, "questions", body), people.staff(db, company)
+    about, staff = _about(db, company, "questions", body, _apart(db, company, row["id"])), people.staff(db, company)
     drafting, began = _drafting(db, company, about), _began(db, company, row["id"], given)
     another = _needs_another(changes, who, drafting)
     return {"says": _in_words(_both(body), body["language"]), "examples": tried(body, examples), "more": _bad_ones(_both(body), examples, body["language"]), "changes": changes, "same": same,
             "stops": _not_enough(body, examples) or ("Nothing has changed." if same and examples == row["examples"] else None), "replies": _changing(db, company, row["id"], row["body"], body),
-            "began": began and _began_now(db, company, body, began), "allowed": _owns(who, about) and bool(about["card"]) if changes == "fact" else _writes(who, staff, about),
+            "began": began and _began_now(db, company, body, began), "allowed": _knows(who, about) and bool(about["card"]) if changes == "fact" else _writes(who, staff, about),
             "another": another, "who": [p.name for p in _signers(staff, about, who.id, drafting, changes)] if another else []}
 
 
@@ -429,7 +444,7 @@ def _still(row, given):
 def save(db, company, who, given):
     """Saves a correction. It counts at once if whoever writes it may do it alone; if not, it waits until somebody else accepts it."""
     row, body, examples, changes, same = _weighed(db, company, who, given)
-    about, staff = _about(db, company, "questions", body), people.staff(db, company)
+    about, staff = _about(db, company, "questions", body, _apart(db, company, row["id"])), people.staff(db, company)
     _allowed(who, staff, about, changes)
     _still(row, given)
     if stops := _not_enough(body, examples):
@@ -449,8 +464,8 @@ def save(db, company, who, given):
 
 def retire(db, company, who, given):
     """A question that is ambiguous does not run any more. Its results stay in the experiments where it ran."""
-    row = _row(db, company, given)
-    about, staff = _about(db, company, row["kind"], row["body"]), people.staff(db, company)
+    row = _row(db, company, who, given)
+    about, staff = _about(db, company, row["kind"], row["body"], _apart(db, company, row["id"])), people.staff(db, company)
     _allowed(who, staff, about, "withdrawal")
     if row["state"] != "active":
         raise Mistake("This question does not run any more.", "item")
@@ -469,11 +484,11 @@ def sign(db, company, who, given):
     decision = one_of(given, "decision", ("accept", "refuse", "take_back"), drafts.ODD)
     if not decision:
         raise Mistake(drafts.ODD, "decision")
-    row, key = _row(db, company, given), text(given, "item")
+    row, key = _row(db, company, who, given), text(given, "item")
     waits = _waiting(db, company, key)
     if not waits or waits["version"] != number(given, "version"):
         raise Changed("This does not wait any more.")
-    about = _about(db, company, waits["kind"], waits["body"])
+    about = _about(db, company, waits["kind"], waits["body"], _apart(db, company, key))
     if decision == "take_back":
         if waits["by"] != who.id:
             raise NotAllowed("Only whoever wrote it can take it back.")
@@ -519,7 +534,7 @@ def _begin(db, company, who, given):
     """What the page of a new question begins with: a topic, another question or a conversation."""
     c, start = release_of(db, company, drafts.active(db, company)), {"asks": "", "market": None, "language": None, "card": None, "examples": [], "topic": None, "said": [], "from": None}
     if given.get("item"):
-        old = _row(db, company, given)
+        old = _row(db, company, who, given)
         b, about = old["body"], _about(db, company, old["kind"], old["body"])
         start |= {"asks": items.asked(b), "market": about["market"], "language": b["language"], "card": about["id"] if about["kind"] == "article" else None, "topic": about["topic"], "from": old["id"]}
         if old["kind"] == "questions":
@@ -534,7 +549,7 @@ def _begin(db, company, who, given):
     start["market"] = one_of(given, "market", c.info["markets"], "This company does not work in that country.") or start["market"] or next((m for m in c.info["markets"] if _cards(db, c, m, start["topic"])), next(iter(c.info["markets"])))
     start["language"] = start["language"] or c.info["markets"][start["market"]]["main"]
     topics = {r["id"]: r["name"] for r in db.all("select id, body->>'name' as name from source_card where release = %s and kind = 'topic' order by position, id", c.release)}
-    return {"new": True, "start": {"conditions": {"must": [], "must_not": []}, **start}, "cards": _cards(db, c, start["market"]), "topics": topics, "may": _anywhere(who, people.staff(db, company)), **_around(db, company, who, {"c": c}, None)}
+    return {"new": True, "start": {"conditions": {"must": [], "must_not": []}, **start}, "cards": _cards(db, c, start["market"]), "topics": topics, "may": _anywhere(who, people.staff(db, company)), "reserve": reserved.may_mark(who), **_around(db, company, who, {"c": c}, None)}
 
 
 def _question(db, company, given):
@@ -560,17 +575,24 @@ def _question(db, company, given):
 
 def new(db, company, who, given):
     """Writes a question. It runs once somebody else has accepted it."""
-    body = {**_question(db, company, given), **_conditions(given)}
-    examples, about = _examples(given), _about(db, company, "questions", body)
+    body, apart = {**_question(db, company, given), **_conditions(given)}, given.get("reserved") is True
+    examples, about = _examples(given), _about(db, company, "questions", body, apart)
     _allowed(who, people.staff(db, company), about, "new")
+    if apart and not reserved.may_mark(who):
+        raise NotAllowed("Only Quality and Risk can write a reserved question.")
     if stops := _not_enough(body, examples):
         raise Mistake(stops, "examples")
-    same = next((x for kind, x in items.current(db, company) if kind == "questions" and (x["market"], x["language"], x["asks"].lower()) == (body["market"], body["language"], body["asks"].lower())), None)
+    same = next((x for kind, x in items.current(db, company) if kind == "questions" and x["id"] not in reserved.hidden(db, company, who) and (x["market"], x["language"], x["asks"].lower()) == (body["market"], body["language"], body["asks"].lower())), None)
     if same:
         raise Mistake("That question already exists, for the same country and language.", "asks")
     why = _reason(given, "why", None)
+
+    def noted(c, key):
+        if apart:
+            items.mark(c, company, key, who.id, reserved=True)
+        people.note(c, company, who, "wrote a new question", "test", key, {} if apart else {"asks": body["asks"]})
     key = items.add(db, company, f"{body['card']}-{body['market'].lower()}-{body['language']}", body, who.id, examples=examples, why=why,
-                    then=lambda c, key: people.note(c, company, who, "wrote a new question", "test", key, {"asks": body["asks"]}))
+                    then=noted)
     return {**get(db, company, who, {"item": key}), "saved": "waits"}
 
 
@@ -643,14 +665,16 @@ def propose(db, company, who, given):
 
 def waiting(db, company, who):
     """What somebody has to accept, and what they wrote and was refused."""
-    staff, names = None, drafts._names(db, company)
+    staff, names, apart = None, drafts._names(db, company), reserved.ids(db, company)
     for w in db.all("select * from test_item where company = %s and state = 'proposed' order by at", company):
-        staff, about = staff or people.staff(db, company), _about(db, company, w["kind"], w["body"])
+        staff, about = staff or people.staff(db, company), _about(db, company, w["kind"], w["body"], w["id"] in apart)
         if who.id in {p.id for p in _signers(staff, about, w["by"], _drafting(db, company, about), w["changes"])}:
             yield _in_inbox(w, about, names.get(w["by"], w["by"]))
     for w in db.all("""select * from test_item t where company = %s and by = %s and state = 'refused' and signed_at > now() - make_interval(days => %s)
                        and not exists (select 1 from test_item where company = t.company and id = t.id and version > t.version) order by signed_at""", company, who.id, KEPT):
-        yield {**_in_inbox(w, _about(db, company, w["kind"], w["body"]), names.get(w["signed_by"], w["signed_by"])), "refused": w["answer"], "at": w["signed_at"].isoformat()}
+        if w["id"] in apart and not reserved.sees(db, company, who):
+            continue
+        yield {**_in_inbox(w, _about(db, company, w["kind"], w["body"], w["id"] in apart), names.get(w["signed_by"], w["signed_by"])), "refused": w["answer"], "at": w["signed_at"].isoformat()}
 
 
 def _in_inbox(w, about, by):
