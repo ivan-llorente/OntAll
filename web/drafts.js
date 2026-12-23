@@ -331,6 +331,7 @@ async function edit(box, desk, id) {
     if (error && b) status("Not saved");
     if (error) say(error);
     if (apart) said.push(apart());
+    if (draft.conversation) said.push(make("p", "note", "It began in ", link(`conversation ${draft.conversation}`, address(`/conversations/${draft.conversation}`)), "."));
     if (draft.goes_back) said.push(make("p", "notice", draft.goes_back.says), ...(draft.goes_back.wrong ? [make("p", "notice bad", draft.goes_back.wrong)] : []));
     if (draft.says) said.push(make("div", "notice", make("p", "", draft.state === "in_review" ? "This draft is waiting for a signature." : draft.says), ...(draft.state === "in_review" ? [link("See it as whoever signs", address(`/reviews/${id}`), "button")] : [])));
     else if (draft.waits) said.push(make("p", "notice", `This draft is waiting for a signature. If you change something, the request is withdrawn${draft.authors.includes(desk.me.name) ? "." : ", you become an author and somebody else signs."}`));

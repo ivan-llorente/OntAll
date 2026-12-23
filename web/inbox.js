@@ -61,9 +61,9 @@ export async function show(box, desk) {
     if (r.what === "clash") return unsure(r);
     if (r.what === "late") return late(r);
     const lost = r.what === "lost";
-    const said = make("p", "wrong"), why = make("textarea"), change = r.what === "change", asks = r.what === "question", key = change ? { what: "change", draft: r.draft } : asks ? { what: "question", question: r.question } : lost ? { what: "lost", lost: r.lost } : { what: "report", kind: r.kind, card: r.card, market: r.market, fault: r.fault };
-    const send = button(asks ? "Send the answer" : "Nothing to change", () => act(() => call("inbox_nothing", { ...key, reason: why.value }), async () => { await load(); say("Noted, with your reason."); focus(); })), ask = make("div", "stack boxed", make("label", "field", asks ? "What it means, for whoever reviews it" : "Why there is nothing to change", why), make("div", "row", send, button("Cancel", () => { ask.hidden = true; no.focus(); }, "plain")));
-    const no = button(asks ? "Answer it" : "Nothing to change", () => { ask.hidden = false; why.focus(); }), draft = button("Create a draft", () => act(() => call("inbox_draft", key), d => visit(`/drafts/${d.id}`, { kind: d.kind, card: d.card })));
+    const said = make("p", "wrong"), why = make("textarea"), change = r.what === "change", asks = r.what === "question", finding = r.what === "finding", key = finding ? { what: "finding", finding: r.finding } : change ? { what: "change", draft: r.draft } : asks ? { what: "question", question: r.question } : lost ? { what: "lost", lost: r.lost } : { what: "report", kind: r.kind, card: r.card, market: r.market, fault: r.fault };
+    const send = button(asks || finding ? "Send the answer" : "Nothing to change", () => act(() => call("inbox_nothing", { ...key, reason: why.value }), async () => { await load(); say("Noted, with your reason."); focus(); })), ask = make("div", "stack boxed", make("label", "field", finding ? "What follows from it" : asks ? "What it means, for whoever reviews it" : "Why there is nothing to change", why), make("div", "row", send, button("Cancel", () => { ask.hidden = true; no.focus(); }, "plain")));
+    const no = button(asks || finding ? "Answer it" : "Nothing to change", () => { ask.hidden = false; why.focus(); }), draft = button("Create a draft", () => act(() => call("inbox_draft", key), d => visit(`/drafts/${d.id}`, { kind: d.kind, card: d.card })));
     const all = [draft, no, send];
     ask.hidden = true; why.rows = 2; why.maxLength = 2000; said.setAttribute("role", "alert");
     async function act(work, then) {
@@ -71,6 +71,8 @@ export async function show(box, desk) {
       try { await then(await work()); } catch (e) { for (const b of all) b.disabled = false; said.textContent = e.message; if (e.status === 409) said.append(" ", button("See how it is now", () => load().catch(x => { said.textContent = x.message; }))); }
     }
     const name = change ? link(r.title, address(`/reviews/${r.draft}`)) : asks ? link(r.title, address(`/words/text/${encodeURIComponent(r.text)}`)) : r.card && r.can_draft ? link(r.title, address(`/content/${r.kind}/${encodeURIComponent(r.card)}`, { market: r.market })) : r.title;
+    if (finding) return make("li", "stack tight", make("div", "row found", make("h3", "", r.card && r.can_draft ? link(r.title, address(`/content/${r.kind}/${encodeURIComponent(r.card)}`)) : r.title), make("span", "tag other", "Finding")), make("p", "", `${r.by}, of independent control, ${when(r.at)}:`), make("p", "quote", r.text),
+      make("p", "note", "It changes nothing by itself. Say what follows from it."), make("div", "row", ...(r.can_draft ? [draft] : []), no), ask, said);
     const about = change ? [make("p", "", `Already published with another person's signature, ${when(r.at)}. You are told because ${and(r.keys.map(k => AS[k]))}.`), make("p", "note", `“${r.reason}”`)]
       : asks ? [make("p", "", `${r.by}, who reviews ${r.language}, does not understand the original: “${r.original}”`), make("p", "quote", r.note)]
       : lost ? [make("p", "quote", r.text), make("p", "", `${r.why === "removed" ? `This sentence has lost its proof: “${r.document ?? "its document"}” does not say it any more` : `Without a source that rules: “${r.document ?? "its document"}” does not rule any more`}${r.country ? `, in ${r.country}` : ""}. It is still published.`)]

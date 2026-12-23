@@ -6,7 +6,6 @@ import json
 
 from assistant import hours, requests, tracing
 from assistant.changes import MONEY, number as written
-from assistant.db import as_jsonb
 from assistant.knowledge import check
 from assistant.settings import setting
 
@@ -39,7 +38,7 @@ LIST = """
     left join lateral (select body->>'action' as action, body->>'rule' as rule from event where conversation = c.id and body->>'kind' = 'decision' order by id desc limit 1) d on true
     left join lateral (select array_agg(id order by at) as cases from support_case where conversation = c.id and not waiting) p on true
     left join lateral (select true as found from event where conversation = c.id and body->>'kind' = 'reply' limit 1) r on true
-    where c.space = %(company)s and exists (select 1 from event where conversation = c.id)"""
+    where c.space = %s and exists (select 1 from event where conversation = c.id)"""
 
 
 # ---- Who may read it, and how
@@ -51,7 +50,7 @@ def _readers(who, market):
 
 def _handles(db, who, key):
     """Whether they have a case of this conversation. They need to know who they are talking to, so nothing is hidden."""
-    return any(people.may(who, "see_conversation") is not None and people.may(who, "handle_case", r["department"], r["market"])
+    return any(people.may(who, "handle_case", r["department"], r["market"])
                for r in db.all("select body->>'department' as department, body->>'market' as market from support_case where conversation = %s and not waiting", key))
 
 
@@ -110,9 +109,7 @@ def _short(value):
 def _mask(db, row, events, values, who=None, off=False):
     """What hides the data of this conversation. who: the person whose open data are left in view, or nobody for a file."""
     customer, session = row["session"]["customer"], row["session"]
-    if not customer:      # somebody else writes now, and what was said before is still of the customer
-        customer = None
-    documents, cards = drafts._cards(db, row["release"])
+    _, cards = drafts._cards(db, row["release"])
     own = _vocabulary(cards)
     things = db.all("select kind, id, body from thing where space = %s and body->>'owner' = %s", row["space"], customer) if customer else []
     known = list(_of_things(things, own))
@@ -124,9 +121,9 @@ def _mask(db, row, events, values, who=None, off=False):
     known += [("other", v["value"]) for all_ in values.values() for v in all_ if v["position"] == 0 and isinstance(v["value"], str) and _short(v["value"])]
     known += [("other", r["text"]) for r in db.all("select text from should_hide where conversation = %s", row["id"])]
     said = " ".join(json.dumps(e["body"], ensure_ascii=False) for e in events if e["body"].get("kind") in tracing.MESSAGES)
-    words = {w for x in masking.capitals(said) for w in (x, x[:-1])} - own
+    words = masking.words(said) - own
     # The names of other customers, if somebody has written one
-    known += [("name", r["name"]) for r in db.all("select body->>'name' as name from thing where space = %s and kind = 'customer' and id is distinct from %s", row["space"], customer) if r["name"] and set(masking.flat(r["name"])[0].split()) & words]
+    known += [("name", r["name"]) for r in db.all("select body->>'name' as name from thing where space = %s and kind = 'customer' and id is distinct from %s", row["space"], customer) if r["name"] and set(masking.flat(r["name"])[0].split()) <= words]
     opened = [r["field"] for r in db.all("select field from reveal where conversation = %s and person = %s and until > %s", row["id"], who.id, hours.clock())] if who and _readers(who, session["market"]) else ()
     return masking.Mask(row["id"], known, name, opened, off)
 
@@ -208,7 +205,7 @@ class Says:
         return RULES.get(rule) or rule.replace("_", " ").capitalize()
 
 
-def _heading(says, row, found, topic, promise):
+def _heading(says, found, topic, promise):
     """A question that the trace answers."""
     action = found["action"] and f"“{says.action(found['action'])}”"
     if promise:
@@ -242,7 +239,7 @@ def _turns(events):
     return turns
 
 
-def _said(says, mask, turn, any_shown):
+def _said(mask, turn):
     """The messages of a turn: [{who, text, origin}]. Before there was an event for each message, the reply had them together and nobody wrote who wrote each one."""
     out, news = [], any(e["body"]["kind"] == "shown" for e in turn)
     for e in turn:
@@ -287,18 +284,18 @@ def _result(says, b):
     return {"kind": "result", "title": "Result", "text": after.get(b["result"], b["result"]), "state": DECIDED.get(b["result"]) if b["result"] != "allowed" else "done", "rule": says.rule(b["rule"]) if b["result"] in ("denied", "to_a_person") else None}
 
 
-def _promise(says, e, looked, ended):
+def _promise(says, e, looked):
     """What the chat promised, and whether somebody has it."""
-    b, team = e["body"], says.team(e["body"]["to"])
+    team = says.team(e["body"]["to"])
     found = looked.get(e["id"])
     if not found:
         return {"kind": "handover", "title": "Handover", "arrived": None, "text": f"The chat promised to pass the case to {team}. Whether it arrived is looked at five minutes later."}
     if found["arrived"]:
         return {"kind": "handover", "title": "Handover", "arrived": True, "text": f"The chat promised to pass the case to {team}, and it arrived: {requests.number(found['case'])}."}
-    return {"kind": "handover", "title": "Handover", "arrived": False, "text": f"The chat promised to pass the case to {b and team}, and there is no record that it arrived."}
+    return {"kind": "handover", "title": "Handover", "arrived": False, "text": f"The chat promised to pass the case to {team}, and there is no record that it arrived."}
 
 
-def _inside(db, says, mask, turn, values, looked, clear):
+def _inside(db, says, mask, turn, values, looked):
     """What happened in a turn, in order: [{kind, title, ...}]."""
     used, out = {(u["kind"], u["id"]) for e in turn if e["body"]["kind"] == "sources" for u in e["body"].get("used", [])}, []
     promised = {e["body"]["to"] for e in turn if e["body"]["kind"] == "shown" and e["body"].get("to")}
@@ -325,7 +322,7 @@ def _inside(db, says, mask, turn, values, looked, clear):
             text_ += (" They have not sent it." if sent and sent["waiting"] else " They sent it." if sent else " It is no longer there.") if b.get("waiting") else f": {requests.number(b['case'])}." if sent else ", and the case is no longer there."
             out.append({"kind": "handover", "title": "Handover", "arrived": True if sent and not sent["waiting"] else None, "text": text_})
         elif kind == "shown" and b.get("to"):
-            out.append(_promise(says, e, looked, None))
+            out.append(_promise(says, e, looked))
         elif kind == "sent":
             out.append({"kind": "note", "title": "Sent the request", "text": f"The customer sent it to {says.team(b['to'])}: {requests.number(b['case'])}."})
         elif kind == "escalation":
@@ -343,23 +340,19 @@ def _inside(db, says, mask, turn, values, looked, clear):
 # ---- One conversation
 
 def _trace(db, company, row, mask, events, values, clear=False):
-    """The trace as data, masked: what the page and the file have in common."""
+    """The trace as data, masked: what the page and the file have in common. With the row of the list, and how things are called."""
     says = Says(db, company, row["release"], mask)
-    found = db.one(f"select * from ({LIST}) x where number = %(number)s", {"company": company, "number": row["number"]}) if False else _one(db, company, row["number"])
+    found = db.one(f"select * from ({LIST}) x where number = %s", company, row["number"])
     looked = {r["event"]: r for r in db.all('select p.event, p.arrived, p."case" from promise_check p join event e on e.id = p.event where e.conversation = %s', row["id"])}
     turns, agent = [], bool(row["session"].get("agent"))
     for n, turn in enumerate(_turns(events), 1):
-        turns.append({"n": n, "event": turn[0]["id"], "at": turn[0]["at"].isoformat(), "said": _said(says, mask, turn, None), "steps": _inside(db, says, mask, turn, values, looked, clear)})
+        turns.append({"n": n, "event": turn[0]["id"], "at": turn[0]["at"].isoformat(), "said": _said(mask, turn), "steps": _inside(db, says, mask, turn, values, looked)})
     topic = next((says.piece("topic", e["body"]["topic"]) for e in events if e["body"]["kind"] == "topic" and e["body"].get("cards")), None)
     broken = next((e["body"]["to"] for e in events if e["id"] in looked and not looked[e["id"]]["arrived"]), None)
     session = row["session"]
-    return {"number": row["number"], "title": _heading(says, row, found, topic, broken), "result": found["result"], "says": RESULTS[found["result"]], "lost": found["lost"], "cases": [requests.number(x) for x in found["cases"] or []],
+    return {"number": row["number"], "title": _heading(says, found, topic, broken), "result": found["result"], "says": RESULTS[found["result"]], "lost": found["lost"], "cases": [requests.number(x) for x in found["cases"] or []],
             "country": says.country(session["market"]), "language": says.language(session["language"]), "started": row["started"].isoformat(), "at": row["last_at"].isoformat(), "ended": tracing.ended(row["last_at"]), "test": row["test"],
             "customer": mask.customer if not clear else None, "who": "agent" if agent else session.get("kind", "customer"), "release": row["release"], "forgotten": row["forgotten"] and row["forgotten"].isoformat(), "turns": turns}, found, says
-
-
-def _one(db, company, n):
-    return db.one(f"select * from ({LIST.replace('%(company)s', '%s')}) x where number = %s", company, n)
 
 
 def _name(db, row):
@@ -384,21 +377,21 @@ def get(db, company, who, given):
     return {**trace, "clear": clear, "hidden": [{**h, "until": until.get(h["field"])} for h in mask.hidden.values()], "minutes": SHOWN.seconds // 60,
             "remarks": [{"id": r["id"], "by": names.get(r["person"], r["person"]), "at": r["at"].isoformat(), "text": mask.text(r["text"]), "finding": r["finding"], "department": says.team(r["department"]), "answer": mask.text(r["answer"] or ""), "answered_by": names.get(r["answered_by"], r["answered_by"])} for r in remarks],
             "similar": _similar(db, company, who, row, found) if reads else None, "days": days, "deleted_on": (row["last_at"] + datetime.timedelta(days)).date().isoformat(),
-            "pieces": _to_draft(db, company, who, events, found), "can": {"reveal": reads and not clear, "hide": reads and not clear, "remark": True, "finding": reads and people.somewhere(who, "note_finding"), "export": reads and people.somewhere(who, "export")}}
+            "pieces": _to_draft(db, company, who, events), "can": {"reveal": reads and not clear, "hide": reads and not clear, "remark": True, "finding": reads and people.somewhere(who, "note_finding"), "export": reads and people.somewhere(who, "export")}}
 
 
 def _similar(db, company, who, row, found):
     """The last ones with the same action in the same country."""
     if not found["action"]:
         return []
-    rows = db.all(f"select * from ({LIST.replace('%(company)s', '%s')}) x where action = %s and market is not distinct from %s and number <> %s and not test order by last_at desc limit 5", company, found["action"], found["market"], row["number"])
+    rows = db.all(f"select * from ({LIST}) x where action = %s and market is not distinct from %s and number <> %s and not test order by last_at desc limit 5", company, found["action"], found["market"], row["number"])
     return [{"number": r["number"], "cases": [requests.number(x) for x in r["cases"] or []], "at": r["last_at"].isoformat(), "result": r["result"], "says": RESULTS[r["result"]], "lost": r["lost"]} for r in rows]
 
 
-def _to_draft(db, company, who, events, found):
+def _to_draft(db, company, who, events):
     """The pieces of the conversation that this person may propose to change, as they are now, the ones that its replies used first."""
-    _, cards = drafts._cards(db, drafts.active(db, company))
-    markets, last, asked = drafts._cards(db, drafts.active(db, company))[0]["company"]["markets"], {}, []
+    documents, cards = drafts._cards(db, drafts.active(db, company))
+    markets, last, asked = documents["company"]["markets"], {}, []
     for e in events:
         b = e["body"]
         asked += [(0, u["kind"], u["id"], e["id"]) for u in b.get("used", [])] if b["kind"] == "sources" else [(1, "topic", b["topic"], e["id"])] if b["kind"] == "topic" else [(0, "policy", b["rule"], e["id"])] if b["kind"] == "decision" else []
@@ -411,10 +404,6 @@ def _to_draft(db, company, who, events, found):
 
 # ---- Finding one
 
-def _day(given, name):
-    return versions._day(given, name)
-
-
 def list_(db, company, who, given):
     """The conversations that this person may read, the last one first. Nobody is looked for by their name: the reference is the number of the case."""
     people.need_somewhere(who, "see_conversation")
@@ -423,7 +412,7 @@ def list_(db, company, who, given):
     page, info = number(given, "page"), documents["company"]
     asked = {"market": one_of(given, "market", info["markets"], "There is no such country."), "language": one_of(given, "language", documents["languages"]["languages"], "There is no such language."),
              "result": one_of(given, "result", RESULTS, "There is no such result."), "action": text(given, "action", needed=False), "rule": text(given, "rule", needed=False)}
-    since, until = _day(given, "from"), _day(given, "to")
+    since, until = versions._day(given, "from"), versions._day(given, "to")
     if since and until and since > until:
         raise Mistake("The first date is after the last one.", "from")
     wanted, piece, person = text(given, "number", needed=False), text(given, "piece", needed=False), one_of(given, "person", ["yes", "no", "lost"], drafts.ODD)
@@ -454,7 +443,7 @@ def list_(db, company, who, given):
                 or e.body->>'kind' = 'decision' and e.body->>'rule' = any(%s)))""", ids, ids, ids)
     mine, more = _where_mine(who, info["markets"])
     only(mine, *more)
-    rows = db.all(f"select *, count(*) over () as total from ({LIST.replace('%(company)s', '%s')}) x where {' and '.join(where)} order by last_at desc, number desc limit %s offset %s", company, *values, ROWS, page * ROWS)
+    rows = db.all(f"select *, count(*) over () as total from ({LIST}) x where {' and '.join(where)} order by last_at desc, number desc limit %s offset %s", company, *values, ROWS, page * ROWS)
     known = db.all("select distinct body->>'action' as action, body->>'rule' as rule from event where space = %s and body->>'kind' = 'decision'", company)
     return {"conversations": [{"number": r["number"], "cases": [requests.number(x) for x in r["cases"] or []], "at": r["last_at"].isoformat(), "result": r["result"], "says": RESULTS[r["result"]], "lost": r["lost"], "test": r["test"], "agent": r["agent"],
                                "action": says.action(r["action"]) if r["action"] else None, "country": says.country(r["market"]), "language": says.language(r["language"])} for r in rows],
@@ -625,7 +614,7 @@ def draft(db, company, who, given):
     """A draft with a piece of the conversation, which remembers the turn where it began."""
     row, _ = _conversation(db, company, who, given)
     kind, id = drafts._named(given)
-    found = next((p for p in _to_draft(db, company, who, _events(db, row["id"]), None) if (p["kind"], p["id"]) == (kind, id)), None)
+    found = next((p for p in _to_draft(db, company, who, _events(db, row["id"])) if (p["kind"], p["id"]) == (kind, id)), None)
     if not found:
         raise NotAllowed(people.NO)
     last = db.one("select coalesce(max(id), 0) as n from draft")["n"]

@@ -104,19 +104,27 @@ def _emptied(value, values):
 TEXTS = {"text", "reply", "first", "results", "notices", "words", "error"}      # of those events, what somebody wrote. The rest says what happened
 
 
-def forget(c, key):
-    """Deletes what a conversation keeps of its customer: the values, what the assistant remembers of it and the figures of its messages. What was decided and done stays.
-    `complaint` is not touched: what a customer complains of is kept letter for letter."""
-    values = {r["value"] for r in c.execute("""select g.value #>> '{}' as value from gate_value g join event e on e.id = g.event where e.conversation = %s and jsonb_typeof(g.value) = 'string' and g.name like 'parameter.%%'
-        union select text from should_hide where conversation = %s
-        union select p.value from action_done a, jsonb_each_text(a.parameters) p where a.conversation = %s and jsonb_typeof(a.parameters->p.key) = 'string'""", (key, key, key)).fetchall()}
-    contacts = c.execute("select body->'contact' as contact from support_case where conversation = %s and jsonb_typeof(body->'contact') = 'object'", (key,)).fetchall()
-    values |= {v for r in contacts for v in r["contact"].values() if isinstance(v, str)}
+def _scrub(c, key, values):
+    """Takes the values, and any figure, out of the messages of a conversation."""
     values = sorted((v for v in values if len(v.strip()) > 1), key=len, reverse=True)
     for r in c.execute("select id, body from event where conversation = %s and body->>'kind' = any(%s)", (key, list(MESSAGES))).fetchall():
         body = {k: _emptied(v, values) if k in TEXTS else v for k, v in r["body"].items()}
         if body != r["body"]:
             c.execute("update event set body = %s where id = %s", (as_jsonb(body), r["id"]))
+    for r in c.execute("select id, note from fault_report where conversation = %s and note <> ''", (key,)).fetchall():
+        c.execute("update fault_report set note = %s where id = %s", (_without(r["note"], values), r["id"]))
+
+
+def forget(c, key):
+    """Deletes what a conversation keeps of its customer: the values, what the assistant remembers of it and the figures of its messages. What was decided and done stays.
+    `complaint` is not touched: what a customer complains of is kept letter for letter."""
+    values = {r["value"] for r in c.execute("""select g.value #>> '{}' as value from gate_value g join event e on e.id = g.event where e.conversation = %s and jsonb_typeof(g.value) = 'string' and g.name like 'parameter.%%'
+        union select text from should_hide where conversation = %s
+        union select p.value from action_done a, jsonb_each_text(a.parameters) p where a.conversation = %s and jsonb_typeof(a.parameters->p.key) = 'string'
+        union select p.value from to_sign t, jsonb_each_text(t.parameters) p where starts_with(t.key, %s) and jsonb_typeof(t.parameters->p.key) = 'string'""", (key, key, key, f"{key}:")).fetchall()}
+    contacts = c.execute("select body->'contact' as contact from support_case where conversation = %s and jsonb_typeof(body->'contact') = 'object'", (key,)).fetchall()
+    values |= {v for r in contacts for v in r["contact"].values() if isinstance(v, str)}
+    _scrub(c, key, values)
     c.execute("delete from gate_value where event in (select id from event where conversation = %s)", (key,))
     c.execute("delete from snapshot where starts_with(key, %s)", (f"session/{key}/",))
     c.execute("update action_done set parameters = '{}', wanted = '{}', seen = null, result = null where conversation = %s", (key,))
@@ -124,8 +132,6 @@ def forget(c, key):
     c.execute("""update support_case set body = body || jsonb_build_object('original_words', '', 'customer_note', null, 'explained', null, 'contact', null, 'already_said', '[]'::jsonb,
                  'summary_en', 'The details were deleted, because the time that they are kept has passed.') where conversation = %s and body->>'reason' <> 'complaint'""", (key,))
     c.execute("update support_case set body = body || jsonb_build_object('customer_note', null, 'explained', null, 'contact', null) where conversation = %s and body->>'reason' = 'complaint'", (key,))
-    for r in c.execute("select id, note from fault_report where conversation = %s and note <> ''", (key,)).fetchall():
-        c.execute("update fault_report set note = %s where id = %s", (_without(r["note"], values), r["id"]))
     c.execute("delete from should_hide where conversation = %s", (key,))
     c.execute("""update conversation set forgotten = now(), pending = null, aside = '[]',
                  session = session || '{"last_words": "", "unseen": [], "heard": 0}' where id = %s""", (key,))
@@ -134,7 +140,6 @@ def forget(c, key):
 def expire(db, now=None, space=None):
     """Deletes what has been kept for as long as the company says. Returns how many conversations were forgotten."""
     now, n = now or hours.clock(), 0
-    db.run("delete from gate_value g using event e where e.id = g.event and g.expires <= %s and (%s::text is null or e.space = %s)", now, space, space)
     for company in [r["company"] for r in db.all("select distinct company from release")]:
         days = datetime.timedelta(setting(db, company, "trace.days"))
         rows = db.all("""select c.id from conversation c join release r on r.id = c.release where r.company = %s and c.forgotten is null and c.last_at <= %s and (%s::text is null or c.space = %s)
@@ -144,6 +149,11 @@ def expire(db, now=None, space=None):
                 if c.execute("select 1 from conversation where id = %s and forgotten is null and last_at <= %s and (busy_until is null or busy_until < now()) for update skip locked", (r["id"], now - days)).fetchone():
                     forget(c, r["id"])
                     n += 1
+    with db.tx() as c:      # a conversation that goes on for longer than that keeps only what is recent. What somebody was called is also in its messages
+        gone = c.execute("""delete from gate_value g using event e where e.id = g.event and g.expires <= %s and (%s::text is null or e.space = %s)
+                            returning e.conversation, g.position, g.value""", (now, space, space)).fetchall()
+        for key in {r["conversation"] for r in gone if r["position"] == 0 and isinstance(r["value"], str)}:
+            _scrub(c, key, {r["value"] for r in gone if r["conversation"] == key and r["position"] == 0 and isinstance(r["value"], str)})
     return n
 
 

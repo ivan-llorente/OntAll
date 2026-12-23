@@ -162,6 +162,8 @@ class Statements:
         path = pathlib.Path(frame.f_code.co_filename)
         where = f"{path.stem}.{frame.f_code.co_qualname}" if path.parent.name == "assistant" else "db.Snapshots." + ("read" if sql.startswith("select") else "write")
         self.db.log.append({"by": "database", "kind": "sql", "sql": " ".join(sql.split()), "where": where, "rows": max(done.rowcount, 0), "tx": self.number})
+        if where == "tracing.pieces":
+            del self.db.log[-1]["rows"]     # it depends on how the release was published, and the page has to come out the same
         return done
 
 
@@ -183,7 +185,7 @@ class Told(Conversation):
             self.log.insert(at, self.told(kind, what))      # before the statement that writes it down
 
     def told(self, kind, what):
-        s, step = self.session, {"by": "code", "kind": kind, **what}
+        s, step = self.session, {"by": "code", "kind": kind, **{k: v for k, v in what.items() if k not in ("steps", "pieces", "release")}}
         company = self.gate.company if hasattr(self, "gate") else None
         if kind == "topic":
             step["found"] = company.topic(s.market, s.assistant, what["topic"])

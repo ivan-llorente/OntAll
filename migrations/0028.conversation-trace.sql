@@ -1,4 +1,4 @@
--- depends: 0026.correct-a-test
+-- depends: 0027.organising
 
 -- What is needed to rebuild a conversation, and to delete in time what is only needed for a while.
 -- `last_at`: the last turn. `number`: how the staff calls it. The id is never shown to them, because whoever has it can write as the customer.

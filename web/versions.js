@@ -1,5 +1,6 @@
 // What has changed in a piece and whether it helped: /versions/<kind>/<id>, with ?from= and ?to= for the two that are compared.
 // Going back to a version makes a draft. Nothing is published from here.
+import { exporter } from "./conversations.js";
 import { button, link, many, marked, sort, table } from "./parts.js";
 
 const HELPED = { better: ["Better", "tag good"], worse: ["Worse", "tag bad"], same: ["Same", "tag"], unknown: ["Not known yet", "tag"], start: ["Starting point", "tag"] };
@@ -8,7 +9,8 @@ const FIRST = 20;     // rows until somebody asks for all
 const written = path => { const [first, ...rest] = path.split("."), language = rest.pop(); return `/words/${first === "words" ? `concept/${encodeURIComponent(rest.join("."))}` : `text/${encodeURIComponent([first, ...rest].join("."))}`}#${language}`; };     // where a word or a fixed text is changed
 const day = at => new Date(at).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
 
-export async function show(box, { call, make, address, move, visit, options, say, alive }, kind, id) {
+export async function show(box, desk, kind, id) {
+  const { call, make, address, move, visit, options, say, alive } = desk;
   if (!kind || !id) return void await visit("/history");
   const data = await call("version_list", { kind, card: id }), all = data.versions, asked = new URLSearchParams(location.search), has = n => all.some(v => v.version === n);
   const wrong = make("p", "wrong"), rows = make("div", "stack"), result = make("div", "stack"); wrong.setAttribute("role", "alert");
@@ -68,5 +70,18 @@ export async function show(box, { call, make, address, move, visit, options, say
     make("section", "panel", wrong, rows),
     make("section", "panel", make("h2", "", "From one version to another"), ...(all.length < 2 ? [make("p", "note", "There is only one version.")] : [make("div", "row filters", pick("from", "From"), pick("to", "To")), result])),
     ...(kind === "document" && !id.startsWith("words.") ? [] : [make("section", "panel", make("h2", "", "How we know whether it helped"), make("p", "", "The same phrases are repeated with both versions."), make("p", "note", "They show which topic opens, with the same model and the same program. A difference of one or two phrases, or a small part of them, counts as the same."))]));
+  if (data.control) box.append(control(desk, kind, id));
   if (all.length > 1) await compare(true);
+}
+
+/** For independent control: the whole history in a file, and a finding for whoever is in charge of the piece */
+function control(desk, kind, id) {
+  const { call, make, say } = desk, said = make("p", "wrong"), text = make("textarea"); said.setAttribute("role", "alert"); text.rows = 3; text.maxLength = 2000;
+  const send = button("Send the finding", async () => {
+    send.disabled = true; said.textContent = "";
+    try { await call("trace_remark", { kind, card: id, text: text.value, finding: true }); text.value = ""; say("The finding is sent."); sent.textContent = "Sent. Its owner finds it in “To look at”, and nothing changes by itself."; } catch (e) { said.textContent = e.message; text.focus(); }
+    send.disabled = false;
+  }), sent = make("p", "note");
+  return make("section", "panel", make("h2", "", "Independent control"), make("p", "note", "The file has every version, who wrote and signed it, on what evidence and with which tests."),
+    exporter(desk, said, () => ({ what: "piece", kind, card: id }), "Export its history"), make("label", "field", "Note a finding about this piece", text), make("div", "row", send), sent, said);
 }

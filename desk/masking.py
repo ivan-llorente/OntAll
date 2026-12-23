@@ -15,7 +15,6 @@ AS_DIGITS = ("phone", "account", "card", "identity", "number")
 RUN = re.compile(r"(?<!\w)\+?\d(?:[ .\-/()\u00a0\u202f]{0,2}\d){6,}(?!\w)(?!\s*(?:[€$£%]|EUR\b|euros?\b))", re.IGNORECASE)
 DATE = re.compile(r"\d{4}-\d\d-\d\d|\d{1,2}[./-]\d{1,2}[./-](?:\d\d){1,2}")
 CASES = "(?:s|k|ri|i|en|ren|rentzat|rekin|gandik|gana|gatik)?"      # what German and Basque add to a name
-CAPITAL = re.compile(r"[^\W\d_a-zß-ÿ][\w’'-]*")
 
 
 def flat(text):
@@ -41,9 +40,9 @@ def _pattern(kind, value):
     return re.compile(rf"(?<!\w){re.escape(' '.join(flat(value)[0].split()))}{CASES if kind in ('customer', 'name') else ''}(?!\w)")
 
 
-def capitals(text):
-    """The words that may be a name."""
-    return {flat(m[0])[0] for m in CAPITAL.finditer(text)}
+def words(text):
+    """All of them, without what a language may add to a name. People do not always write names with a capital."""
+    return {w for x in re.findall(r"\w{2,}", flat(text)[0]) for w in (x, re.sub(f"{CASES}$", "", x))}
 
 
 class Mask:
