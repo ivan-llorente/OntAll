@@ -325,6 +325,13 @@ async function edit(box, desk, id) {
       ...(p.maps.length ? [make("h2", "", "What the assistant will read"), ...p.maps.map(m => make("div", "stack tight", make("h3", "", m.name), make("div", "versus", make("div", "", make("h4", "", "Now"), make("p", "said-text", m.before)), make("div", "", make("h4", "", "With the draft"), make("p", "said-text", m.after)))))] : []));
   }
 
+  /** What customers wrote, if the draft began with what is seen in their conversations */
+  function wrote(s) {
+    const box = make("div", "stack tight", make("p", "note", `It began in what is seen in the conversations${s.invented ? ", which are invented" : ""}. `, link("See them", address(`/quality/${s.id}`))));
+    if (s.phrases.length) { const fold = make("details", "fold", make("summary", "", `What customers wrote (${s.phrases.length})`), make("ul", "", ...s.phrases.map(p => { const li = make("li", "", `“${p.text}”`); li.lang = p.language; return li; })), make("p", "note", "These phrases are asked when the draft is tested, to see whether the assistant finds the article.")); fold.open = true; box.append(fold); }
+    return box;
+  }
+
   // ---- The page
   function paintTop(error, wrongField, b) {
     const { draft, piece } = data, said = [];
@@ -333,6 +340,7 @@ async function edit(box, desk, id) {
     if (error) say(error);
     if (apart) said.push(apart());
     if (draft.conversation) said.push(make("p", "note", "It began in ", link(`conversation ${draft.conversation}`, address(`/conversations/${draft.conversation}`)), "."));
+    if (draft.signal) said.push(wrote(draft.signal));
     if (draft.goes_back) said.push(make("p", "notice", draft.goes_back.says), ...(draft.goes_back.wrong ? [make("p", "notice bad", draft.goes_back.wrong)] : []));
     if (draft.says) said.push(make("div", "notice", make("p", "", draft.state === "in_review" ? "This draft is waiting for a signature." : draft.says), ...(draft.state === "in_review" ? [link("See it as whoever signs", address(`/reviews/${id}`), "button")] : [])));
     else if (draft.waits) said.push(make("p", "notice", `This draft is waiting for a signature. If you change something, the request is withdrawn${draft.authors.includes(desk.me.name) ? "." : ", you become an author and somebody else signs."}`));
