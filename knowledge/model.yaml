@@ -1,9 +1,11 @@
 # Common model. Valid for any company: nothing specific to a sector, a market or a language belongs here.
 version: 3
 
-# Two assistants read the same cards. The customer's one never receives internal content.
+# Three readers of the same cards. Only the agent's one receives internal content. The visitor's one is for whoever has not proved who they are:
+# it also goes without the cards marked `only_customers`, and it has no tool that reads data or acts.
 assistants:
   customer: {helps: whoever contacts the company, sees_internal: false}
+  visitor:  {helps: whoever has not signed in or writes for somebody else, sees_internal: false, identified: false}
   agent:    {helps: the person who takes what the chat could not close, sees_internal: true}
 internal:
   types: [procedure, escalation]
@@ -18,6 +20,7 @@ market_fields:              # any card may carry these
   markets: where the card exists; without it, everywhere
   by_market: fields that change in a market; they replace the common ones, and maps are merged
   needs_market_answer: true when the common text is not enough and every market must have its own
+  only_customers: true when only customers who have signed in may read it
   source: "page a real fact was taken from: a text, or a list of {where, proves, sentence}. `proves` is what our text says, and `sentence`, the words of the source"
 
 types:
@@ -36,7 +39,8 @@ types:
     fields: {name: text, description: text, concept: ref concept, terms: map}
   service:
     layer: knowledge
-    fields: {name: text, description: text, channels: list, hours: text}
+    fields: {name: text, description: text, channels: list, hours: text, phone: text}
+    optional: [phone]        # the number to call, as it is dialled
   reason:                    # why something happened, how to tell it, what can be done next
     layer: knowledge
     fields: {concept: ref concept, means: text, say: text, internal: text, actions: refs action}
@@ -76,6 +80,12 @@ operators: ["=", "!=", "<=", ">=", "in"]
 conversation: [customer, verification, confirmed, language]
 agent: [department, market, goodwill_limit]     # only in actions reserved to the agent
 
+# Signals that every company needs. The model points them out, as those of the escalations, and code knows what to do with them.
+signals:
+  on_behalf:                 # nothing of the customer's is told or changed from then on, and a person checks the authorisation
+    signal: "They say that they are not the customer whose session this is, or that they want to look at, change or ask about something that belongs to another person, on that person's behalf"
+    does_not_count: "Mentioning other people, their own joint account, wanting to authorise somebody, somebody else using their money, or a general question that needs nothing of that person's"
+
 # Counters of the conversation, kept by code. They exist only in escalations.
 # `signal.times` is the number of customer messages in which the model saw the rule's own signal.
 # The model only points out signals, message by message. It never decides whether the case is passed on.
@@ -101,7 +111,11 @@ results: [allowed, denied, needs_data, needs_verification, needs_confirmation, t
 # The page never leaves one of them to the model.
 interface_texts:
   {language_name: [], hello: [], assistant: [], you: [], contract: [market], write: [], send: [], writing: [], failed: [], language: [], my_language: [], close: [], person: [], ask_person: [], which_team: [], not_sure: [], already: [department], hours: [hours], all_day: [], theft: [], theft_ask: [department], yes_now: [], not_now: [], confirm_yes: [], confirm_no: [], verify: [], verify_yes: [], verify_fail: [], source: [], looked_at: [topics], original: [], reviewed: [date], public_source: [], simpler: [], not_right: [], what_wrong: [], not_true: [], no_answer: [], not_clear: [], note: [], thanks: [],
-   verify_silent: [], cancel: [], your_answer: [answer], not_confirmed: [], read_at: [time]}
+   verify_silent: [], cancel: [], your_answer: [answer], not_confirmed: [], read_at: [time],
+   not_signed_in: [], sign_in: [], which_country: [], country: [market], on_behalf: [], contact: [], contact_name: [], contact_phone: [], contact_wrong: [], contact_saved: [], happening_now: [], "no": [], what_happened: [], hidden: []}
+
+# The texts of "Theft or fraud" for whoever has not signed in, if the company has them: `urgent` in languages.yaml.
+urgent_texts: {happening: [], after: [], call: [], call_number: [number]}
 
 # The same for what code says about an action: the card to confirm and its result. They go in languages.yaml, action_texts.fixed.
 action_texts:
@@ -109,13 +123,14 @@ action_texts:
 
 # What the customer's chat gives the agent's assistant when it cannot close the case.
 handover:
-  reasons: [reserved_action, policy, not_in_market, no_answer, customer_asks, escalation, unconfirmed]
+  reasons: [reserved_action, policy, not_in_market, no_answer, customer_asks, escalation, unconfirmed, representative, urgent_visitor]
   filled_by_code:
-    customer: who it is
-    market: which market's rules apply
+    customer: who it is, or nothing if they have not signed in
+    contact: name and telephone of whoever is not identified, only for this case
+    market: which market's rules apply, or nothing if it is not known
     customer_language: language they write in
     human_language: language the person can answer in, or the options to offer
-    verification: how far their identity has been checked
+    verification: "how far their identity has been checked: strong, basic (they have signed in) or none"
     original_words: what they asked, untranslated
     target: the exact object they mean
     reason: why the chat did not close it

@@ -2,6 +2,8 @@
 import { again, talk } from "./talk.js";
 import { button, capital, data, fold, link, words } from "./parts.js";
 
+const NOBODY = "Not identified";
+const whose = c => !c.customer ? NOBODY : c.verification === "none" ? `${c.customer} (${NOBODY.toLowerCase()})` : c.customer;     // somebody else may be writing in a customer's session
 export let fill = true;
 let now = null;
 export const shown = () => now?.shown();
@@ -20,8 +22,8 @@ export async function show(box, desk, id) {
   }
   function side() {
     const list = make("ul", "list", ...all.map(([k, x]) => {
-      const a = link(make("span", "", `${capital(words(x.department))}, ${x.customer}`), address(`/cases/${encodeURIComponent(k)}`, { agent: asked }), "case");
-      a.append(make("span", "note small", x.original_words), ...(x.escalation?.urgent ? [make("span", "tag bad", "Urgent")] : []));
+      const a = link(make("span", "", `${capital(words(x.department))}, ${whose(x)}`), address(`/cases/${encodeURIComponent(k)}`, { agent: asked }), "case");
+      a.append(make("span", "note small", x.original_words || x.summary_en), ...(x.escalation?.urgent ? [make("span", "tag bad", "Urgent")] : []));
       if (k === key) a.setAttribute("aria-current", "page");
       return make("li", "", a);
     }));
@@ -29,15 +31,15 @@ export async function show(box, desk, id) {
     return nav;
   }
   if (!id) desk.move(`/cases/${encodeURIComponent(key)}`, { agent: asked });
-  desk.side(`Case: ${capital(words(c.department))}, ${c.customer}`, [side()]);
+  desk.side(`Case: ${capital(words(c.department))}, ${whose(c)}`, [side()]);
 
   const select = make("select"), name = `case/${key}/${agent}`, path = `/cases/${encodeURIComponent(key)}`;
   options(select, Object.entries(agents).map(([k, x]) => [k, `${x.team}, ${x.market}${x.person ? `, ${x.person}` : ""}`]), agent);
   select.onchange = () => visit(path, { agent: select.value });
   now = talk(name, desk, { begin: () => ({ agent, case: key }), model, human: true, ideas: ["What should I do first?", "Write the reply for the customer"], hello: "Ask about the case, or pick an example.",
-    inside: [fold("What the agent receives", data(c))] });
+    inside: [fold("What the agent receives", data({ ...c, customer: whose(c), market: c.market ?? "They have not said the country" }))] });
   now.node.querySelector(".fold").open = true;
   const mine = now, fresh = button("New conversation", () => { if (mine.busy) return desk.say("Wait until the assistant has answered."); again(name, desk); visit(path, { agent: asked }); });
-  box.append(make("div", "head", make("div", "", make("h1", "", `${capital(words(c.department))} case, ${c.customer}`), make("p", "note", `“${c.original_words}”`)),
+  box.append(make("div", "head", make("div", "", make("h1", "", `${capital(words(c.department))} case, ${whose(c)}`), make("p", "note", c.original_words ? `“${c.original_words}”` : c.summary_en)),
     make("div", "row", make("label", "row", "Acting as agent ", select), fresh)), now.node);
 }

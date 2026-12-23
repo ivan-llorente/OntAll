@@ -11,6 +11,7 @@ from .systems import STILL, Refused
 
 NUMBERS = {"amount", "number"}
 CHANGED = {"result": "denied", "rule": "changed", "say": "It has changed meanwhile, so nothing was done.", "department": None}
+NEEDS_COUNTRY = "The country is needed."
 OWN = ("still_checking", "changed")       # refusals that say nothing about the request, so they do not count as one more without a solution
 
 
@@ -18,10 +19,10 @@ OWN = ("still_checking", "changed")       # refusals that say nothing about the 
 class Session:
     """What the application knows. The model can neither read nor change it."""
     id: str
-    customer: str
-    market: str
+    customer: str | None          # None: nobody has signed in
+    market: str | None            # None: a visitor who has not said in which country
     language: str
-    verification: str = "basic"
+    verification: str = "basic"   # none, basic (they have signed in) or strong
     agent: str | None = None      # the human agent, when the assistant is theirs
     last_words: str = ""
     counters: dict = dataclasses.field(default_factory=lambda: {"unresolved": 0, "failed_verifications": 0})
@@ -34,10 +35,12 @@ class Session:
     language_fixed: str | None = None                             # the one the customer chose. Without it, replies follow the one they write in
     opened: list = dataclasses.field(default_factory=list)        # every topic opened in the conversation
     looked: list = dataclasses.field(default_factory=list)        # those of the last message that opened any
+    kind: str = "customer"        # or visitor, or representative: somebody who writes for another person. If they came in as a customer, `customer` is still that one
+    cut: int = 0                  # the last event of when the customer was the one writing. Nothing of before is said again
 
     @property
     def assistant(self):
-        return "agent" if self.agent else "customer"
+        return "agent" if self.agent else "customer" if self.kind == "customer" else "visitor"
 
 
 def finite(value):
@@ -86,9 +89,10 @@ def decide(company, state, session, action, target, parameters, confirmed):
 
 def package(company, session, department, reason, summary, attempt=None, target=None, said=(), escalation=None):
     """What the human agent receives. Code fills everything except the English summary."""
-    spoken = company.info["markets"][session.market]["human_languages"]
+    markets = company.info["markets"]
+    spoken = list(dict.fromkeys(x for m in ([session.market] if session.market else markets) for x in markets[m]["human_languages"]))
     procedures = company.group(session.market, "agent", "procedure")
-    return {"customer": session.customer, "market": session.market, "customer_language": session.language,
+    return {"customer": session.customer, "contact": None, "market": session.market, "customer_language": session.language,
             "human_language": session.language if session.language in spoken else [*spoken, "translation"],
             "verification": session.verification, "original_words": session.last_words, "target": target, "reason": reason, "escalation": escalation,
             "attempt": attempt, "already_said": list(said), "department": department,
@@ -99,6 +103,7 @@ class Gate(HookProvider):
     def __init__(self, company, systems, session, actions, tell):
         self.company, self.systems, self.session, self.actions, self.tell = company, systems, session, actions, tell
         self.permits, self.notices, self.told, self.denied, self.done = {}, [], {}, False, False
+        self.refused = -1         # how long the conversation was when they wrote something else instead of the country
         self.results, self.just, self.asked = [], "", 0      # what code says of how each action ended, the last of them, and which of the questions about one action is being answered
         self.words = lambda: changes.Words(company, "en" if session.agent else session.language)
 
@@ -114,7 +119,29 @@ class Gate(HookProvider):
             text = text.replace("{" + blank + "}", value)
         return text
 
+    def page_text(self, name):
+        """One of the texts of the customer's page, when it is the server that has to say it."""
+        texts = self.company.languages["interface_texts"][name]
+        return texts.get(self.session.language) or texts["en"]
+
+    def country(self, event):
+        """A visitor's topic that is not the same in every country is not opened until they say which one. Code asks: the language they write in never decides it."""
+        topic = event.tool_use["input"].get("topic") if isinstance(event.tool_use["input"], dict) else None
+        if not isinstance(topic, str) or not self.company.depends_on_country(self.session.assistant, topic):
+            return
+        key = f"{self.session.id}:{event.tool_use['toolUseId']}"
+        if self.told.get(key) != topic:
+            self.tell("country", topic=topic)
+            self.told[key] = topic
+        said, at = {}, len(event.agent.messages)
+        if self.refused != at:       # with two topics at once, it is asked only once
+            said = event.interrupt("country", reason={"kind": "country", "action": None, "text": self.page_text("which_country"), "card": None})
+            self.refused = at
+        event.cancel_tool = f"{NEEDS_COUNTRY} They have not said which one. " + (f"Instead they wrote: {said['said']!r}. Answer that." if said.get("said") else "")
+
     def before(self, event):
+        if event.tool_use["name"] == "open_topic" and not self.session.market:
+            return self.country(event)
         action = self.actions.get(event.tool_use["name"])
         if not action:
             return
@@ -262,6 +289,8 @@ class Gate(HookProvider):
         return {"done": True, "effect": action["effect"], "now": now, **(self.already() if asked else {})}
 
     def hand_over(self, department, reason, summary, attempt=None, target=None, said=(), escalation=None):
+        if self.session.kind == "representative" and reason in ("no_answer", "customer_asks"):
+            reason = "representative"
         case = package(self.company, self.session, department, reason, summary, attempt, target, said, escalation)
         key = self.systems.save_case(self.session.id, as_json([department, reason, target, (attempt or {}).get("action"), (escalation or {}).get("rule")]), case)
         if not key:     # already passed in this conversation

@@ -25,6 +25,14 @@ class Company:
     def group(self, market, assistant, kind):
         """All the cards of one kind. For the kinds that stay small; articles are only read by topic."""
         key = (market, assistant, kind)
+        if key not in self.kept and market is None:      # the country is not known: what there is in any of them, as in the first that has it
+            every = {}
+            for m in self.info["markets"]:
+                for id, card in self.group(m, assistant, kind).items():
+                    seen = every.setdefault(id, card)
+                    if kind == "topic" and card["covers"] not in seen["covers"]:
+                        every[id] = {**seen, "covers": f"{seen['covers']}; {card['covers']}"}
+            self.kept[key] = every
         if key not in self.kept:
             rows = self.db.all("select id, department, concepts, body from card where release = %s and market = %s and assistant = %s and kind = %s order by id",
                                self.release, *key)
@@ -35,7 +43,7 @@ class Company:
     def has_index(self, market, assistant):
         key = (market, assistant, "how many")
         if key not in self.kept:
-            self.kept[key] = self.db.one("select count(*) as n from card where release = %s and market = %s and assistant = %s and kind = 'topic'",
+            self.kept[key] = self.db.one("select count(distinct id) as n from card where release = %s and market = coalesce(%s, market) and assistant = %s and kind = 'topic'",
                                          self.release, market, assistant)["n"]
         return self.kept[key] <= INDEX_LIMIT
 
@@ -60,7 +68,7 @@ class Company:
         return f"- `{key}`: {topic['name']}. {topic['covers']}. About: {', '.join(topic['_concepts'])}"
 
     def map(self, market, assistant):
-        """The table of contents that goes in the prompt: what exists and how customers call it, without the answers."""
+        """The table of contents that goes in the prompt: what exists and how customers call it, without the answers. Without a market, that of all of them."""
         topics, lines = self.group(market, assistant, "topic") if self.has_index(market, assistant) else {}, []
         lines.append("Topics" if topics else "Teams. There are too many topics to list: use find_topics")
         for dep, d in self.group(market, assistant, "department").items():
@@ -72,7 +80,7 @@ class Company:
             words = sorted({w for group in self.languages["words"][key].values() for w in group}, key=str.lower)
             names = [p["name"] for p in products if p["concept"] == key]
             lines.append(f"- {key}: {c['definition']}. {', '.join(words)}." + (f" Products: {', '.join(names)}." if names else ""))
-        gone = [c["name"] for group in self.not_offered(market, assistant).values() for c in group]
+        gone = [] if market is None else [c["name"] for group in self.not_offered(market, assistant).values() for c in group]
         if gone:
             lines.append(f"\nNot offered in this market: {', '.join(gone)}")
         return "\n".join(lines)
@@ -81,12 +89,27 @@ class Company:
         """Looks words up in the names, scope and questions of the topics. It finds where to look, never the answer."""
         return self.db.all("""
             with q as (select to_tsquery('simple', string_agg(quote_literal(w), ' | ')) as q from unnest(tsvector_to_array(to_tsvector('english', %s))) w)
-            select id as topic, body->>'name' as name, body->>'covers' as covers, department from card, q
-            where release = %s and market = %s and assistant = %s and kind = 'topic' and words @@ q.q
-            order by ts_rank(words, q.q) desc, id limit %s""", words, self.release, market, assistant, limit)
+            select topic, name, covers, department from (
+                select distinct on (id) id as topic, body->>'name' as name, body->>'covers' as covers, department, ts_rank(words, q.q) as fits from card, q
+                where release = %s and market = coalesce(%s, market) and assistant = %s and kind = 'topic' and words @@ q.q order by id, fits desc) t
+            order by fits desc, topic limit %s""", words, self.release, market, assistant, limit)
+
+    def everywhere(self, assistant, key):
+        """What a topic gives when the country is not known: (what it gives, whether that depends on the country). Only what is the same in all of them is given."""
+        kept = (assistant, "everywhere", key)
+        if kept not in self.kept:
+            found = [self.topic(m, assistant, key) for m in self.info["markets"]]
+            same = all(x == found[0] for x in found)
+            self.kept[kept] = (found[0] if same else None, not same)
+        return self.kept[kept]
+
+    def depends_on_country(self, assistant, key):
+        return self.everywhere(assistant, key)[1]
 
     def topic(self, market, assistant, key):
         """The answers of one topic and the cards tied to its concepts. This is a walk through links, not a text search."""
+        if market is None:
+            return self.everywhere(assistant, key)[0]
         who = (self.release, market, assistant)
         rows = self.db.all("""select kind, id, department, concepts, body from card
             where release = %s and market = %s and assistant = %s and (kind = 'topic' and id = %s or kind = 'article' and topic = %s) order by id""", *who, key, key)
@@ -128,7 +151,7 @@ class Company:
 
     def pieces(self, market, assistant, used):
         """What the customer may see of the pieces that a reply used: [{kind, id}]. The text is the one of their country, as it was written."""
-        found = []
+        found, market = [], market or next(iter(self.info["markets"]))       # without a country, only what is the same in all of them was opened
         for u in used:
             row = self.db.one("""select c.body, s.body as whole from card c join source_card s using (release, kind, id)
                 where c.release = %s and c.market = %s and c.assistant = %s and c.kind = %s and c.id = %s""", self.release, market, assistant, u["kind"], u["id"])
@@ -141,6 +164,12 @@ class Company:
                           "reviewed": own.get("reviewed") or whole.get("reviewed"),
                           "links": [s["where"] for s in sources if s["where"].startswith(("https://", "http://"))]})
         return found
+
+    def phone(self, market, department):
+        """The number to call a team, if a service of it has one. Without a country, only if it is the same in all of them."""
+        found = {next((s["phone"] for s in self.group(m, "customer", "service").values() if s["_dep"] == department and s.get("phone")), None)
+                 for m in ([market] if market else self.info["markets"])}
+        return found.pop() if len(found) == 1 else None
 
     def customer_data(self, things, market, assistant):
         """The customer's own things. A reason code comes with the card that explains it."""

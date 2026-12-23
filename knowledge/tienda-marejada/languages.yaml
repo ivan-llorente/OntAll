@@ -69,6 +69,33 @@ interface_texts:
   your_answer: {en: "Your answer: {answer}", es: "Tu respuesta: {answer}", pt: "A sua resposta: {answer}"}
   not_confirmed: {en: "Not confirmed", es: "Sin confirmar", pt: "Não confirmado"}
   read_at: {en: "Read in your data at {time}.", es: "Leído en tus datos a las {time}.", pt: "Lido nos seus dados às {time}."}
+  # Whoever has not signed in, or writes for another person
+  not_signed_in: {en: "You have not signed in", es: "No has iniciado sesión", pt: "Não iniciou sessão"}
+  sign_in: {en: "Sign in", es: "Iniciar sesión", pt: "Iniciar sessão"}
+  which_country: {en: "It depends on the country. In which one would you open it?", es: "Depende del país. ¿En cuál lo abrirías?", pt: "Depende do país. Em qual o abriria?"}
+  country: {en: "Country: {market}", es: "País: {market}", pt: "País: {market}"}
+  on_behalf:
+    en: "I can explain how it works in general. To look at or change something of theirs, a person has to check your authorisation. Do not use their password. If you have it, do not write it here."
+    es: "Puedo explicarte cómo funciona en general. Para ver o cambiar algo suyo, una persona tiene que comprobar tu autorización. No uses su contraseña. Si la tienes, no la escribas aquí."
+    pt: "Posso explicar como funciona em geral. Para ver ou alterar algo dessa pessoa, alguém da equipa tem de verificar a sua autorização. Não use a palavra-passe dela. Se a tiver, não a escreva aqui."
+  contact:
+    en: "Who should the team call? Do not write your card number or any code here."
+    es: "¿A quién tiene que llamar el equipo? No escribas aquí el número de tu tarjeta ni ningún código."
+    pt: "A quem deve a equipa ligar? Não escreva aqui o número do seu cartão nem nenhum código."
+  contact_name: {en: "Name", es: "Nombre", pt: "Nome"}
+  contact_phone: {en: "Telephone number", es: "Número de teléfono", pt: "Número de telefone"}
+  contact_wrong: {en: "Write a name and a telephone number.", es: "Escribe un nombre y un número de teléfono.", pt: "Escreva um nome e um número de telefone."}
+  contact_saved:
+    en: "The team has your telephone number. It is only for this case."
+    es: "El equipo ya tiene tu teléfono. Es solo para este caso."
+    pt: "A equipa já tem o seu telefone. É só para este caso."
+  happening_now: {en: "Is it happening now?", es: "¿Está pasando ahora?", pt: "Está a acontecer agora?"}
+  "no": {en: "No", es: "No", pt: "Não"}
+  what_happened: {en: "What has happened?", es: "¿Qué ha pasado?", pt: "O que aconteceu?"}
+  hidden:
+    en: "I have hidden a number that looked like a card or a code. Do not write them here."
+    es: "He ocultado un número que parecía una tarjeta o un código. No los escribas aquí."
+    pt: "Ocultei um número que parecia um cartão ou um código. Não os escreva aqui."
 
 # What code says when something is going to change, is changed or is not known to be: the card to confirm and the result. The model never writes it. The names of the
 # `fixed` ones, and their blanks, are in model.yaml. Each action says what it shows in `shows`. What customers never confirm by themselves is only in English. Drafted by an AI, not reviewed by native speakers.

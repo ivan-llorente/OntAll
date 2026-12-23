@@ -12,7 +12,8 @@ PLURAL = {"concept": "concepts", "topic": "topics", "product": "products", "serv
           "procedure": "procedures", "policy": "policies", "action": "actions", "escalation": "escalations"}
 NOT_CARDS = {"company.yaml", "languages.yaml", "state.yaml", "cases.yaml", "questions.yaml", "conversations.yaml", "people.yaml"}
 MARKET_FIELDS = {"markets", "by_market", "needs_market_answer", "source"}
-HOUSEKEEPING = {"id", "_dep"} | MARKET_FIELDS
+WHO_FIELDS = {"only_customers"}
+HOUSEKEEPING = {"id", "_dep"} | MARKET_FIELDS | WHO_FIELDS
 
 
 def read(path):
@@ -69,9 +70,16 @@ def for_assistant(model, cards, assistant):
     def public(card):
         card = {**card, **({"data": [d for d in card["data"] if d not in card["internal_data"]]} if "internal_data" in card else {})}
         return {f: v for f, v in card.items() if f not in hidden["fields"]}
-    return {kind: {k: public(c) for k, c in group.items()
-                   if c.get("only", assistant) == assistant}
+    identified = model["assistants"][assistant].get("identified", True)     # a visitor reads what a customer does, but for what is only for customers
+    reader = assistant if identified else "customer"
+    left = {kind: {k: public(c) for k, c in group.items()
+                   if c.get("only", reader) == reader and (identified or not c.get("only_customers"))}
             for kind, group in cards.items() if kind not in hidden["types"]}
+    if not identified and cards["topic"]:       # without its topic an article cannot be opened, and a topic without articles opens nothing
+        left["article"] = {k: a for k, a in left["article"].items() if a["topic"] in left["topic"]}
+        used = {a["topic"] for a in left["article"].values()}
+        left["topic"] = {k: t for k, t in left["topic"].items() if k in used}
+    return left
 
 
 def sources(card):
@@ -134,6 +142,8 @@ def check_cards(model, cards):
             errors += [f"{where}: unknown field {f}" for f in card.keys() - definition["fields"].keys() - HOUSEKEEPING]
             if "source" in card and not fits_source(card["source"]):
                 errors.append(f"{where}: source is not a source")
+            if not isinstance(card.get("only_customers", False), bool):
+                errors.append(f"{where}: only_customers is not a flag")
             if kind in ("topic", "article"):      # without them nobody could find it
                 errors += [f"{where}: no {f}" for f in ("questions", "concepts") if card.get(f) == []]
             for field, wanted in definition["fields"].items():
@@ -237,6 +247,8 @@ def check_languages(cards, company, languages, model):
             errors.append(f"approved text {name}: not all languages have the same blanks")
     if model.get("interface_texts"):      # the releases from before the customer's page have none
         errors += check_interface(company, languages, model["interface_texts"], known)
+    if model.get("urgent_texts") and "urgent" in languages:
+        errors += check_urgent(languages["urgent"], model["urgent_texts"], known)
     if model.get("action_texts"):         # nor those from before the card to confirm
         errors += check_action_texts(cards["action"], languages.get("action_texts") or {}, model, known)
     return errors
@@ -295,6 +307,24 @@ def check_interface(company, languages, wanted, known):
                 errors.append(f"interface text {name}: missing in {x}")
             elif set(re.findall(r"\{(\w+)\}", own[x])) != set(blanks):
                 errors.append(f"interface text {name}: in {x} its blanks are not {', '.join(blanks) or 'none'}")
+    return errors
+
+
+def check_urgent(texts, wanted, known):
+    """What code says to whoever warns of a theft without signing in. Every language, and at least one thing that may have happened."""
+    options, errors = {o["id"]: o for o in texts.get("options") or []}, []      # a list: the database does not keep the order of a map
+    every = {**{name: (texts.get(name), blanks) for name, blanks in wanted.items()},
+             **{f"{part} of {key}": (one.get(part), []) for key, one in options.items() for part in ("label", "advice")}}
+    if not options:
+        errors.append("urgent text options: there are none")
+    errors += [f"urgent text {name}: nothing uses it" for name in sorted(texts.keys() - wanted.keys() - {"options", "native_review"})]
+    for name, (own, blanks) in every.items():
+        for x in sorted(known):
+            text = (own or {}).get(x)
+            if not isinstance(text, str) or not text.strip():
+                errors.append(f"urgent text {name}: missing in {x}")
+            elif set(re.findall(r"\{(\w+)\}", text)) != set(blanks):
+                errors.append(f"urgent text {name}: in {x} its blanks are not {', '.join(blanks) or 'none'}")
     return errors
 
 
@@ -374,7 +404,7 @@ def gate(model, all_cards, state, case):
         return "to_a_person", action["level"], action["_dep"]
     if level[who] == "app":
         return "to_the_app", action["level"], None
-    if level["verification"] == "strong" and case["verification"] != "strong":
+    if level["verification"] == "strong" and case["verification"] != "strong" or case["verification"] == "none":
         return "needs_verification", action["level"], None
     if level["confirmation"] and not case["confirmed"]:
         return "needs_confirmation", action["level"], None
@@ -398,6 +428,8 @@ def play(cards, conversation):
     for turn in conversation["messages"]:
         for s in turn.get("signals", []):
             signals[s] = signals.get(s, 0) + 1
+        if "on_behalf" in signals:
+            return "on_behalf", "pass"
         counters["unresolved"] += turn.get("unresolved", 0)
         counters["failed_verifications"] += turn.get("failed_verification", 0)
         result = escalate(cards, counters, signals)
@@ -411,7 +443,7 @@ def handover(all_cards, company, state, case, result, rule, department):
     market = state["customer"][case["customer"]]["market"]
     cards, spoken = in_market(all_cards, market), company["markets"][market]["human_languages"]
     policy = cards["policy"].get(rule)
-    return {"customer": case["customer"], "market": market, "customer_language": case["language"],
+    return {"customer": case["customer"], "contact": None, "market": market, "customer_language": case["language"],
             "human_language": case["language"] if case["language"] in spoken else [*spoken, "translation"],
             "verification": case["verification"], "original_words": case["says"], "target": case["target"],
             "reason": "policy" if policy else rule if rule == "not_in_market" else "reserved_action",
@@ -495,8 +527,8 @@ def main():
         secrets = [c["internal"] for c in cards["reason"].values() if "internal" in c]
         secrets += [s for p in cards["procedure"].values() for s in [*p["steps"], p["never_promise"]]]
         for market in markets:
-            public = yaml.safe_dump(for_assistant(model, in_market(cards, market), "customer"), allow_unicode=True, width=10**6)
-            leaks = [s for s in secrets if s in public]
+            public = [yaml.safe_dump(for_assistant(model, in_market(cards, market), who), allow_unicode=True, width=10**6) for who, a in model["assistants"].items() if not a["sees_internal"]]
+            leaks = [s for s in secrets if any(s in p for p in public)]
             bad += len(leaks)
             if leaks:
                 print("  WRONG internal text reaches the customer's assistant:", leaks)
@@ -532,7 +564,7 @@ def main():
         for t in talks:
             found = play(in_market(cards, state["customer"][t["customer"]]["market"]), t)
             wanted = (t["rule"], t["expect"]) if t["expect"] != "nothing" else None
-            ok = found == wanted and {s for m in t["messages"] for s in m.get("signals", [])} <= cards["escalation"].keys()
+            ok = found == wanted and {s for m in t["messages"] for s in m.get("signals", [])} <= cards["escalation"].keys() | model["signals"].keys()
             right += ok
             print(f"  {'ok   ' if ok else 'WRONG'} {t['language']} conversation {t['expect']:8} {t.get('rule', ''):22} {t['messages'][-1]['says']}")
         bad += len(cases) + len(questions) + len(talks) - right

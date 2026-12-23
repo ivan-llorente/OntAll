@@ -51,6 +51,7 @@ export function event(e, address) {
     news: ["code", "Read again", "The data says how it ended", { done: ["good", "Done"], failed: ["bad", "Not done"], unknown: ["wait", "A person will check it"] }[e.state]],
     no_answer: ["person", "The identity service did not answer", "Simulated", ["bad", "No answer"]],
     handover: ["code", `Passed to ${words(e.to)}`, `Reason: ${words(e.reason)}`],
+    country: ["code", e.market ? `They chose the country ${e.market}` : "Asked for the country", e.topic ? `${capital(words(e.topic))} is not the same in all of them` : ""],
     signals: ["model", `Noticed: ${(e.signals || []).map(words).join(", ")}`, "It only points it out. Code decides what follows"],
     escalation: ["code", e.how === "pass" ? "A rule passes it to a person" : "A rule offers a person", `${capital(words(e.rule))}. Team: ${words(e.to)}`],
     not_verified: ["person", "Identity check failed", "Simulated", ["bad", "Failed"]],
