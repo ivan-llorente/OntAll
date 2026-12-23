@@ -110,7 +110,7 @@ def test_the_page_says_it_in_words_and_whoever_signs_too(ask, past):
     assert view["fields"]["checks"] == {"now": TWO, "before": TODAY} and not view["reasons"][1:] and "tried first" in view["reasons"][0]
     request(ask, classify(ask, replay(ask, view)))
     shown = ask("review_get", "andres", draft=view["draft"]["id"])["rules"]
-    assert shown["way"] == "widens" and "not built yet" in shown["phases"] and "at most 1" in shown["rules"][0]["after"] and len(shown["rules"][0]["countries"]) == 5 + 1
+    assert shown["way"] == "widens" and "Autonomy" in shown["phases"] and "at most 1" in shown["rules"][0]["after"] and len(shown["rules"][0]["countries"]) == 5 + 1
 
 
 # ---- 2 and 3: what would have happened

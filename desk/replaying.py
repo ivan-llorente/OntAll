@@ -19,7 +19,7 @@ MOST = 5000            # decisions that are looked at, the last ones
 SHOWN = 20             # cases that a person classifies. With more, a sample
 FEW = 20               # with fewer decisions than these, they prove little
 SAMPLE = 5             # cases that whoever signs classifies
-NOT_ASKED = ("escalated", "still_checking", "changed", "stopped")      # what was refused to everybody or without asking the gate: it says nothing about a rule
+NOT_ASKED = ("escalated", "still_checking", "changed", "stopped", "not_available")      # what was refused to everybody or without asking the gate: it says nothing about a rule
 RANK = {"denied": 0, "to_a_person": 1, "to_the_app": 2, "needs_data": 3, "needs_verification": 3, "needs_confirmation": 3, "allowed": 3}
 SAID = {"allowed": "Allowed", "to_the_app": "To sign in the app", "to_a_person": "A person has to do it", "needs_data": "It asks for what is missing",
         "needs_verification": "Allowed, after proving who they are", "needs_confirmation": "Allowed, after confirming it", "denied": "Refused"}
@@ -81,6 +81,7 @@ class Decision:
     values: dict
     ways: list
     target: str = "x"
+    autonomy: dict | None = None      # what the chat did by itself for that customer that day. It is not a rule, so it is the same before and after the change
 
 
 def asked(model, cards, d, verification, confirmed, foreign=False):
@@ -94,7 +95,7 @@ def asked(model, cards, d, verification, confirmed, foreign=False):
         return None
     customer, thing = {**of("customer"), "owner": "x"}, {**of(card["target"]), "owner": "x"}
     state = {"customer": {"x": customer}, **({card["target"]: {"x": thing}} if card["target"] != "customer" else {}), "agent": {"x": {"department": None if foreign else card["_dep"], "market": market, **of("agent")}}}
-    case = {"action": d.action, "target": "x", "customer": "x", "parameter": of("parameter"), "confirmed": confirmed, "verification": verification, "language": d.values.get("conversation.language", GONE), **({"agent": "x"} if d.who == "agent" else {})}
+    case = {"action": d.action, "target": "x", "customer": "x", "parameter": of("parameter"), "confirmed": confirmed, "verification": verification, "language": d.values.get("conversation.language", GONE), **({"agent": "x"} if d.who == "agent" else {}), **({"autonomy": d.autonomy} if d.autonomy else {})}
     try:
         return check.gate(model, cards, state, case)
     except (KeyError, TypeError):
@@ -124,6 +125,8 @@ def rebuilt(row, values, model, cards):
     if not values.get("customer.market"):
         return None
     d = Decision(row["action"], steps.get("assistant", {}).get("left") or "customer", values, [])
+    if "autonomy" in steps:
+        d.autonomy = {"on": True, "chat": steps["autonomy"]["chat"]}
     proof, level = steps.get("confirmation", {}).get("holds"), steps.get("level", {}).get("holds")
     ways = itertools.product([values["conversation.verification"]] if "conversation.verification" in values else ["none", "basic", "strong"], [True, False] if proof is None else [proof],
                              [False] if d.who == "customer" or level or "agent.department" in values else [False, True])
@@ -443,7 +446,7 @@ def for_whoever_signs(db, draft, request, who, documents, cards, edits, authors,
             "replay": shown, "sample": sample if can and not open_ else [], "signer": bool(said), "waits": bool(can and not open_ and sample)}
 
 
-PHASES = "It counts for everybody as soon as it is published. Widening little by little, by phases, is not built yet."
+PHASES = "It counts as soon as it is published, for whoever the chat already does this by itself. In a country where a person does it, a person goes on doing it: see Autonomy."
 
 
 def draft_of(db, company, given, name="draft"):

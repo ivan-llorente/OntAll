@@ -497,11 +497,14 @@ def gate_steps(model, all_cards, state, case, steps=None):
     ownership = step("ownership", f"{common['target']}.owner", "=", "customer")
     going = step("stopped", f"action.{case['action']}.stopped", "=", False) if "stopped" in case else None      # only the application knows it: it is in no card
     in_country = step("market", "customer.market", "in", f"action.{case['action']}.markets")
+    autonomy = case.get("autonomy")      # {on, chat}: whether there is anything of it in the country, and whether the chat does it for this customer. As the stops, only the application knows it
+    available = step("available", f"action.{case['action']}.autonomy", "!=", "off") if autonomy else None
     if action:      # all of them from the beginning, so that the ones that are not reached are also there
         reader = step("assistant", who, "=", action.get("only", who))
         conditions = [(c, step("condition", *c)) for c in action["conditions"]]
         policies = [(p, [(c, step("policy", *c, rule=p)) for c in cards["policy"][p]["checks"]]) for p in action["policies"]]
         data = {p: step("data", f"parameter.{p}", "given", None) for p in action["parameters"]}
+        by_chat = step("autonomy", f"action.{case['action']}.autonomy", "=", "chat", chat=autonomy["chat"]) if autonomy else None
         allowed = step("level", action["level"], "for", who)
         verification = step("verification", "conversation.verification", ">=", "strong" if level["verification"] == "strong" else "basic")
         confirmation = [step("confirmation", "conversation.confirmed", "=", True)] if level["confirmation"] else []
@@ -513,6 +516,8 @@ def gate_steps(model, all_cards, state, case, steps=None):
         return "denied", "stopped", common["_dep"], steps
     if not decides(in_country, bool(action), {"customer.market": customer["market"]}):
         return "denied", "not_in_market", common["_dep"], steps
+    if available and not decides(available, autonomy["on"]):
+        return "denied", "not_available", common["_dep"], steps
     if not decides(reader, action.get("only", who) == who):
         return "denied", f"only {action['only']}", None, steps
     context = {action["target"]: thing, "customer": customer, "parameter": case["parameter"],
@@ -540,8 +545,13 @@ def gate_steps(model, all_cards, state, case, steps=None):
             return "needs_data", p, None, steps
     foreign = who == "agent" and action["level"] == "reserved" and (
         context["agent"]["department"] != action["_dep"] or context["agent"]["market"] != customer["market"])
-    if not decides(allowed, level[who] not in ("person", "app") and not foreign):
-        return ("to_the_app", action["level"], None, steps) if level[who] == "app" and not foreign else ("to_a_person", action["level"], action["_dep"], steps)
+    if level[who] == "person" or foreign:
+        decides(allowed, False)
+        return "to_a_person", action["level"], action["_dep"], steps
+    if by_chat and not decides(by_chat, autonomy["chat"]):      # it takes away from what the level allows, and never adds to it
+        return "to_a_person", "autonomy", action["_dep"], steps
+    if not decides(allowed, level[who] != "app"):
+        return "to_the_app", action["level"], None, steps
     if not decides(verification, not (level["verification"] == "strong" and case["verification"] != "strong" or case["verification"] == "none"), {"conversation.verification": case["verification"]}):
         return "needs_verification", action["level"], None, steps
     if confirmation and not decides(confirmation[0], bool(case["confirmed"])):

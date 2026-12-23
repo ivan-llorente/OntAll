@@ -5,7 +5,7 @@ import re
 
 from strands.hooks import BeforeModelCallEvent, BeforeToolCallEvent, HookProvider
 
-from . import changes, stops
+from . import autonomy, changes, stops
 from .knowledge import as_json, check
 from .loading import teams
 from .systems import STILL, Refused
@@ -14,6 +14,7 @@ NUMBERS = {"amount", "number"}
 CHANGED = {"result": "denied", "rule": "changed", "say": "It has changed meanwhile, so nothing was done.", "department": None}
 NEEDS_COUNTRY = "The country is needed."
 STOPPED = {"customer": "This cannot be done now, for anybody.", "agent": f"{stops.AGENTS}. This action is stopped now, so it does not run for anybody."}
+WITHDRAWN = ("stopped", "not_available", "autonomy")      # what somebody of the company may decide while a question to the customer is waiting
 OWN = ("still_checking", "changed")       # refusals that say nothing about the request, so they do not count as one more without a solution
 
 
@@ -85,7 +86,8 @@ def decide(company, state, session, action, target, parameters, confirmed):
     if target not in state.get(action["target"], {}):
         return {"result": "denied", "rule": "ownership", "say": "You can only help with this customer's own products.", "department": None, "steps": [failed("ownership", f"{action['target']}.owner", "=", "customer")]}
     case = {"action": action["id"], "target": target, "customer": session.customer, "parameter": parameters, "confirmed": confirmed,
-            "verification": session.verification, "language": session.language, **({"agent": session.agent} if session.agent else {}), **({"stopped": bool(state["stop"])} if "stop" in state else {})}
+            "verification": session.verification, "language": session.language, **({"agent": session.agent} if session.agent else {}), **({"stopped": bool(state["stop"])} if "stop" in state else {}),
+            **({"autonomy": autonomy.of(state["autonomy"], session.customer, action["id"], session.market)} if "autonomy" in state else {})}
     steps = []
     try:
         result, rule, department, _ = check.gate_steps(company.model, company.cards, state, case, steps)
@@ -105,7 +107,7 @@ def decide(company, state, session, action, target, parameters, confirmed):
         say = action["say_if_not"]
     else:
         say = {"ownership": "You can only help with this customer's own products.",
-               "not_in_market": "This is not offered in the customer's country."}.get(rule) or {
+               "not_in_market": "This is not offered in the customer's country.", "not_available": "This is not available in the customer's country."}.get(rule) or {
                "to_the_app": "It is prepared. The customer has to sign it in the app.",
                "to_a_person": "A person has to do this."}.get(result, "This cannot be done from this chat.")
     return {"result": result, "rule": rule, "say": say, "department": department, "steps": steps}
@@ -201,7 +203,7 @@ class Gate(HookProvider):
             if self.told.get(key) != decision:    # after a pause Strands calls this again from the top
                 self.tell("decision", **decision, steps=with_own(d, steps))
                 self.told[key] = decision
-            if d["rule"] == "stopped" and (answer := self.answered(event)) and not self.session.agent:      # it was stopped while the question was waiting
+            if d["rule"] in WITHDRAWN and (answer := self.answered(event)) and not self.session.agent:      # somebody stopped it, or took it from the chat, while the question was waiting
                 if answer.get("confirmed") is not True and "change" not in answer:
                     return self.not_wanted(event, d, words, action, thing, answer, "not_proved" if answer.get("failed") or answer.get("silent") else "not_wanted", f"The customer did not confirm. {self.said(answer)}")
                 self.ended("none", words.fixed("not_done"))
@@ -238,9 +240,11 @@ class Gate(HookProvider):
         if d is STILL:
             self.ended("unknown", words.fixed("still_checking"))
         if d["department"]:
-            reason = "policy" if d["rule"] in self.company.cards["policy"] else d["rule"] if d["rule"] in ("not_in_market", "stopped") else "reserved_action"
+            reason = "policy" if d["rule"] in self.company.cards["policy"] else d["rule"] if d["rule"] in ("not_in_market", "stopped", "not_available") else "reserved_action"
             attempt = {"action": action["id"], "result": d["result"], "rule": d["rule"]}
             self.hand_over(d["department"], reason, str(given.get("case_in_english") or ""), attempt, target, [d["say"]], stop=state.get("stop"))
+            if d["rule"] == "autonomy" and state["autonomy"]["state"] == "shadow":
+                self.systems.propose(self.session, action, target, parameters)
         self.denied = self.denied or d["result"] == "denied" and not d["department"] and d["rule"] not in ("escalated", *OWN)
         self.stop(event, d, d["say"])
 
@@ -332,9 +336,10 @@ class Gate(HookProvider):
                 self.ended("unknown", words.fixed("still_checking"))
             elif d is CHANGED:
                 self.ended("none", " ".join(x for x in (words.fixed("not_done"), changes.is_now(words, action, read, seen)) if x))
-            elif d["rule"] == "stopped" and d["department"]:      # somebody has stopped it since the gate let it through
+            elif d["rule"] in WITHDRAWN and d["department"]:      # somebody has stopped it, or taken it from the chat, since the gate let it through
                 self.ended("none", words.fixed("not_done") if asked else "")
-                self.hand_over(d["department"], "stopped", f"{action['name']}, and it was stopped before it was done.", {"action": action["id"], "result": d["result"], "rule": d["rule"]}, target, [d["say"]], stop=stopped["stop"])
+                reason, why = {"stopped": ("stopped", "it was stopped"), "not_available": ("not_available", "it was turned off in the country"), "autonomy": ("reserved_action", "it became something that a person does")}[d["rule"]]
+                self.hand_over(d["department"], reason, f"{action['name']}, and {why} before it was done.", {"action": action["id"], "result": d["result"], "rule": d["rule"]}, target, [d["say"]], stop=stopped["stop"])
                 return {"done": False, "decision": d["result"], "tell_the_customer": d["say"], "passed_to": d["department"], **self.already()}
             return {"done": False, "decision": d["result"], "tell_the_customer": d["say"], **(self.already() if d in (STILL, CHANGED) else {})}
         self.tell(r["state"], action=action["id"], target=target)
