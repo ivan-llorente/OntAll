@@ -9,6 +9,7 @@ import argparse
 
 from assistant.db import Database
 from assistant.loading import activate, build, companies, delete, from_files, load, seed
+from assistant.settings import of_file
 from desk import people
 
 
@@ -39,6 +40,9 @@ def main():
     db = Database()
     db.prepare()
     try:
+        if not (options.list or options.use is not None or options.delete is not None):
+            for company in [options.company] if options.company else companies():
+                of_file(company)      # a wrong setting stops everything before anything is loaded
         if options.draft:
             return draft(db, options.company, options.note)
         if options.delete is not None:
