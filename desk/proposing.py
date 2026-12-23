@@ -428,7 +428,7 @@ def get(db, company, who, given):
     draft, (kind, id) = _draft(db, company, given), _piece(given)
     page, engine, names = Page(db, company, who, draft["id"], kind, id), provider(), drafts._names(db, company)
     can = draft["state"] not in drafts.CLOSED and page.can()
-    rows = [r for k, i in page.pieces().values() for r in db.all("select * from proposal where draft = %s and kind = %s and card = %s and fate is null and what <> 'split'", draft["id"], k, i)] if can else []
+    rows = [r for k, i in page.pieces().values() for r in db.all("select * from proposal where draft = %s and kind = %s and card = %s and fate is null and what not in ('split', 'combine')", draft["id"], k, i)] if can else []
     return {"can": can, "engine": engine, "cost": _price(db, company, engine["model"]), "proposals": [_view(page, r, names) for r in sorted(rows, key=lambda r: r["id"])],
             "requests": [{"id": k, "text": r["text"], "topic": r["at"][0] == "topic" and kind != "topic", **({"countries": [{"id": m, "name": page.markets[m]["name"]} for m in r["countries"]]} if "countries" in r else {})}
                          for k, r in page.requests().items()] if can else [],
@@ -495,7 +495,7 @@ def propose(db, company, who, given):
             save(c, kind, id, {"kind": "failed", "why": wrong, "before": before, "options": []}, [], "failed")
         else:
             for k, i in pieces:      # they have asked again: the earlier ones wait no more
-                c.execute("update proposal set fate = 'replaced', ended_by = %s, ended_at = now() where draft = %s and kind = %s and card = %s and fate is null and what <> 'split'", (who.id, draft["id"], k, i))
+                c.execute("update proposal set fate = 'replaced', ended_by = %s, ended_at = now() where draft = %s and kind = %s and card = %s and fate is null and what not in ('split', 'combine')", (who.id, draft["id"], k, i))
             k, i = (options[0]["kind"], options[0]["card"]) if options else (kind, id)
             first = save(c, k, i, {"kind": came, "why": why, "before": page.now(k, i), "options": options}, checks)
             for made, seen in apart:

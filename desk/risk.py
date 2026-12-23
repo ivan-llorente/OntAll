@@ -47,6 +47,33 @@ def affected(before, body, markets):
     return [m for m in markets if _said_in(before, m) != _said_in(body, m)]
 
 
+# ---- The conditions of a rule
+
+def _implies(a, b):
+    """Whether whatever meets the condition `a` also meets `b`. Only what code can compare: anything else is a no."""
+    (thing, how, x), (other, wanted, y) = a, b
+    if thing != other:
+        return False
+    if (how, x) == (wanted, y):
+        return True
+    several, number = (lambda v: v if isinstance(v, list) else [v]), lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+    if wanted == "in" and how in ("in", "="):
+        return all(v in several(y) for v in several(x))
+    if number(x) and number(y):
+        return wanted == "<=" and how in ("<=", "=") and x <= y or wanted == ">=" and how in (">=", "=") and x >= y
+    return False
+
+
+def as_strict(was, now):
+    """Whether the conditions of `now` ask at least for all that those of `was` do."""
+    return all(any(_implies(n, w) for n in now) for w in was)
+
+
+def stricter(was, now):
+    """Whether they ask for more: a lower maximum, a shorter time, one more requirement. If code cannot compare them, they do not."""
+    return as_strict(was, now) and not as_strict(now, was)
+
+
 # ---- Figures and dates
 
 DAYS = [*calendar.month_name[1:], *calendar.day_name]

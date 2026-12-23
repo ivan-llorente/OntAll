@@ -10,23 +10,18 @@ EVERY = 300      # seconds
 
 
 def due(db, now=None):
-    """Publishes the drafts whose day has come. What does not fit any more is not published: it goes back, and its owner finds it in the inbox. Returns the releases."""
+    """Publishes the signed drafts whose day has come and that wait for no other one. What does not fit any more is not published: it goes back, and its owner finds it in the inbox. Returns the releases."""
     made = []
-    for row in db.all("select id, company, publish_on from draft where state = 'scheduled' order by publish_on, id"):
-        if publishing.waits(row, now):
-            continue
+    for row in db.all("select id, company from draft where state = 'scheduled' and with_draft is null order by publish_on, id"):      # a country is published with its original
         program = people.Person(row["company"], publishing.PROGRAM, publishing.PROGRAM, True, None, None, ())
         try:
             with db.tx() as c:
-                draft = c.execute("select * from draft where id = %s and state = 'scheduled' for update skip locked", (row["id"],)).fetchone()
-                if not draft:      # another server has it
+                if not c.execute("select 1 from draft where id = %s and state = 'scheduled' for update skip locked", (row["id"],)).fetchone():      # another server has it
                     continue
-                request, at = signing._request(db, draft["id"]), signing._now(db, draft)
-                needed = [r["keys"] for r in c.execute("select keys from signature_needed where request = %s order by position", (request["id"],)).fetchall()]
-                signed = signing._valid(db, request, signing._able(at["staff"], at["authors"], needed, at["touched"]), c)
-                if len(signed) < len(needed):
-                    raise Mistake("Somebody who signed it could not sign it today, so it needs another signature.")
-                made.append(publishing.publish(c, db, draft, request, program, [s["person"] for s in signed.values()]))
+                all_ = publishing.locked(c, row["id"])
+                if any(publishing.waits(d, now) or d["state"] != "scheduled" for d in all_):
+                    continue
+                made.append(publishing.publish(c, db, program, [(d, *signing.signed(c, db, d)) for d in all_]))
             suggestions.later(db, row["company"])
         except Exception as error:
             if not isinstance(error, Mistake):

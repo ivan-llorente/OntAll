@@ -37,7 +37,7 @@ async function list(box, { call, make, address, move, say }) {
     const cell = (name, x) => { const td = make("td", "", x); td.dataset.of = name; return td; };
     const head = make("tr", "", ...["Draft", "By", "Pieces changed", "Last change"].map(x => { const th = make("th", "", x); th.scope = "col"; return th; }));
     rows.replaceChildren(drafts.length ? make("div", "table", make("table", "", make("thead", "", head), make("tbody", "", ...drafts.map(d => {
-      const th = make("th", "title", link(d.title, address(`/drafts/${d.id}`)), ...(d.state === "open" ? [] : [make("span", "tag wait", { in_review: "Waiting for a signature", returned: "Sent back", scheduled: `Signed, for ${d.on && day(`${d.on}T12:00`)}` }[d.state])])); th.scope = "row";
+      const th = make("th", "title", link(d.title, address(`/drafts/${d.id}`)), ...(d.state === "open" ? [] : [make("span", "tag wait", { in_review: "Waiting for a signature", returned: "Sent back", scheduled: d.on ? `Signed, for ${day(`${d.on}T12:00`)}` : "Signed, not published yet" }[d.state])])); th.scope = "row";
       return make("tr", "", th, cell("By", d.mine ? "You" : d.author || "The AI"), cell("Pieces changed", String(d.pieces)), cell("Last change", day(d.updated)));
     })))) : make("div", "empty", make("p", "", only ? "You have no drafts. Open any piece of the content and press Change." : "Nobody has a draft now."), link("See the content", address("/content"), "button")));
     say(many(drafts.length, "draft"));
@@ -412,7 +412,9 @@ async function edit(box, desk, id) {
     watch.push(() => {
       const { pieces, draft } = data, says = { changed: "Changed", new: "New", removed: "Removed" };
       box.replaceChildren(make("h2", "", "In this draft"), pieces.length ? make("ul", "list", ...pieces.map(x => { const a = link_(x, ""); a.append(make("span", "", x.name), make("span", "", says[x.state])); if (x.kind === at?.kind && x.id === at.card) a.setAttribute("aria-current", "true"); return make("li", "", a); })) : make("p", "note", "Nothing has been changed yet."),
-        ...(draft.authors.length ? [make("p", "note", `Written by ${and(draft.authors)}, who cannot sign it.`)] : []));
+        ...(draft.authors.length ? [make("p", "note", `Written by ${and(draft.authors)}, who cannot sign it.`)] : []),
+        ...data.variants.map(x => make("div", "notice", make("div", "stack tight", make("p", "", `${pieces.length > 1 ? `${x.name}: ` : ""}${and(x.markets.map(m => m.name))} ${x.markets.length === 1 ? "has its" : "have their"} own text. ${x.markets.length === 1 ? "Its reviewers" : "Their reviewers"} will be told when it is published.`),
+          make("ul", "links", ...x.markets.map(m => make("li", "", link(`What ${m.name} says`, address(`/markets/${x.kind}/${encodeURIComponent(x.id)}`, { market: m.id })))))))));
       const reasons = pieces.length && !draft.says ? data.left : []; left.hidden = !pieces.length || !!draft.says;
       const count = Math.max(0, reasons.length - 8);
       left.replaceChildren(make("h2", "", "Before somebody signs it"), reasons.length ? make("ul", "", ...reasons.slice(0, 8).map(t => make("li", "", t)), ...(count ? [make("li", "", `And ${count} more`)] : [])) : make("p", "", make("span", "tag good", "Nothing is left to put right in the text")));

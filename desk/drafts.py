@@ -9,7 +9,7 @@ import unicodedata
 
 from psycopg.errors import ForeignKeyViolation
 
-from assistant import loading, texts
+from assistant import loading, texts, variants
 from assistant.db import as_jsonb
 from assistant.knowledge import INDEX_LIMIT, Company
 from assistant.loading import check
@@ -262,6 +262,17 @@ def opened(db, draft, who, kind, id):
               on conflict (draft, kind, card, person) do update set at = now()""", who.id, draft, kind, id)
 
 
+def with_own_text(edits, markets):
+    """The countries that have their own text where the edits change the common one, so it will not change there: [{"kind", "id", "name", "markets"}]."""
+    found = []
+    for (kind, id), e in edits.items():
+        if kind != texts.KIND and e["before"] and e["body"]:
+            mine = {m: variants.own(e["before"], m) for m in markets}
+            if there := [m for m, x in mine.items() if x == variants.own(e["body"], m) and variants.touched(e["before"], e["body"], x)]:
+                found.append({"kind": kind, "id": id, "name": title(kind, e["body"]), "markets": [{"id": m, "name": markets[m]["name"]} for m in there]})
+    return found
+
+
 def left_empty(published, cards):
     """The topics that lose their last article and are still there. Nobody would find them, and what they describe is not written anywhere."""
     had, have = ({a.get("topic") for a in x["article"].values()} for x in (published, cards))
@@ -379,7 +390,12 @@ def _allowed(who, kind, card, changes, markets, documents=None):
 
 
 def end_request(c, draft, who, how="withdrawn"):
-    """The request for a signature that is waiting, if there is one, waits no more."""
+    """The request for a signature that is waiting, if there is one, waits no more. If it is not published, the countries that were going to be published with it go back to whoever wrote them."""
+    for r in c.execute("""update draft d set state = 'returned', updated = now() from draft o where o.id = %s and d.with_draft = o.id and d.state = any(%s) returning d.id, o.title""", (draft, list(WAITING))).fetchall() if how != "published" else ():
+        c.execute("update signature_request set stuck = %s where draft = %s and ended is null", (f"It was going to be published with “{r['title']}”, and that change does not wait to be published any more. Look at what it says now and send yours again.", r["id"]))
+        end_request(c, r["id"], who, "returned")
+    if how != "published":
+        c.execute("update draft set with_draft = null where id = %s", (draft,))
     return c.execute("update signature_request set ended = %s, ended_by = %s, ended_at = now() where draft = %s and ended is null", (how, who.id, draft)).rowcount
 
 
@@ -634,7 +650,7 @@ def list_(db, company, who, given):
     """Those that somebody is working on, the last changed first. One where nothing has been changed is not shown."""
     people.need(who, "read")
     names = _names(db, company)
-    rows = db.all("""select d.id, d.title, d.state, d.author, d.updated, d.publish_on as "on", count(*) as pieces from draft d join draft_edit e on e.draft = d.id
+    rows = db.all("""select d.id, d.title, d.state, d.author, d.updated, d.publish_on as "on", d.with_draft, count(*) as pieces from draft d join draft_edit e on e.draft = d.id
                      where d.company = %s and d.state in ('open', 'returned', 'in_review', 'scheduled')
                        and (not %s or d.author = %s or exists (select 1 from draft_author where draft = d.id and person = %s))
                      group by d.id order by d.updated desc limit 100""", company, given.get("mine") is True, who.id, who.id)
@@ -828,8 +844,8 @@ def get(db, company, who, given):
     if not row:
         raise Mistake("There is no such draft.", "id")
     waits = row["state"] in WAITING
-    on = row["publish_on"] and f"{row['publish_on'].day} {row['publish_on']:%B %Y}"
-    says = f"This draft is signed, and it will be published on {on}. If you change something, its signatures no longer count." if row["state"] == "scheduled" else WAITS if waits else CLOSED.get(row["state"])
+    on = f"will be published on {row['publish_on'].day} {row['publish_on']:%B %Y}" if row["publish_on"] else "waits for the change that it is published with"
+    says = f"This draft is signed, and it {on}. If you change something, its signatures no longer count." if row["state"] == "scheduled" else WAITS if waits else CLOSED.get(row["state"])
     if waits and given.get("edit") is True:      # they have said that they want to change it, although it is waiting
         row["state"] = "open"
     kind, card = _view_of(given, row["kind"], row["card"])
@@ -856,7 +872,7 @@ def get(db, company, who, given):
                       "author": names.get(row["author"], row["author"]), "mine": row["author"] == who.id, "conversation": _conversation(db, row, who), "goes_back": _goes_back(db, row, documents, cards, edits), "authors": [names.get(a, a) for a in authors],
                       "write": row["state"] in OPEN and people.may(who, "propose", kind="article") and (texts.KIND, texts.CARD) not in edits},
             "pieces": [{"kind": k, "id": i, "name": title(k, e["body"] or e["before"]), "state": "removed" if e["op"] == "remove" else "changed" if e["before"] else "new"} for (k, i), e in edits.items()],
-            "steps": [{"id": s["id"], "says": s["body"]["says"], "by": names.get(s["by"], s["by"]), "lost": s["body"]["lost"], "unsure": len(s["body"]["unsure"]), "into": s["body"].get("from") or s["body"].get("into")} for s in steps(db, id)],
+            "variants": with_own_text(edits, info["markets"]), "steps": [{"id": s["id"], "says": s["body"]["says"], "by": names.get(s["by"], s["by"]), "lost": s["body"]["lost"], "unsure": len(s["body"]["unsure"]), "into": s["body"].get("from") or s["body"].get("into")} for s in steps(db, id)],
             "piece": piece, "topic": topic, "sees": sees, "problems": found, "left": _signable(row, edits, found, documents, published, alternative(db, id), unsettled(db, company, edits)),
             "markets": {k: m["name"] for k, m in info["markets"].items()},
             "choices": {k: [{"id": i, "name": title(k, c)} for i, c in cards[k].items()] for k in wanted}}

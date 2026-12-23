@@ -6,7 +6,7 @@ import sys
 import yaml
 from psycopg.errors import ForeignKeyViolation
 
-from . import texts
+from . import texts, variants
 from .db import as_jsonb
 
 FOLDER = pathlib.Path(__file__).resolve().parent.parent / "knowledge"
@@ -221,6 +221,7 @@ def activate(c, company, release, how=None):
     made = c.execute("insert into publication (company, release, how, draft, note) values (%s, %s, %s, %s, %s) returning id",
                      (company, release, how, row["draft"] if how == "draft" else None, row["note"])).fetchone()["id"]
     c.execute("select save_versions(%s)", (made,))
+    variants.published(c, company, made, c.execute("select body->'markets' as m from document where release = %s and name = 'company'", (release,)).fetchone()["m"])
     texts.published(c, company, made, release, before and before["id"], how, about(company))
 
 
