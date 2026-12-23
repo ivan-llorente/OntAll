@@ -35,6 +35,11 @@ def teams(company):
     return about(company).get("chat") or {}
 
 
+def maintainer(company):
+    """Who looks after the assistant itself: the id of a person, or None. See settings.yaml."""
+    return (check.read(FOLDER / "settings.yaml").get(company) or {}).get("maintainer")
+
+
 def concepts_of(kind, card):
     if kind == "concept":
         return [card["id"]]

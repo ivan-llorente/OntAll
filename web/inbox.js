@@ -33,7 +33,14 @@ export async function show(box, desk) {
   const proposals = all => table(["Change", "Risk", "Why it is up here", "Who can sign", "Due"], all.map(r => [what(r), risk(r.risk), r.here, who(r), due(r)]), "inbox");
 
   // ---- What is not a signature
+  function failure(r) {
+    const says = r.reading ? "You have been asked to read the reply, because you know its language, and to say whether it is correct."
+      : r.back ? `${r.back.by} says that it is not theirs: “${r.back.why}”.` : r.correct === "yes" ? "The reply is correct, so the suspect is the test." : r.cause ? `Cause: ${r.cause.toLowerCase()}.${r.why ? ` “${r.why}”` : ""}` : r.correct === "unknown" ? "Nobody knows yet whether the reply is correct." : "The reply is not correct. The cause is still to be said.";
+    return make("li", "stack tight", make("div", "row found", make("h3", "", link(r.title, address(`/experiments/${r.experiment}/${encodeURIComponent(r.item)}`))), make("span", "tag other", "Failure of a test")), make("p", "", says),
+      make("p", "note", `${[data.markets[r.markets[0]], when(r.at)].filter(Boolean).join(", ")}.`));
+  }
   function item(r) {
+    if (r.what === "failure") return failure(r);
     const said = make("p", "wrong"), why = make("textarea"), change = r.what === "change", asks = r.what === "question", key = change ? { what: "change", draft: r.draft } : asks ? { what: "question", question: r.question } : { what: "report", kind: r.kind, card: r.card, market: r.market, fault: r.fault };
     const send = button(asks ? "Send the answer" : "Nothing to change", () => act(() => call("inbox_nothing", { ...key, reason: why.value }), async () => { await load(); say("Noted, with your reason."); focus(); })), ask = make("div", "stack boxed", make("label", "field", asks ? "What it means, for whoever reviews it" : "Why there is nothing to change", why), make("div", "row", send, button("Cancel", () => { ask.hidden = true; no.focus(); }, "plain")));
     const no = button(asks ? "Answer it" : "Nothing to change", () => { ask.hidden = false; why.focus(); }), draft = button("Create a draft", () => act(() => call("inbox_draft", key), d => visit(`/drafts/${d.id}`, { kind: d.kind, card: d.card })));

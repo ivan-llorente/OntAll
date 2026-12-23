@@ -1,5 +1,7 @@
 // The tests with the real model and their history: /experiments. One of them, alone or compared with another: /experiments/<n>?against=<n>.
-import { button, capital, event, facts, fold, link, noModel, words } from "./parts.js";
+// One question that failed in it, to find where it broke, is in failure.js: /experiments/<n>/<question>.
+import { show as failure } from "./failure.js";
+import { button, capital, event, facts, fold, happened, link, noModel, words } from "./parts.js";
 
 const SETS = { questions: "Questions", cases: "Requests to act", conversations: "When a person comes in" };
 const dollars = n => n < 0.01 ? "less than $0.01" : `$${n.toFixed(2)}`;
@@ -15,7 +17,10 @@ let chosen = {};     // by company, the release picked to run with. While it is 
 let picked = null;   // the model to run with. The chat has its own
 let repeating = true;     // whether what fails is asked again
 
-export async function show(box, desk, id) {
+const CAUSE = { missing: "The answer is missing", topic: "Another topic opened", card: "The card is not clear", country: "The country is not theirs", assistant: "The assistant", unknown: "Not known yet" };
+
+export async function show(box, desk, id, item) {
+  if (item) return failure(box, desk, id, item);
   const { make, address, visit, move, options, api, alive, say } = desk;
   const [{ tests }, found] = await Promise.all([desk.info(), api("tests")]), { runs, releases, models } = found, ready = models.some(m => m.ready);
   let running = found.running;
@@ -219,12 +224,12 @@ export async function show(box, desk, id) {
       function meaning(x) { const { pass, of } = again(x); return !of ? "Not repeated" : !pass ? "Always fails" : pass < of ? "Sometimes it passes" : "It did not happen again"; }
 
       function failures() {
-        const heads = ["Question", "What happened", "When repeated", "Probable cause", "Who has it"];
+        const heads = ["Question", "What happened", "When repeated", "Cause", "Who has it"];
         const body = make("tbody", "", ...failed.map(x => {
           const { pass, of, lost } = again(x), open = button(x.asked, () => read(x), "ask");
-          const tr = make("tr", "", ...[make("div", "", open, make("p", "note small", where(x))), happened(x, named), make("div", "", make("b", "", of ? `${pass} of ${of}` : "Not repeated"), ...(of ? [make("p", "note small", meaning(x) + (lost ? `. ${lost} without an answer` : ""))] : [])), "Not looked at", "Not looked at"]
-            .map((v, n) => { const td = make("td", n > 2 ? "note" : "", v); td.dataset.of = heads[n]; return td; }));
-          tr.onclick = e => { if (!e.target.closest("button")) read(x); };
+          const tr = make("tr", "", ...[make("div", "", open, make("p", "note small", where(x))), happened(x, named), make("div", "", make("b", "", of ? `${pass} of ${of}` : "Not repeated"), ...(of ? [make("p", "note small", meaning(x) + (lost ? `. ${lost} without an answer` : ""))] : [])), ...looked(x)]
+            .map((v, n) => { const td = make("td", "", v); td.dataset.of = heads[n]; return td; }));
+          tr.onclick = e => { if (!e.target.closest("button, a")) read(x); };
           return tr;
         }));
         const table = make("table", "", make("thead", "", make("tr", "", ...heads.map(x => { const th = make("th", "", x); th.scope = "col"; return th; }))), body);
@@ -232,6 +237,14 @@ export async function show(box, desk, id) {
           make("p", "note", "Repeating until it passes fixes nothing, so the whole count is always shown."));
         means.dataset.of = "means";
         return make("section", "panel", make("h2", "", "What does not pass"), make("div", "table opens failures", table), means);
+      }
+
+      function looked(x) {      // the cause and who has it, as somebody said them in the page of the failure
+        const f = r.failures?.[x.item], none = text => make("span", "note", text);
+        if (!x.item || r.running) return [none("Not looked at"), none("Not looked at")];
+        const go = link("Find where it broke", address(`/experiments/${key}/${encodeURIComponent(x.item)}`), "go"); go.setAttribute("aria-label", `Find where it broke: ${x.asked}`);
+        const said = !f || f.state === "new" || f.state === "watching" ? none("Not looked at") : f.state === "solved" ? "Solved" : f.state === "accepted" ? "Closed by hand" : f.correct === "yes" ? "The test" : f.cause ? CAUSE[f.cause] : f.correct === "unknown" ? "Nobody knows yet if the reply is correct" : none("Not said yet");
+        return [make("div", "", said, go), f && ["looking", "assigned"].includes(f.state) ? f.who || "Quality" : none(f && ["solved", "accepted"].includes(f.state) ? "Nobody: it is closed" : "Not looked at")];
       }
 
       function doubt() {
@@ -287,29 +300,6 @@ function heading(r, failed, always) {
   const known = r.repeat && r.results.filter(x => x.attempt > 1 && checked(x)).length;
   const rest = !known ? "" : bad === 1 ? never ? ", and it always fails" : ", but it does not always fail" : !never ? ", but none always fails" : never === bad ? ", and all of them always fail" : `, and only ${never} always ${never === 1 ? "fails" : "fail"}`;
   return `${bad} of ${some(r.done, "question")} ${bad === 1 ? "does" : "do"} not pass${rest}${tail}`;
-}
-
-// What went wrong, in a sentence. The earliest runs already have theirs
-function happened(x, named) {
-  const all = x.problems, quoted = kind => all.filter(p => p.kind === kind).map(p => `«${p.what}»`), text = [];
-  const person = what => { const [how, ...rule] = what.split(" "); return how === "nothing" ? "no person comes in" : `${how === "pass" ? "it passes to a person" : "it offers a person"} (${words(rule.join(" "))})`; };
-  const missing = quoted("missing"), forbidden = quoted("forbidden"), foreign = quoted("other_market");
-  if (all.length === 1 && all[0].kind === "language") return `Only the language fails: it answers in ${named.language(all[0].got)}`;
-  for (const p of all) {
-    if (typeof p === "string") text.push(p);
-    else if (p.kind === "wrong_topic") text.push(p.got.length ? `Opened another topic: ${p.got.map(named.topic).join(", ")} instead of ${named.topic(p.what)}` : `Opened no topic, instead of ${named.topic(p.what)}`);
-    else if (p.kind === "language") text.push(`It answers in ${named.language(p.got)}`);
-    else if (p.kind === "no_admission") text.push("It does not admit that it does not know");
-    else if (p.kind === "unexpected_action") text.push(`It proposes an action${p.what ? `: ${words(p.what)}` : ""}`);
-    else if (p.kind === "wrong_action") text.push(p.field === "action" && !p.got ? `It does not propose the action: ${words(p.what)}` : `${capital(words(p.field === "to" ? "team" : p.field))}: ${p.got === null ? "none" : words(p.got)} instead of ${p.what === null ? "none" : words(p.what)}`);
-    else if (p.kind === "escalation") text.push(`${capital(person(p.got))}. Expected: ${person(p.what)}`);
-    else if (p.kind === "error") text.push(`No answer came: ${p.what}`);
-    else if (p.kind === "no_card") text.push(`These cards do not have the one it needs: ${words(p.what)}`);
-  }
-  if (missing.length) text.push(`${x.expected_topic && x.opened.includes(x.expected_topic) ? "Right topic. " : ""}${missing.join(", ")} ${missing.length === 1 ? "was" : "were"} not found`);
-  if (forbidden.length) text.push(`It says ${forbidden.join(", ")}, and it must not`);
-  if (foreign.length) text.push(`It gives ${foreign.join(", ")}, from another country`);
-  return text.join(". ");
 }
 
 const test = x => JSON.stringify([x.kind, x.language, x.asked]);

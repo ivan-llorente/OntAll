@@ -287,11 +287,11 @@ def test_who_there_is_to_pick(ask):
 
 def test_the_menu_changes_with_the_person(ask, monkeypatch):
     seen = lambda person: [p["id"] for g in ask("me", person)[1]["menu"] for p in g["pages"]]  # noqa: E731
-    assert seen("iker") == ["bench", "cases", "content", "words", "sources", "history", "experiments", "how-it-works"] and set(seen("nuria")) - set(seen("iker")) == {"inbox"}        # what is built
+    assert seen("iker") == ["bench", "cases", "content", "words", "sources", "inbox", "history", "experiments", "how-it-works"] and set(seen("nuria")) - set(seen("claire")) == {"inbox"}        # what is built. Iker maintains the assistant, so failures reach their inbox
     monkeypatch.setattr(api, "READY", set())
     assert seen("nuria") == ask("sign_in")[1]["menu"] == []
     monkeypatch.setattr(api, "READY", {"content", "inbox", "access"})
-    assert (seen("nuria"), seen("iker"), seen("carmen"), seen("claire")) == (["content", "inbox"], ["content", "access"], ["content"], ["content", "access"])
+    assert (seen("nuria"), seen("iker"), seen("carmen"), seen("claire")) == (["content", "inbox"], ["content", "inbox", "access"], ["content"], ["content", "access"])
     assert ask("screen", "nuria", screen="access") == (403, {"error": "You do not have permission to see this. Ask the access administrator."})
     assert ask("screen", "iker", screen="access") == (200, {"name": "Access", "ready": True, "person": True})
     assert ask("screen", "iker", screen="settings") == (200, {"name": "Settings", "ready": False, "person": True})

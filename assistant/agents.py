@@ -128,6 +128,15 @@ def tool(name, description, properties, function, optional=()):
     return PythonAgentTool(name, {"name": name, "description": description, "inputSchema": {"json": schema}}, call)
 
 
+def opening(company, session, tell, topic, **more):
+    """Opens a topic in a conversation: what it gives, and the trace that it leaves."""
+    found = company.topic(session.market, session.assistant, topic)
+    if found and topic not in session.opened:
+        session.opened.append(topic)
+    tell("topic", topic=topic, cards=[c for kind, group in (found or {}).items() if kind != "department" for c in group], **more)
+    return found or "There is no such topic. Use one from the map."
+
+
 def build(company, systems, session, tell, model, case=None):
     who, market = session.assistant, session.market
     languages, listed = company.languages["languages"], company.has_index(market, who)
@@ -138,11 +147,7 @@ def build(company, systems, session, tell, model, case=None):
     gate = Gate(company, systems, session, actions, tell)
 
     def open_topic(given, _):
-        found = company.topic(market, who, given["topic"])
-        if found and given["topic"] not in session.opened:
-            session.opened.append(given["topic"])
-        tell("topic", topic=given["topic"], cards=[c for kind, group in (found or {}).items() if kind != "department" for c in group])
-        return found or "There is no such topic. Use one from the map."
+        return opening(company, session, tell, given["topic"])
 
     def find_topics(given, _):
         found = company.find_topics(market, who, given["words"])

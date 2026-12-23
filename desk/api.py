@@ -3,7 +3,9 @@ Each function gets the database, the company, the person and what the page sent,
 import json
 import traceback
 
-from . import content, drafts, extracting, finding, inbox, people, publishing, settling, signing, sources, testing, versions, words
+from assistant import loading
+
+from . import content, drafts, extracting, failing, finding, inbox, people, publishing, settling, signing, sources, testing, versions, words
 from .errors import Changed, Mistake, NotAllowed
 
 # The pages of the web: the name of each one, which is also its address, and the permissions that open it: any of them, in any place.
@@ -45,7 +47,7 @@ def everybody(db, company):
 def opens(who, section):
     """Without a person, only what is open to everybody."""
     verbs = {**SECTIONS, **INSIDE}[section][1]
-    return verbs is None or bool(who) and any(people.somewhere(who, verb) for verb in verbs)
+    return verbs is None or bool(who) and (any(people.somewhere(who, verb) for verb in verbs) or section == "inbox" and who.active and who.id == loading.maintainer(who.company))      # who maintains the assistant gets failures there
 
 
 def menu(allowed):
@@ -97,7 +99,7 @@ def home(db, company, who, given):
                         else titles.get(r["about_id"]) if r["about_kind"] == "draft" else loaded.get(r["about_id"]) if r["about_kind"] == "source" else f"{r['about_kind']} {r['about_id']}"} for r in rows]}
 
 
-CALLS = {"me": me, "screen": screen, "home": home, **content.CALLS, **drafts.CALLS, **finding.CALLS, **testing.CALLS, **signing.CALLS, **publishing.CALLS, **inbox.CALLS, **sources.CALLS, **extracting.CALLS, **settling.CALLS, **versions.CALLS, **words.CALLS}
+CALLS = {"me": me, "screen": screen, "home": home, **content.CALLS, **drafts.CALLS, **finding.CALLS, **failing.CALLS, **testing.CALLS, **signing.CALLS, **publishing.CALLS, **inbox.CALLS, **sources.CALLS, **extracting.CALLS, **settling.CALLS, **versions.CALLS, **words.CALLS}
 WITHOUT_PERSON = {"companies", "sign_in"}     # to pick a company, and then who you are in it
 OPTIONAL = {"screen"}     # some pages are open to whoever has not said who they are
 

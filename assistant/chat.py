@@ -6,7 +6,7 @@ import re
 import uuid
 
 from . import complaints, hours, requests
-from .agents import build, make_model
+from .agents import build, make_model, opening
 from .db import as_jsonb
 from .guard import NUMBERS, OWN, Gate, Session, package
 from .hiding import hide
@@ -208,8 +208,9 @@ def complain(db, key, text=None, companies=None, language=SAME, most=4000):
 class Conversation:
     """One turn of a conversation: use it with `with`. Meanwhile nobody else can answer in it."""
 
-    def __init__(self, db, key, model=None, companies=None, notice=notice, language=SAME):
-        self.db, self.key, self.model, self.companies, self.notice, self.language = db, key, model, companies, notice, language
+    def __init__(self, db, key, model=None, companies=None, notice=notice, language=SAME, opened=None):
+        """`opened`: a topic that the assistant finds already open in the first turn. Only the tests that look for where a failure broke use it."""
+        self.db, self.key, self.model, self.companies, self.notice, self.language, self.opened = db, key, model, companies, notice, language, opened
 
     def __enter__(self):
         row = self.db.one("""update conversation c set busy_until = now() + interval '5 minutes' from release r
@@ -446,6 +447,8 @@ class Conversation:
             given, self.pending = [{"interruptResponse": {"interruptId": self.pending["id"], "response": given}}], None
         elif self.session.unseen:
             given, self.session.unseen = [{"text": f"[From the system] {' '.join(self.session.unseen)}"}, *([{"text": given}] if given else [])], []
+        if self.opened and not self.agent.messages:
+            given = self._already_open(given)
         self._save()
         try:
             result = self.agent(given)
@@ -462,6 +465,12 @@ class Conversation:
                 self._escalate("offer")
         texts = [b["text"].strip() for m in self.agent.messages[begin:] if m["role"] == "assistant" for b in m["content"] if b.get("text", "").strip()]
         return self._result([*first], "\n\n".join(texts), same, asks=True)
+
+    def _already_open(self, given):
+        """The first message followed by a call to open_topic with its answer, as if the model had chosen that topic."""
+        found, use = opening(self.gate.company, self.session, self.tell, self.opened, given=True), {"toolUseId": "opened-before", "name": "open_topic", "input": {"topic": self.opened}}
+        return [{"role": "user", "content": given if isinstance(given, list) else [{"text": given}]}, {"role": "assistant", "content": [{"toolUse": use}]},
+                {"role": "user", "content": [{"toolResult": {"toolUseId": use["toolUseId"], "status": "success", "content": [{"text": as_json(found)}]}}]}]
 
     def _result(self, first, reply, same=None, asks=False):
         notices, self.gate.notices = [n for n in self.gate.notices if n], []

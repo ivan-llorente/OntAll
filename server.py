@@ -10,6 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import evaluate
 import experiments
+import failures
 import items
 from assistant import checking, front
 from assistant.agents import provider
@@ -114,7 +115,7 @@ class App:
     def test_report(self, given):
         running = bool(self.run and self.run.id == given["id"] and not self.run.finished)     # asked first: if it ends meanwhile, the page asks again
         report = experiments.report(self.db, given["id"])
-        return {**report, "running": running, "topics": items.coverage(self.db, report["company"], report["release"]), "names": self.names(report["company"])}
+        return {**report, "running": running, "topics": items.coverage(self.db, report["company"], report["release"]), "names": self.names(report["company"]), "failures": failures.shown(self.db, report)}
 
     def names(self, company):
         """How countries and languages are called. Nothing if the company has no published cards: the page then shows their codes."""
