@@ -117,7 +117,7 @@ export async function show(box, { call, make, address, visit, options, say, side
     add(data);
     const heads = make("tr", "", ...["Question it answers", "Answer", "Countries", "Can be improved"].map(x => { const th = make("th", "", x); th.scope = "col"; return th; }));
     const table = make("div", "table questions", make("table", "", make("thead", "", heads), body));
-    return [withButtons(heading([t.department], t.name, make("p", "note", "Topic")), ...(t.write ? [go("Write a new article here", "/drafts/new", { kind: "article", topic: id })] : []), ...(t.change ? [change("topic", id)] : [])), columns([
+    return [withButtons(heading([t.department], t.name, make("p", "note", "Topic")), go("See how it is found", `/finding/${encodeURIComponent(id)}`), ...(t.write ? [go("Write a new article here", "/drafts/new", { kind: "article", topic: id })] : []), ...(t.change ? [change("topic", id)] : [])), columns([
       make("section", "panel", make("h2", "", "Description"), make("p", "quote", t.covers), make("p", "note", "It is what the assistant reads to decide which topic to open.")),
       make("section", "panel", make("h2", "", "Articles"), data.total ? table : make("p", "", "This topic has no articles."), more),
       panels(data, m => get("topic", { topic: id, market: m }))],
@@ -172,7 +172,7 @@ export async function show(box, { call, make, address, visit, options, say, side
   async function home() {
     const tree = await treeCome, figure = (n, name) => make("div", "", make("dt", "", name), make("dd", "", n.toLocaleString("en-GB")));
     return [make("div", "head", make("div", "", make("h1", "", "Content"), make("p", "note", `${plural(tree.articles, "article")} in ${plural(tree.topics, "topic")}. Open any of them to change it.`)),
-      make("div", "row", go("Drafts", "/drafts"), ...(tree.write ? [go("Write a new one", "/drafts/new", {}, "button main")] : []))),
+      make("div", "row", go("See how it is found", "/finding"), go("Drafts", "/drafts"), ...(tree.write ? [go("Write a new one", "/drafts/new", {}, "button main")] : []))),
       make("dl", "metrics", figure(tree.articles, "articles"), figure(tree.topics, "topics"), figure(tree.departments.length, "departments"), figure(Object.keys(tree.markets).length, "countries")),
       make("section", "panel", make("h2", "", "Other pieces"), make("p", "note", "What the articles and the actions rest on."),
         make("ul", "links", ...tree.kinds.filter(k => k.total).map(k => { const a = make("a", "", `${k.name} (${k.total})`); a.href = address(HOME, { kind: k.id, market }); return make("li", "", a); })))];

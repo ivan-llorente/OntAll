@@ -3,7 +3,7 @@ Each function gets the database, the company, the person and what the page sent,
 import json
 import traceback
 
-from . import content, drafts, people
+from . import content, drafts, finding, people
 from .errors import Changed, Mistake, NotAllowed
 
 # The pages of the web: the name of each one, which is also its address, and the permissions that open it: any of them, in any place.
@@ -15,7 +15,7 @@ SECTIONS = {
     "quality": ("What to fix", ["sign_test", "sign_as_owner"]), "experiments": ("Experiments", None),
     "policies": ("Policies", ["read"]), "autonomy": ("Autonomy", ["read"]), "access": ("Access", ["give_access", "export"]), "settings": ("Settings", ["read"]),
     "how-it-works": ("How it works", None)}
-INSIDE = {"drafts": ("Drafts", ["read"], "content")}     # pages inside another one, that is the last value. They are not in the menu
+INSIDE = {"drafts": ("Drafts", ["read"], "content"), "finding": ("How topics are found", ["read"], "content")}     # pages inside another one, that is the last value. They are not in the menu
 READY = {"bench", "cases", "content", "experiments", "how-it-works"}     # each one needs web/<section>.js
 
 # The menu of the header, in its order. A group with more than one page built shows them at the side of each of them
@@ -96,7 +96,7 @@ def home(db, company, who, given):
                         else titles.get(r["about_id"]) if r["about_kind"] == "draft" else f"{r['about_kind']} {r['about_id']}"} for r in rows]}
 
 
-CALLS = {"me": me, "screen": screen, "home": home, **content.CALLS, **drafts.CALLS}
+CALLS = {"me": me, "screen": screen, "home": home, **content.CALLS, **drafts.CALLS, **finding.CALLS}
 WITHOUT_PERSON = {"companies", "sign_in"}     # to pick a company, and then who you are in it
 OPTIONAL = {"screen"}     # some pages are open to whoever has not said who they are
 

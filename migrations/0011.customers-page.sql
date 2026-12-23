@@ -1,4 +1,4 @@
--- depends: 0009.results-to-trust
+-- depends: 0010.finding
 
 -- What somebody says is wrong in a reply. It changes nothing by itself: a person looks at it.
 create table fault_report (
