@@ -106,7 +106,7 @@ def test_an_action_widens_with_its_level_its_policies_and_its_countries():
 def test_the_page_says_it_in_words_and_whoever_signs_too(ask, past):
     past(deferrals_this_year=1)
     view = write(ask, rule=SAYS, checks=TWO)
-    assert view["way"] == "widens" and view["heading"] == "Defer an instalment: deferrals this year, from 0 to at most 1" and view["words"]["now"].startswith("The deferrals this year of the loan are at most 1") and "phases" in view["phases"]
+    assert view["way"] == "widens" and view["heading"] == "Defer an instalment: deferrals this year, from 0 to at most 1" and view["words"]["now"].startswith("The deferrals this year of the loan are at most 1") and "Autonomy" in view["phases"]
     assert view["fields"]["checks"] == {"now": TWO, "before": TODAY} and not view["reasons"][1:] and "tried first" in view["reasons"][0]
     request(ask, classify(ask, replay(ask, view)))
     shown = ask("review_get", "andres", draft=view["draft"]["id"])["rules"]

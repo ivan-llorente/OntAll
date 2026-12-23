@@ -5,6 +5,7 @@ import { stopper } from "./stopping.js";
 
 const TAG = { off: "tag bad", person: "tag", shadow: "tag wait", chat: "tag good" }, LIMITS = [["not_applied", "Not applied"], ["complaints", "Complaints"], ["corrected", "Corrected by a person"]];
 const short = s => s.state === "chat" ? `${s.share} %` : s.says;
+const able = names => names.length ? or(names.map(x => x === "You" ? "you" : x)) : "nobody now";      // to sign
 const place = (action, market) => [`/autonomy/${encodeURIComponent(action)}`, { market }];
 
 export async function show(box, desk, action) {
@@ -41,7 +42,7 @@ async function all(box, desk) {
   function paint() {
     notices.replaceChildren(...data.notices.map(n => make("div", "notice bad stop-band", make("p", "", n.says), make("div", "row", link("Look at it", address(...place(n.action, n.market)), "button"), ...(n.stop ? [button("Stop now", () => halt(n.action, [n.market]), "danger")] : [])))));
     waits.replaceChildren(...(data.waiting.length ? [make("section", "panel", make("h2", "", "Plans that wait for a signature"), make("ul", "rows", ...data.waiting.map(w => make("li", "stack tight", make("h3", "", link(w.title, address(...place(w.action, w.market)))),
-      make("p", "note", `Written by ${w.mine ? "you" : w.by}, ${when(w.at)}. ${w.can ? "You can sign it." : `It is for ${and(w.waits_for.map(x => x.length ? or(x) : "nobody now"))}.`}`)))))] : []));
+      make("p", "note", `Written by ${w.mine ? "you" : w.by}, ${when(w.at)}. ${w.can ? "You can sign it." : `It is for ${and(w.waits_for.map(able))}.`}`)))))] : []));
     const markets = Object.entries(data.markets);
     grid.replaceChildren(data.actions.length ? table(["Action", ...markets.map(([, name]) => name)], data.actions.map(a => [[make("b", "", a.name), make("small", "note", a.says)], ...markets.map(([m]) => cell(a, m))]), "autonomy")
       : make("div", "empty", make("p", "", "The customers' chat has no actions in what is published now.")));
@@ -122,7 +123,7 @@ async function one(box, desk, action) {
       const p = d.pending, wrong = alarm(), all_ = [], [why, field] = area("Why you reject it", true), more = make("div", "stack boxed"), said = decision => act(wrong, all_, p.mine ? "autonomy_withdraw" : "autonomy_sign", () => ({ plan: p.id, ...(decision ? { decision, reason: decision === "reject" ? why.value : undefined } : {}) }), { approve: "Signed. Customers get the same until somebody moves it.", reject: "Rejected. Nothing has changed." }[decision] ?? "Withdrawn. Nothing has changed.");
       const approve = button("Approve", said("approve")), reject = button("Reject", () => { more.hidden = false; why.focus(); }), no = button("Reject it", said("reject")), take = button("Withdraw it", said());
       all_.push(approve, reject, no, take); more.hidden = true; more.append(field, make("div", "row", no, button("Cancel", () => { more.hidden = true; reject.focus(); }, "plain")));
-      out.push(make("section", "panel boxed stack", heading("A plan waits for a signature"), make("p", "note", `Written by ${p.mine ? "you" : p.by}, ${when(p.at)}. ${p.signed.length ? `Signed by ${and(p.signed)}. ` : ""}It is for ${and(p.waits_for.map(x => x.length ? or(x) : "nobody now"))}. Approving it does not change what customers get.`), ...steps(p),
+      out.push(make("section", "panel boxed stack", heading("A plan waits for a signature"), make("p", "note", `Written by ${p.mine ? "you" : p.by}, ${when(p.at)}. ${p.signed.length ? `Signed by ${and(p.signed)}. ` : ""}It is for ${and(p.waits_for.map(able))}. Approving it does not change what customers get.`), ...steps(p),
         ...(p.can ? [make("div", "row ways", approve, reject), more] : p.mine ? [make("div", "row", take)] : []), wrong));
     }
     if (d.rejected && !d.pending) out.push(make("div", "notice", make("p", "", `${d.rejected.by} rejected your last plan, ${when(d.rejected.at)}: “${d.rejected.why}”`)));

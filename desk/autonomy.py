@@ -237,7 +237,7 @@ def _conditions(p, f, plan, phase, days, halted, names):
     if f.state != OFF:
         needed = max(at["cases"], COMPARED) if f.state == SHADOW else at["cases"]
         add("Cases", f"{f.cases} of {needed} needed", f.cases >= needed)
-        add("Time", f"{days} of {at['days']} days needed", days >= at["days"])
+        add("Time", f"{days} {'day' if days == 1 else 'days'}, and {at['days']} needed", days >= at["days"])
     if f.state == SHADOW:
         add("Compared", f"{f.shadow()}. {f.different} different, {f.apart} not comparable", None)
     if f.state == CHAT:
