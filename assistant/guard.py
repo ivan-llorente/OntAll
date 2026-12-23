@@ -64,16 +64,25 @@ def with_values(words, parameters):
     return f"{words} ({', '.join(missing)})" if missing else words
 
 
+def failed(check_, left=None, op=None, right=None):
+    """A check of the application that decided by itself, as gate_steps() writes the others."""
+    return {"check": check_, "left": left, "op": op, "right": right, "holds": False}
+
+
 def decide(company, state, session, action, target, parameters, confirmed):
-    """Asks check.py's gate and adds what may be said about the result."""
+    """Asks check.py's gate and adds what may be said about the result. `steps`: what was checked, in order."""
     if target not in state.get(action["target"], {}):
-        return {"result": "denied", "rule": "ownership", "say": "You can only help with this customer's own products.", "department": None}
+        return {"result": "denied", "rule": "ownership", "say": "You can only help with this customer's own products.", "department": None, "steps": [failed("ownership", f"{action['target']}.owner", "=", "customer")]}
     case = {"action": action["id"], "target": target, "customer": session.customer, "parameter": parameters, "confirmed": confirmed,
             "verification": session.verification, "language": session.language, **({"agent": session.agent} if session.agent else {})}
+    steps = []
     try:
-        result, rule, department = check.gate(company.model, company.cards, state, case)
+        result, rule, department, _ = check.gate_steps(company.model, company.cards, state, case, steps)
     except (KeyError, TypeError):   # a datum the rules need is not there: never act on a guess
-        return {"result": "denied", "rule": "missing_data", "say": "This cannot be checked right now, so it cannot be done from here.", "department": None}
+        broken = next((s for s in steps if s["holds"] is None and not s.get("waits")), None)
+        if broken:
+            broken.update(holds=False, unknown=True)
+        return {"result": "denied", "rule": "missing_data", "say": "This cannot be checked right now, so it cannot be done from here.", "department": None, "steps": steps}
     if rule in company.cards["policy"]:
         say = company.group(session.market, session.assistant, "policy")[rule]["if_fails"]
     elif result == "needs_data":
@@ -85,7 +94,12 @@ def decide(company, state, session, action, target, parameters, confirmed):
                "not_in_market": "This is not offered in the customer's country."}.get(rule) or {
                "to_the_app": "It is prepared. The customer has to sign it in the app.",
                "to_a_person": "A person has to do this."}.get(result, "This cannot be done from this chat.")
-    return {"result": result, "rule": rule, "say": say, "department": department}
+    return {"result": result, "rule": rule, "say": say, "department": department, "steps": steps}
+
+
+def with_own(d, steps):
+    """What was checked, with what the application decided by itself after the gate, or instead of it."""
+    return [*steps, failed(d["rule"])] if d["rule"] in ("escalated", *OWN) else steps
 
 
 def package(company, session, department, reason, summary, attempt=None, target=None, said=(), escalation=None):
@@ -157,11 +171,12 @@ class Gate(HookProvider):
             what, state = {"action": action["id"], "target": target, "parameters": parameters}, self.systems.state(self.session, action, target)
             thing, words = state[action["target"]].get(target) or {}, self.words()
             d = self.taken_over(action) or decide(self.company, state, self.session, action, target, parameters, confirmed)
+            steps = d.get("steps", [])
             if d["result"] not in ("denied", "to_a_person") and self.systems.not_known(action["id"], target, self.session.agent):
                 d = STILL
             decision = {**what, "result": d["result"], "rule": d["rule"], "to": d["department"]}
             if self.told.get(key) != decision:    # after a pause Strands calls this again from the top
-                self.tell("decision", **decision)
+                self.tell("decision", **decision, steps=with_own(d, steps))
                 self.told[key] = decision
             if d["result"] == "allowed":
                 self.permits[event.tool_use["toolUseId"]] = (key, target, parameters, seen)
@@ -260,19 +275,20 @@ class Gate(HookProvider):
             raise PermissionError("not allowed by the gate")
         key, target, parameters, seen = self.permits.pop(use_id)
         words, field, asked = self.words(), action.get("shows", {}).get("now"), self.company.model["levels"][action["level"]]["confirmation"]
-        read = {}
+        read, last = {}, []
 
         def still_so(state):
             """The gate again, and that what they said yes to is what there is."""
             read.update(state[action["target"]].get(target) or {})
             d = decide(self.company, state, self.session, action, target, parameters, True)
+            last[:] = d["steps"]
             return CHANGED if d["result"] == "allowed" and asked and read.get(field) != seen else d
 
         try:
             r = self.systems.run(key, self.session, action, target, parameters, still_so, seen)
         except Refused as refused:
             d = refused.decision
-            self.tell("decision", action=action["id"], target=target, parameters=parameters, result=d["result"], rule=d["rule"], to=d["department"])
+            self.tell("decision", action=action["id"], target=target, parameters=parameters, result=d["result"], rule=d["rule"], to=d["department"], steps=with_own(d, last))
             if d is STILL:
                 self.ended("unknown", words.fixed("still_checking"))
             elif d is CHANGED:

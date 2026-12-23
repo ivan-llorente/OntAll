@@ -3,7 +3,7 @@ import datetime
 import threading
 import traceback
 
-from . import changes
+from . import changes, tracing
 from .db import as_jsonb
 from .guard import Gate, Session, package
 from .knowledge import as_json
@@ -65,7 +65,8 @@ def tell(db, company, session, row, action, state, thing=None):
             return
         body = {"at": datetime.datetime.now().isoformat(timespec="seconds"), "kind": "news", "state": state or "unknown", "action": action["id"], "target": row["target"], "text": text, "notices": notices,
                 "read": changes.hour(company.folder, session.market, done["checked_at"]) if state else None, "language": words.language}
-        c.execute("insert into event (space, conversation, body) values (%s, %s, %s)", (row["space"], row["conversation"], as_jsonb(body)))
+        for event in [body, *(() if session.agent else tracing.shown(company, words.language, [("approved_text", x) for x in (text, *notices)]))]:
+            c.execute("insert into event (space, conversation, body) values (%s, %s, %s)", (row["space"], row["conversation"], as_jsonb(event)))
         c.execute("update conversation set aside = aside || %s where id = %s", (as_jsonb([{"says": says}]), row["conversation"]))
 
 

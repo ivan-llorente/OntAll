@@ -1,6 +1,7 @@
 """Changing the settings from their page: somebody of Risk proposes, another person signs, and everything stays in the history.
 What each setting is, with its choices and its starting value, is in assistant/settings.py."""
 from assistant import settings as rules
+from assistant import tracing
 from assistant.db import as_jsonb
 from assistant.settings import SETTINGS, setting
 
@@ -34,8 +35,18 @@ def label(key, value):
 
 
 def _deletes(db, company, key, was, value):
-    """How many decisions a change deletes, or nothing if it is not of those that delete. None is kept yet: whatever keeps them has to count them here, and delete them."""
-    return 0 if key == "trace.keep_values" and was and not value or key == "trace.days" and value < was else None
+    """How many decisions a change deletes, or nothing if it is not of those that delete."""
+    if key == "trace.keep_values" and was and not value:
+        return tracing.kept(db, company)
+    return tracing.kept(db, company, value) if key == "trace.days" and value < was else None
+
+
+def _delete(c, company, key, was, value):
+    """What the change says that it deletes, in the transaction in which it is signed. The rest of what a conversation keeps is deleted some minutes later, by the server."""
+    if key == "trace.keep_values" and not value:
+        tracing.drop(c, company)
+    elif key == "trace.days" and value < was:
+        tracing.shorten(c, company, value)
 
 
 def _effect(key, was, value, staff):
@@ -69,7 +80,7 @@ def _loses(db, company, key, was, value):
     if n is None:
         return None
     older = f"Values older than {value} days" if key == "trace.days" else "The values already kept"
-    return f"{older} will be deleted: {n:,} decision{'' if n == 1 else 's'}. They cannot be recovered." if n else "Nothing is kept yet, so nothing is deleted now."
+    return f"{older} will be deleted: {n:,} decision{'' if n == 1 else 's'}. They cannot be recovered." if n else "There is nothing that old, so nothing is deleted now." if key == "trace.days" else "Nothing is kept yet, so nothing is deleted now."
 
 
 def _line(db, company, key, was, value, staff):
@@ -288,6 +299,8 @@ def decide(db, company, who, given):
             if loses and given.get("sure") is not True:
                 return {"sure": " ".join(loses)}
         c.execute("update setting_request set state = %s, signed_by = %s, signed_at = now(), why_not = %s where id = %s", ("active" if decision == "approve" else "rejected", who.id, reason if decision == "reject" else "", row["id"]))
+        for change in changes if decision == "approve" else ():
+            _delete(c, company, *change)
         people.note(c, company, who, DECISIONS[decision], "setting", row["id"], {**{key: value for key, _, value in changes}, **({"why": reason} if reason else {})})
     return get(db, company, who, {})
 

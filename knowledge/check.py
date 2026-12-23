@@ -474,48 +474,82 @@ def missing(action, given):
 
 def gate(model, all_cards, state, case):
     """Returns the result, the rule that decided it and the department that receives the case, if any."""
+    return gate_steps(model, all_cards, state, case)[:3]
+
+
+def gate_steps(model, all_cards, state, case, steps=None):
+    """The same as gate(), and every check in order: {check, left, op, right, holds}. `holds` is None if it was not reached, and the one that decided is the last one with an answer.
+    `rule`: the policy that a check belongs to. `waits`: it was skipped, because it needs something that the customer has not said yet.
+    `values`: the data that it looked at, by their name. steps: the list to fill, for whoever wants what was checked even if a datum is missing and this fails."""
+    steps = [] if steps is None else steps
     who = "agent" if "agent" in case else "customer"
     customer = state["customer"][case["customer"]]
     cards = in_market(all_cards, customer["market"])
     common = all_cards["action"][case["action"]]
-    thing = state[common["target"]][case["target"]]
-    if thing["owner"] != case["customer"]:
-        return "denied", "ownership", None
     action = cards["action"].get(case["action"])
-    if not action:
-        return "denied", "not_in_market", common["_dep"]
-    if action.get("only", who) != who:
-        return "denied", f"only {action['only']}", None
+    level = model["levels"][(action or common)["level"]]
+
+    def step(check, left=None, op=None, right=None, **more):
+        steps.append({"check": check, "left": left, "op": op, "right": right, "holds": None, **more})
+        return steps[-1]
+
+    def decides(s, holds, value=None):
+        """Writes the answer of a check, and returns it."""
+        s["holds"] = holds
+        if value is not None:
+            s["values"] = value
+        return holds
+
+    ownership = step("ownership", f"{common['target']}.owner", "=", "customer")
+    in_country = step("market", "customer.market", "in", f"action.{case['action']}.markets")
+    if action:      # all of them from the beginning, so that the ones that are not reached are also there
+        reader = step("assistant", who, "=", action.get("only", who))
+        conditions = [(c, step("condition", *c)) for c in action["conditions"]]
+        policies = [(p, [(c, step("policy", *c, rule=p)) for c in cards["policy"][p]["checks"]]) for p in action["policies"]]
+        data = {p: step("data", f"parameter.{p}", "given", None) for p in action["parameters"]}
+        allowed = step("level", action["level"], "for", who)
+        verification = step("verification", "conversation.verification", ">=", "strong" if level["verification"] == "strong" else "basic")
+        confirmation = [step("confirmation", "conversation.confirmed", "=", True)] if level["confirmation"] else []
+
+    thing = state[common["target"]][case["target"]]
+    if not decides(ownership, thing["owner"] == case["customer"]):
+        return "denied", "ownership", None, steps
+    if not decides(in_country, bool(action), {"customer.market": customer["market"]}):
+        return "denied", "not_in_market", common["_dep"], steps
+    if not decides(reader, action.get("only", who) == who):
+        return "denied", f"only {action['only']}", None, steps
     context = {action["target"]: thing, "customer": customer, "parameter": case["parameter"],
                "conversation": {k: case[k] for k in model["conversation"]}}
     if who == "agent":
         context["agent"] = state["agent"][case["agent"]]
     lacking = missing(action, case["parameter"])
 
-    def fails(c):
+    def fails(c, s):
         """A check that needs a missing parameter waits until the customer gives it."""
-        return not any(f"parameter.{p}" in c for p in lacking) and not holds(c, context)
+        if any(f"parameter.{p}" in c for p in lacking):
+            s["waits"] = True
+            return False
+        used = {x: context[x.split(".", 1)[0]].get(x.split(".", 1)[1]) for n, x in enumerate(c) if n != 1 and is_datum(x, context)}
+        return not decides(s, holds(c, context), used)
 
-    for c in action["conditions"]:
-        if fails(c):
-            return "denied", f"condition {c}", None
-    for p in action["policies"]:
-        if any(fails(c) for c in cards["policy"][p]["checks"]):
-            return "denied", p, cards["policy"][p].get("hands_over_to")
-    if lacking:
-        return "needs_data", lacking[0], None
-    level = model["levels"][action["level"]]
+    for c, s in conditions:
+        if fails(c, s):
+            return "denied", f"condition {c}", None, steps
+    for p, checks in policies:
+        if any(fails(c, s) for c, s in checks):
+            return "denied", p, cards["policy"][p].get("hands_over_to"), steps
+    for p, s in data.items():
+        if not decides(s, p not in lacking):
+            return "needs_data", p, None, steps
     foreign = who == "agent" and action["level"] == "reserved" and (
         context["agent"]["department"] != action["_dep"] or context["agent"]["market"] != customer["market"])
-    if level[who] == "person" or foreign:
-        return "to_a_person", action["level"], action["_dep"]
-    if level[who] == "app":
-        return "to_the_app", action["level"], None
-    if level["verification"] == "strong" and case["verification"] != "strong" or case["verification"] == "none":
-        return "needs_verification", action["level"], None
-    if level["confirmation"] and not case["confirmed"]:
-        return "needs_confirmation", action["level"], None
-    return "allowed", action["level"], None
+    if not decides(allowed, level[who] not in ("person", "app") and not foreign):
+        return ("to_the_app", action["level"], None, steps) if level[who] == "app" and not foreign else ("to_a_person", action["level"], action["_dep"], steps)
+    if not decides(verification, not (level["verification"] == "strong" and case["verification"] != "strong" or case["verification"] == "none"), {"conversation.verification": case["verification"]}):
+        return "needs_verification", action["level"], None, steps
+    if confirmation and not decides(confirmation[0], bool(case["confirmed"])):
+        return "needs_confirmation", action["level"], None, steps
+    return "allowed", action["level"], None, steps
 
 
 def escalate(cards, counters, signals):

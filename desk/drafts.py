@@ -814,6 +814,12 @@ class _Place:
         self.info = info
 
 
+def _conversation(db, row, who):
+    """The number of the conversation where it began, for whoever may read them."""
+    found = row["turn"] and people.somewhere(who, "see_conversation") and db.one("select c.number from event e join conversation c on c.id = e.conversation where e.id = %s", row["turn"])
+    return found["number"] if found else None
+
+
 def get(db, company, who, given):
     """The draft and one of its pieces: the one of `page`, or the one it was opened for. `edit`: also to change it while it waits for a signature."""
     people.need(who, "read")
@@ -847,7 +853,7 @@ def get(db, company, who, given):
     wanted = {f["wanted"].split()[1] if " " in f["wanted"] else "concept" for p in (piece, topic) if p for f in p["fields"] if " " in f["wanted"] or f["wanted"] == "relations"}
     authors = [r["person"] for r in db.all("select person from draft_author where draft = %s order by person", id)]
     return {"draft": {"id": id, "title": row["title"], "state": row["state"], "says": says, "on": row["publish_on"] and row["publish_on"].isoformat(), "waits": waits, "revision": row["revision"], "updated": row["updated"].isoformat(),
-                      "author": names.get(row["author"], row["author"]), "mine": row["author"] == who.id, "goes_back": _goes_back(db, row, documents, cards, edits), "authors": [names.get(a, a) for a in authors],
+                      "author": names.get(row["author"], row["author"]), "mine": row["author"] == who.id, "conversation": _conversation(db, row, who), "goes_back": _goes_back(db, row, documents, cards, edits), "authors": [names.get(a, a) for a in authors],
                       "write": row["state"] in OPEN and people.may(who, "propose", kind="article") and (texts.KIND, texts.CARD) not in edits},
             "pieces": [{"kind": k, "id": i, "name": title(k, e["body"] or e["before"]), "state": "removed" if e["op"] == "remove" else "changed" if e["before"] else "new"} for (k, i), e in edits.items()],
             "steps": [{"id": s["id"], "says": s["body"]["says"], "by": names.get(s["by"], s["by"]), "lost": s["body"]["lost"], "unsure": len(s["body"]["unsure"]), "into": s["body"].get("from") or s["body"].get("into")} for s in steps(db, id)],

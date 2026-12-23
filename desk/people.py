@@ -12,11 +12,11 @@ ANY = "any department"
 KEYS = {
     "owner": {"read": ANY, "propose": ANY, "add_source": None, "sign_as_owner": None, "stop": None, "resume": None},
     "market": {"read": ANY, "propose": None, "sign_as_market": None, "stop": None, "resume": None},
-    "risk": {"read": ANY, "propose": ["policy"], "change_settings": None, "sign_as_risk": None, "stop": None, "resume": None, "see_conversation": None},
-    "quality": {"read": ANY, "propose": None, "sign_test": None, "see_conversation": None},
+    "risk": {"read": ANY, "propose": ["policy"], "change_settings": None, "sign_as_risk": None, "stop": None, "resume": None, "see_conversation": None, "reveal": None},
+    "quality": {"read": ANY, "propose": None, "sign_test": None, "see_conversation": None, "reveal": None},
     "actions": {"read": ANY, "propose": ["autonomy"], "sign_as_actions": None, "move_phase": None, "stop": ["action"], "resume": ["action"]},
     "access": {"read": ANY, "give_access": None, "add_source": None},
-    "audit": {"read": ANY, "see_conversation": None, "export": None},
+    "audit": {"read": ANY, "see_conversation": None, "reveal": None, "note_finding": None, "export": None},
     "care": {"read": ANY, "handle_case": None, "see_conversation": None},
     # The four functions, which are added to a person
     "on_call": {"read": ANY, "stop": None},
@@ -24,6 +24,7 @@ KEYS = {
     "language_reviewer": {"read": ANY, "sign_language": None},
     "supervisor": {"read": ANY},
 }
+CONVERSATIONS = ("see_conversation", "reveal")      # whoever gives the permissions never has these, whatever else they were given. `reveal`: read them masked, and see one datum with a reason
 VERBS = {verb for verbs in KEYS.values() for verb in verbs}
 NO = "You do not have permission to do this. Ask the access administrator."
 
@@ -82,11 +83,19 @@ def proposes(person, kind):
 def _that_give(person, verb):
     if verb not in VERBS:
         raise ValueError(f"There is no permission to {verb}")
+    if verb in CONVERSATIONS and any(p["key"] == "access" for p in person.permissions):
+        return []
     return [p for p in person.permissions if verb in KEYS[p["key"]]] if person.active else []
 
 
 def need(person, verb, department=None, market=None, kind=None, language=None):
     if not may(person, verb, department, market, kind, language):
+        raise NotAllowed(NO)
+
+
+def need_somewhere(person, verb):
+    """For what is not of a place, or when the place is checked afterwards."""
+    if not somewhere(person, verb):
         raise NotAllowed(NO)
 
 
@@ -143,7 +152,7 @@ def role(person, names):
 SAYS = {     # {of}: the departments. {there}: departments and markets, or nothing if there is no limit
     "owner": "You can propose changes to any piece and sign those of {of}. You can stop a piece of {of} and add its sources.",
     "market": "You can propose and sign what affects {markets}, and stop a piece there.",
-    "risk": "You can propose policies and settings, and sign policies, actions and settings{there}. You can stop a piece{there}.",
+    "risk": "You can propose policies and settings, and sign policies, actions and settings{there}. You can stop a piece{there}, and read the conversations with customers' data masked.",
     "quality": "You can read everything, with customers' data masked, propose changes to any piece and sign how a test is written. You never sign a piece.",
     "actions": "You can propose how much the assistant does by itself{there}, and sign it when somebody else wrote it. You can move approved phases on and stop an action.",
     "access": "You can give and remove permissions, with the agreement of whoever is responsible, and add sources. You never sign a piece.",

@@ -12,7 +12,7 @@ import evaluate
 import experiments
 import failures
 import items
-from assistant import checking, front
+from assistant import checking, front, tracing
 from assistant.agents import provider
 from assistant.chat import SAME, Conversation, start
 from assistant.db import Database
@@ -66,7 +66,7 @@ class App:
         return self.systems(given["company"]).cases()
 
     def start(self, given):
-        key = start(self.systems(given["company"]), given.get("customer"), given.get("agent"), given.get("case"))
+        key = start(self.systems(given["company"]), given.get("customer"), given.get("agent"), given.get("case"), test=not given.get("agent"))      # the test bench. Whoever has a case is working
         return {"id": key, "verification": self.db.one("select session->>'verification' as v from conversation where id = %s", key)["v"]}
 
     def turn(self, given, language=SAME):
@@ -219,6 +219,7 @@ if __name__ == "__main__":
         if app.db.one("select 1 from release where company = %s and active", company):
             suggestions.later(app.db, company)      # if they are not there yet
     scheduled.begin(app.db)     # what was signed for a day is published on it
+    tracing.begin(app.db)       # what was promised, and what has been kept long enough
     checking.begin(app.db, app.company)     # it goes on with whatever another server left without confirming
     try:
         serve(app, port).serve_forever()

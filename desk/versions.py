@@ -211,7 +211,7 @@ def list_(db, company, who, given):
                        "what": [REMOVED] if not r["body"] else ["First version"] if not n else ["It is added again"] if not before else _differs(before, r["body"], markets),
                        "reason": d["reason"] if d else r["note"] or None, "found": found, "helped": helped, "same": equal, "back": can})
     shown = next(r["body"] for r in reversed(rows) if r["body"])
-    return {"kind": kind, "id": id, "name": t.named(id) if kind == KIND else title(kind, shown), "department": cards["department"].get(last["department"], {}).get("name", last["department"]), "removed": not now, "organised": _organised(db, company, kind, id), "versions": result[::-1]}
+    return {"kind": kind, "id": id, "name": t.named(id) if kind == KIND else title(kind, shown), "department": cards["department"].get(last["department"], {}).get("name", last["department"]), "removed": not now, "control": people.somewhere(who, "export"), "organised": _organised(db, company, kind, id), "versions": result[::-1]}
 
 
 def compare(db, company, who, given):

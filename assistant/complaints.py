@@ -6,7 +6,7 @@ import uuid
 
 from . import hours
 from .db import as_jsonb
-from .guard import decide, package
+from .guard import decide, package, with_own
 from .knowledge import as_json
 from .loading import teams
 from .systems import Refused
@@ -88,11 +88,17 @@ def _ask(company, systems, session, row):
     action, parameters = {**action, "id": ACTION}, dict.fromkeys(action["parameters"], row["text"])
     def trace(kind, **what):
         systems.log(session.id, {"at": hours.clock().isoformat(timespec="seconds"), "kind": kind, "action": ACTION, "target": session.customer, **what})
+    last = []
+
+    def still_so(state):
+        d = decide(company, state, session, action, session.customer, parameters, True)
+        last[:] = d["steps"]
+        return d
     try:
-        done = systems.run(f"complaint:{row['id']}", session, action, session.customer, parameters, lambda state: decide(company, state, session, action, session.customer, parameters, True))
+        done = systems.run(f"complaint:{row['id']}", session, action, session.customer, parameters, still_so)
         trace(done["state"])
     except Refused as refused:
         d = refused.decision
-        trace("decision", parameters={}, result=d["result"], rule=d["rule"], to=d["department"])
+        trace("decision", parameters={}, result=d["result"], rule=d["rule"], to=d["department"], steps=with_own(d, last))
     except Exception:
         traceback.print_exc()
