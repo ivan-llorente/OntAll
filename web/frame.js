@@ -19,7 +19,7 @@ async function post(path, body, as) {
     r = await fetch(`/api/${path}`, { method: "POST", headers: { "Content-Type": "application/json", ...(as ? { "X-Person": as } : {}) }, body: JSON.stringify(body) });
   } catch { throw new Error("The server does not answer. Is server.py running?"); }
   const data = await r.json().catch(() => ({ error: "The server gave an answer that this page does not understand." }));
-  if (!r.ok) throw Object.assign(new Error(data.error), { status: r.status, field: data.field });
+  if (!r.ok) throw Object.assign(new Error(data.error), { status: r.status, field: data.field, now: data.now });
   return data;
 }
 
@@ -93,6 +93,8 @@ async function show(y = 0) {     // the page of the address, for the person chos
     paintMenu(menu, screen, rest);
     const found = screen === "profile" ? { name: "Profile", ready: true, person: true } : await post("desk/screen", { company, screen }, as);
     if (now !== turn) return;
+    const group = found.inside || screen;     // a page inside another one is marked in the menu as that one
+    if (found.inside) paintMenu(menu, group, [screen]);
     title = found.name; document.title = `${title}, ${companies[company]}`;
     if (!found.ready) return tell(title, "This page is not built yet.");
     if (found.person && !me) {
@@ -110,7 +112,7 @@ async function show(y = 0) {     // the page of the address, for the person chos
       say: text => { $("said").textContent = text; } };
     await page.show(box, desk, ...rest);
     if (now !== turn) return;
-    paintSide(menu.find(g => g.pages.some(p => p.id === screen)), screen, side);
+    paintSide(menu.find(g => g.pages.some(p => p.id === group)), group, side);
     $("main").className = page.fill ? "page fill" : "page"; $("main").removeAttribute("aria-busy"); $("main").replaceChildren(...box.childNodes);
     const name = $("main").querySelector("h1")?.textContent || title;
     document.title = `${name}, ${companies[company]}`; $("said").textContent = name;

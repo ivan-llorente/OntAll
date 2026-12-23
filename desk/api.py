@@ -3,7 +3,7 @@ Each function gets the database, the company, the person and what the page sent,
 import json
 import traceback
 
-from . import content, people
+from . import content, drafts, people
 from .errors import Changed, Mistake, NotAllowed
 
 # The pages of the web: the name of each one, which is also its address, and the permissions that open it: any of them, in any place.
@@ -15,6 +15,7 @@ SECTIONS = {
     "quality": ("What to fix", ["sign_test", "sign_as_owner"]), "experiments": ("Experiments", None),
     "policies": ("Policies", ["read"]), "autonomy": ("Autonomy", ["read"]), "access": ("Access", ["give_access", "export"]), "settings": ("Settings", ["read"]),
     "how-it-works": ("How it works", None)}
+INSIDE = {"drafts": ("Drafts", ["read"], "content")}     # pages inside another one, that is the last value. They are not in the menu
 READY = {"chat", "cases", "content", "experiments", "how-it-works"}     # each one needs web/<section>.js
 
 # The menu of the header, in its order. A group with more than one page built shows them at the side of each of them
@@ -43,7 +44,7 @@ def everybody(db, company):
 
 def opens(who, section):
     """Without a person, only what is open to everybody."""
-    verbs = SECTIONS[section][1]
+    verbs = {**SECTIONS, **INSIDE}[section][1]
     return verbs is None or bool(who) and any(people.somewhere(who, verb) for verb in verbs)
 
 
@@ -74,25 +75,28 @@ def me(db, company, who, given):
 def screen(db, company, who, given):
     """Whether the page of an address may be opened. `person`: it depends on who they are, so without one it cannot be shown yet."""
     section = given.get("screen")
-    if not isinstance(section, str) or section not in SECTIONS:
+    if not isinstance(section, str) or section not in {**SECTIONS, **INSIDE}:
         raise Mistake("There is no such page.")
-    name, verbs = SECTIONS[section]
+    name, verbs, *inside = {**SECTIONS, **INSIDE}[section]
     if who and not opens(who, section):
         raise NotAllowed("You do not have permission to see this. Ask the access administrator.")
-    return {"name": name, "ready": section in READY, "person": verbs is not None}
+    return {"name": name, "ready": bool(inside) or section in READY, "person": verbs is not None, **({"inside": inside[0]} if inside else {})}
 
 
 def home(db, company, who, given):
     """What the person can do, and the last things in the record that they did or that were done to them."""
     names = everybody(db, company)
-    rows = db.all("""select id, at, person, what, about_kind, about_id from record
-                     where company = %s and (person = %s or (about_kind = 'person' and about_id = %s)) order by id desc limit 10""", company, who.id, who.id)
+    rows = db.all("""select max(id) as id, max(at) as at, person, what, about_kind, about_id from record      -- a draft is saved every few seconds: it counts once
+                     where company = %s and (person = %s or (about_kind = 'person' and about_id = %s))
+                     group by person, what, about_kind, about_id order by 1 desc limit 10""", company, who.id, who.id)
+    titles = {str(r["id"]): r["title"] for r in db.all("select id, title from draft where company = %s and id::text = any(%s)", company, [r["about_id"] for r in rows if r["about_kind"] == "draft"])}
     return {"can": people.in_words(who, names_in(db, company), names),
             "record": [{**r, "at": r["at"].isoformat(), "by": names.get(r["person"], r["person"]),
-                        "about": names.get(r["about_id"], r["about_id"]) if r["about_kind"] == "person" else f"{r['about_kind']} {r['about_id']}"} for r in rows]}
+                        "about": names.get(r["about_id"], r["about_id"]) if r["about_kind"] == "person"
+                        else titles.get(r["about_id"]) if r["about_kind"] == "draft" else f"{r['about_kind']} {r['about_id']}"} for r in rows]}
 
 
-CALLS = {"me": me, "screen": screen, "home": home, **content.CALLS}
+CALLS = {"me": me, "screen": screen, "home": home, **content.CALLS, **drafts.CALLS}
 WITHOUT_PERSON = {"companies", "sign_in"}     # to pick a company, and then who you are in it
 OPTIONAL = {"screen"}     # some pages are open to whoever has not said who they are
 
@@ -122,8 +126,8 @@ def answer(db, name, person, body):
             raise NotAllowed("Your access is not active. Ask the access administrator.")
         return 200, CALLS[name](db, company, who, given)
     except (Mistake, NotAllowed, Changed) as error:
-        field = getattr(error, "field", None)
-        return error.status, {"error": str(error), **({"field": field} if field else {})}
+        more = {k: getattr(error, k, None) for k in ("field", "now")}
+        return error.status, {"error": str(error), **{k: v for k, v in more.items() if v}}
     except Exception:
         traceback.print_exc()
         return 500, {"error": "Something failed in the server. Try again. The details are in the window where it runs."}

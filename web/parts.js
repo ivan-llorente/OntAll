@@ -8,6 +8,16 @@ export const fold = (title, ...inside) => make("details", "fold", make("summary"
 
 export function link(text, href, cls = "") { const a = make("a", cls, text); a.href = href; return a; }
 
+export function origin(sources) {     // where a fact was taken from. Each source is {where, proves, sentence}
+  if (!sources?.length) return "No source noted";
+  const one = x => {
+    const web = /^https?:\/\//.test(x.where), where = make(web ? "a" : "span", "", x.where);
+    if (web) { where.href = x.where; where.target = "_blank"; where.rel = "noopener noreferrer"; where.className = "out"; }
+    return make("div", "", where, ...(x.proves ? [make("p", "note", `It proves: ${x.proves}`)] : []), ...(x.sentence ? [make("p", "note", `It says: “${x.sentence}”`)] : []));
+  };
+  return sources.length === 1 ? one(sources[0]) : make("div", "stack", ...sources.map(one));
+}
+
 export function facts(rows) {     // [name, ...what it is]
   const dl = make("dl", "facts");
   for (const [name, ...value] of rows) dl.append(make("dt", "", name), make("dd", "", ...value));
