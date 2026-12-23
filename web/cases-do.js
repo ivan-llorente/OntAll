@@ -19,13 +19,13 @@ export function doing({ ask, update, address, reports, visit, say }) {
 
   function based(b) {
     const own = b.kind === "data", title = [b.name, b.version ? `version ${b.version}` : "", b.country].filter(Boolean).join(", ");
-    const node = fold("", ...(b.internal ? [make("p", "", make("span", "tag secret", "Do not tell the customer"))] : []), ...(b.steps ? [make("ol", "", ...b.steps.map(x => make("li", "", x)))] : [make("p", "", b.text)]), ...(b.never ? [make("p", "", `Never promise: ${[b.never].flat().join("; ")}`)] : []), ...(own ? [] : [link(`Open the ${sort(b.kind).toLowerCase()}`, address(`/content/${b.kind}/${encodeURIComponent(b.card)}`))]));
-    node.querySelector("summary").append(make("span", "", `[${b.n}] ${own ? "" : `${sort(b.kind)} `}${own ? title : `«${b.name}»${title.slice(b.name.length)}`}`)); node.dataset.n = b.n; if (b.internal) node.classList.add("internal"); return node;
+    const node = fold("", ...(b.stopped ? [make("p", "", make("span", "tag bad", "Stopped: do not use it with customers"))] : []), ...(b.internal ? [make("p", "", make("span", "tag secret", "Do not tell the customer"))] : []), ...(b.steps ? [make("ol", "", ...b.steps.map(x => make("li", "", x)))] : [make("p", "", b.text)]), ...(b.never ? [make("p", "", `Never promise: ${[b.never].flat().join("; ")}`)] : []), ...(own ? [] : [link(`Open the ${sort(b.kind).toLowerCase()}`, address(`/content/${b.kind}/${encodeURIComponent(b.card)}`))]));
+    node.querySelector("summary").append(make("span", "", `[${b.n}] ${own ? "" : `${sort(b.kind)} `}${own ? title : `«${b.name}»${title.slice(b.name.length)}`}${b.stopped ? " (stopped)" : ""}`)); node.dataset.n = b.n; if (b.internal) node.classList.add("internal"); return node;
   }
 
   function option(x) {
-    const [tag, name] = TAG[x.result] || ["good", "Allowed"], wrong = alarm();
-    const head = [make("div", "row", make("b", "", x.name), make("span", `tag ${tag}`, name)), make("p", "", x.says.replace(/^(Allowed|Blocked)\. (?=.)/, "")), ...(x.why ? [make("p", "note", x.why)] : []), ...(x.policy ? [link("See the policy", address(`/content/policy/${encodeURIComponent(x.policy.card)}`))] : [])];
+    const [tag, name] = x.rule === "stopped" ? ["bad", "Stopped"] : TAG[x.result] || ["good", "Allowed"], wrong = alarm();
+    const head = [make("div", "row", make("b", "", x.name), make("span", `tag ${tag}`, name)), ...(x.rule === "stopped" ? [] : [make("p", "", x.says.replace(/^(Allowed|Blocked)\. (?=.)/, ""))]), ...(x.why ? [make("p", "note", x.why)] : []), ...(x.policy ? [link("See the policy", address(`/content/policy/${encodeURIComponent(x.policy.card)}`))] : [])];
     if (!x.chat && !x.phone) return make("li", "stack tight", ...head);
     const form = leave => {
       const [phone, label] = box("phone", "The customer has confirmed by phone"), inputs = x.fields.map(f => { const i = make("input"); i.name = f.name; if (f.number) { i.type = "number"; i.min = 0; i.step = "any"; } else i.maxLength = 1000; return [f, i]; });

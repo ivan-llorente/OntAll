@@ -14,7 +14,7 @@ import evaluate
 import experiments
 import items
 import wording
-from assistant import knowledge, loading, texts
+from assistant import knowledge, loading, stops, texts
 from assistant.agents import provider
 from assistant.chat import Conversation, start
 from assistant.db import as_jsonb
@@ -190,9 +190,9 @@ def _known_phrases(db, ids, where, value, engine, most):
     return found
 
 
-def _known_answers(db, side, where, value, engine):
-    rows = db.all(f"""select a.*, t.content, t.base_release from draft_answer a join draft_test t on t.id = a.test where {where} and t.model = %s and t.code = %s
-                      and a.{side} is not null and not a.{side} ? 'error' and (a.{side}->>'at')::timestamptz > now() - %s::interval order by a.test""", *value, engine["model"], engine["code"], KEPT)
+def _known_answers(db, side, where, value, engine, stops):
+    rows = db.all(f"""select a.*, t.content, t.base_release from draft_answer a join draft_test t on t.id = a.test where {where} and t.model = %s and t.code = %s and coalesce((t.scope->>'stops')::boolean, false) = %s
+                      and a.{side} is not null and not a.{side} ? 'error' and (a.{side}->>'at')::timestamptz > now() - %s::interval order by a.test""", *value, engine["model"], engine["code"], stops, KEPT)
     return {(r["article"], r["market"], r["language"], r["asked"]): r for r in rows}
 
 
@@ -200,7 +200,7 @@ def _engine():
     return {**provider(), "code": experiments.code_version()}
 
 
-def lacks(db, plan, all_, base, engine, wanted):
+def lacks(db, plan, all_, base, engine, wanted, stops=False):
     """For what is published and for each version, what is known and which phrases and answers have to be asked."""
     phrases, sides = plan["found"] + plan["others"], []
     for n, v in enumerate([None, *all_]):
@@ -208,7 +208,7 @@ def lacks(db, plan, all_, base, engine, wanted):
         test, value = "t.content = %s and t.base_release = %s", (v and v["content"], base)
         where = ("f.release = %s", (base,)) if not v else ("f.id in (select t.after_run from draft_test t where " + test + ")", value)
         have = _known_phrases(db, [p["id"] for p in mine], *where, engine, wanted) if mine else {}
-        said = _known_answers(db, *(("after", test, value) if v else ("before", "t.base_release = %s", (base,))), engine) if plan["answers"] else {}
+        said = _known_answers(db, *(("after", test, value) if v else ("before", "t.base_release = %s", (base,))), engine, stops) if plan["answers"] else {}
         said = {(a["article"], a["market"]): r for a in plan["answers"] if (r := said.get((a["article"], a["market"], a["language"], a["asked"])))}
         sides.append({"phrases": mine, "have": have, "said": said, "ask": [p for p in mine if not have.get(p["id"])], "say": [a for a in plan["answers"] if (a["article"], a["market"]) not in said]})
     return sides
@@ -227,14 +227,14 @@ def _to_repeat(sides, n, wanted):
 
 # ---- A run
 
-def ask(company, market, words, model):
-    """What the chat answers, from the beginning, with clean data of its own."""
+def ask(company, market, words, model, heeds=False):
+    """What the chat answers, from the beginning, with clean data of its own. What is stopped counts only if it is asked for: a draft is often the correction of something stopped."""
     space, now = f"draft-test-{uuid.uuid4().hex}", datetime.datetime.now(datetime.UTC).isoformat()
     try:
         loading.seed(company.db, company.folder, space)
         systems = Systems(company.db, company, space)
         key = start(systems, finding.customers(company.folder)[market])
-        with Conversation(company.db, key, model(), companies=lambda *_: company) as chat:
+        with Conversation(company.db, key, model(), companies=lambda *_: company, stopped=heeds) as chat:
             r = chat.send(words)
         if error := next((e["error"] for e in r["trace"] if e["kind"] == "error"), None):
             return {"error": str(error)[:500], "at": now}
@@ -262,8 +262,9 @@ def facts(before, after, language):
 class Testing:
     """One test. What is done is kept, also if it is stopped, and the next test of the same text asks only for the rest."""
 
-    def __init__(self, db, draft, all_, plan, sides, engine, base, releases, wanted, extra, parallel=4):
-        """sides: of `lacks`, first what is published and then each version. releases: those of the versions."""
+    def __init__(self, db, draft, all_, plan, sides, engine, base, releases, wanted, extra, stops=False, parallel=4):
+        """sides: of `lacks`, first what is published and then each version. releases: those of the versions. stops: whether what is stopped counts."""
+        self.stops = stops
         self.db, self.company, self.draft, self.wanted, self.parallel, self.engine, self.sides = db, draft["company"], draft["id"], wanted, parallel, engine, sides
         self.stopped, self.finished, self.done, self.repeats, self.again = False, False, 0, 0, set()
         self.planned = sum(len(s["ask"]) + len(s["say"]) for s in sides)
@@ -273,7 +274,7 @@ class Testing:
             if s["phrases"]:
                 s["run"] = finding.Finding(db, s["company"], s["phrases"], {"draft_test": True}, labels[n], draft["id"] if n else None, draft["revision"] if n else None)
         scope = {"targets": plan["targets"], "near": list(plan["near"].items()), "extra": list(extra), "found": [p["id"] for p in plan["found"]], "others": [p["id"] for p in plan["others"]],
-                 "before": [p["id"] for p in sides[0]["phrases"]], "wanted": wanted}
+                 "before": [p["id"] for p in sides[0]["phrases"]], "wanted": wanted, "stops": stops}
         with db.tx() as c:
             self.tests = [c.execute("""insert into draft_test (draft, revision, content, release, base_release, release_label, base_label, before_run, after_run, provider, model, code, scope)
                                        values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) returning id""",
@@ -286,7 +287,8 @@ class Testing:
             for id, v, s in zip(self.tests, all_, sides[1:], strict=True):
                 if not any(x["ask"] or x["say"] for x in (sides[0], s)):      # nothing is new in this version, so what was accepted still holds
                     c.execute("""update draft_test t set accepted_loss = o.accepted_loss, accepted_by = o.accepted_by, accepted_at = o.accepted_at from draft_test o
-                                 where t.id = %s and o.id = (select max(id) from draft_test where draft = t.draft and content = %s and base_release = %s and id < t.id)""", (id, v["content"], base))
+                                 where t.id = %s and o.id = (select max(id) from draft_test where draft = t.draft and content = %s and base_release = %s and id < t.id
+                                 and coalesce((scope->>'stops')::boolean, false) = %s)""", (id, v["content"], base, stops))
             for s in sides:
                 for earlier in s["have"].values():
                     for n, r in enumerate(earlier):
@@ -337,7 +339,7 @@ class Testing:
                     row = c.execute(f"update draft_answer set {side} = %s where test = %s and article = %s and market = %s returning before, after", (as_jsonb(r), id, a["article"], a["market"])).fetchone()
                     c.execute("update draft_answer set facts = %s where test = %s and article = %s and market = %s", (as_jsonb(facts(row["before"], row["after"], a["language"])), id, a["article"], a["market"]))
                 self.count(c, n or len(self.tests))
-        return lambda: ask(s["company"], a["market"], a["asked"], s["model"]), keep
+        return lambda: ask(s["company"], a["market"], a["asked"], s["model"], self.stops), keep
 
     def count(self, c, n):
         """What the answers of a version have used. Those of what is published go with the last one, which is the draft as it is."""
@@ -437,7 +439,7 @@ def report(db, id):
         return {"right": sum(x["right"] * 2 > x["n"] for x in has), "n": len(has)}
     parts = {k: {"before": well(all_, "before"), "after": well(all_, "after"), "phrases": all_, **{r: sum(p["reads"] == r for p in all_) for r in ("better", "worse", "unclear")}} for k, all_ in phrases.items()}
     return {**{k: t[k] for k in ("id", "revision", "content", "base_release", "base_label", "release_label", "model", "code", "accepted_loss", "accepted_by")}, **parts, "answers": answers, "missing": missing, "repeat": repeat,
-            "at": t["started"].isoformat(), "ended": bool(t["finished"]), "targets": scope["targets"], "near": scope["near"], "extra": scope["extra"], "wanted": scope["wanted"],
+            "at": t["started"].isoformat(), "ended": bool(t["finished"]), "targets": scope["targets"], "near": scope["near"], "extra": scope["extra"], "wanted": scope["wanted"], "stops": scope.get("stops", False),
             "published_at": min(reused).isoformat() if reused and all(reused) else None, "cost": None if t["cost"] is None and t["used"] else t["phrases_cost"] + (t["cost"] or 0),
             "losses": parts["found"]["worse"] + parts["others"]["worse"] + sum(a["verdict"] == "worse" for a in answers)}
 
@@ -477,6 +479,8 @@ def ready(db, draft):
     r = report(db, last["id"])
     if r["base_release"] != drafts.active(db, row["company"]):
         return no("outdated", "The draft was compared with an earlier version. Test it again.")
+    if r["stops"]:
+        return no("stopped", "The last test counted what is stopped, so it does not say how the draft answers. Test it again without the stops.")
     if r["missing"] or r["repeat"] or not r["ended"]:
         return no("partial", "The test of the draft is not complete.")
     if r["losses"] and not r["accepted_loss"]:
@@ -535,7 +539,7 @@ def get(db, company, who, given):
     published = drafts._cards(db, base)[1]
     names = {id: t["name"] for r in (_published(db, base), Reading(live["documents"], live["cards"])) for g in r.rows.values() for id, t in g["topic"].items()}
     result = {"id": draft["id"], "revision": draft["revision"], "can": can, "engine": {k: engine[k] for k in ("model", "key", "ready")}, "busy": runs.busy(), "changed": bool(live["edits"]), "wanted": wanted,
-              "problems": list(dict.fromkeys(p["text"] for p in found)), "plan": None, "versions": [], "earlier": None, "two": None, "try": [],
+              "problems": list(dict.fromkeys(p["text"] for p in found)), "plan": None, "versions": [], "earlier": None, "two": None, "try": [], "stopped": len(stops.active(db.all, company)),
               "run": {"planned": going.planned, "done": going.done, "repeats": going.repeats, "stopping": going.stopped} if going else None}
 
     def named(t):
@@ -570,11 +574,12 @@ def get(db, company, who, given):
     if last and not result["versions"]:
         result["earlier"] = shown(last)
     if live["edits"] and not found:
+        heeds = given.get("stops") is True
         plan = to_ask(db, draft, all_, extra := _extra(given, last))
-        sides = lacks(db, plan, all_, base, engine, wanted)
+        sides = lacks(db, plan, all_, base, engine, wanted, heeds)
         every = [p for p in db.all("select * from phrase where company = %s and state = 'kept'", company)]
         count = collections.Counter(plan["new"][-1].expected(p) or plan["old"].expected(p) for p in every)
-        result["plan"] = {"n": sum(len(s["ask"]) + len(s["say"]) for s in sides), "cost": _price(db, company, engine["model"], sides), "phrases": len(plan["found"]), "others": len(plan["others"]), "answers": len(plan["answers"]),
+        result["plan"] = {"stops": heeds, "again": bool(last) and last["scope"].get("stops", False) != heeds, "n": sum(len(s["ask"]) + len(s["say"]) for s in sides), "cost": _price(db, company, engine["model"], sides), "phrases": len(plan["found"]), "others": len(plan["others"]), "answers": len(plan["answers"]),
                           "repeat": len({p["id"] for n in range(1, len(sides)) for p in _to_repeat(sides, n, wanted)}), "why": None if plan["found"] or plan["others"] or plan["targets"] else SAME,
                           "targets": [named(t) for t in plan["targets"]], "near": [{**named(t), "why": why} for t, why in plan["near"].items()], "extra": extra,
                           "few": [{**named(t), "n": count[t]} for t in plan["targets"] if count[t] < FEW],
@@ -600,19 +605,20 @@ def run(db, company, who, given):
         raise Mistake(f"{engine['key']} is not set, so the model cannot be called.")
     if runs.busy():
         raise Mistake("Some tests are already running. Wait until they finish, or stop them.")
-    all_, extra, wanted = versions(db, draft), _extra(given, _last(db, draft["id"])), setting(db, company, "tests.repeat_failure")
+    all_, last, wanted, heeds = versions(db, draft), _last(db, draft["id"]), setting(db, company, "tests.repeat_failure"), given.get("stops") is True
+    extra, other = _extra(given, last), bool(last) and last["scope"].get("stops", False) != heeds      # the last one did not count the same
     if not all_[-1]["edits"]:
         raise Mistake("Nothing has been changed yet, so there is nothing to test.")
     built = drafts.release_for(db, draft["id"])      # it says what is wrong if it cannot be tested
     base = db.one("select parent from release where id = %s", built)["parent"]
     releases = [drafts.release_for(db, draft["id"], v["a"]) if v["a"] else built for v in all_]
     plan = to_ask(db, draft, all_, extra)
-    sides = lacks(db, plan, all_, base, engine, wanted)
+    sides = lacks(db, plan, all_, base, engine, wanted, heeds)
     if base != drafts.active(db, company) or db.one("select revision from draft where id = %s", draft["id"])["revision"] != draft["revision"]:
         raise Changed("The content has just changed. Look at it and test it again.")
-    if not any(s["ask"] or s["say"] for s in sides) and not any(_to_repeat(sides, n, wanted) for n in range(1, len(sides))):
+    if not any(s["ask"] or s["say"] for s in sides) and not any(_to_repeat(sides, n, wanted) for n in range(1, len(sides))) and not (other and any(s["phrases"] or s["said"] for s in sides)):
         raise Mistake("Everything has been asked already." if any(s["phrases"] or s["said"] for s in sides) else "There is nothing to test: what the draft changes does not move which topic opens or what an article says.")
-    going = runs.begin(lambda: Testing(db, draft, all_, plan, sides, engine, base, releases, wanted, extra))
+    going = runs.begin(lambda: Testing(db, draft, all_, plan, sides, engine, base, releases, wanted, extra, heeds))
     with db.tx() as c:
         people.note(c, company, who, "tested a draft", "draft", draft["id"], {"tests": going.tests, "revision": draft["revision"], "conversations": going.planned})
     return {"ids": going.tests}

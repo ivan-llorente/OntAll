@@ -5,11 +5,13 @@ import threading
 
 from .loading import check
 
+ONE = {all_: kind for kind, all_ in check.PLURAL.items()}      # articles: article
 INDEX_LIMIT = int(os.environ.get("INDEX_LIMIT", 150))   # above this many topics, the prompt carries the teams and the model looks topics up
 
 
 class Company:
     """One release of one company. It never changes, so what is read once can be kept in memory."""
+    stops = ()      # what is stopped is not of the release: stops.py
 
     def __init__(self, db, folder, release=None):
         row = {"id": release} if release else db.one("select id from release where company = %s and active", folder)

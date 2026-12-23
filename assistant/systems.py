@@ -3,7 +3,7 @@ A change is asked for and then read again. What is read decides whether it was d
 import time
 import uuid
 
-from . import tracing
+from . import stops, tracing
 from .db import as_customer, as_jsonb
 
 STILL = {"result": "denied", "rule": "still_checking", "say": "An earlier change is still being checked, so this cannot be repeated yet.", "department": None}
@@ -70,8 +70,10 @@ def as_wanted(thing, made, wanted):
 
 
 class Systems:
-    def __init__(self, db, company, space=None):
+    def __init__(self, db, company, space=None, stopped=None):
+        """`stopped`: whether what is stopped counts here. If it is not said, only where customers are: a test asks for what the content says."""
         self.db, self.company, self.space = db, company, space or company.folder
+        self.heeds = self.space == company.folder if stopped is None else stopped
         self.outside = Simulated(db, self.space)
 
     def _things(self, c, customer, which=None, lock=False):
@@ -90,7 +92,13 @@ class Systems:
         state = {action["target"]: {}, **self._things(c, session.customer, [("customer", session.customer), (action["target"], target)], lock)}
         if session.agent:
             state["agent"] = {session.agent: self.agent(session.agent, c)}
+        if self.heeds:      # the last thing that is read, once whatever was changing the same data has finished
+            state["stop"] = stops.of(self.stops(c), "action", action["id"], session.market)
         return state
+
+    def stops(self, c=None):
+        """What is stopped now, for this company."""
+        return stops.active((lambda *a: c.execute(a[0], a[1:]).fetchall()) if c else self.db.all, self.company.folder) if self.heeds else []
 
     def state(self, session, action, target):
         with self.db.tx() as c:
@@ -153,7 +161,7 @@ class Systems:
             c.execute("""insert into action_done (key, space, conversation, action, target, parameters, state, wanted, seen, next_check)
                          values (%s, %s, %s, %s, %s, %s, 'asking', %s, %s, now() + %s * interval '1 second')""",
                       (key, self.space, session.id, action["id"], target, as_jsonb(parameters), as_jsonb(self.changes(action, parameters)), as_jsonb({"now": seen}), LOST))
-            return None, {(kind, id): thing for kind, group in state.items() if kind != "agent" for id, thing in group.items()}
+            return None, {(kind, id): thing for kind, group in state.items() if kind not in ("agent", "stop") for id, thing in group.items()}
 
     def settle(self, key, customer, kind, target, refused=False):
         """Reads the data again, and only that says how it ended."""

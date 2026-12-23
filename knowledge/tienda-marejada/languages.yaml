@@ -9,6 +9,8 @@ departments:
   returns: {en: Returns, es: Devoluciones, pt: Devoluções}
 
 approved_texts:
+  # under a text that a program has translated
+  automatic: {en: "Automatic translation", es: "Traducción automática", pt: "Tradução automática"}
   confirm: {en: "Please confirm: {action}. Shall I go ahead?", es: "Confírmalo, por favor: {action}. ¿Lo hago?", pt: "Confirme, por favor: {action}. Posso avançar?"}
   handover: {en: "I'm passing you to {department}. They already have what you told me.", es: "Te paso con {department}. Ya tienen lo que me has contado.", pt: "Vou passar para {department}. Já têm o que me contou."}
 

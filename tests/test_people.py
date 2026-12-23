@@ -153,21 +153,21 @@ def test_a_database_from_before_gets_the_human_agents_it_lacks(seeded):
 
 # Each row of the table of permissions in the shared rules, and the four functions: exactly these verbs, and no other
 ROWS = {
-    "owner": {"read", "propose", "add_source", "sign_as_owner", "stop", "resume"},
+    "owner": {"read", "propose", "add_source", "sign_as_owner", "stop", "resume", "ask_restore"},
     "market": {"read", "propose", "sign_as_market", "stop", "resume"},
-    "risk": {"read", "propose", "change_settings", "sign_as_risk", "stop", "resume", "see_conversation", "reveal"},
+    "risk": {"read", "propose", "change_settings", "sign_as_risk", "stop", "resume", "ask_restore", "see_conversation", "reveal"},
     "quality": {"read", "propose", "sign_test", "see_conversation", "reveal"},
     "actions": {"read", "propose", "sign_as_actions", "move_phase", "stop", "resume"},
     "access": {"read", "give_access", "add_source"},
     "audit": {"read", "see_conversation", "reveal", "note_finding", "export"},
     "care": {"read", "handle_case", "see_conversation"},
-    "on_call": {"read", "stop"},
+    "on_call": {"read", "stop", "sign_restore"},
     "second_signer": {"read", "sign_second"},
     "language_reviewer": {"read", "sign_language"},
     "supervisor": {"read"},
 }
 ALL = {"read", "propose", "add_source", "sign_as_owner", "sign_as_market", "sign_as_risk", "sign_as_actions", "change_settings", "sign_second", "sign_language", "sign_test",
-       "stop", "resume", "give_access", "see_conversation", "move_phase", "handle_case", "export", "reveal", "note_finding"}
+       "stop", "resume", "ask_restore", "sign_restore", "give_access", "see_conversation", "move_phase", "handle_case", "export", "reveal", "note_finding"}
 
 
 @pytest.mark.parametrize("key", ROWS)

@@ -1,6 +1,7 @@
 // What has changed in a piece and whether it helped: /versions/<kind>/<id>, with ?from= and ?to= for the two that are compared.
 // Going back to a version makes a draft. Nothing is published from here.
 import { exporter } from "./conversations.js";
+import { stopper } from "./stopping.js";
 import { button, link, many, marked, sort, table } from "./parts.js";
 
 const HELPED = { better: ["Better", "tag good"], worse: ["Worse", "tag bad"], same: ["Same", "tag"], unknown: ["Not known yet", "tag"], start: ["Starting point", "tag"] };
@@ -70,6 +71,9 @@ export async function show(box, desk, kind, id) {
     make("section", "panel", wrong, rows),
     make("section", "panel", make("h2", "", "From one version to another"), ...(all.length < 2 ? [make("p", "note", "There is only one version.")] : [make("div", "row filters", pick("from", "From"), pick("to", "To")), result])),
     ...(kind === "document" && !id.startsWith("words.") ? [] : [make("section", "panel", make("h2", "", "How we know whether it helped"), make("p", "", "The same phrases are repeated with both versions."), make("p", "note", "They show which topic opens, with the same model and the same program. A difference of one or two phrases, or a small part of them, counts as the same."))]));
+  if (["article", "topic", "product", "reason", "action"].includes(kind) && !data.removed) {
+    const stop = await stopper(desk, kind, id); if (stop.button) box.querySelector(".head").append(make("div", "row", stop.button)); box.firstElementChild.after(stop.node);
+  }
   if (data.control) box.append(control(desk, kind, id));
   if (all.length > 1) await compare(true);
 }

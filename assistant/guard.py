@@ -3,9 +3,9 @@ import dataclasses
 import math
 import re
 
-from strands.hooks import BeforeToolCallEvent, HookProvider
+from strands.hooks import BeforeModelCallEvent, BeforeToolCallEvent, HookProvider
 
-from . import changes
+from . import changes, stops
 from .knowledge import as_json, check
 from .loading import teams
 from .systems import STILL, Refused
@@ -13,6 +13,7 @@ from .systems import STILL, Refused
 NUMBERS = {"amount", "number"}
 CHANGED = {"result": "denied", "rule": "changed", "say": "It has changed meanwhile, so nothing was done.", "department": None}
 NEEDS_COUNTRY = "The country is needed."
+STOPPED = {"customer": "This cannot be done now, for anybody.", "agent": f"{stops.AGENTS}. This action is stopped now, so it does not run for anybody."}
 OWN = ("still_checking", "changed")       # refusals that say nothing about the request, so they do not count as one more without a solution
 
 
@@ -74,7 +75,7 @@ def decide(company, state, session, action, target, parameters, confirmed):
     if target not in state.get(action["target"], {}):
         return {"result": "denied", "rule": "ownership", "say": "You can only help with this customer's own products.", "department": None, "steps": [failed("ownership", f"{action['target']}.owner", "=", "customer")]}
     case = {"action": action["id"], "target": target, "customer": session.customer, "parameter": parameters, "confirmed": confirmed,
-            "verification": session.verification, "language": session.language, **({"agent": session.agent} if session.agent else {})}
+            "verification": session.verification, "language": session.language, **({"agent": session.agent} if session.agent else {}), **({"stopped": bool(state["stop"])} if "stop" in state else {})}
     steps = []
     try:
         result, rule, department, _ = check.gate_steps(company.model, company.cards, state, case, steps)
@@ -87,6 +88,8 @@ def decide(company, state, session, action, target, parameters, confirmed):
         say = company.group(session.market, session.assistant, "policy")[rule]["if_fails"]
     elif result == "needs_data":
         say = f"Nothing is done yet. Ask the customer for this and nothing else: {rule.replace('_', ' ')}."
+    elif rule == "stopped":
+        say, department = STOPPED["agent" if session.agent else "customer"], None if session.agent else department      # an agent already has the case
     elif rule.startswith("condition"):
         say = action["say_if_not"]
     else:
@@ -122,10 +125,18 @@ class Gate(HookProvider):
         self.refused = -1         # how long the conversation was when they wrote something else instead of the country
         self.results, self.just, self.asked = [], "", 0      # what code says of how each action ended, the last of them, and which of the questions about one action is being answered
         self.requests, self.after = [], {}       # the cases of this turn that the customer has to see, and what else has to be done after an action: {id: function}, which may add a sentence
+        self.met = None           # the stop of something that was read in this turn
+        self.waited = (None, {})  # the question that was waiting when the turn began, and what they answered
         self.words = lambda: changes.Words(company, "en" if session.agent else session.language)
 
     def register_hooks(self, registry, **kwargs):
         registry.add_callback(BeforeToolCallEvent, self.before)
+        registry.add_callback(BeforeModelCallEvent, self.take_out)
+
+    def take_out(self, event):
+        """What a tool had read before the conversation stopped to ask something arrives now, and it may be stopped since."""
+        if self.company.stops:
+            self.company.scrub(event.agent.messages, self.session.market, self.session.assistant)
 
     def text(self, name, **blanks):
         texts = self.company.languages["approved_texts"].get(name)
@@ -169,6 +180,7 @@ class Gate(HookProvider):
         in_words, confirmed, seen, note, questions = str(given.get("in_customer_words") or action["name"]), False, None, "", 0
         while True:    # the state is read again every time: it may have changed while the customer was thinking
             what, state = {"action": action["id"], "target": target, "parameters": parameters}, self.systems.state(self.session, action, target)
+            self.met = self.met or state.get("stop") if self.session.agent else self.met
             thing, words = state[action["target"]].get(target) or {}, self.words()
             d = self.taken_over(action) or decide(self.company, state, self.session, action, target, parameters, confirmed)
             steps = d.get("steps", [])
@@ -178,6 +190,10 @@ class Gate(HookProvider):
             if self.told.get(key) != decision:    # after a pause Strands calls this again from the top
                 self.tell("decision", **decision, steps=with_own(d, steps))
                 self.told[key] = decision
+            if d["rule"] == "stopped" and (answer := self.answered(event)) and not self.session.agent:      # it was stopped while the question was waiting
+                if answer.get("confirmed") is not True and "change" not in answer:
+                    return self.not_wanted(event, d, words, action, thing, answer, "not_proved" if answer.get("failed") or answer.get("silent") else "not_wanted", f"The customer did not confirm. {self.said(answer)}")
+                self.ended("none", words.fixed("not_done"))
             if d["result"] == "allowed":
                 self.permits[event.tool_use["toolUseId"]] = (key, target, parameters, seen)
                 return
@@ -211,11 +227,22 @@ class Gate(HookProvider):
         if d is STILL:
             self.ended("unknown", words.fixed("still_checking"))
         if d["department"]:
-            reason = "policy" if d["rule"] in self.company.cards["policy"] else d["rule"] if d["rule"] == "not_in_market" else "reserved_action"
+            reason = "policy" if d["rule"] in self.company.cards["policy"] else d["rule"] if d["rule"] in ("not_in_market", "stopped") else "reserved_action"
             attempt = {"action": action["id"], "result": d["result"], "rule": d["rule"]}
-            self.hand_over(d["department"], reason, str(given.get("case_in_english") or ""), attempt, target, [d["say"]])
+            self.hand_over(d["department"], reason, str(given.get("case_in_english") or ""), attempt, target, [d["say"]], stop=state.get("stop"))
         self.denied = self.denied or d["result"] == "denied" and not d["department"] and d["rule"] not in ("escalated", *OWN)
         self.stop(event, d, d["say"])
+
+    def answered(self, event):
+        """What they answered to the question about this action that was waiting when the turn began, or nothing."""
+        id, answer = self.waited
+        return answer if id and f":{event.tool_use['toolUseId']}:" in id else None
+
+    def stopped(self, reason):
+        """The stop because of which the assistant passes the case, or nothing: something that it could not read, now or, if it did not find an answer, the last time that it opened a topic."""
+        if self.session.agent or not self.company.stops:
+            return None
+        return self.met or (self.company.met(self.session.market, self.session.assistant, self.session.looked) if reason == "no_answer" else None)
 
     def card(self, words, action, target, thing, parameters, note=""):
         if not changes.known(self.company, action):
@@ -275,13 +302,14 @@ class Gate(HookProvider):
             raise PermissionError("not allowed by the gate")
         key, target, parameters, seen = self.permits.pop(use_id)
         words, field, asked = self.words(), action.get("shows", {}).get("now"), self.company.model["levels"][action["level"]]["confirmation"]
-        read, last = {}, []
+        read, last, stopped = {}, [], {}
 
         def still_so(state):
             """The gate again, and that what they said yes to is what there is."""
             read.update(state[action["target"]].get(target) or {})
             d = decide(self.company, state, self.session, action, target, parameters, True)
             last[:] = d["steps"]
+            stopped.update(stop=state.get("stop"))
             return CHANGED if d["result"] == "allowed" and asked and read.get(field) != seen else d
 
         try:
@@ -293,6 +321,10 @@ class Gate(HookProvider):
                 self.ended("unknown", words.fixed("still_checking"))
             elif d is CHANGED:
                 self.ended("none", " ".join(x for x in (words.fixed("not_done"), changes.is_now(words, action, read, seen)) if x))
+            elif d["rule"] == "stopped" and d["department"]:      # somebody has stopped it since the gate let it through
+                self.ended("none", words.fixed("not_done") if asked else "")
+                self.hand_over(d["department"], "stopped", f"{action['name']}, and it was stopped before it was done.", {"action": action["id"], "result": d["result"], "rule": d["rule"]}, target, [d["say"]], stop=stopped["stop"])
+                return {"done": False, "decision": d["result"], "tell_the_customer": d["say"], "passed_to": d["department"], **self.already()}
             return {"done": False, "decision": d["result"], "tell_the_customer": d["say"], **(self.already() if d in (STILL, CHANGED) else {})}
         self.tell(r["state"], action=action["id"], target=target)
         self.done, self.denied = self.done or r["state"] == "done", self.denied or r["state"] == "failed"
@@ -308,11 +340,16 @@ class Gate(HookProvider):
             return {"done": False, "state": "failed", "tell_the_customer": "It could not be done.", "now": now, **self.already()}
         return {"done": True, "effect": action["effect"], "now": now, **(self.already() if asked else {})}
 
-    def hand_over(self, department, reason, summary, attempt=None, target=None, said=(), escalation=None):
+    def hand_over(self, department, reason, summary, attempt=None, target=None, said=(), escalation=None, stop=None):
+        """`stop`: what is stopped and brings them here. The customer hears its text, which says that they are being passed, so it does not wait for a button."""
+        if stop:
+            reason, summary = "stopped", f"The {stop['kind']} {stop['card']} is stopped, so the chat could not go on with it. {summary}".strip()
+            if text := self.of_stop(stop, department):
+                self.notices += [x for x in text if x not in self.notices]
         if self.session.kind == "representative" and reason in ("no_answer", "customer_asks"):
             reason = "representative"
         case = package(self.company, self.session, department, reason, summary, attempt, target, said, escalation)
-        waits = not self.session.agent and not escalation and reason != "representative" and department != teams(self.company.folder).get("urgent")      # what a rule passes, or cannot wait, does not depend on a button
+        waits = not self.session.agent and not escalation and not stop and reason != "representative" and department != teams(self.company.folder).get("urgent")      # what a rule passes, or cannot wait, does not depend on a button
         key = self.systems.save_case(self.session.id, as_json([department, reason, target, (attempt or {}).get("action"), (escalation or {}).get("rule")]), case, waits)
         if not key:     # already passed in this conversation
             return
@@ -322,8 +359,18 @@ class Gate(HookProvider):
             return
         if key not in self.requests:
             self.requests.append(key)
-        if not waits:    # word for word, added by code after the model's own message
+        if not waits and not stop:    # word for word, added by code after the model's own message
             self.notices += self.passed(department)
+
+    def of_stop(self, stop, department):
+        """What the customer hears of something stopped: its own text if there is one in their language and, if not, that of whoever is passed to a person."""
+        if self.session.agent:
+            return []
+        text, translated = stops.text(stop, self.company, self.session.language)
+        if not text:
+            return self.passed(department)
+        marks = self.company.languages["approved_texts"].get("automatic") or {}
+        return [f"{text}\n({marks.get(self.session.language, 'Automatic translation')})" if translated else text]
 
     def passed(self, department):
         """The approved text for whoever has just been passed to a person."""

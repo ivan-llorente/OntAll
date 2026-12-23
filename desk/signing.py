@@ -3,7 +3,7 @@ from assistant import variants
 from assistant.db import as_jsonb
 from assistant.settings import setting
 
-from . import drafts, evidence, full_check, people, proposing, publishing, risk, scheduled, suggestions, testing
+from . import drafts, evidence, full_check, people, proposing, publishing, risk, scheduled, stopping, suggestions, testing
 from .content import number, one_of, title
 from .errors import Changed, Mistake, NotAllowed
 from .languages import KIND
@@ -456,9 +456,10 @@ def decide(db, company, who, given):
             others = {n: [p for p in able[n - 1] if p != who.id and p not in {s["person"] for s in valid.values()}] for n in range(1, len(needed) + 1) if n not in valid}
             place = next((n for n in free if _fits([x for k, x in others.items() if k != n])), free[0])
             proof = _proof(given, evidence.question(now["documents"], now["cards"], now["edits"], now["together"]) if draft["risk"] == "high" else None, decision)
-            c.execute("""insert into signature (request, position, person, as_key, decision, reason, evidence, opened)
-                         values (%s, %s, %s, %s, %s, %s, %s, (select at from review_opened where request = %s and person = %s))""",
-                      (request["id"], place, who.id, able[place - 1][who.id], decision, reason, proof and as_jsonb(proof), request["id"], who.id))
+            solves = stopping.answered(given, stopping.in_draft(db, company, who, now["edits"], now["cards"], now["markets"]), who, request["asked_by"], now["authors"]) if decision == "approve" else {}
+            c.execute("""insert into signature (request, position, person, as_key, decision, reason, evidence, solves, opened)
+                         values (%s, %s, %s, %s, %s, %s, %s, %s, (select at from review_opened where request = %s and person = %s))""",
+                      (request["id"], place, who.id, able[place - 1][who.id], decision, reason, proof and as_jsonb(proof), as_jsonb(solves), request["id"], who.id))
             people.note(c, company, who, DECISIONS[decision], "draft", draft["id"], {"request": request["id"], "revision": revision, "as": able[place - 1][who.id], **({"why": reason} if reason else {})})
             if decision != "approve":
                 state = "returned" if decision == "send_back" else "rejected"
@@ -561,6 +562,7 @@ def get(db, company, who, given):
     return {"draft": {"id": draft["id"], "title": draft["title"], "state": draft["state"], "on": _on(draft), "together": together(db, draft, who, now["authors"]), "revision": draft["revision"], "release": draft["release"], "authors": [names.get(a, a) for a in sorted(now["authors"])]},
             "risk": draft["risk"], "why": _named(draft["risk_why"], names), "request": _last(db, request, names), "pieces": pieces, "test": _tested(db, draft, now["edits"], test, documents), "check": full_check.for_whoever_signs(db, draft, who, now["edits"], now["authors"]), "signers": signers, "decided": decided, "origin": draft["origin"],
             "question": evidence.question(documents, cards, now["edits"], now["together"]) if can and draft["risk"] == "high" else None, "again": _again(db, company, now["edits"], draft["id"], names) if draft["state"] == "in_review" else [],
+            "stops": stopping.in_draft(db, company, who, now["edits"], now["cards"], now["markets"]) if draft["state"] in drafts.WAITING else [],
             "will_tell": [{"name": p.name, "of": of} for p, _, of in publishing.told(db, draft, now["edits"], documents, cards, [who.id])] if can else [],
             "if_edited": _if_edited(db, draft, now, who, request, names) if can else [], "can": can, "author": who.id in now["authors"], "edit": draft["state"] == "in_review" and (
                 all(drafts.may_write(who, a, documents) for e in now["edits"].values() for a in e["body"]) if any(k == KIND for k, _ in now["edits"]) else any(people.may(who, "propose", d, m, k) for k, d, *_ in now["touched"] for m in (None, *now["markets"]))),

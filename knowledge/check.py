@@ -495,6 +495,7 @@ def gate_steps(model, all_cards, state, case, steps=None):
         return holds
 
     ownership = step("ownership", f"{common['target']}.owner", "=", "customer")
+    going = step("stopped", f"action.{case['action']}.stopped", "=", False) if "stopped" in case else None      # only the application knows it: it is in no card
     in_country = step("market", "customer.market", "in", f"action.{case['action']}.markets")
     if action:      # all of them from the beginning, so that the ones that are not reached are also there
         reader = step("assistant", who, "=", action.get("only", who))
@@ -508,6 +509,8 @@ def gate_steps(model, all_cards, state, case, steps=None):
     thing = state[common["target"]][case["target"]]
     if not decides(ownership, thing["owner"] == case["customer"]):
         return "denied", "ownership", None, steps
+    if going and not decides(going, not case["stopped"]):
+        return "denied", "stopped", common["_dep"], steps
     if not decides(in_country, bool(action), {"customer.market": customer["market"]}):
         return "denied", "not_in_market", common["_dep"], steps
     if not decides(reader, action.get("only", who) == who):

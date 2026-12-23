@@ -3,7 +3,7 @@ The gate is the same as always, with the human agent in it. Who of the staff may
 import dataclasses
 import datetime
 
-from . import changes, hours, tracing
+from . import changes, hours, stops, tracing
 from .db import as_jsonb
 from .guard import CHANGED, Gate, Session, decide, package, with_own
 from .knowledge import as_json
@@ -70,7 +70,8 @@ def possible(systems, session, first=None):
     things = systems.customer_things(session.customer)
     state = {**things, "agent": {session.agent: systems.agent(session.agent)}}
     found = [({**a, "id": k}, id, thing) for k, a in systems.company.group(session.market, "agent", "action").items() for id, thing in things.get(a["target"], {}).items()]
-    return [(a, id, thing, rule(systems, session, a, id, {}, state)) for a, id, thing in sorted(found, key=lambda x: (x[1] != first, x[1] != session.customer))]
+    stopped = systems.stops()
+    return [(a, id, thing, rule(systems, session, a, id, {}, {**state, "stop": stops.of(stopped, "action", a["id"], session.market)} if systems.heeds else state)) for a, id, thing in sorted(found, key=lambda x: (x[1] != first, x[1] != session.customer))]
 
 
 # ---- What the person writes

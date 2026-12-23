@@ -1,12 +1,11 @@
 """What waits for each person: the proposals to sign, in the order in which they should look at them, what became of those they sent,
 and what somebody has to look at without signing anything: published changes, reports and failures of the tests. Nothing here decides on a proposal: that is done in its review, one by one."""
 import datetime
-import dataclasses
 
 from assistant import texts
 from assistant.settings import setting
 
-from . import clashes, conversations, correcting, drafts, evidence, failing, full_check, people, publishing, risk, settings, signing, variants, wording
+from . import clashes, conversations, correcting, drafts, evidence, failing, full_check, people, publishing, risk, settings, signing, stopping, variants, wording
 from .content import number, one_of, text
 from .errors import Changed, Mistake, NotAllowed
 
@@ -36,17 +35,12 @@ def in_words(day, today):
 
 # ---- Whose it is
 
-def _own(who):
-    """The person with only the permissions that they use every day: those with which they cover somebody count while the cover has an end."""
-    return dataclasses.replace(who, permissions=tuple(p for p in who.permissions if not p["deputy_of"] or p["until_date"]))
-
-
 def _for(who, at, overdue):
     """Whether it goes in their inbox. A deputy gets it when it is overdue, or if the person they cover cannot sign it. By its address they can always open it."""
     if not at["can"]:
         return False
     free = [n for n in range(1, len(at["needed"]) + 1) if n not in at["signed"] and who.id in at["able"][n - 1]]
-    if overdue or any(signing.key_of(_own(who), at["needed"][n - 1], at["now"]["touched"]) for n in free):
+    if overdue or any(signing.key_of(people.own(who), at["needed"][n - 1], at["now"]["touched"]) for n in free):
         return True
     covered, decided = {p["deputy_of"] for p in who.permissions if p["deputy_of"]}, {s["person"] for s in at["signed"].values()}
     return any(not (covered & at["able"][n - 1].keys() - decided) for n in free)
@@ -73,7 +67,7 @@ def _proposal(db, company, who, draft, today):
     if overdue and today >= later(due, GRACE):      # those who are told do not sign: it only says who can move it
         for n, all_ in enumerate(able, 1):
             if n not in at["signed"]:
-                own = [id for id, _ in all_.items() if signing.key_of(_own(by_id[id]), needed[n - 1], now["touched"])] or list(all_)
+                own = [id for id, _ in all_.items() if signing.key_of(people.own(by_id[id]), needed[n - 1], now["touched"])] or list(all_)
                 tell += [names.get(by_id[id].responsible, by_id[id].responsible) for id in own if by_id[id].responsible]
     first, asked = next(iter(draft["risk_why"]), None), names.get(request["asked_by"], request["asked_by"])
     return {"id": draft["id"], "title": draft["title"], "risk": draft["risk"], "why": first["text"] if first else "", "by": asked, "ai": draft["origin"] == "ai", "at": request["at"].isoformat(),
@@ -89,6 +83,15 @@ def _settings(db, company, who, markets, today):
         yield {"id": r["id"], "what": "setting", "title": r["title"], "risk": "high", "why": "it changes a rule of the console", "by": r["by"], "ai": False, "at": r["at"].isoformat(), "kinds": ["setting"], "markets": list(markets),
                "asked_about": 0, "again": 0, "due": due.isoformat(), "overdue": today > due, "tell": [], "due_says": f"{'Overdue since' if today > due else 'Due'} {in_words(due, today)}",
                "signers": [{"who": ["You" if name == who.name else name for name in r["signers"]["names"]], "signed": None}], "mine": r["can"], "sent": r["mine"]}
+
+
+def _stops(db, company, who, today):
+    """What somebody asks for about something that is stopped. Customers are without an answer meanwhile, so it is for today."""
+    for r in stopping.waiting(db, company, who):
+        day = r["at"][:10]
+        yield {"id": r["id"], "what": "stop_request", "title": r["piece"]["name"], "asks": r["says"], "risk": "high", "why": "it is stopped, and customers are passed to a person", "by": r["by"], "ai": False, "at": r["at"], "kinds": r["kinds"], "markets": r["markets"],
+               "request": r, "asked_about": 0, "again": 0, "due": day, "overdue": day < today.isoformat(), "tell": [], "due_says": f"{'Overdue since' if day < today.isoformat() else 'Due'} {in_words(datetime.date.fromisoformat(day), today)}",
+               "signers": [{"who": r["signers"], "signed": None}], "mine": r["can"], "sent": r["mine"]}
 
 
 # ---- The order, and what decided it
@@ -230,14 +233,14 @@ def list_(db, company, who, given):
     today = _today(db)
     info = drafts._cards(db, drafts.active(db, company))[0]["company"]
     asked = {"market": one_of(given, "market", info["markets"], "There is no such country."), "kind": one_of(given, "kind", [*evidence.check.PLURAL, texts.KIND, "setting"], "There is no such kind of piece."), "risk": one_of(given, "risk", risk.LEVELS, "There is no such risk.")}
-    waiting = [_proposal(db, company, who, d, today) for d in db.all("select * from draft where company = %s and state = 'in_review' order by id", company)] + list(_settings(db, company, who, info["markets"], today))
-    tabs = {"sign": [r for r in waiting if r["mine"]], "sent": [r for r in waiting if r["sent"]], "back": sorted([*_back(db, company, who, today), *full_check.returned(db, company, who), *_back_settings(db, company, who, info["markets"], today)], key=lambda r: r["at"], reverse=True),
-            "look": list(_late(db, company, who)) + list(_clashes(db, company, who)) + list(_lost(db, company, who)) + sorted(_reports(db, company, who), key=lambda r: (not r["harm"], -r["n"])) + list(_questions(db, company, who)) + list(_changes(db, company, who)) + list(full_check.waiting(db, company, who)) + list(failing.waiting(db, company, who)) + list(correcting.waiting(db, company, who)) + list(conversations.findings(db, company, who)) + list(variants.waiting(db, company, who, later, today))}
+    waiting = [_proposal(db, company, who, d, today) for d in db.all("select * from draft where company = %s and state = 'in_review' order by id", company)] + list(_settings(db, company, who, info["markets"], today)) + list(_stops(db, company, who, today))
+    tabs = {"sign": [r for r in waiting if r["mine"]], "sent": [r for r in waiting if r["sent"]], "back": sorted([*_back(db, company, who, today), *full_check.returned(db, company, who), *_back_settings(db, company, who, info["markets"], today), *stopping.rejected(db, company, who)], key=lambda r: r["at"], reverse=True),
+            "look": list(stopping.to_look_at(db, company, who)) + list(_late(db, company, who)) + list(_clashes(db, company, who)) + list(_lost(db, company, who)) + sorted(_reports(db, company, who), key=lambda r: (not r["harm"], -r["n"])) + list(_questions(db, company, who)) + list(_changes(db, company, who)) + list(full_check.waiting(db, company, who)) + list(failing.waiting(db, company, who)) + list(correcting.waiting(db, company, who)) + list(conversations.findings(db, company, who)) + list(variants.waiting(db, company, who, later, today))}
     chosen = {name: [r for r in rows if _fits(r, asked)] for name, rows in tabs.items()}
     chosen |= {name: ordered(chosen[name]) for name in ("sign", "sent")}
     return {**chosen, "totals": {name: len(rows) for name, rows in tabs.items()}, "markets": {k: m["name"] for k, m in info["markets"].items()}, "kinds": sorted({k for rows in tabs.values() for r in rows for k in r["kinds"]}),
             "risks": {level: sum(r["risk"] == level for r in tabs["sign"]) for level in reversed(risk.LEVELS)}, "away": sorted(p.name for p in people.staff(db, company) if any(x["deputy_of"] == who.id for x in p.permissions)),
-            "signs": any(people.somewhere(who, verb) for verb in ("sign_as_owner", "sign_as_market", "sign_as_risk", "sign_as_actions", "sign_language"))}
+            "signs": any(people.somewhere(who, verb) for verb in ("sign_as_owner", "sign_as_market", "sign_as_risk", "sign_as_actions", "sign_language", "sign_restore"))}
 
 
 def _group(db, company, who, given):

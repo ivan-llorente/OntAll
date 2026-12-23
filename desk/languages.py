@@ -47,7 +47,7 @@ class Texts:
         about = check.read(FOLDER / "settings.yaml").get(company) or {}
         first = next(iter(cards["department"]))
         self.about = {**about, "maintains": about["maintains"] if about.get("maintains") in cards["department"] else first}
-        self.owners = {(kind, id): x["_dep"] for kind in ("concept", "action") for id, x in cards[kind].items()}
+        self.owners = {(kind, id): x["_dep"] for kind in ("concept", *texts.PIECES) for id, x in cards[kind].items()}
         # What is said when somebody may be in danger: the first words of an urgent rule
         self.rules = {f"approved_texts.{e['say_first']}": e for e in sorted(cards["escalation"].values(), key=lambda e: bool(e.get("urgent"))) if "say_first" in e}
         self.emergencies = {text for text, e in self.rules.items() if e.get("urgent")}
@@ -79,6 +79,11 @@ class Texts:
         card = self.cards[kind].get(id)
         return card["name"] if card else spoken(id)
 
+    def _stopped(self, id):
+        """The name of the piece that has a text prepared for when it is stopped."""
+        card = next((self.cards[kind][id] for kind in texts.PIECES if id in self.cards[kind]), {})
+        return card.get("name") or (card.get("questions") or [None])[0] or card.get("means") or spoken(id)
+
     def called(self, address):
         """The text, without its language."""
         section, *rest, _ = self.keys(address)
@@ -96,6 +101,8 @@ class Texts:
             return f"{self._card('concept', rest[1])}: {spoken(rest[2])}"
         if section == "action_texts" and rest[0] == "lasts":
             return f"How long: {spoken(rest[1])}"
+        if section == "approved_texts" and rest[0].startswith(texts.STOP):
+            return f"If it is stopped: {self._stopped(rest[0].removeprefix(texts.STOP))}"
         return _capital(rest[-1])
 
     def named(self, address):
@@ -106,6 +113,8 @@ class Texts:
         """Where somebody meets a text. `text`: its address without the language."""
         section, *rest, _ = self.keys(f"{text}.{self.original}")
         if section == "approved_texts":
+            if rest[0].startswith(texts.STOP):
+                return f"When this piece is stopped, as the case passes to its team: {self._stopped(rest[0].removeprefix(texts.STOP))}"
             return f"Before anything else, when this rule passes the case to a person: {self.rules[text]['name']}" if text in self.rules else APPROVED.get(rest[0], "In the conversation")
         if section == "interface_texts":
             return PAGE.get(rest[0], "The customer's page")

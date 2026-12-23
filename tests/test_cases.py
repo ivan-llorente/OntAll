@@ -490,3 +490,56 @@ def test_the_trace_says_that_a_person_wrote(page, desk, taken):
 
 def test_nobody_opens_a_case_from_outside_the_desk(page, case):
     assert not hasattr(page.app, "cases")
+
+
+# ---- What somebody has stopped
+
+@pytest.fixture
+def halt(db, page, monkeypatch):
+    """Stops something of the bank. The space of these tests is not the real one, so it has to be told that stops count in it."""
+    own, last = page.app.systems, db.one("select coalesce(max(id), 0) as n from stop")["n"]
+
+    def heeding(company):
+        systems = own(company)
+        systems.heeds = True
+        return systems
+
+    def heeding_in(space):
+        assert space == page.space
+        return heeding(BANK)
+    monkeypatch.setattr(page.app, "systems", heeding)
+    for name in ("systems_of", "systems_now"):
+        monkeypatch.setattr(front, name, lambda app, row: heeding_in(row["space"]))
+
+    def ask(who, kind, card):
+        got, reply = api.answer(db, "stop_now", who, json.dumps({"company": BANK, "kind": kind, "card": card}))
+        assert got == 200, reply
+    yield ask
+    db.run("delete from stop where id > %s", last)
+
+
+def test_a_stopped_action_cannot_be_prepared_nor_confirmed(page, desk, taken, halt, db):
+    given = {"case": taken, "action": "change-charge-day", "target": "l-lucia", "parameters": {"day": 12}}
+    desk("prepare", **given)
+    n = prepared(page)
+    halt("nerea", "action", "change-charge-day")
+    option = next(x for x in desk("get", case=taken)["can"] if x["action"] == "change-charge-day")
+    assert option["rule"] == "stopped" and not option["chat"] and not option["phone"]
+    assert "stopped" in desk("prepare", status=409, **given)
+    for kind in ("verify", "confirm"):
+        r = page.do("prepared", prepared=n["prepared"], kind=kind, yes=True)
+        assert not r["question"] and r["results"][0]["state"] == "none"
+    assert "charge_day" not in page.app.systems(BANK).customer_things("lucia")["loan"]["l-lucia"]
+    assert not db.one("select 1 from action_done where key like %s", f"{page.id}%")
+
+
+def test_a_draft_does_not_rest_on_what_is_stopped(page, desk, taken, halt, monkeypatch):
+    db = page.app.db
+    db.run("update conversation set session = jsonb_set(session, '{looked}', '[\"account-fees\"]') where id = %s", page.id)
+    piece = next(b for b in desk("get", case=taken)["basis"] if b["kind"] == "article")
+    assert not piece["stopped"]
+    halt("nerea", "article", piece["card"])
+    assert next(b for b in desk("get", case=taken)["basis"] if b["card"] == piece["card"])["stopped"]
+    drafted(monkeypatch, sentence("Podemos axudarche.", piece["n"]))
+    got = desk("draft", case=taken)
+    assert piece["card"] not in [b["card"] for b in got["basis"]] and not got["sentences"][0]["sourced"]

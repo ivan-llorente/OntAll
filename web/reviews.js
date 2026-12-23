@@ -2,6 +2,7 @@
 // The AI gives no opinion here, and the four ways to decide weigh the same.
 import { joined, raise, rejected, signers } from "./drafts-ask.js";
 import { forSigner } from "./drafts-check.js";
+import { solves, stopped } from "./stopping.js";
 import { and, button, capital, fold, link, many, or, origin, reasons, risk, sort, when } from "./parts.js";
 
 const ENDED = { approve: "Approved", send_back: "Sent back", reject: "Rejected" };
@@ -24,6 +25,7 @@ export async function show(box, desk, id) {
   const top = make("div", "stack"), page = make("div", "stack wide"), head = make("div", "head");
   const trail = make("nav", "crumbs", link("Inbox", address("/inbox"))); trail.setAttribute("aria-label", "Where you are");
   let data = await call("review_get", { draft }), news = null, clash = null, before = null, note = { how: null, text: "" }, answer = null, next = null;
+  const solved = {};     // what this person says of each stop: {stop: true or false}
 
   const seen = d => new Set(d.pieces.flatMap(p => p.changes.flatMap(c => c.after.map(l => `${p.id} ${c.field} ${text(l)}`))));
   const about = q => q && JSON.stringify([q.kind, q.card, q.field, q.text, q.sources]);
@@ -101,14 +103,14 @@ export async function show(box, desk, id) {
     const edit = data.edit ? button("Edit", () => visit(`/drafts/${draft}`, { edit: 1 })) : null;
     function open() { ask.hidden = !note.how; label.textContent = note.how === "reject" ? "Why it is rejected" : "What has to be put right"; send.textContent = note.how === "reject" ? "Reject it" : "Send it back"; }
     function allowed() {
-      const lacks = q && answer === null;
-      approve.disabled = busy || lacks || q && answer === NOTHING; back.disabled = reject.disabled = send.disabled = busy || lacks; if (edit) edit.disabled = busy;
+      const lacks = q && answer === null, unsaid = data.stops.some(s => s.asks && solved[s.id] === undefined);
+      approve.disabled = busy || lacks || unsaid || q && answer === NOTHING; back.disabled = reject.disabled = send.disabled = busy || lacks; if (edit) edit.disabled = busy;
       nope.hidden = !(q && answer === NOTHING); nope.textContent = nope.hidden ? "" : `You have said that nothing proves ${q.where}. Send it back or edit it.`;
     }
     async function go(decision) {
       const reason = decision === "approve" ? "" : note.text; busy = true; allowed(); wrong.textContent = "";
       try {
-        const got = await call("review_decide", { draft, revision: data.draft.revision, decision, ...(reason ? { reason } : {}), ...(q ? { evidence: answer === NOTHING ? NOTHING : Number(answer) } : {}) });
+        const got = await call("review_decide", { draft, revision: data.draft.revision, decision, ...(reason ? { reason } : {}), ...(q ? { evidence: answer === NOTHING ? NOTHING : Number(answer) } : {}), ...(decision === "approve" && data.stops.length ? { solves: solved } : {}) });
         news = decision === "send_back" ? `Sent back: ${reason}` : decision === "reject" ? "Rejected." : got.release ? `Published. ${numbered(got)}${got.told.length ? ` ${and(got.told)} ${got.told.length === 1 ? "has" : "have"} been told.` : ""}` : `Signed by you. ${many(got.signers.filter(s => !s.signed).length, "more signature")} missing. It does not reach customers yet.`;
         data = got; clash = before = null; note = { how: null, text: "" }; next = (await call("inbox_list").catch(() => ({ sign: [] }))).sign[0] ?? null;
         if (!alive()) return;
@@ -126,6 +128,7 @@ export async function show(box, desk, id) {
       inside.push(make("fieldset", "boxed", make("legend", "", `What proves ${q.where}?`), make("p", "quote", q.text), ...q.sources.map((x, n) => choice(n, x.where, ...(x.sentence ? [make("span", "note", ` It says: “${x.sentence}”`)] : x.proves ? [make("span", "note", ` It proves: ${x.proves}`)] : []))), choice(NOTHING, "Nothing sufficient"),
         make("p", "note", "Answer to be able to decide. The answer stays in the history.")), nope);
     }
+    if (data.stops.some(s => s.asks)) inside.push(...solves(desk, data.stops, solved, allowed), make("p", "note", "Answer to be able to approve it."));
     const others = data.if_edited;
     inside.push(make("div", "row ways", approve, ...(edit ? [edit] : []), back, reject), ...(edit ? [make("p", "note", `If you edit, you become an author. ${others.length ? `When you finish, ${or(others)} will sign.` : "Nobody else can sign it then, so it could not be sent."}`)] : []), ask, wrong);
     open(); allowed();
@@ -160,6 +163,7 @@ export async function show(box, desk, id) {
     if (["open", "discarded"].includes(d.state)) said.push(make("p", "notice", `${request.says ?? "It was changed."} It is not what somebody was asked to sign any more.${d.state === "open" ? " It comes back to the inbox when somebody asks for a signature again." : ""}`));
     if (data.unreviewed) said.push(make("p", "notice", "Nobody who reviews this language has written it or can sign it. If it is published, it is marked “Not reviewed by a native speaker”."));
     if (data.author && d.state === "in_review") said.push(make("p", "notice", "You have edited this draft, so somebody else signs it."));
+    said.push(...data.stops.map(s => stopped(desk, s, true)));
     said.push(...data.again.map(rejected));
     top.replaceChildren(...said);
     page.replaceChildren(

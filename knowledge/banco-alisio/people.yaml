@@ -21,6 +21,7 @@ andres: {name: Andrés Vidal, responsible: "Management, Risk and Compliance", pe
 birgit: {name: Birgit Lang, responsible: "Management, Risk and Compliance", permissions: [{key: risk}]}
 lena:   {name: Lena Weber, responsible: "Management, Customer Care", permissions: [{key: quality}]}
 iker:   {name: Iker Sola, responsible: "Management, Technology", permissions: [{key: access}]}
+gorka:  {name: Gorka Ibarra, responsible: "Management, Operations", permissions: [{key: on_call}]}
 claire: {name: Claire Roux, responsible: "Management, Internal Audit", permissions: [{key: audit}]}
 
 carmen: {name: Carmen Gil, responsible: alba, human_agent: es-care-lead, permissions: [{key: care, markets: [ES]}, {key: supervisor, markets: [ES]}]}

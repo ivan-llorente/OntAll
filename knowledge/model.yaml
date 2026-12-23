@@ -113,7 +113,8 @@ levels:
 
 # Fixed order. The first check that fails decides.
 # Data comes after the policies, so nobody is asked for an amount only to be told no afterwards.
-gate: [ownership, market, assistant, conditions, policies, data, level]
+# `stopped` is only asked where somebody can stop something: the chat with customers, not a test.
+gate: [ownership, stopped, market, assistant, conditions, policies, data, level]
 results: [allowed, denied, needs_data, needs_verification, needs_confirmation, to_the_app, to_a_person]
 
 # The texts of the customer's page that every company needs, in all its languages, with the blanks that code fills in. They go in languages.yaml.
@@ -135,7 +136,7 @@ action_texts:
 
 # What the customer's chat gives the agent's assistant when it cannot close the case.
 handover:
-  reasons: [reserved_action, policy, not_in_market, no_answer, customer_asks, escalation, unconfirmed, representative, urgent_visitor, complaint]
+  reasons: [reserved_action, policy, not_in_market, no_answer, customer_asks, escalation, unconfirmed, representative, urgent_visitor, complaint, stopped]
   filled_by_code:
     customer: who it is, or nothing if they have not signed in
     contact: name and telephone of whoever is not identified, only for this case

@@ -8,7 +8,7 @@ from strands.tools.tools import PythonAgentTool
 
 from .db import Snapshots
 from .guard import NUMBERS, Gate
-from .knowledge import as_json, check
+from .knowledge import ONE, as_json
 from .tracing import pieces
 
 DEFAULTS = {"anthropic": ("ANTHROPIC_API_KEY", "claude-sonnet-5-6"), "openai": ("OPENAI_API_KEY", "gpt-6.2-sol")}
@@ -119,9 +119,6 @@ def make_model(model=None):
     return OpenAIResponsesModel(client_args=args, model_id=p["model"])
 
 
-ONE = {all_: kind for kind, all_ in check.PLURAL.items()}      # articles: article
-
-
 def tool(name, description, properties, function, optional=()):
     def call(tool_use, **_):
         value = function(tool_use["input"], tool_use["toolUseId"])
@@ -153,7 +150,9 @@ def build(company, systems, session, tell, model, case=None):
     gate = Gate(company, systems, session, actions, tell)
 
     def open_topic(given, _):
-        return opening(company, session, tell, given["topic"])
+        found = opening(company, session, tell, given["topic"])
+        gate.met = gate.met or company.stops and company.met(market, who, [given["topic"]]) or None
+        return found
 
     def find_topics(given, _):
         found = company.find_topics(market, who, given["words"])
@@ -162,6 +161,7 @@ def build(company, systems, session, tell, model, case=None):
 
     def customer_data(given, _):
         found = company.customer_data(systems.customer_things(session.customer), market, who)
+        gate.met = gate.met or company.stops and company.met_in(found, market) or None
         tell("data", read=[f"{kind} {key}" for kind, group in found.items() for key in group])
         return found
 
@@ -179,9 +179,11 @@ def build(company, systems, session, tell, model, case=None):
         gate.use_language(given["language"])
         if given["department"] not in departments:
             return "There is no such team."
-        gate.hand_over(given["department"], given["reason"], given["case_in_english"])
+        stop = gate.stopped(given["reason"])
+        to = stop["department"] if stop and stop["department"] in departments else given["department"]      # what is stopped goes to whoever looks after it
+        gate.hand_over(to, given["reason"], given["case_in_english"], stop=stop)
         waits = not session.agent and not session.handed
-        return {"done": not waits, "passed_to": given["department"], "human_hours": departments[given["department"]]["human_hours"],
+        return {"done": not waits, "passed_to": to, "human_hours": departments[to]["human_hours"],
                 **({"state": "The request is on their screen, written by code. It is sent when they press its button, not before."} if waits else {})}
 
     language = {"type": "string", "enum": list(languages), "description": "Language of the customer's last message"}

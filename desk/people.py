@@ -10,16 +10,16 @@ from .errors import NotAllowed
 # person's permission. "any department": the permission's departments do not count for that verb. A list: only those kinds of piece.
 ANY = "any department"
 KEYS = {
-    "owner": {"read": ANY, "propose": ANY, "add_source": None, "sign_as_owner": None, "stop": None, "resume": None},
+    "owner": {"read": ANY, "propose": ANY, "add_source": None, "sign_as_owner": None, "stop": None, "resume": None, "ask_restore": None},
     "market": {"read": ANY, "propose": None, "sign_as_market": None, "stop": None, "resume": None},
-    "risk": {"read": ANY, "propose": ["policy"], "change_settings": None, "sign_as_risk": None, "stop": None, "resume": None, "see_conversation": None, "reveal": None},
+    "risk": {"read": ANY, "propose": ["policy"], "change_settings": None, "sign_as_risk": None, "stop": None, "resume": None, "ask_restore": None, "see_conversation": None, "reveal": None},
     "quality": {"read": ANY, "propose": None, "sign_test": None, "see_conversation": None, "reveal": None},
     "actions": {"read": ANY, "propose": ["autonomy"], "sign_as_actions": None, "move_phase": None, "stop": ["action"], "resume": ["action"]},
     "access": {"read": ANY, "give_access": None, "add_source": None},
     "audit": {"read": ANY, "see_conversation": None, "reveal": None, "note_finding": None, "export": None},
     "care": {"read": ANY, "handle_case": None, "see_conversation": None},
     # The four functions, which are added to a person
-    "on_call": {"read": ANY, "stop": None},
+    "on_call": {"read": ANY, "stop": None, "sign_restore": None},
     "second_signer": {"read": ANY, "sign_second": None},
     "language_reviewer": {"read": ANY, "sign_language": None},
     "supervisor": {"read": ANY},
@@ -86,6 +86,11 @@ def _that_give(person, verb):
     if verb in CONVERSATIONS and any(p["key"] == "access" for p in person.permissions):
         return []
     return [p for p in person.permissions if verb in KEYS[p["key"]]] if person.active else []
+
+
+def own(person):
+    """The person with only the permissions that they use every day: those with which they cover somebody count while the cover has an end."""
+    return dataclasses.replace(person, permissions=tuple(p for p in person.permissions if not p["deputy_of"] or p["until_date"]))
 
 
 def need(person, verb, department=None, market=None, kind=None, language=None):
