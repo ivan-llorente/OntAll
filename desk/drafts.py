@@ -253,12 +253,19 @@ def opened(db, draft, who, kind, id):
               on conflict (draft, kind, card, person) do update set at = now()""", who.id, draft, kind, id)
 
 
+def left_empty(published, cards):
+    """The topics that lose their last article and are still there. Nobody would find them, and what they describe is not written anywhere."""
+    had, have = ({a.get("topic") for a in x["article"].values()} for x in (published, cards))
+    return [t for id, t in cards["topic"].items() if id in published["topic"] and id in had and id not in have]
+
+
 def _signable(draft, edits, found, documents, published, two=None, waits=()):
     """Why it cannot be signed yet, or an empty list. `two`: version A of a topic, if there is one. `waits`: the pieces of `unsettled`."""
     info = documents["company"]
     reasons = [CLOSED[draft["state"]]] if draft["state"] in CLOSED else [] if edits else ["Nothing has been changed yet."]
     reasons += [f"{name[0].upper()}{name[1:]}: the published version has changed since you began." for (kind, id), e in edits.items()
                 if _moved(e, _published(documents, published, kind, id, e), info["markets"]) for name in [called(kind, e["body"] or e["before"])]]
+    reasons += [f"{called('topic', t)} is left with no articles. Remove it, or move an article into it." for t in left_empty(published, _with(published, edits))]
     reasons += [f"There are two wordings of {called('topic', two['body'])}. Choose one."] if two else []
     reasons += [f"{name[0].upper()}{name[1:]} waits for an answer, because the documents do not agree. {waits[k]}" for k in waits for name in [called(k[0], edits[k]["body"] or edits[k]["before"])]]
     return reasons + [p["text"] for p in found] + [g["text"] for k, e in edits.items() if e["body"] for g in wording.gaps(e["body"], info) if k not in waits or not g["what"].startswith("which one is right")]
@@ -381,11 +388,16 @@ def _save(c, who, draft, kind, id, op, body=None, before=None):
                   (draft["id"], kind, id, op, as_jsonb(body) if body else None, as_jsonb(before) if before else None, who.id))
     else:
         c.execute("delete from draft_edit where draft = %s and kind = %s and card = %s", (draft["id"], kind, id))
+    _touched(c, who, draft, {"kind": kind, "card": id, "op": op or "undo"})
+
+
+def _touched(c, who, draft, what):
+    """All that goes with a change of a draft, whatever it is."""
     c.execute("insert into draft_author values (%s, %s) on conflict do nothing", (draft["id"], who.id))
     c.execute("""update draft set revision = revision + 1, state = 'open', updated = now(), updated_by = %s, author = coalesce(author, %s) where id = %s""", (who.id, who.id, draft["id"]))
     end_request(c, draft["id"], who)      # what was going to be signed is not this any more
     _clear(c, draft["id"])
-    people.note(c, draft["company"], who, "changed a draft", "draft", draft["id"], {"kind": kind, "card": id, "op": op or "undo", "revision": draft["revision"] + 1})
+    people.note(c, draft["company"], who, "changed a draft", "draft", draft["id"], {**what, "revision": draft["revision"] + 1})
 
 
 def _now(db, company, draft, kind, id):
@@ -436,6 +448,21 @@ def put(db, company, who, given):
     return get(db, company, who, {"id": draft["id"], "edit": True, "page": given.get("page") or {"kind": kind, "card": id}})
 
 
+def steps(db, draft):
+    """How the content was organised in a draft, in order. Each step is several edits that go together."""
+    return db.all("select * from draft_step where draft = %s order by id", draft)
+
+
+def _alone(c, draft, kind, id):
+    """Undoing a whole piece also undoes the steps that only touch it. One that touches others is undone whole, so that no text is left out of both."""
+    for s in c.execute("select id, body from draft_step where draft = %s order by id", (draft,)).fetchall():
+        there = {(p["kind"], p["card"]) for p in s["body"]["pieces"]}
+        if (kind, id) in there and len(there) > 1:
+            raise Mistake(f"This piece is part of a bigger change: {s['body']['says']} Undo that change whole, in “How it was organised”.")
+        if (kind, id) in there:
+            c.execute("delete from draft_step where id = %s", (s["id"],))
+
+
 def undo(db, company, who, given):
     """Gives back a field, or the whole piece, as it was when the edit began."""
     (kind, id), field = _named(given, write=False), text(given, "field", needed=False)
@@ -446,6 +473,7 @@ def undo(db, company, who, given):
             if field:
                 raise Mistake("This piece is new or removed, so there is no earlier text to go back to.", "field")
             _allowed(who, kind, before or current, differing(current, before, markets), markets, documents)
+            _alone(c, draft["id"], kind, id)
             _save(c, who, draft, kind, id, None)
         elif edit and field in differing(before, current, markets):
             _allowed(who, kind, before, [field], markets, documents)
@@ -482,6 +510,8 @@ def remove(db, company, who, given):
             pieces, asks = _refers(company, cards_with(db, draft["id"], active(db, company))[1], documents["model"], kind, id)
             if (pieces or asks) and given.get("sure") is not True:
                 return {"refers": pieces[:20], "more": max(0, len(pieces) - 20), "questions": asks}
+            if not before:
+                _alone(c, draft["id"], kind, id)
             _save(c, who, draft, kind, id, "remove" if before else None, None, before)
     return get(db, company, who, {"id": draft["id"], "edit": True, "page": given.get("page") or {"kind": kind, "card": id}})
 
@@ -810,6 +840,7 @@ def get(db, company, who, given):
                       "author": names.get(row["author"], row["author"]), "mine": row["author"] == who.id, "goes_back": _goes_back(db, row, documents, cards, edits), "authors": [names.get(a, a) for a in authors],
                       "write": row["state"] in OPEN and people.may(who, "propose", kind="article") and (texts.KIND, texts.CARD) not in edits},
             "pieces": [{"kind": k, "id": i, "name": title(k, e["body"] or e["before"]), "state": "removed" if e["op"] == "remove" else "changed" if e["before"] else "new"} for (k, i), e in edits.items()],
+            "steps": [{"id": s["id"], "says": s["body"]["says"], "by": names.get(s["by"], s["by"]), "lost": s["body"]["lost"], "unsure": len(s["body"]["unsure"]), "into": s["body"].get("from") or s["body"].get("into")} for s in steps(db, id)],
             "piece": piece, "topic": topic, "sees": sees, "problems": found, "left": _signable(row, edits, found, documents, published, alternative(db, id), unsettled(db, company, edits)),
             "markets": {k: m["name"] for k, m in info["markets"].items()},
             "choices": {k: [{"id": i, "name": title(k, c)} for i, c in cards[k].items()] for k in wanted}}

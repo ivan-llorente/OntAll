@@ -108,7 +108,8 @@ def placed(c, phrases):
 
 
 def kept(c, states=("kept",)):
-    return placed(c, c.db.all("select * from phrase where company = %s and state = any(%s) order by id", c.folder, list(states)))
+    steps = items.steps_of(c.db, c.release)
+    return placed(c, [{**p, "article": items.followed(steps, "phrases", p["id"], p["article"])} for p in c.db.all("select * from phrase where company = %s and state = any(%s) order by id", c.folder, list(states))])
 
 
 def topics_of(c):

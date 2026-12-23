@@ -428,7 +428,7 @@ def get(db, company, who, given):
     draft, (kind, id) = _draft(db, company, given), _piece(given)
     page, engine, names = Page(db, company, who, draft["id"], kind, id), provider(), drafts._names(db, company)
     can = draft["state"] not in drafts.CLOSED and page.can()
-    rows = [r for k, i in page.pieces().values() for r in db.all("select * from proposal where draft = %s and kind = %s and card = %s and fate is null", draft["id"], k, i)] if can else []
+    rows = [r for k, i in page.pieces().values() for r in db.all("select * from proposal where draft = %s and kind = %s and card = %s and fate is null and what <> 'split'", draft["id"], k, i)] if can else []
     return {"can": can, "engine": engine, "cost": _price(db, company, engine["model"]), "proposals": [_view(page, r, names) for r in sorted(rows, key=lambda r: r["id"])],
             "requests": [{"id": k, "text": r["text"], "topic": r["at"][0] == "topic" and kind != "topic", **({"countries": [{"id": m, "name": page.markets[m]["name"]} for m in r["countries"]]} if "countries" in r else {})}
                          for k, r in page.requests().items()] if can else [],
@@ -495,7 +495,7 @@ def propose(db, company, who, given):
             save(c, kind, id, {"kind": "failed", "why": wrong, "before": before, "options": []}, [], "failed")
         else:
             for k, i in pieces:      # they have asked again: the earlier ones wait no more
-                c.execute("update proposal set fate = 'replaced', ended_by = %s, ended_at = now() where draft = %s and kind = %s and card = %s and fate is null", (who.id, draft["id"], k, i))
+                c.execute("update proposal set fate = 'replaced', ended_by = %s, ended_at = now() where draft = %s and kind = %s and card = %s and fate is null and what <> 'split'", (who.id, draft["id"], k, i))
             k, i = (options[0]["kind"], options[0]["card"]) if options else (kind, id)
             first = save(c, k, i, {"kind": came, "why": why, "before": page.now(k, i), "options": options}, checks)
             for made, seen in apart:
@@ -554,7 +554,7 @@ def history(db, draft, kind, card, body):
     """What the AI proposed of a piece and is still in it: ["Proposed by the AI at the request of Nuria Vega"]. What was undone is not there."""
     found = []
     for r in db.all("""select p.result->'options'->p.option->'changes' as changes, coalesce(n.name, p.by) as name from proposal p join draft d on d.id = p.draft left join person n on n.company = d.company and n.id = p.by
-                       where p.draft = %s and p.kind = %s and p.card = %s and p.fate in ('used', 'adjusted') order by p.id""", draft, kind, card) if body else []:
+                       where p.draft = %s and p.kind = %s and p.card = %s and p.fate in ('used', 'adjusted') and p.what <> 'split' order by p.id""", draft, kind, card) if body else []:
         now = [(c, _value(body, c["in"], c["line"], c["country"])) for c in r["changes"]]
         if any(value != c["was"] for c, value in now):
             says = f"Proposed by the AI at the request of {r['name']}" + ("" if all(value == c["text"] for c, value in now) else ", and changed afterwards")

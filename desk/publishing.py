@@ -3,6 +3,7 @@ Those who should know about the change and did not sign it are told."""
 import datetime
 import zoneinfo
 
+import items
 from assistant import hours, loading, texts
 from assistant.loading import FOLDER, check
 
@@ -47,6 +48,7 @@ def publish(c, db, draft, request, who, signers):
     release = loading.insert_release(c, company, documents, cards, draft["title"][:200], "draft", base)
     c.execute("update release set draft = %s, draft_revision = %s where id = %s", (draft["id"], draft["revision"], release))
     loading.activate(c, company, release, "draft")
+    items.apply(c, company, draft["id"], who.id)      # the tests of what was split or joined
     _reviewed(c, db, draft, edits, documents, release, signers)
     c.execute("update draft set state = 'published', release = %s, updated = now() where id = %s", (release, draft["id"]))
     drafts.end_request(c, draft["id"], who, "published")

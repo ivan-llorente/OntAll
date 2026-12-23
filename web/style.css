@@ -252,6 +252,9 @@ ins,del{border-radius:2px;text-decoration-thickness:2px}ins{background:var(--on-
 
 /* asking for a change */
 .wish{scroll-margin-top:calc(var(--bar) + 16px)}.wish:focus{outline:none}.wish .tabs button{border-color:var(--edge)}
+/* moving, splitting and joining: each sentence with its place beside it */
+.organise .rows>.place{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s2) var(--s4);align-items:start}.place .said-text{padding-top:10px}.organise :is(.tabs,.stack) .tabs button,.place .tabs button,#steps .tabs button{border-color:var(--edge)}.organise aside .notice ul{padding-left:1.2em}#steps:focus{outline:none}#steps{scroll-margin-top:calc(var(--bar) + 16px)}
+@media(max-width:900px){.organise .rows>.place{grid-template-columns:minmax(0,1fr)}}
 /* signing a change: the ways to decide weigh the same */
 .decide .ways>button{flex:1 1 140px;max-width:220px}#signature{scroll-margin-top:calc(var(--bar) + 16px)}.quote:is(p){white-space:pre-wrap}.panel h3+ul.links{gap:var(--s2) var(--s5)}
 /* the inbox, and a proposal sentence by sentence */

@@ -91,6 +91,48 @@ def decide(db, company, key, version, state, by, answer="", then=lambda c: None)
         then(c)
 
 
+# ---- Those that change article with a draft that splits or joins some (draft_step)
+
+def steps(db, draft):
+    """What each step of a draft does with the tests, in order: [{"items": {id: [the article it had, the one it has now]}, "phrases": {...}}]."""
+    return [r["tests"] for r in db.all("select body->'tests' as tests from draft_step where draft = %s order by id", draft)]
+
+
+def steps_of(db, release):
+    """The same for a release that was built to test a draft. Once it is published, the tests have changed already."""
+    row = db.one("select d.id from release r join draft d on d.id = r.draft where r.id = %s and d.state <> 'published'", release)
+    return steps(db, row["id"]) if row else []
+
+
+def followed(all_, group, id, card):
+    """The article of a test or a phrase after those steps. One that somebody has changed meanwhile stays as it is. All those of an article that was joined to another, `all`, go with it."""
+    for step in all_:
+        was, now = step[group].get(str(id)) or step.get("all") or (None, None)
+        card = now if was and was == card else card
+    return card
+
+
+def apply(c, company, draft, by):
+    """Leaves the tests and the phrases of a draft in their new articles, inside the transaction that publishes it."""
+    all_ = [r["tests"] for r in c.execute("select body->'tests' as tests from draft_step where draft = %s order by id", (draft,)).fetchall()]
+    if not all_:
+        return
+    _lock(c, company)
+    waiting = c.execute("select id, version, body from test_item where company = %s and state = 'proposed'", (company,)).fetchall()
+    for key, old in _current(c, company).items():
+        card = old["body"].get("card")
+        if (now := followed(all_, "items", key, card)) != card:
+            _save(c, company, key, old["kind"], old["position"], {**old["body"], "card": now}, "desk", old["state"], by, examples=old["examples"], why="Its article was organised in another way")
+    for w in waiting:      # what somebody has corrected goes on waiting, for the article where it is now
+        card = w["body"].get("card")
+        c.execute("update test_item set state = 'proposed', body = %s where company = %s and id = %s and version = %s", (as_jsonb({**w["body"], **({"card": followed(all_, "items", w["id"], card)} if card else {})}), company, w["id"], w["version"]))
+    ids, gone = [int(k) for step in all_ for k in step["phrases"]], [step["all"][0] for step in all_ if step.get("all")]
+    for r in c.execute("select id, article from phrase where company = %s and (id = any(%s) or article = any(%s))", (company, ids, gone)).fetchall():
+        if (now := followed(all_, "phrases", r["id"], r["article"])) != r["article"]:
+            c.execute("""update phrase set article = %s, topic = coalesce((select s.topic from source_card s join release r on r.id = s.release
+                         where r.company = %s and r.active and s.kind = 'article' and s.id = %s), topic) where id = %s""", (now, company, now, r["id"]))
+
+
 def current(db, company):
     """Those that run now, in order. Each one with its id, its version and its set (`kind`)."""
     rows = db.all("select id, version, kind, body from test_item where company = %s and current and state = 'active' order by position, id", company)
