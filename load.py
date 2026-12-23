@@ -11,7 +11,7 @@ import items
 from assistant.db import Database
 from assistant.loading import activate, build, companies, delete, from_files, load, seed
 from assistant.settings import of_file
-from desk import people
+from desk import finding, people
 
 
 def draft(db, company, note):
@@ -61,6 +61,7 @@ def main():
                     seed(db, company)
                 people.seed(db, company)
                 items.seed(db, company)
+                finding.questions(db, company)
         show(db)
     except ValueError as error:
         raise SystemExit(str(error))

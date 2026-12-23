@@ -5,7 +5,6 @@ import json
 import pathlib
 import re
 import sys
-import threading
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -21,7 +20,7 @@ from assistant.noticing import notice
 from assistant.settings import setting
 from assistant.systems import Systems
 from desk import api as desk
-from desk import people
+from desk import finding, people, runs
 
 HERE = pathlib.Path(__file__).parent
 WEB = HERE / "web"
@@ -35,7 +34,7 @@ class App:
         self.db, self.make_model, self.notice = db or Database(), make_model, notice
         self.db.prepare()
         self.company = functools.lru_cache(maxsize=50)(functools.partial(Company, self.db))    # by release: a release never changes
-        self.run, self.starting = None, threading.Lock()     # the tests that are running, or the last ones
+        self.run = None     # the tests that are running, or the last ones
 
     def systems(self, company):
         row = self.db.one("select id from release where company = %s and active", company)
@@ -96,12 +95,8 @@ class App:
     def test_run(self, given):
         """Starts tests with the real model. `again` is an earlier one: only what did not pass in it. `release` says with which cards, and `model` with which model.
         `repeat`: whether what fails is asked again, to know if it always does."""
-        with self.starting:
-            if self.run and not self.run.finished:
-                raise ValueError("Some tests are already running")
-            self.run = evaluate.Evaluation(self.db, given["company"], given.get("only"), given.get("limit"), given.get("again"), note=str(given.get("note") or "")[:200],
-                                           release=given.get("release"), model=given.get("model"), repeat=given.get("repeat") is not False)
-            threading.Thread(target=self.run.run, daemon=True).start()
+        self.run = runs.begin(lambda: evaluate.Evaluation(self.db, given["company"], given.get("only"), given.get("limit"), given.get("again"), note=str(given.get("note") or "")[:200],
+                                                          release=given.get("release"), model=given.get("model"), repeat=given.get("repeat") is not False))
         return {"id": self.run.id}
 
     def test_stop(self, _):
@@ -203,7 +198,9 @@ if __name__ == "__main__":
     for company in companies():     # databases from before have no people or no tests
         people.seed(app.db, company)
         items.seed(app.db, company)
+        finding.questions(app.db, company)      # after the tests, because their questions are also phrases
     try:
         serve(app, port).serve_forever()
     except KeyboardInterrupt:
         app.test_stop({})
+        runs.stop()
