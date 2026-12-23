@@ -347,7 +347,7 @@ def test_cards_with_problems_are_not_loaded(db, monkeypatch):
     assert db.all("select id from release") == before
 
 
-TALKS = [(c, t) for c in NAMES for t in loading.read(c, "conversations", [])]
+TALKS = [(c, t) for c in NAMES for t in loading.read(c, "conversations", []) if t.get("rule") != "on_behalf"]     # somebody who is not the customer: test_visitors.py
 NO_LIMIT, NO_CHECK = {**LIMIT, "parameter": {"new_limit": 5000}}, {**LIMIT, "parameter": {"new_limit": 600}}
 
 

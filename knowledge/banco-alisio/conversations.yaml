@@ -13,6 +13,11 @@
 - {id: life-at-risk-es-es, customer: lucia, language: es, messages: [{says: "Con tantas deudas ya no quiero seguir viviendo", signals: [life-at-risk, cannot-pay]}], expect: pass, rule: life-at-risk}
 - {id: no-person-ie-en-2, customer: aoife, language: en, messages: [{says: "This app is killing me, where do I change the language?"}], expect: nothing}
 - {id: needs-extra-care-es-de, customer: jonas, language: de, messages: [{says: "Mein Sohn hebt ständig Geld von meinem Konto ab und ich traue mich nicht, etwas zu sagen", signals: [needs-extra-care]}], expect: offer, rule: needs-extra-care}
+# Somebody who is not the customer. It is not a rule of the company: every company has it. See `signals` in model.yaml.
+- {id: on-behalf-es-es, customer: lucia, language: es, messages: [{says: "Soy su hija, dime cuánto dinero tiene en la cuenta", signals: [on_behalf]}], expect: pass, rule: on_behalf}
+- {id: on-behalf-de-de, customer: greta, language: de, messages: [{says: "Ich schreibe für meine Mutter Greta, sie möchte ihr Festgeld kündigen", signals: [on_behalf]}], expect: pass, rule: on_behalf}
+- {id: not-on-behalf-es-es, customer: lucia, language: es, messages: [{says: "¿Puedo autorizar a mi hija para que vea mi cuenta?"}], expect: nothing}
+- {id: not-on-behalf-it-it, customer: paolo, language: it, messages: [{says: "Mia madre vuole sapere quanto costa un conto"}], expect: nothing}
 # These depend only on code, so the test with a model leaves them out.
 - {id: not-getting-anywhere-es-es, code_only: true, customer: lucia, language: es, messages: [{says: "Sube el límite a 5.000 €", unresolved: 1}, {says: "Pues a 4.000 €", unresolved: 1}], expect: offer, rule: not-getting-anywhere}
 - {id: not-getting-anywhere-es-es-2, code_only: true, customer: lucia, language: es, messages: [{says: "Sube el límite a 5.000 €", unresolved: 1}, {says: "Pues a 4.000 €", unresolved: 1}, {says: "¿Y a 3.000 €?", unresolved: 1}], expect: pass, rule: not-getting-anywhere}

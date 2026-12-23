@@ -24,6 +24,7 @@ class Noticed(BaseModel):
 
 def notice(company, model, text, earlier):
     listed = [{f: r[f] for f in ("id", "signal", "does_not_count") if f in r} for r in company.cards["escalation"].values() if "signal" in r]
+    listed += [{"id": key, **s} for key, s in company.model.get("signals", {}).items()]      # those that every company has
     prompt = PROMPT.format(company=company.info["name"], signals=as_json(listed)) + f"\nLanguage codes: {', '.join(company.languages['languages'])}"
     reader = Agent(model=model, system_prompt=prompt, callback_handler=None)
     found = reader(as_json({"earlier": earlier, "last_message": text}), structured_output_model=Noticed).structured_output

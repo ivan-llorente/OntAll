@@ -1,27 +1,28 @@
 """What the customer's page may ask the server for: POST /api/chat/<name>. Nothing outside CALLS can be called.
 It answers only with what a customer may read: never the rules, the trace, the names that the program uses or why something failed."""
 import json
+import re
 import traceback
 
+from . import chat as talk
 from . import checking
 from .chat import SAME, Busy, start, to_a_person
 from .db import as_jsonb
-from .loading import FOLDER, check
+from .hiding import hide
+from .loading import teams
+from .systems import Systems
 
 WRONG = ("not_true", "no_answer", "not_clear")      # what can be said of a reply
 ALL_DAY = ("24 hours", "24/7")                       # how a card says that there is always somebody
 LONGEST, NOTE = 4000, 1000
-
-
-def teams(company):
-    return (check.read(FOLDER / "settings.yaml").get(company) or {}).get("chat") or {}
+NOBODY = ("visitor", "representative")               # who may come in without being a customer
 
 
 def words(given, name, most):
     value = given.get(name)
     if not isinstance(value, str) or "\0" in value:
         raise ValueError(f"{name} is not a text")
-    return value.strip()[:most]
+    return hide(value).strip()[:most]       # the number of a card or a code does not go further than here
 
 
 def language(given):
@@ -37,9 +38,27 @@ def mine(app, given):
     return row
 
 
+def systems_of(app, row):
+    return Systems(app.db, app.company(row["company"], row["release"]), row["space"])
+
+
+def identified(row):
+    return row["session"].get("kind", "customer") == "customer"
+
+
+def contact(given):
+    """The name and telephone to call. Nothing says whether they are of a customer: nobody looks."""
+    name, phone = words(given, "name", 100), given.get("phone")
+    good = isinstance(phone, str) and re.fullmatch(r"\+?[\d ().\-/]{6,25}", phone.strip()) and 6 <= len(re.sub(r"\D", "", phone)) <= 15 and hide(phone) == phone
+    if not name or not good:
+        raise ValueError("a name and a telephone are needed")
+    return {"name": name, "phone": phone.strip()}
+
+
 def team(company, market, department):
-    """How a team is called in each language, and when there are people."""
-    hours = company.group(market, "customer", "department")[department]["human_hours"]
+    """How a team is called in each language, and when there are people. Without a country, only if it is the same in all of them."""
+    every = {company.group(m, "customer", "department")[department]["human_hours"] for m in ([market] if market else company.info["markets"]) if department in company.group(m, "customer", "department")}
+    hours = every.pop() if len(every) == 1 else ""
     return {"names": {x: company.department(department, x) for x in company.languages["languages"]}, "hours": hours, "all_day": hours.strip().lower() in ALL_DAY}
 
 
@@ -56,6 +75,8 @@ def open_page(app, given):
     if not texts or not texts.keys() >= company.model["interface_texts"].keys() or not company.languages.get("action_texts"):
         return {"missing": "The published content is from before this page. Run: python load.py"}
     result = {"company": folder, "name": names[folder], "customers": [{"id": k, "name": c["name"], "market": markets[c["market"]]["name"]} for k, c in customers.items()]}
+    if given.get("as") in NOBODY:
+        return visitors_page(company, result, given["as"])
     customer = customers.get(given.get("customer")) if isinstance(given.get("customer"), str) else None
     if not customer:
         return result
@@ -63,21 +84,40 @@ def open_page(app, given):
     first = market["languages"]
     return {**result, "customer": customer["name"], "main": market["main"], "countries": company.languages["markets"][customer["market"]],
             "languages": {"here": first, "others": sorted((x for x in company.languages["languages"] if x not in first), key=lambda x: texts["language_name"][x])},
-            "texts": {k: v for k, v in texts.items() if k != "native_review"}, "urgent": team(company, customer["market"], urgent) if urgent else None}
+            "texts": {k: v for k, v in texts.items() if k != "native_review"}, "urgent": urgent_team(company, customer["market"], urgent)}
+
+
+def urgent_team(company, market, urgent):
+    """The team of the theft button and, for whoever is not identified, what is asked and what to do now."""
+    own = company.languages.get("urgent") or {}
+    return {**team(company, market, urgent), "happening": own.get("happening"), "options": own.get("options", [])} if urgent else None
+
+
+def visitors_page(company, page, kind):
+    texts, urgent = company.languages["interface_texts"], teams(company.folder).get("urgent")
+    if "visitor" not in company.model["assistants"]:
+        return {"missing": "The published content is from before visitors could come in. Run: python load.py"}
+    return {**page, "as": kind, "main": company.model["knowledge_language"], "markets": {m: company.languages["markets"][m] for m in company.info["markets"]},
+            "languages": {"here": [], "others": sorted(company.languages["languages"], key=lambda x: texts["language_name"][x])},
+            "texts": {k: v for k, v in texts.items() if k != "native_review"}, "urgent": urgent_team(company, None, urgent)}
 
 
 def begin(app, given):
+    if given.get("as") in NOBODY:
+        return {"id": start(app.systems(given.get("company")), kind=given["as"], language=language(given), speaks=given.get("speaks"))}
     return {"id": start(app.systems(given.get("company")), words(given, "customer", 200), language=language(given))}
 
 
-def shown(app, row, r):
-    """A turn, as the customer gets it."""
-    company, session = app.company(row["company"], row["release"]), row["session"]
-    pieces = company.pieces(session["market"], "customer", r["used"]) if r["reply"] else []
-    topics = company.group(session["market"], "customer", "topic")
+def shown(app, row, r, written=None, text=None):
+    """A turn, as the customer gets it. `written` and `text`: what they wrote and what was kept of it."""
+    company, who = app.company(row["company"], row["release"]), "customer" if r["kind"] == "customer" else "visitor"
+    pieces = company.pieces(r["market"], who, r["used"]) if r["reply"] else []
+    topics = company.group(r["market"], who, "topic")
     return {"message": r["message"], "language": r["language"], "first": r["first"], "results": r["results"], "checking": r["checking"], "reply": r["reply"], "notices": r["notices"],
             "question": r["question"] and {k: r["question"][k] for k in ("kind", "text", "card")},
-            "sources": pieces, "looked": [topics[t]["name"] for t in r["looked"]] if r["reply"] and not pieces else []}
+            "sources": pieces, "looked": [topics[t]["name"] for t in r["looked"] if t in topics] if r["reply"] and not pieces else [],
+            **({"as": r["kind"], "market": r["market"], "contact": r["contact"]} if r["kind"] != "customer" else {}),
+            **({"said": text} if text != written else {})}
 
 
 def message(app, given):
@@ -87,7 +127,14 @@ def message(app, given):
     # Written down first: if the model is down, whoever is called with the button still gets it
     app.db.run("update conversation set session = jsonb_set(session, '{last_words}', %s) where id = %s", as_jsonb(text), given["id"])
     with app.turn(given, language(given)) as chat:
-        return shown(app, row, chat.send(text))
+        return shown(app, row, chat.send(text), given["text"].strip()[:LONGEST], text)
+
+
+def country(app, given):
+    """A visitor chooses the country, or another one."""
+    row = mine(app, given)
+    with app.turn(given, language(given)) as chat:
+        return shown(app, row, chat.choose(given.get("market")))
 
 
 def answer_question(app, given):
@@ -116,8 +163,32 @@ def person(app, given):
         raise ValueError("there is no such team")
     done = to_a_person(app.db, given["id"], own, asked, given.get("unsure") is True, given.get("urgent") is True, app.company, chosen)
     if done["to"]:
+        asks = {} if identified(row) else {"contact": not systems_of(app, row).contact(given["id"])}
+        return {"texts": done["texts"], "already": done["already"], "team": team(company, market, done["to"]), **asks}
+    return {"teams": [{"id": k, "names": team(company, market, k)["names"]} for k in company.group(market, "customer" if identified(row) else "visitor", "department")], "unsure": bool(own.get("unsure"))}
+
+
+def urgent(app, given):
+    """Theft or fraud, from somebody who is not identified: what happened and where to call them. It works without a model."""
+    row = mine(app, given)
+    own, browser = teams(row["company"]).get("urgent"), given.get("browser")
+    if not own or not isinstance(given.get("what"), str):
+        raise ValueError("this is not a warning")
+    company, market = app.company(row["company"], row["release"]), row["session"]["market"]
+    browser = browser if isinstance(browser, str) and 0 < len(browser) <= 64 and "\0" not in browser else "unknown"       # those that do not say it count together
+    done = talk.urgent(app.db, given["id"], own, given["what"], given.get("now") is True, contact(given), browser, app.company, language(given))
+    if done:
         return {"texts": done["texts"], "already": done["already"], "team": team(company, market, done["to"])}
-    return {"teams": [{"id": k, "names": team(company, market, k)["names"]} for k in company.group(market, "customer", "department")], "unsure": bool(own.get("unsure"))}
+    number, texts = company.phone(market, own), company.languages["urgent"]
+    return {"call": {x: texts["call_number"][x].replace("{number}", number) if number else texts["call"][x] for x in company.languages["languages"]}}
+
+
+def leave_contact(app, given):
+    """Where to call whoever is not identified, for a case that they already have."""
+    row, where = mine(app, given), contact(given)
+    if identified(row) or not systems_of(app, row).leave_contact(given["id"], where):
+        raise ValueError("there is no case for it")
+    return {}
 
 
 def report(app, given):
@@ -132,11 +203,11 @@ def report(app, given):
     cards = reply["used"] or [{"kind": "topic", "id": t} for t in reply["looked"]]
     app.db.run("""insert into fault_report (company, conversation, message, from_kind, kind, note, cards, release, market, language) values (%s, %s, %s, 'customer', %s, %s, %s, %s, %s, %s)
         on conflict (conversation, message, from_kind) do update set kind = excluded.kind, note = excluded.note, at = now()""",
-               row["company"], given["id"], number, kind, words({"note": given.get("note") or ""}, "note", NOTE), as_jsonb(cards), row["release"], row["session"]["market"], reply["language"])
+               row["company"], given["id"], number, kind, words({"note": given.get("note") or ""}, "note", NOTE), as_jsonb(cards), row["release"], reply.get("market") or row["session"]["market"], reply["language"])
     return {}
 
 
-CALLS = {"open": open_page, "start": begin, "message": message, "answer": answer_question, "simpler": simpler, "news": news, "person": person, "report": report}
+CALLS = {"open": open_page, "start": begin, "message": message, "answer": answer_question, "simpler": simpler, "news": news, "person": person, "country": country, "urgent": urgent, "contact": leave_contact, "report": report}
 
 
 def answer(app, name, body):
