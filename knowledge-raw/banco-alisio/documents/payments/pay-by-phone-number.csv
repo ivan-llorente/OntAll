@@ -1,0 +1,7 @@
+country,scheme,available in our app,reference,comment
+ES,Bizum,yes,https://www.raconteur.net/technology/europe-is-building-a-payments-network-of-its-own,
+PT,MB WAY,yes,https://www.raconteur.net/technology/europe-is-building-a-payments-network-of-its-own,
+IT,BANCOMAT Pay,yes,https://www.raconteur.net/technology/europe-is-building-a-payments-network-of-its-own,
+DE,Wero,yes,https://stripe.com/resources/more/wero-how-europes-unified-digital-wallet-is-changing-payments,
+FR,Wero,yes,https://stripe.com/resources/more/wero-how-europes-unified-digital-wallet-is-changing-payments,launched after DE
+IE,,,,ask Payments

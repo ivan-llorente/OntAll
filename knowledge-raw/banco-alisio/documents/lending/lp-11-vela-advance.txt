@@ -1,0 +1,4 @@
+LP-11 VELA ADVANCE                                    in force: 2026-02-01
+Who: freelancers holding a Vela account. Spain and Portugal only.
+What: advance on an issued invoice, up to 5,000 EUR.
+Cost: 2 % of the invoice. Term: 90 days.

@@ -1,0 +1,19 @@
+operation,assistant can run it,customer must,who else,notes
+See card,yes,be identified,,
+Block card,yes,confirm,,
+Unblock card,yes,confirm + SCA,,
+Change daily limit,yes,confirm + SCA,,see app release notes for exceptions
+Return direct debit,yes,confirm,,
+Close account,no,confirm,Accounts agent,
+Cancel scheduled transfer,yes,confirm,,
+Send money,no,sign in the app,,
+Defer instalment,yes,confirm + SCA,,
+Change charge day,no,confirm,Lending agent,not shown to customers
+Request loan,no,confirm,Lending agent,assistant collects amount and months
+Stop deposit renewal,yes,confirm,,
+Cancel deposit,no,confirm,Savings agent,
+Open dispute,yes,confirm,,
+Close fraud alert,no,,Security agent,not shown to customers
+Open complaint,yes,confirm,,
+Change phone number,yes,confirm + SCA,,
+Goodwill credit,no,confirm,any agent,not shown to customers

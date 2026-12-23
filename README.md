@@ -51,6 +51,7 @@ Every page has the same header, with the menu, the company and who you are. When
 | **Drafts** | `/drafts/<number>` | Changes to the content that customers do not see: the texts, what each country has of its own, the sources and the facts that are missing, with what the assistant would see. It saves by itself. **Does it improve?** tests it against what is published with the real model, which costs money: whether its topics are found, whether the neighbouring ones lose, and both answers side by side. You can also try two wordings of a topic. **Ask for a signature** says how risky the change is and why, which code calculates, and sends it to whoever can sign it |
 | **Inbox** | `/inbox` | The proposals that wait for your signature, in the order in which to look at them and with why; those you sent and what became of them; and what is yours to look at: changes published with another person's signature, and what customers say is wrong. Nothing can be approved from the list |
 | **Review** | `/reviews/<draft>` | One proposal: what changes, what proves each sentence, what the chat would answer, which countries it reaches, and the decision. In high risk you first say what proves a sentence, and without a source it cannot be approved. Nobody signs what they have edited. One signature publishes a change at once, as a new release; a company can ask for two or three (`signatures.*` in the settings) |
+| **Sources** | `/sources/<number>` | The company's documents (PDF, DOCX, web pages, tables, emails, transcripts...), read passage by passage with the place and the notes of each one. Somebody of each department says how much each document weighs; the AI never does. Customers' data is hidden before saving, and a new version is compared with the earlier one. The chat does not search in them, and they do not become cards yet |
 | **How topics are found** | `/finding/<topic>` | Asks the real model with many phrases, in the customers' languages, and looks only at which topic it opens first: which ones are missed, what opens instead and which word may confuse them. In what customers get or in a draft. The test questions are already there; people add their own, and the model can suggest more. It costs money, less than a whole conversation |
 | **Experiments** | `/experiments/<number>` | Runs the prepared tests with the real model, shows each reply with what happened inside, and keeps the history of every run to compare them (`?against=<number>`), also with another model. What fails is asked five more times, to tell what always fails from what sometimes passes. It costs money; the price it shows is an estimate from your last run |
 | **How it works** | `/how-it-works` | Explains the design to somebody new, follows a request through every call to the model and every SQL statement, and compares it with a vector RAG that does the same. It is one file, `how-it-works.html`, that also opens on its own. Run `python explain.py` after changing the cards, the code or `web/style.css` |
@@ -100,6 +101,7 @@ The cards' `escalations` say when to offer a person and when to pass the convers
 - **Room to grow.** Above `INDEX_LIMIT` topics, the prompt lists only the teams and the agent gets `find_topics`. It searches names and questions of topics to know which one to open. It is still not RAG: no loose fragments reach the model, only whole topics with their rules.
 
 ```bash
+python load.py banco-alisio --sources     # the 27 invented documents of the bank, in Sources, each one waiting for its weight
 python load.py --list                     # what is loaded: * is what customers use, test what they never had
 python load.py banco-alisio --draft       # builds a release to test. Then: evaluate.py --release N, or Cards in Experiments
 python load.py banco-alisio --use 7       # publishes it, or goes back to an earlier one
@@ -115,7 +117,7 @@ docker compose down                       # stop it; add -v to delete the data t
 
 The tables are made by the files in `migrations/`, plain SQL with a number, as in Flyway. [yoyo](https://ollycope.com/software/yoyo/latest/) runs the ones a database lacks, each in a transaction, and notes them in the database itself. `server.py`, `load.py` and `evaluate.py` do it when they start.
 
-To change something, add `0015.what-it-does.sql`, beginning with `-- depends: 0014.signatures`. Never edit a file that has already run somewhere: it would not run again, and nothing would warn you. The contents, that is the cards, do not go here: they come in with `load.py`, as releases.
+To change something, add `0016.what-it-does.sql`, beginning with `-- depends: 0015.sources`. Never edit a file that has already run somewhere: it would not run again, and nothing would warn you. The contents, that is the cards, do not go here: they come in with `load.py`, as releases.
 
 ```bash
 python migrate.py --list                  # what this database has and what it lacks
@@ -136,6 +138,7 @@ About 110 actions per second, ten at a time, each one asked for and read again. 
 | File | What it does |
 |---|---|
 | `knowledge/` | The cards: 510 articles of the bank, and the shop. `model.yaml` says what a card can be, `check.py` checks them and holds the gate, and `settings.yaml` says what the simulated systems do, the examples of the page, the time zone of each country, the teams that the customer's page calls and, under `settings:`, the starting values that a company changes. Only `load.py` reads the cards |
+| `knowledge-raw/` | The bank's loose documents, invented, with what has to be noticed in them (`expected.yaml`) and which cards should come out of each (`coverage.yaml`) |
 | `migrations/` | The tables, with a comment on each, in the order in which they were added |
 | `migrate.py` | Runs the migrations that a database lacks, or lists them |
 | `assistant/loading.py` | From files to releases. The content ingesters will write here |
@@ -150,7 +153,7 @@ About 110 actions per second, ten at a time, each one asked for and read again. 
 | `assistant/changes.py` | The card to confirm and how each action ended, in the customer's words, without the model |
 | `assistant/checking.py` | Reads again, in the background, the actions that nobody answered |
 | `assistant/db.py` | The connection, the customer's role, and where Strands saves conversations |
-| `desk/` | The server's side of the pages that depend on who you are: `people.py` has the people, their permissions and the record of what they do, `content.py` reads the content, `drafts.py` changes it without customers noticing and builds the release to test each draft, `finding.py` measures which topic opens and keeps the phrases, `testing.py` tests a draft against what is published, `risk.py` says how risky a change is, `signing.py` who signs it, `evidence.py` what proves each sentence, `inbox.py` what waits for each person, `publishing.py` makes it reach customers, `runs.py` lets one long run go at a time, `wording.py` says its problems in plain words, and `api.py` has what the page can ask for |
+| `desk/` | The server's side of the pages that depend on who you are: `people.py` has the people, their permissions and the record of what they do, `content.py` reads the content, `drafts.py` changes it without customers noticing and builds the release to test each draft, `finding.py` measures which topic opens and keeps the phrases, `testing.py` tests a draft against what is published, `risk.py` says how risky a change is, `signing.py` who signs it, `evidence.py` what proves each sentence, `inbox.py` what waits for each person, `publishing.py` makes it reach customers, `sources.py` keeps the documents, `reading.py` turns each type of file into passages, `hiding.py` takes customers' data out of them, `runs.py` lets one long run go at a time, `wording.py` says its problems in plain words, and `api.py` has what the page can ask for |
 | `web/` | The pages, in plain JavaScript: `customer.html` and `customer.js` are the customer's, and the others are for the staff: `frame.js` is the header and what they share, `style.css` the design of all of them, and each page is a module with the name of its address |
 | `server.py`, `how-it-works.html` | The local web server, and the page that explains it all |
 | `explain.py` | Plays the messages of `how-it-works.html`, records each step and statement, and writes it into the page |
@@ -210,7 +213,8 @@ Loading cards and "Reset data" do not touch the history. Deleting the Docker vol
 
 ## Not here
 
-- Loading unstructured documents. The cards are already written.
+- Turning documents into cards. **Sources** reads them, but the cards are already written. Images are not read, and a PDF loses the shape of its tables.
+- Finding every name in a document. It looks for patterns, so whoever loads one has to look at it first.
 - Real sign-in and identity checks. You choose the customer, or the person of the console, in a list, and a button imitates the app.
 - Real company systems, or what publishing needs: users, encryption, backups, how long data is kept. The page only answers on your own computer.
 - Going back to an earlier version from the page: `load.py --use` does it. Policies, actions, escalations and the words of each language cannot be written in a draft yet.
