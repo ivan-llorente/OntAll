@@ -13,7 +13,7 @@ from assistant.chat import Conversation, start
 from assistant.knowledge import Company
 from assistant.loading import check
 from assistant.systems import Systems
-from desk import api, drafts, runs, testing
+from desk import api, drafts, full_check, runs, testing
 
 HANDOVER, EMERGENCY = "approved_texts.handover", "approved_texts.emergency"
 SPOKEN = "Pásote con {department}. Xa teñen o que me contaches."
@@ -24,6 +24,7 @@ def desk(db, published, monkeypatch):
     """What the page can ask, as anybody of the staff. At the end everything is as it was. The drafts need no test, except where it is tested."""
     ready, on = testing.ready, {"test": False}
     monkeypatch.setattr(testing, "ready", lambda db, draft: ready(db, draft) if on["test"] else {"ok": True, "state": "tested", "reasons": []})
+    monkeypatch.setattr(full_check, "ready", lambda *_: {"ok": True, "state": "ok", "reasons": []})
     last = {t: db.one(f"select coalesce(max(id), 0) as n from {t}")["n"] for t in ("draft", "text_review", "text_question")}
     release = db.one("select max(id) as id from release")["id"]
 

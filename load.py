@@ -5,11 +5,14 @@ python load.py banco-alisio --draft    builds a release to test: customers keep 
 python load.py banco-alisio --replace  loads its files although somebody has changed the published content in the console, and undoes those changes
 python load.py banco-alisio --export FOLDER  writes the published cards and texts as files, also what was changed in the console
 python load.py banco-alisio --sources  loads the invented documents of knowledge-raw/ in Sources, without a weight
+python load.py banco-alisio --reserved FILE  loads questions that whoever writes the content does not see, from a file outside this folder
 python load.py --list                  shows what is loaded. * is what customers use, and test what they never had
 python load.py banco-alisio --use 3    publishes release 3: one that was tested, or an earlier one
 python load.py banco-alisio --delete 7 deletes a release that nobody uses"""
 import argparse
 import pathlib
+
+import yaml
 
 import items
 from assistant.db import Database
@@ -31,6 +34,25 @@ def write(db, company, folder):
           f"\nTo load them, put them in {pathlib.Path('knowledge', company)} in the place of these files: {', '.join(old)}.")
 
 
+def reserve(db, company, file):
+    """This folder is public, so they are not read from it. Their texts are not shown here either."""
+    path = pathlib.Path(file).resolve()
+    if path.is_relative_to(FOLDER.resolve().parent):
+        raise ValueError("The reserved questions cannot be inside this folder, because it is published with the rest. Move the file to another place.")
+    if not path.is_file():
+        raise ValueError(f"There is no file {file}")
+    try:
+        tests = check.read(path)
+    except yaml.YAMLError:
+        raise ValueError(f"{file} is not written as YAML") from None
+    if not isinstance(tests, list) or not all(isinstance(x, dict) and isinstance(x.get("id"), str) for x in tests):
+        raise ValueError(f"{file} has to be a list of questions, each one with its id")
+    items.seed(db, company)
+    n = items.bring_reserved(db, company, tests)
+    finding.questions(db, company)
+    print(f"{n} reserved questions are new or have changed, of {len(tests)} in the file. Whoever writes the content does not see them.")
+
+
 def show(db):
     for r in db.all("""select r.*, (select count(*) from source_card where release = r.id and kind = 'article') as articles
                        from release r where company not like '%%~check' order by company, id"""):
@@ -49,15 +71,18 @@ def main():
     what.add_argument("--list", action="store_true")
     what.add_argument("--replace", action="store_true")
     what.add_argument("--export", metavar="FOLDER")
+    what.add_argument("--reserved", metavar="FILE", help="a list of questions, as in knowledge/<company>/questions.yaml. Each one may also say critical: scam, life, money or tax")
     options = options.parse_args()
-    if not options.company and (options.draft or options.sources or options.replace or options.export or options.use is not None or options.delete is not None):
-        raise SystemExit("Say which company: --draft, --sources, --use, --delete, --replace and --export need it")
+    if not options.company and (options.draft or options.sources or options.replace or options.export or options.reserved or options.use is not None or options.delete is not None):
+        raise SystemExit("Say which company: --draft, --sources, --use, --delete, --replace, --export and --reserved need it")
     db = Database()
     db.prepare()
     stopped = []
     try:
         if options.export:
             return write(db, options.company, options.export)
+        if options.reserved:
+            return reserve(db, options.company, options.reserved)
         if not (options.list or options.use is not None or options.delete is not None):
             for company in [options.company] if options.company else companies():
                 of_file(company)      # a wrong setting stops everything before anything is loaded

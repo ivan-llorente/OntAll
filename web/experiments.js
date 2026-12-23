@@ -8,7 +8,7 @@ const dollars = n => n < 0.01 ? "less than $0.01" : `$${n.toFixed(2)}`;
 const exact = n => n < 0.01 ? `$${Number(n.toPrecision(2))}` : `$${n.toFixed(3)}`;       // of one conversation, where every tenth of a cent counts
 const seconds = n => `${n < 10 ? n.toFixed(1) : Math.round(n)} s`;
 const when = at => new Date(at).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
-const ran = r => r.chosen.again ? `What did not pass in ${r.chosen.again}` : r.source ? "From a file" : [SETS[r.chosen.only] || (r.chosen.limit ? "" : "Everything"), r.chosen.limit ? `${r.chosen.only ? "some" : "Short test"}` : ""].filter(Boolean).join(", ");
+const ran = r => r.purpose === "check" ? "Full check" : r.chosen.again ? `What did not pass in ${r.chosen.again}` : r.source ? "From a file" : [SETS[r.chosen.only] || (r.chosen.limit ? "" : "Everything"), r.chosen.limit ? `${r.chosen.only ? "some" : "Short test"}` : ""].filter(Boolean).join(", ");
 const cards = r => r.release ? `Release ${r.release}${r.unpublished ? ", not published" : ""}${r.release_note ? `, ${r.release_note}` : ""}` : "Not known";
 const wrong = x => x.outcome === "fail", checked = x => wrong(x) || x.outcome === "pass";      // the others gave no result: no answer came, or their card is not there
 const good = r => `${r.good} of ${r.done}`, apart = r => r.tried - r.done;
@@ -72,18 +72,19 @@ export async function show(box, desk, id, item) {
       ...(ready ? [cost] : [noModel(models[0])]), sets, error);
 
     const heads = ["No.", "When", "What ran", "Model", "Cards", "Program", "As expected", "Cost", "Time each", "Note"], figures = ["As expected", "Cost", "Time each"], extra = ["Program", "Model"];
-    const body = make("tbody", "", ...runs.map(r => {
+    const listed = some_ => { const body = make("tbody", "", ...some_.map(r => {
       const values = [link(String(r.id), address(`/experiments/${r.id}`), "open"), when(r.started), ran(r), r.model, cards(r), r.code || "Not known", good(r) + (apart(r) ? `, ${apart(r)} without a result` : ""), r.cost === null ? "" : dollars(r.cost), r.seconds === null ? "" : seconds(r.seconds), r.note];
       values[0].setAttribute("aria-label", `Open experiment ${r.id}`);
       const tr = make("tr", "", ...values.map((x, n) => { const td = make("td", figures.includes(heads[n]) ? "num" : extra.includes(heads[n]) ? "extra" : "", x); td.dataset.of = heads[n]; return td; }));
       tr.onclick = e => { if (!e.target.closest("a")) values[0].click(); };
       return tr;
     }));
-    const table = make("table", "", make("thead", "", make("tr", "", ...heads.map(x => { const th = make("th", figures.includes(x) ? "num" : "", x); th.scope = "col"; return th; }))), body);
-    const history = make("section", "panel", make("h2", "", "History"), runs.length ? make("div", "table opens", table) : make("p", "note", "Nothing yet. Each run is kept here with its model, its cards and its version of the program."));
+    return make("div", "table opens", make("table", "", make("thead", "", make("tr", "", ...heads.map(x => { const th = make("th", figures.includes(x) ? "num" : "", x); th.scope = "col"; return th; }))), body)); };
+    const own = runs.filter(r => r.purpose !== "check"), checks = runs.filter(r => r.purpose === "check");
+    const history = make("section", "panel", make("h2", "", "History"), own.length ? listed(own) : make("p", "note", "Nothing yet. Each run is kept here with its model, its cards and its version of the program."));
     const now = make("div", "notice", make("p", "", `Experiment ${running} is running.`), make("div", "row push", link("See how it goes", address(`/experiments/${running}`), "button"), stop()));
     box.append(make("div", "head", make("div", "", make("h1", "", "Experiments"), make("p", "note", "Prepared questions, requests and conversations, run with the real model and checked with fixed rules: the right topic, the figure for that market, the action that should come out, and the language. They do not judge whether the text sounds natural, so read the replies.")), link("See the tests", address("/tests"), "button")),
-      ...(running ? [now] : []), form, history);
+      ...(running ? [now] : []), form, history, ...(checks.length ? [make("section", "panel", make("h2", "", "Full checks"), make("p", "note", "Before a draft is signed, all the tests run with it and with what customers use. Each check has two, one for each side."), listed(checks))] : []));
     if (running) setTimeout(async function look() {     // when it ends, the page can run others
       if (!alive()) return;
       try { if (!(await api("test_report", { id: running })).running) return alive() && visitSame(); } catch { /* it asks again */ }
@@ -130,7 +131,7 @@ export async function show(box, desk, id, item) {
       const count = k => first.filter(x => change(x) === k).length, changed = count("fixed") + count("broken");
       const moved = [...before].filter(([x, y]) => x.item_version && y.item_version && x.item_version !== y.item_version).map(([x]) => x);
       const named = { topic: id => r.topics?.names[id] || words(id), language: id => r.names.languages[id] || id, market: id => r.names.markets[id] || id };
-      const where = x => [x.market ? named.market(x.market) : x.about, named.language(x.language)].filter(Boolean).join(", ");
+      const where = x => x.reserved ? "Not shown" : [x.market ? named.market(x.market) : x.about, named.language(x.language)].filter(Boolean).join(", ");
       const next = () => { const at = failed.findIndex(x => x.position === last); read(failed[(at + 1) % bad]); say(`Failure ${(at + 1) % bad + 1} of ${bad}`); };
       const parts = [];
       title.textContent = r.running ? `Experiment ${key} is running` : heading(r, failed, always);
@@ -140,7 +141,7 @@ export async function show(box, desk, id, item) {
       options(against, [["", "Nothing"], ...rest.map(x => [String(x.id), `${x.id}, ${when(x.started)}, ${good(x)}, ${x.model}`])], other ? String(other.id) : "");
       against.onchange = () => visit(`/experiments/${key}`, { against: against.value });
       const save = button("Download results", () => { const a = make("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(report, null, 1)], { type: "application/json" })); a.download = `experiment-${key}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
-      const same = r.source ? null : r.chosen.again ? { again: r.chosen.again } : { only: r.chosen.only, limit: r.chosen.limit };
+      const same = r.source || r.purpose === "check" ? null : r.chosen.again ? { again: r.chosen.again } : { only: r.chosen.only, limit: r.chosen.limit };
       const paintTop = () => {
         const can = same && r.planned && models.some(m => m.model === r.model && m.ready) && releases.some(x => x.id === r.release);
         const repeat = can && button(`Run it again (${r.planned}${priced(r.model, r.planned)})`, () => begin({ ...same, release: r.release, model: r.model }, fault, [repeat], key));
@@ -205,6 +206,7 @@ export async function show(box, desk, id, item) {
       }
 
       function test(x) {
+        if (x.reserved) return reservedOne(x);
         const y = before.get(x), c = change(x), rep = again(x), inside = [], tag = !checked(x) ? x.outcome === "error" ? "No answer" : "Not checked" : c === "fixed" || c === "broken" ? capital(c) : wrong(x) ? "Wrong" : "Right";
         const passes = wrong(x) && rep.all.find(z => z.outcome === "pass"), side = (name, z) => make("div", "", make("b", "small", name), ...said(z));
         if (y) inside.push(make("div", "versus", side(`Now, ${key}`, x), side(`Before, ${other.id}`, y)));
@@ -217,6 +219,10 @@ export async function show(box, desk, id, item) {
         const h3 = make("h3", "", x.asked); h3.tabIndex = -1;
         const box = make("article", "result", make("div", "stack", make("span", `tag ${wrong(x) ? "bad" : checked(x) ? "good" : ""}`, tag), make("span", "note small", where(x)), ...(wrong(x) ? [make("span", "note small", meaning(x))] : [])), h3, make("div", "stack", ...inside));
         box.id = `test-${x.position}`; return box;
+      }
+      function reservedOne(x) {      // what it asks and what was said are only for Quality, Risk and whoever audits
+        const rep = again(x), box = make("article", "result", make("div", "stack", make("span", `tag ${wrong(x) ? "bad" : checked(x) ? "good" : ""}`, wrong(x) ? "Wrong" : checked(x) ? "Right" : "No result")), make("h3", "", x.asked), make("p", "note", `It is reserved, so only how it ended is shown.${rep.all.length ? ` The other ${some(rep.all.length, "time", "times")}: ${tally(rep)}.` : ""}`));
+        box.querySelector("h3").tabIndex = -1; box.id = `test-${x.position}`; return box;
       }
       function trace(x) { return x.trace.length ? [kept(`inside-${x.position}-${x.attempt}`, fold("What happened inside", make("ol", "trace", ...x.trace.map(e => event(e)))))] : []; }
       function said(x) { return [...(x.outcome === "not_checked" ? [] : [make("p", "said-text", x.reply || "(no text)")]), ...(x.problems.length ? [make("p", wrong(x) ? "wrong" : "note", happened(x, named))] : [])]; }

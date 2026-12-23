@@ -2,6 +2,7 @@
 saving it, saved as ordinary edits that go together (a step), and undone whole. The tests of what changes article go with it."""
 import collections
 import datetime
+import hashlib
 import json
 from typing import Literal
 
@@ -86,12 +87,17 @@ def _near(place, ids, among, least=0.0):
 
 # ---- The tests that ask about an article
 
+def _key(group, id):
+    """How a page names a test. Without its id, which says what a question is about, and some are reserved."""
+    return f"{group}:{hashlib.sha256(str(id).encode()).hexdigest()[:12] if group == 'items' else id}"
+
+
 def _tests(place, id):
     """The test questions and the phrases about an article, as the draft leaves them: [{"key", "text", ...}]. The text of a reserved question is not shown."""
     steps, names, hide = items.steps(place.db, place.draft["id"]), place.documents["languages"]["languages"], setting(place.db, place.company, "tests.hide_reserved")
     def shown(key, kind, words, x, reserved=False):
         return {"key": key, "kind": kind, "text": "A reserved question" if reserved and hide else words, "country": place.markets.get(x["market"], {}).get("name", x["market"]), "language": names.get(x["language"], x["language"])}
-    found = [shown(f"items:{x['id']}", "question", x["asks"], x, x.get("reserved")) for kind, x in items.current(place.db, place.company) if kind == "questions" and items.followed(steps, "items", x["id"], x.get("card")) == id]
+    found = [shown(_key("items", x["id"]), "question", x["asks"], x, x.get("reserved")) for kind, x in items.current(place.db, place.company) if kind == "questions" and items.followed(steps, "items", x["id"], x.get("card")) == id]
     return found + [shown(f"phrases:{p['id']}", "phrase", p["text"], p) for p in place.db.all("select * from phrase where company = %s and state <> 'removed' and origin <> 'question' and article is not null order by id", place.company)
                     if items.followed(steps, "phrases", p["id"], p["article"]) == id]
 
@@ -99,10 +105,11 @@ def _tests(place, id):
 def _moves(place, was, now, keys):
     """What a step keeps of the tests that change article. The phrase that came from a test question goes with it."""
     steps, found = items.steps(place.db, place.draft["id"]), {"items": {}, "phrases": {}}
+    questions = {_key("items", x["id"]): x for kind, x in items.current(place.db, place.company) if kind == "questions"}
     for key in keys:
         group, _, id = key.partition(":")
-        found[group][id] = [was, now]
-    mine = {(x["market"], x["language"], x["asks"].lower()) for kind, x in items.current(place.db, place.company) if kind == "questions" and x["id"] in found["items"]}
+        found[group][questions[key]["id"] if group == "items" else id] = [was, now]
+    mine = {(x["market"], x["language"], x["asks"].lower()) for x in questions.values() if x["id"] in found["items"]}
     for p in place.db.all("select * from phrase where company = %s and origin = 'question' and state <> 'removed' and article is not null", place.company) if mine else []:
         if (p["market"], p["language"], p["text"].lower()) in mine and items.followed(steps, "phrases", p["id"], p["article"]) == was:
             found["phrases"][str(p["id"])] = [was, now]
@@ -285,7 +292,7 @@ def try_(db, company, who, given):
     op, result, body, tests, unsure = _made(place, given)
     names = {t["key"]: t for id in {was for group in GROUPS for was, _ in tests[group].values()} for t in _tests(place, id)}
     return {"says": body["says"], "pieces": _shown(place, result), "notices": result.notices, "lost": result.lost, "open": result.open, "rows": [{**r, "name": place.markets[r["market"]]["name"] if r["market"] != COMMON else "The common text"} for r in result.rows],
-            "tests": [names[k] for k in (f"{group}:{id}" for group in GROUPS for id in tests[group]) if k in names], "unsure": len(unsure), "ready": not result.open}
+            "tests": [names[k] for k in (_key(group, id) for group in GROUPS for id in tests[group]) if k in names], "unsure": len(unsure), "ready": not result.open}
 
 
 def _edit(c, draft, kind, id):

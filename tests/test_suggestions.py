@@ -10,7 +10,7 @@ from test_drafts import BANK, FEE, PRICE, SHOP, Draft, own
 from test_signing import decide, send, sent
 
 from assistant import agents, loading
-from desk import api, drafts, evidence, suggesting, suggestions, testing
+from desk import api, drafts, evidence, full_check, suggesting, suggestions, testing
 
 DOCUMENTS, CARDS = loading.from_files(BANK)
 MARKETS = DOCUMENTS["company"]["markets"]
@@ -22,6 +22,7 @@ SAVINGS = {"kind": "topic", "card": "savings-safety"}
 def desk(db, published, monkeypatch):
     """What the page can ask, as anybody of the staff, with drafts that need no test and the suggestions worked out. At the end everything is as it was."""
     monkeypatch.setattr(testing, "ready", lambda db, draft: {"ok": True, "state": "tested", "reasons": []})
+    monkeypatch.setattr(full_check, "ready", lambda *_: {"ok": True, "state": "ok", "reasons": []})
     monkeypatch.setattr(evidence, "question", lambda *_: None)
     last = db.one("select coalesce(max(id), 0) as n from draft")["n"]
     for company, release in published.items():

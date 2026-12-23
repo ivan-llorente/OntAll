@@ -17,17 +17,35 @@ export async function show(box, desk, item) {
   return one(box, desk, trail(link("Tests", address("/tests")), ...(/^\d{1,9}$/.test(asked.experiment ?? "") ? [link(`Experiment ${asked.experiment}`, address(`/experiments/${asked.experiment}`))] : [])), message, item, asked);
 }
 
-function all(box, desk, trail, { tests, write }) {
+/** Critical, with its reason, and reserved */
+const marks = (make, t, reasons) => [...(t.critical ? [make("span", "tag wait", `Critical: ${reasons[t.critical].toLowerCase()}${t.agreed ? "" : ", proposed"}`)] : []), ...(t.reserved ? [make("span", "tag other", "Reserved")] : [])];
+
+/** The critical questions that the files propose. They count when an owner has reviewed them */
+function review(desk, tests, reasons, agree) {
+  const { make, address, call, say, visit } = desk, waiting = tests.filter(t => t.critical && !t.agreed);
+  if (!waiting.length) return [];
+  const wrong = make("p", "wrong"), go = button("I have reviewed them: they are critical", async () => {
+    go.disabled = true; wrong.textContent = "";
+    try { await call("critical_agree", { ids: waiting.map(t => t.item) }); if (!desk.alive()) return; await visit("/tests"); say("Reviewed. A change cannot be signed if one of them gets worse."); } catch (e) { wrong.textContent = e.message; go.disabled = false; }
+  }, "main");
+  wrong.setAttribute("role", "alert");
+  return [make("section", "panel boxed waits", make("h2", "", `${many(waiting.length, "critical question")} to review`), make("p", "", "They are proposed. Until an owner reviews them they do not count as critical. Then, a change that makes one worse cannot be signed, whatever the reason."),
+    make("ul", "rows", ...waiting.map(t => make("li", "", link(t.asked, address(`/tests/${encodeURIComponent(t.item)}`)), make("p", "note", [reasons[t.critical], t.market, t.language].filter(Boolean).join(", "))))), ...(agree ? [wrong, make("div", "row", go), make("p", "note", "If one is not critical, Quality or Risk can take the mark off in its page.")] : [make("p", "note", "An owner of a department has to review them.")]))];
+}
+
+function all(box, desk, trail, { tests, write, hidden, reserved, reasons, agree }) {
   const { make, address } = desk, rows = make("div"), find = make("input"), count = make("p", "note"); find.type = "search"; count.setAttribute("aria-live", "polite");
   const paint = () => {
-    const wanted = find.value.trim().toLowerCase(), found = tests.filter(t => [t.asked, t.market, t.language, t.item].join(" ").toLowerCase().includes(wanted));
+    const wanted = find.value.trim().toLowerCase(), found = tests.filter(t => [t.asked, t.market, t.language, t.item, t.critical && "critical", t.reserved && "reserved"].join(" ").toLowerCase().includes(wanted));
     count.textContent = many(found.length, "test");
     rows.replaceChildren(found.length ? table(["Question", "Country and language", "What it looks for", "State"], found.map(t => [link(t.asked, address(`/tests/${encodeURIComponent(t.item)}`)), [t.market, t.language].filter(Boolean).join(", "),
       make("div", "", make("p", "note", SETS[t.kind]), ...(t.looks.length ? t.looks.map(([name, values]) => make("p", "", `${name}: ${values.join(", ")}`)) : [make("p", "", "Only which topic opens")])),
-      make("div", "row", ...[...(t.waits && t.state !== "proposed" ? ["proposed"] : []), t.state].map(s => make("span", STATE[s][1], STATE[s][0])))]), "tests") : make("p", "empty", tests.length ? "No test has those words." : "There are no tests in this company."));
+      make("div", "row", ...[...(t.waits && t.state !== "proposed" ? ["proposed"] : []), t.state].map(s => make("span", STATE[s][1], STATE[s][0])), ...marks(make, t, reasons))]), "tests") : make("p", "empty", tests.length ? "No test has those words." : "There are no tests in this company."));
   };
   find.oninput = paint; paint();
   box.append(trail, make("div", "head", make("div", "", make("h1", "", "Tests"), make("p", "note", "What the experiments ask, and what each reply has to say. Open one to correct how it is written.")), ...(write ? [link("Write a new question", address("/tests/new"), "button main")] : [])),
+    ...review(desk, tests, reasons, agree), ...(hidden ? [make("p", "note", `There ${hidden === 1 ? "is 1 reserved question" : `are ${hidden} reserved questions`} more, which only Quality and Risk read, so that nobody writes only to pass them.`)]
+      : reserved ? [make("p", "note", `${many(reserved.n, "reserved question")}. The aim is ${reserved.aim} for each topic: ${reserved.enough} of ${many(reserved.topics, "topic")} ${reserved.enough === 1 ? "has" : "have"} them.`)] : []),
     make("label", "field narrow", "Look for a test", find), count, rows);
 }
 
@@ -72,12 +90,26 @@ async function one(box, desk, trail, message, item, asked) {
 
   function paint() {
     const d = data, can = d.may.form || d.may.fact, [state, cls] = STATE[d.state], editing = d.state === "active" && can && (!d.waits || d.waits.mine);
-    heads.replaceChildren(make("div", "", make("h1", "", editing ? "Correct the test without giving the pass away" : "The test"), make("p", "quote", d.asked), make("p", "row", make("span", cls, state), make("span", "note", [SETS[d.kind], d.market, d.languages[d.language]].filter(Boolean).join(", ")))));
-    main.replaceChildren(...(saved ? [make("p", "notice good", saved)] : []), ...(d.waits ? [waiting(d.waits)] : []), section(editing ? "What is wrong with the test" : "What the test has today", parts()), ...(editing ? edit() : [closed(can)]), history());
+    heads.replaceChildren(make("div", "", make("h1", "", editing ? "Correct the test without giving the pass away" : "The test"), make("p", "quote", d.asked), make("p", "row", make("span", cls, state), make("span", "note", [SETS[d.kind], d.market, d.languages[d.language]].filter(Boolean).join(", ")), ...marks(make, d.marks, d.marks.reasons))));
+    main.replaceChildren(...(saved ? [make("p", "notice good", saved)] : []), ...(d.waits ? [waiting(d.waits)] : []), section(editing ? "What is wrong with the test" : "What the test has today", parts()), ...(editing ? edit() : [closed(can)]), ...(d.marks.can ? [marking(d.marks)] : []), history());
   }
   const closed = can => make("p", "notice", data.state === "retired" ? "This question was withdrawn. It does not run any more, and the experiments where it ran still show it." : data.state === "refused" || data.state === "dropped" ? "This question was never accepted, so it does not run."
     : data.state === "proposed" ? "This question does not run until somebody else accepts it." : data.kind !== "questions" ? "This test is checked by what the assistant does, not by what it says, so there is no form to write here. It can be withdrawn."
       : can ? "Somebody has already written a change of this test, and it waits to be accepted." : `Only ${data.quality ? "Quality" : "an owner of the piece"} can change how a test is written, and only an owner of the piece can change the fact.`);
+
+  // ---- Critical and reserved
+  function marking(m) {
+    const critical = make("select"), reserved = make("input"), save = button("Save the marks", async () => {
+      save.disabled = true; wrong.textContent = "";
+      const now = { ...(critical.value !== (m.critical ?? "") ? { critical: critical.value || null } : {}), ...(reserved.checked !== m.reserved ? { reserved: reserved.checked } : {}) };
+      try { await call("item_mark", { id: item, ...now }); data = await call("test_get", key); if (!alive()) return; saved = "The marks are saved."; paint(); say(saved); heads.scrollIntoView({ block: "center" }); }
+      catch (e) { save.disabled = false; wrong.textContent = e.message; wrong.scrollIntoView({ block: "center" }); }
+    });
+    desk.options(critical, [["", "Not critical"], ...Object.entries(m.reasons)], m.critical ?? ""); reserved.type = "checkbox"; reserved.checked = m.reserved; save.disabled = true;
+    critical.onchange = reserved.onchange = () => { save.disabled = critical.value === (m.critical ?? "") && reserved.checked === m.reserved; };
+    return section("Before signing a change", make("p", "note", "If a critical question gets worse, the change cannot be signed. A reserved one is read only by Quality and Risk, so that nobody writes only to pass it."), ...(m.critical && !m.agreed ? [make("p", "notice", "It is proposed as critical, and it counts when an owner reviews the list.")] : []),
+      make("label", "field narrow", "Critical", critical), make("label", "check", reserved, "Reserved"), make("div", "row", save));
+  }
 
   // ---- What there is today, and who can change each part
   function parts() {
@@ -174,20 +206,22 @@ async function fresh(box, desk, trail, message, asked) {
   topic.onchange = () => { paintCards(); };
   market.onchange = async () => { try { const at = market.value, got = await call("test_get", { new: true, market: at }); if (!alive() || at !== market.value) return; cards = got.cards; language.value = got.start.language; paintCards(); t.soon(); } catch (e) { wrong.textContent = e.message; } };
   language.onchange = () => changed();
-  const tells = make("div", "stack"), bad = message(), formWrong = message(), stops = make("p", "note"), [whyLabel, why] = written(make, "What it is for, if you want to say it"), save = button("Save and ask somebody to accept it", go, "main");
+  const tells = make("div", "stack"), bad = message(), formWrong = message(), stops = make("p", "note"), apart = make("input"), [whyLabel, why] = written(make, "What it is for, if you want to say it"), save = button("Save and ask somebody to accept it", go, "main");
   const body = () => ({ new: true, asks: asks.value, market: market.value, language: language.value, card: card.value || null, body: form.read(), examples: list.read() });
   const form = conditions(data.units, s.conditions, () => changed()), list = examples(s.examples, () => changed());
   const t = trying(desk, body, x => { tells.replaceChildren(accepts(make, x.says)); list.show(x.examples, x.more); stops.textContent = x.stops ?? ""; save.disabled = !!x.stops; }, e => { (e.field === "examples" ? bad : formWrong).textContent = e.message; });
   function changed() { save.disabled = true; bad.textContent = formWrong.textContent = ""; t.soon(); }
   async function go() {
     save.disabled = true; wrong.textContent = "";
-    try { const got = await call("test_new", { ...body(), why: why.value }); if (alive()) await visit(`/tests/${encodeURIComponent(got.item)}`); }
+    try { const got = await call("test_new", { ...body(), why: why.value, ...(apart.checked ? { reserved: true } : {}) }); if (alive()) await visit(`/tests/${encodeURIComponent(got.item)}`); }
     catch (e) { wrong.textContent = e.message; save.disabled = false; ({ asks, market, language, card })[e.field]?.focus(); }
   }
+  apart.type = "checkbox";
   const said = make("select"); options(said, s.said.map(x => [x, x]), s.said[0]); said.onchange = () => { asks.value = said.value; };
   const section = (title, ...inside) => make("section", "panel", make("h2", "", title), ...inside); save.disabled = true; tells.setAttribute("aria-live", "polite");
   box.append(section("The question", ...(s.said.length > 1 ? [make("label", "field narrow", "What the customer wrote", said)] : []), ...(from.conversation ? [make("p", "note", "Take out names and anything that says who the customer is: a question is kept, and others read it.")] : []), make("label", "field narrow", "As a customer would write it", asks),
-    make("div", "pair", make("label", "field", "Country", market), make("label", "field", "Language", language), ...(topics.length ? [make("label", "field", "Topic", topic)] : []), make("label", "field", "The card that answers", card))),
+    make("div", "pair", make("label", "field", "Country", market), make("label", "field", "Language", language), ...(topics.length ? [make("label", "field", "Topic", topic)] : []), make("label", "field", "The card that answers", card)),
+    ...(data.reserve ? [make("label", "check", apart, "Reserved"), make("p", "note", "Only Quality and Risk read a reserved question, so that nobody writes only to pass it.")] : [])),
   section("What the reply has to say", form.node, ai(desk, data.engine, data.price, body, x => form.write(x), formWrong), formWrong, make("h3", "", "What it does"), tells),
   section("Before saving", make("p", "note", NEEDS), list.node, bad), section("Save", whyLabel, stops, wrong, make("div", "row", save)));
   t.go();

@@ -10,7 +10,7 @@ import items
 from assistant import loading
 from assistant.db import as_jsonb
 from assistant.loading import check
-from desk import api, drafts, evidence, finding, organise, risk, signing, testing
+from desk import api, drafts, evidence, finding, full_check, organise, risk, signing, testing
 from desk.errors import Mistake
 
 BANK, SHOP = "banco-alisio", "tienda-marejada"
@@ -381,6 +381,7 @@ def test_a_gap_is_not_a_fact_without_a_source(db, draft):
 
 def test_published_the_history_says_where_the_joined_one_went(db, desk, draft, monkeypatch):
     monkeypatch.setattr(testing, "ready", lambda db, draft: {"ok": True, "state": "tested", "reasons": []})
+    monkeypatch.setattr(full_check, "ready", lambda *_: {"ok": True, "state": "ok", "reasons": []})
     was = drafts.active(db, BANK)
     draft.open({"kind": "article", "card": "vela-invoices"}).ask("organise_save", **PAIR)
     draft.ask("draft_ask", reason="They are asked together")

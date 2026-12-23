@@ -105,7 +105,7 @@ async function show(y = 0) {     // the page of the address, for the person chos
     }
     const page = await import(`/static/${screen}.js`), box = make("div");
     const desk = {
-      call: (name, body = {}) => post(`desk/${name}`, { company: at, ...body }, as), api: (name, body = {}) => post(name, { company: at, ...body }),
+      call: (name, body = {}) => post(`desk/${name}`, { company: at, ...body }, as), api: (name, body = {}) => post(name, { company: at, ...body }, as),
       info: async () => { about ??= await post("info", {}); return { model: about.model, ...about.companies[at] }; },
       company: at, companyName: companies[at], me, make, options, address, visit, begin,
       move: (path, more) => { if (now === turn) { history.replaceState(history.state, "", address(path, more)); seen = location.pathname + location.search; } },

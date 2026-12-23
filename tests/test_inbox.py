@@ -11,7 +11,7 @@ from assistant.db import as_jsonb
 from assistant.knowledge import Company
 from assistant.chat import start
 from assistant.systems import Systems
-from desk import api, drafts, evidence, inbox, publishing, testing
+from desk import api, drafts, evidence, full_check, inbox, publishing, testing
 
 ANSWER = {"answer": "You need 900 € a month. Ask us in the app.", "source": "Price list 2027"}
 
@@ -20,6 +20,7 @@ ANSWER = {"answer": "You need 900 € a month. Ask us in the app.", "source": "P
 def desk(db, published, monkeypatch):
     """As in test_signing.py, but with the question about the proof and without anybody else's proposals."""
     monkeypatch.setattr(testing, "ready", lambda db, draft: {"ok": True, "state": "tested", "reasons": []})
+    monkeypatch.setattr(full_check, "ready", lambda *_: {"ok": True, "state": "ok", "reasons": []})
     last = {t: db.one(f"select coalesce(max(id), 0) as n from {t}")["n"] for t in ("draft", "setting_request", "permission", "fault_report")}
     waiting = [r["id"] for r in db.all("update draft set state = 'open' where state = 'in_review' returning id")]
     dates = db.all("select id, until_date, from_date from permission")

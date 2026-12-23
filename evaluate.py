@@ -189,13 +189,24 @@ def everything(db, company):
     return [(kind, item, checks[kind]) for kind, item in items.current(db, company) if "agent" not in item and not item.get("code_only")]
 
 
-def there(company, kind, item):
-    """Whether the release has the card that the test needs. If not, there is nothing to check. Some ask precisely for what nobody has written."""
+def tests_of(db, company, only=None):
+    """The same, as they are with the cards of a Company: if they are of a draft that splits or joins articles, some tests are about another one."""
+    steps = items.steps_of(db, company.release)
+    return [(kind, {**x, "card": items.followed(steps, "items", x["id"], x["card"])} if steps and "card" in x and "id" in x else x, check) for kind, x, check in everything(db, company.folder) if only in (None, kind)]
+
+
+def needs(model, kind, item):
+    """The card without which there is nothing to check, and the kinds that it may be. Nothing if it needs none: some ask precisely for what nobody has written."""
     key = items.card_of(kind, item)
-    if not key or item.get("no_answer") or kind == "conversations" and key in company.model.get("signals", {}):
-        return True
-    kinds = {"cases": ["action"], "conversations": ["escalation"]}.get(kind) or [k for k in company.model["types"] if k != "topic"]
-    return bool(company.db.one("select 1 from source_card where release = %s and id = %s and kind = any(%s)", company.release, key, kinds))
+    if not key or item.get("no_answer") or kind == "conversations" and key in model.get("signals", {}):
+        return None
+    return key, {"cases": ["action"], "conversations": ["escalation"]}.get(kind) or [k for k in model["types"] if k != "topic"]
+
+
+def there(company, kind, item):
+    """Whether the release has the card that the test needs."""
+    card = needs(company.model, kind, item)
+    return not card or bool(company.db.one("select 1 from source_card where release = %s and id = %s and kind = any(%s)", company.release, *card))
 
 
 def sentence(p):
@@ -236,6 +247,20 @@ class Asking:
             raise ValueError(f"{self.provider['key']} is not set")
         # The language of the replies is always judged by the model of the chat, so that all the tested ones are measured alike
         self.model, self.judge = Counted(self.provider), Counted(provider() if provider()["ready"] else self.provider)
+        self.markets = items.markets(company.folder)
+
+    def one(self, job, attempt=1):
+        """A test, as it is saved. It asks once, and again only if no answer came. Nothing if the run was stopped before."""
+        if self.stopped:
+            return None
+        kind, item, check = job
+        result = {"kind": kind, "language": item["language"], "about": about(item), "asked": asked(item), "item": item.get("id"), "item_version": item.get("version"),
+                  "market": item.get("market") or self.markets.get(item.get("customer")), "card": items.card_of(kind, item), "attempt": attempt}
+        if kind == "questions" and "card" in item and not item.get("not_offered"):
+            result["expected_topic"] = article(self.company, item["card"]).get("topic")
+        if not there(self.company, kind, item):
+            return {**result, "reply": "", "problems": [{"kind": "no_card", "what": result["card"]}], "trace": [], "seconds": None, "outcome": "not_checked"}
+        return {**result, **self.patient(item, check)}
 
     def patient(self, item, check):
         """Asks once, and again only if no answer came."""
@@ -286,8 +311,7 @@ class Evaluation(Asking):
         model: the one to test. Without it, the one that the chat uses. repeat: whether to ask again what fails, as many times as the company's settings say."""
         super().__init__(db, Company(db, company, release_of(db, company, release)), model)
         self.parallel = parallel
-        steps = items.steps_of(db, self.company.release)      # if it is of a draft that splits or joins articles, some tests are about another one
-        self.todo, self.markets = [(kind, {**x, "card": items.followed(steps, "items", x["id"], x["card"])} if steps and "card" in x and "id" in x else x, check) for kind, x, check in everything(db, company) if only in (None, kind)], items.markets(company)
+        self.todo = tests_of(db, self.company, only)
         if again:
             failed = [r for r in experiments.report(db, again)["results"] if r["attempt"] == 1 and r["outcome"] in ("fail", "error")]
             known, old = {r["item"] for r in failed if r["item"]}, {(r["kind"], r["language"], r["asked"], r["about"]) for r in failed if not r["item"]}
@@ -297,19 +321,6 @@ class Evaluation(Asking):
         self.finished, self.repeat = False, setting(db, company, "tests.repeat_failure") if repeat else 0
         chosen = {k: v for k, v in (("only", only), ("limit", limit), ("again", again)) if v}
         self.id = experiments.begin(db, company, self.provider["provider"], self.provider["model"], self.company.release, len(self.todo), chosen, note, self.repeat)
-
-    def one(self, job, attempt=1):
-        """Asks once, and again only if no answer came. Nothing if the run was stopped before."""
-        if self.stopped:
-            return None
-        kind, item, check = job
-        result = {"kind": kind, "language": item["language"], "about": about(item), "asked": asked(item), "item": item.get("id"), "item_version": item.get("version"),
-                  "market": item.get("market") or self.markets.get(item.get("customer")), "card": items.card_of(kind, item), "attempt": attempt}
-        if kind == "questions" and "card" in item and not item.get("not_offered"):
-            result["expected_topic"] = article(self.company, item["card"]).get("topic")
-        if not there(self.company, kind, item):
-            return {**result, "reply": "", "problems": [{"kind": "no_card", "what": result["card"]}], "trace": [], "seconds": None, "outcome": "not_checked"}
-        return {**result, **self.patient(item, check)}
 
     def run(self, tell=lambda result: None):
         try:

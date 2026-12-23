@@ -1,4 +1,4 @@
--- depends: 0027.organising
+-- depends: 0028.full-check
 
 -- What code sees in the content that could be better, worked out once for each published release, without a model. A person decides.
 create table suggestion_run (              -- the releases already looked at. One that is not here is still waiting for it

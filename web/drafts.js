@@ -1,7 +1,8 @@
-// Changing the content in a draft, that customers do not see: /drafts (the list), /drafts/new and /drafts/<id>, with ?kind= and &card= for one of its pieces.
+// Changing the content in a draft, that customers do not see: /drafts (the list), /drafts/new, /drafts/<id>/check (in drafts-check.js) and /drafts/<id>, with ?kind= and &card= for one of its pieces.
 // What is typed is kept here and saved by itself a second later. Nothing on the page is painted again while somebody types: only what is said about it.
 import { improve } from "./drafts-test.js";
 import { signature } from "./drafts-ask.js";
+import { show as check } from "./drafts-check.js";
 import { wish } from "./drafts-propose.js";
 import { organise, steps } from "./drafts-organise.js";
 import { button, facts, fold, link, marked, sort, words } from "./parts.js";
@@ -17,7 +18,7 @@ const many = (n, word) => `${n.toLocaleString("en-GB")} ${word}${n === 1 ? "" : 
 const stash = { get: k => { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } }, set: (k, v) => { try { v ? sessionStorage.setItem(k, JSON.stringify(v)) : sessionStorage.removeItem(k); } catch { /* not kept */ } } };
 
 export async function show(box, desk, id, inside) {
-  return id && inside === "reorganise" ? organise(box, desk, Number(id)) : !id ? list(box, desk) : id === "new" ? write(box, desk) : edit(box, desk, Number(id));
+  return id && inside === "check" ? check(box, desk, id) : id && inside === "reorganise" ? organise(box, desk, Number(id)) : !id ? list(box, desk) : id === "new" ? write(box, desk) : edit(box, desk, Number(id));
 }
 
 function crumbs({ make, address }, ...more) {

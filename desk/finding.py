@@ -21,7 +21,7 @@ from assistant.guard import Session
 from assistant.knowledge import as_json
 from assistant.systems import Systems
 
-from . import drafts, people, runs
+from . import drafts, people, reserved, runs
 from .content import READER, made_topics, may_change, one_of, own_topics, place, release_of, text, title
 from .errors import Changed, Mistake, NotAllowed
 
@@ -125,6 +125,11 @@ def within(scope, phrases, topics):
             and scope.get("department", topics[p["expected"]]["department"]) == topics[p["expected"]]["department"]]
 
 
+def _apart(texts, phrase):
+    """Whether a phrase is that of a reserved question. `texts`: reserved.texts."""
+    return phrase["origin"] == "question" and (phrase["market"], phrase["language"], phrase["text"].lower()) in texts
+
+
 def questions(db, company):
     """The prepared tests with an article enter as phrases by themselves. One that somebody removed stays removed."""
     row = db.one("select id from release where company = %s and active", company)
@@ -132,11 +137,13 @@ def questions(db, company):
         return
     all_ = {(q["market"], q["language"], q["asks"]): q["card"] for kind, q in items.current(db, company) if kind == "questions" and q.get("card") and not q.get("reserved")}
     topic = {r["id"]: r["topic"] for r in db.all("select id, topic from source_card where release = %s and kind = 'article' and id = any(%s)", row["id"], list(all_.values()))}
+    kept_apart = reserved.texts(db, company)
     with db.tx() as c:
         c.execute("select pg_advisory_xact_lock(7265, hashtext(%s))", (company,))      # two at once take turns
         known = {(r["market"], r["language"], r["text"]): r for r in c.execute("select * from phrase where company = %s and origin = 'question'", (company,)).fetchall()}
         for key, r in known.items():      # those that are not a test any more go, and come back if they do
-            if r["by"] is None and (r["state"] == "kept") != (key in all_):
+            hide = r["state"] == "kept" and key not in all_ and _apart(kept_apart, r)      # also if a person had kept it
+            if hide or r["by"] is None and (r["state"] == "kept") != (key in all_):
                 c.execute("""update phrase p set state = %s where id = %s and (state = 'kept' or not exists (select 1 from phrase o where o.company = p.company and o.market = p.market
                              and o.language = p.language and lower(o.text) = lower(p.text) and o.state <> 'removed'))""", ("kept" if key in all_ else "removed", r["id"]))
             if key in all_ and all_[key] != r["article"] and all_[key] in topic:
@@ -487,6 +494,8 @@ def set_(db, company, who, given):
     row = db.one("select * from phrase where company = %s and id = %s", company, id) if isinstance(id, int) and not isinstance(id, bool) and 0 < id < 2**62 else None
     if not row:
         raise Mistake("There is no such phrase.", "id")
+    if _apart(reserved.texts(db, company), row):
+        raise Mistake("There is no such phrase any more.", "id")
     _need(who, release_of(db, company, drafts.active(db, company)).info, row["market"])
     back = ("suggested",) if (row["origin"], row["state"]) == ("ai", "removed") else ()      # undoing the removal of one that nobody had kept
     state = one_of(given, "state", ("kept", "removed", *back), ODD) or row["state"]
