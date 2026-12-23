@@ -1,7 +1,8 @@
 // Changing the content in a draft, that customers do not see: /drafts (the list), /drafts/new and /drafts/<id>, with ?kind= and &card= for one of its pieces.
 // What is typed is kept here and saved by itself a second later. Nothing on the page is painted again while somebody types: only what is said about it.
 import { improve } from "./drafts-test.js";
-import { button, facts, fold, link, words } from "./parts.js";
+import { signature } from "./drafts-ask.js";
+import { button, facts, fold, link, marked, words } from "./parts.js";
 
 const WAIT = 1000, OWN = "by_market.";
 const STATE = { published: ["Published", "tag good"], changed: ["Draft: customers do not see it", "tag wait"], new: ["New: customers do not see it", "tag wait"], removed: ["Removed in this draft", "tag bad"] };
@@ -38,7 +39,7 @@ async function list(box, { call, make, address, move, say }) {
     })))) : make("div", "empty", make("p", "", only ? "You have no drafts. Open any piece of the content and press Change." : "Nobody has a draft now."), link("See the content", address("/content"), "button")));
     say(many(drafts.length, "draft"));
   }
-  box.append(make("div", "", crumbs({ make, address }), make("div", "head", make("div", "", make("h1", "", "Drafts"), make("p", "note", "Changes that customers do not see yet.")), link("Write a new one", address("/drafts/new"), "button main"))), tabs, rows);
+  box.append(make("div", "", crumbs({ make, address }), make("div", "head", make("div", "", make("h1", "", "Drafts"), make("p", "note", "Changes that customers do not see yet.")), make("div", "row", link("To review", address("/reviews"), "button"), link("Write a new one", address("/drafts/new"), "button main")))), tabs, rows);
   await paint(mine);
 }
 
@@ -80,14 +81,15 @@ async function edit(box, desk, id) {
   const { call, make, address, visit, options, say, alive } = desk;
   const asked = Object.fromEntries(new URLSearchParams(location.search));
   const page = asked.kind && asked.card ? { kind: asked.kind, card: asked.card } : undefined;
-  let data = await call("draft_get", { id, ...(page ? { page } : {}) });
+  const change = asked.edit === "1";     // it waits for a signature, and somebody has said that they want to change it
+  let data = await call("draft_get", { id, edit: change, ...(page ? { page } : {}) });
   const at = data.piece ? { kind: data.piece.kind, card: data.piece.id } : page;
   const bodies = new Map();     // what is on the screen, by piece: body, and base, the last one that the server had
   const key = p => `${p.kind}/${p.id}`, kept = p => `draft-${desk.company}-${desk.me.id}-${id}-${key(p)}`;
   const top = make("div", "stack"), heads = make("div"), main = make("div", "stack wide"), side = make("aside", "stack wide"), saved = make("span", "note");
   let watch = [], timer = null, chain = Promise.resolve(), clash = null, failed = false, apart = null;
 
-  const link_ = (p, text) => link(text ?? p.name, address(`/drafts/${id}`, { kind: p.kind, card: p.id ?? p.card }));
+  const link_ = (p, text) => link(text ?? p.name, address(`/drafts/${id}`, { kind: p.kind, card: p.id ?? p.card, edit: change && data.draft.waits ? 1 : "" }));
   const shown = () => [data.topic, data.piece].filter(Boolean);
   const status = text => { saved.textContent = text; };
   const waiting = () => [...bodies.values()].some(b => b.dirty);
@@ -139,7 +141,7 @@ async function edit(box, desk, id) {
       if (done && done(reply)) return;
       data = reply; sync(); render(focus); status(`Saved ${clock(data.draft.updated)}`);
     } catch (e) {
-      if (e.status === 409) { data = await call("draft_get", { id, page: at }); sync(); render(); }
+      if (e.status === 409) { data = await call("draft_get", { id, edit: change, page: at }); sync(); render(); }
       paintTop(e.status === 409 ? `${e.message} This is how it is now. Do it again if you still want to.` : e.message);
     }
   }
@@ -152,7 +154,6 @@ async function edit(box, desk, id) {
     body.markets = there; body.by_market = { ...body.by_market }; delete body.by_market[m];
     if (Object.keys(own).length) body.by_market[m] = structuredClone(own);
   }
-  const marked = (all, tag) => { const p = make("p", "said-text"); p.append(...all.map((t, n) => n % 2 ? make(tag, "", t) : t)); if (!all.join("")) p.append(make("span", "note", "Nothing")); return p; };
   function conflict() {
     const { of: b, now } = clash, who = now.by === desk.me.id ? "You" : now.name || "Somebody", theirs = now.by === desk.me.id ? "The other window's" : `${who}'s`, chosen = {};
     if (!alive()) return;
@@ -315,7 +316,8 @@ async function edit(box, desk, id) {
     if (error && b) status("Not saved");
     if (error) say(error);
     if (apart) said.push(apart());
-    if (draft.says) said.push(make("p", "notice", draft.says));
+    if (draft.says) said.push(make("div", "notice", make("p", "", draft.state === "in_review" ? "This draft is waiting for a signature." : draft.says), ...(draft.state === "in_review" ? [link("See it as whoever signs", address(`/reviews/${id}`), "button")] : [])));
+    else if (draft.waits) said.push(make("p", "notice", `This draft is waiting for a signature. If you change something, the request is withdrawn${draft.authors.includes(desk.me.name) ? "." : ", you become an author and somebody else signs."}`));
     else if (piece && piece.state !== "removed" && !piece.can.common) said.push(make("p", "notice", piece.can.markets.length && piece.kind !== "topic" ? `You can only change what is said in ${and(piece.can.markets.map(m => data.markets[m]))}. The rest is for reading.` : "You can read this draft, but not change this piece."));
     for (const p of shown()) {
       for (const o of p.others) said.push(make("p", "notice", make("span", "", `${p === piece ? "" : `Topic «${p.name}». `}${o.text} `), link("See it", address(`/drafts/${o.id}`, { kind: p.kind, card: p.id }))));
@@ -387,7 +389,7 @@ async function edit(box, desk, id) {
         ...(draft.authors.length ? [make("p", "note", `Written by ${and(draft.authors)}, who cannot sign it.`)] : []));
       const reasons = pieces.length && !draft.says ? data.left : []; left.hidden = !pieces.length || !!draft.says;
       const count = Math.max(0, reasons.length - 8);
-      left.replaceChildren(make("h2", "", "Before somebody signs it"), reasons.length ? make("ul", "", ...reasons.slice(0, 8).map(t => make("li", "", t)), ...(count ? [make("li", "", `And ${count} more`)] : [])) : make("p", "", make("span", "tag good", "Nothing is left to put right")));
+      left.replaceChildren(make("h2", "", "Before somebody signs it"), reasons.length ? make("ul", "", ...reasons.slice(0, 8).map(t => make("li", "", t)), ...(count ? [make("li", "", `And ${count} more`)] : [])) : make("p", "", make("span", "tag good", "Nothing is left to put right in the text")));
     });
     return [box, left, ...(data.draft.write ? [make("section", "panel", form, link("Write a new one in this draft", address("/drafts/new", { draft: id, kind: "article", topic: data.sees?.topic }), "button"))] : data.draft.says ? [] : [form])];
   }
@@ -397,11 +399,12 @@ async function edit(box, desk, id) {
       try { await call("draft_discard", { id }); visit("/drafts"); } catch (e) { paintTop(e.message); scrollTo(0, 0); }
     }, "danger"), button("Keep it", () => { ask.hidden = true; begin.hidden = false; begin.focus(); })), begin = button("Discard the draft", () => { ask.firstChild.textContent = data.pieces.length ? `${many(data.pieces.length, "changed piece")} will be lost.` : "Discard it?"; ask.hidden = false; begin.hidden = true; ask.querySelector("button").focus(); }, "plain");
     ask.hidden = true;
-    return make("div", "foot", saved, button("Does it improve?", () => test.jump(), "plain"), make("div", "row push", ...(data.draft.mine ? [begin, ask] : []), button("Save and continue later", async () => { await flush(); if (!clash && !failed) visit("/drafts"); }, "main")));
+    return make("div", "foot", saved, button("Does it improve?", () => test.jump(), "plain"), button("Ask for a signature", () => sign.jump(), "plain"), make("div", "row push", ...(data.draft.mine ? [begin, ask] : []), button("Save and continue later", async () => { await flush(); if (!clash && !failed) visit("/drafts"); }, "main")));
   }
   // Testing it against what is published. The panel is made once, and asks again after each change
-  const test = improve(desk, id, { act, revision: () => data.draft.revision, ready: async () => { await flush(); return !clash && !failed; } });
-  function refresh() { watch.forEach(w => w()); if (alive()) paintTop(); test.changed(); }
+  const ready = async () => { await flush(); return !clash && !failed; }, revision = () => data.draft.revision;
+  const sign = signature(desk, id, { revision, ready }), test = improve(desk, id, { act, revision, ready, painted: () => sign.changed() });
+  function refresh() { watch.forEach(w => w()); if (alive()) paintTop(); test.changed(); sign.changed(); }
   function repaint() {     // everything, leaving who is typing where they were
     const now = document.activeElement, box = now?.closest(".edit [id]"), all = x => [...x.querySelectorAll("input,textarea,select,button")], n = box ? all(box).indexOf(now) : -1, [from, to] = n < 0 ? [] : [now.selectionStart, now.selectionEnd];
     render(); if (n < 0) return;
@@ -427,7 +430,7 @@ async function edit(box, desk, id) {
       }
       side.append(...draftPanel(), seesPanel());
     } else side.append(...draftPanel());
-    main.append(test.node);
+    main.append(test.node, sign.node);
     refresh(); if (clash) conflict();
     if (focus !== undefined) { scrollTo(0, y); const to = focus && document.getElementById(focus); (to?.matches("[tabindex]") ? to : to?.querySelector("textarea,input,select,button") ?? to)?.focus({ preventScroll: true }); }
   }

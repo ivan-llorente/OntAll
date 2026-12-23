@@ -128,7 +128,7 @@ def test_loading_again_touches_nobody(seeded):
     seeded.run("delete from permission where company = %s and person = 'nuria'", BANK)
     rows = lambda: [seeded.all(f"select * from {t} order by company, id") for t in ("person", "permission")]  # noqa: E731
     before = rows()
-    loading.load(seeded, BANK, "tests")
+    loading.load(seeded, BANK, "tests", replace=True)
     assert people.seed(seeded, BANK) == 0 and rows() == before
 
 
