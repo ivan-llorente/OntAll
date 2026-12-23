@@ -9,7 +9,7 @@ assistants:
   agent:    {helps: the person who takes what the chat could not close, sees_internal: true}
 internal:
   types: [procedure, escalation]
-  fields: [internal, internal_data]
+  fields: [internal, internal_data, exception]
 
 # Knowledge is written once, in one language. The model answers in the customer's language.
 knowledge_language: en
@@ -55,8 +55,8 @@ types:
     fields: {when: text, steps: list, may_offer: refs action, never_promise: text}
   policy:                    # rule checked in code before an action
     layer: policies
-    fields: {rule: text, checks: conditions, if_fails: text, hands_over_to: ref department, only: assistant}
-    optional: [hands_over_to, only]   # without it a denial is explained and does not reach a person
+    fields: {rule: text, checks: conditions, if_fails: text, hands_over_to: ref department, only: assistant, exception: exception}
+    optional: [hands_over_to, only, exception]   # without hands_over_to a denial is explained and does not reach a person
   action:
     layer: actions
     fields: {name: text, target: ref concept, parameters: map, conditions: conditions, policies: refs policy, say_if_not: text, level: level, effect: text, only: assistant, shows: map}
@@ -84,6 +84,10 @@ shows:
 operators: ["=", "!=", "<=", ">=", "in"]
 conversation: [customer, verification, confirmed, language]
 agent: [department, market, goodwill_limit]     # only in actions reserved to the agent
+
+# A policy that a human agent may skip once, if somebody else authorises it: exception: {by: supervisor, up_to: [[parameter.amount, "<=", 100]]}
+# `by` is who may, one of these, and `up_to` the conditions that the request has to meet. Without `exception` nobody can. It never counts for the customer's chat.
+authorisers: [supervisor]
 
 # Signals that every company needs. The model points them out, as those of the escalations, and code knows what to do with them.
 signals:
@@ -114,6 +118,7 @@ levels:
 # Fixed order. The first check that fails decides.
 # Data comes after the policies, so nobody is asked for an amount only to be told no afterwards.
 # `stopped` is only asked where somebody can stop something: the chat with customers, not a test.
+# `policies`: one that fails does not stop a human agent who has an authorised exception to it. All the rest is still checked.
 gate: [ownership, stopped, market, assistant, conditions, policies, data, level]
 results: [allowed, denied, needs_data, needs_verification, needs_confirmation, to_the_app, to_a_person]
 
@@ -123,7 +128,7 @@ interface_texts:
   {language_name: [], hello: [], assistant: [], you: [], contract: [market], write: [], send: [], writing: [], failed: [], language: [], my_language: [], close: [], person: [], ask_person: [], which_team: [], not_sure: [], already: [department], hours: [hours], all_day: [], theft: [], theft_ask: [department], yes_now: [], not_now: [], confirm_yes: [], confirm_no: [], verify: [], verify_yes: [], verify_fail: [], source: [], looked_at: [topics], original: [], reviewed: [date], public_source: [], simpler: [], not_right: [], what_wrong: [], not_true: [], no_answer: [], not_clear: [], note: [], thanks: [],
    verify_silent: [], cancel: [], your_answer: [answer], not_confirmed: [], read_at: [time],
    not_signed_in: [], sign_in: [], which_country: [], country: [market], on_behalf: [], contact: [], contact_name: [], contact_phone: [], contact_wrong: [], contact_saved: [], happening_now: [], "no": [], what_happened: [], hidden: [],
-   by_person: [department], open_now: [time], opens: [day, time], local_time: [market], your_time: [time], how_write: [language], translated: [language], pass_on: [], about: [], you_want: [], explained: [], change: [], send_request: [], sent: [number], language_noted: [],
+   by_person: [department], open_now: [time], opens: [day, time], local_time: [market], your_time: [time], how_write: [language], translated: [language], pass_on: [], about: [], you_want: [], explained: [], change: [], send_request: [], sent: [number], answer_before: [day, time], language_noted: [],
    manager: [], complain: [], wants_answer: [], complaint_review: [], complaint_by: [date], complaint_no_date: [], complaint_next: [body], complaint_until: [date], send_complaint: [], complaint_number: [number], copy: [], copied: [],
    from_person: [department], auto_translated: [], see_original: [], prepared: [department]}
 

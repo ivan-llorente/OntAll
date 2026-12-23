@@ -164,10 +164,10 @@ ROWS = {
     "on_call": {"read", "stop", "sign_restore"},
     "second_signer": {"read", "sign_second"},
     "language_reviewer": {"read", "sign_language"},
-    "supervisor": {"read"},
+    "supervisor": {"read", "supervise"},
 }
 ALL = {"read", "propose", "add_source", "sign_as_owner", "sign_as_market", "sign_as_risk", "sign_as_actions", "change_settings", "sign_second", "sign_language", "sign_test",
-       "stop", "resume", "ask_restore", "sign_restore", "give_access", "see_conversation", "move_phase", "handle_case", "export", "reveal", "note_finding"}
+       "stop", "resume", "ask_restore", "sign_restore", "give_access", "see_conversation", "move_phase", "handle_case", "export", "reveal", "note_finding", "supervise"}
 
 
 @pytest.mark.parametrize("key", ROWS)

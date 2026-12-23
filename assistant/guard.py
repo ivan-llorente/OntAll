@@ -85,7 +85,7 @@ def decide(company, state, session, action, target, parameters, confirmed):
     if target not in state.get(action["target"], {}):
         return {"result": "denied", "rule": "ownership", "say": "You can only help with this customer's own products.", "department": None, "steps": [failed("ownership", f"{action['target']}.owner", "=", "customer")]}
     case = {"action": action["id"], "target": target, "customer": session.customer, "parameter": parameters, "confirmed": confirmed,
-            "verification": session.verification, "language": session.language, **({"agent": session.agent} if session.agent else {}), **({"stopped": bool(state["stop"])} if "stop" in state else {})}
+            "verification": session.verification, "language": session.language, **({"agent": session.agent, "exception": state.get("exception")} if session.agent else {}), **({"stopped": bool(state["stop"])} if "stop" in state else {})}
     steps = []
     try:
         result, rule, department, _ = check.gate_steps(company.model, company.cards, state, case, steps)

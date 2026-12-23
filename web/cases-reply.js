@@ -5,9 +5,10 @@ import { button, fold, link, noModel, when } from "./parts.js";
 
 export const alarm = () => { const p = make("p", "wrong"); p.setAttribute("role", "alert"); return p; };
 const flat = text => text.toLowerCase().match(/[\p{L}\p{N}]+/gu)?.join(" ") ?? "";
+const KEEP = 1200;        // ms without writing until it is kept
 const written = new Map();      // what is being written in each case, for whoever goes to another page and comes back
 
-export function conversation({ id, ask, update, lit, address, data: first }) {
+export function conversation({ id, ask, update, lit, address, call, data: first }) {
   let data = first, seen = null, busy = false;
   const now = written.get(id) || { text: "", draft: null, translation: null, before: null }; written.set(id, now);
   const said = make("div", "said"), tools = make("div", "row"), box = make("section", "panel reply"), node = make("div", "stack wide talk", make("h2", "", "The conversation"), tools, said, box);
@@ -42,9 +43,17 @@ export function conversation({ id, ask, update, lit, address, data: first }) {
   // ---- The reply
   const direct = () => data.language.to === data.language.mine, language = () => data.language.name, checked = () => now.translation?.text === text.value.trim();
   const breaks = () => [...new Set([...(now.draft?.breaks ?? []), ...(checked() ? now.translation.breaks : [])])].filter(s => flat(text.value).includes(flat(s)));
-  text.oninput = () => { now.text = text.value; paintUnder(); };
+  text.oninput = () => { now.text = text.value; paintUnder(); clearTimeout(clock); clock = setTimeout(keep, KEEP); };
+  /** What is being written is kept with the case, so whoever gets it next goes on from there. It is not sent */
+  let clock = null, keeping = null, loaded = false;
+  function keep() { clearTimeout(clock); clock = null; keeping = call("case_keep", { case: id, text: text.value }).catch(() => {}); return keeping; }
+  function load() {
+    if (loaded || !data.acts) return; loaded = true;
+    if (data.kept && (!text.value.trim() || data.kept.by)) { now.text = text.value = data.kept.text; if (data.kept.by) status.textContent = `${data.kept.by} had written this. It has not been sent.`; }
+  }
 
   async function go(given) {
+    clearTimeout(clock); await keeping;
     const got = await ask("case_send", { text: text.value, last: data.last, ...(now.draft ? { draft: now.draft.id } : {}), ...(reason.value.trim() ? { reason: reason.value } : {}), ...given });
     Object.assign(now, { text: "", draft: null, translation: null, before: null }); text.value = ""; reason.value = ""; update(got, "Sent."); text.focus();
   }
@@ -80,5 +89,5 @@ export function conversation({ id, ask, update, lit, address, data: first }) {
       make("label", "field", "Message to the customer", text), under, check, send, ...(direct() ? [] : [fold(`I have written it in another language`, make("div", "row gap", make("label", "field", "It is written in", own), asIs), make("p", "note", "It is sent without translating it."))]), status, wrong);
     paintUnder();
   }
-  return { node, paint: got => { data = got; paintTools(); paintSaid(); paintReply(); }, news: got => { data = got; if (data.messages.at(-1)?.id === seen) return false; paintTools(); return paintSaid(); } };
+  return { node, paint: got => { data = got; load(); paintTools(); paintSaid(); paintReply(); }, news: got => { data = got; if (data.messages.at(-1)?.id === seen) return false; paintTools(); return paintSaid(); } };
 }

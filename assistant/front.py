@@ -131,7 +131,7 @@ def message(app, given):
         raise ValueError("nothing is written")
     # Written down first: if the model is down, whoever is called with the button still gets it
     app.db.run("update conversation set session = jsonb_set(session, '{last_words}', %s) where id = %s", as_jsonb(text), given["id"])
-    attending.answered(app.db, given["id"])
+    attending.answered(systems_now(app, row), given["id"])
     with app.turn(given, language(given)) as chat:
         return shown(app, row, chat.send(text), given["text"].strip()[:LONGEST], text)
 
@@ -193,7 +193,7 @@ def send(app, given):
         raise ValueError("it does not say which request")
     done = talk.send_request(app.db, given["id"], id, None if note is None else words(given, "text", LONGEST), given.get("answers"), app.company, language(given))
     company = app.company(row["company"], row["release"])
-    return {"number": done["number"], "team": {"names": requests.names(company, done["to"])}, "contact": done["contact"], "attended": True}
+    return {"number": done["number"], "by": systems_now(app, row).answer_by(id) if done["number"] else None, "team": {"names": requests.names(company, done["to"])}, "contact": done["contact"], "attended": True}
 
 
 def complaint(app, given):

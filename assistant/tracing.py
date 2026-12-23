@@ -138,8 +138,9 @@ def forget(c, key):
         c.execute("update case_message set text = %s, translated = %s, reason = %s, sources = '[]' where id = %s", (*(r[x] and _without(r[x], values) for x in ("text", "translated", "reason")), r["id"]))
     c.execute(f"update case_action set parameters = '{{}}', seen = null, note = '' where {of}", (key,))
     c.execute(f"update case_help set result = null where {of}", (key,))
+    c.execute(f"update exception_request set parameters = '{{}}', other = null, reason = '', note = '' where {of}", (key,))
     c.execute("delete from event_text where event in (select id from event where conversation = %s)", (key,))
-    c.execute("update support_case set outcome = '' where conversation = %s and outcome is not null", (key,))
+    c.execute("update support_case set outcome = case when outcome is not null then '' end, reply = null where conversation = %s and (outcome is not null or reply is not null)", (key,))
     c.execute("delete from should_hide where conversation = %s", (key,))
     c.execute("""update conversation set forgotten = now(), pending = null, aside = '[]',
                  session = session || '{"last_words": "", "unseen": [], "heard": 0}' where id = %s""", (key,))

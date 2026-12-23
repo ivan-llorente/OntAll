@@ -4,6 +4,7 @@
 # timezone: the zone of the company, where the day begins for a change that is published on a date, in all its countries at once.
 # maintains: the department that looks after the fixed texts that are of no other one (desk/languages.py).
 # time_zones: the zone of each country, for the hours that customers are told and to know whether a team is there. The public holidays are in holidays/, a file for each year.
+# deadlines: optional, how long there is to answer a case, by kind: {minutes, hours or working_days: n}. `urgent` counts at any hour; the rest, in the hours in which the team is there. `by_escalation`: for what a rule passed. `others`: the rest. A complaint has its country's own, complaint_rules. Without them, no case has a term and the customer is not told any.
 # maintainer: optional, who looks after the assistant itself, a person of people.yaml. They get the failures of the tests that are not of the content. Without one, they stay with Quality.
 # settings: optional, other starting values for the company, such as "trace.days: 30". The keys and their choices are in assistant/settings.py.
 banco-alisio:
@@ -12,6 +13,7 @@ banco-alisio:
   chat: {urgent: security, unsure: customer-care, representative: customer-care, complaints: customer-care}
   timezone: Europe/Madrid
   time_zones: {ES: Europe/Madrid, DE: Europe/Berlin, FR: Europe/Paris, IT: Europe/Rome, PT: Europe/Lisbon, IE: Europe/Dublin}
+  deadlines: {urgent: {minutes: 15}, by_escalation: {cannot-pay: {hours: 4}}, others: {working_days: 1}}
   effects:
     return-direct-debit: {state: returned}
     close-account: {state: closed}

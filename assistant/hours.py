@@ -67,22 +67,67 @@ def when(company, department, market, now):
         return {"open": None}
     if check.always_open(hours):
         return {"open": True, "always": True, "until": None, "zone": None}
-    where, holidays = zone(company.folder, market), Holidays(market)
+    where = zone(company.folder, market)
+    for n, begin, end in _spans(hours, market, where, now):
+        if begin <= now:
+            return {"open": True, "always": False, "until": end, "zone": where.key}
+        return {"open": False, "always": False, "opens": begin, "days": n, "zone": where.key}
+    return {"open": None}
+
+
+def _spans(hours, market, where, now):
+    """The times in which a team is there from now on: (in how many days, begin, end). It stops where something is not known."""
     if not where:
-        return {"open": None}
-    today = now.astimezone(where).date()
+        return
+    today, holidays = now.astimezone(where).date(), Holidays(market)
     for n in range(AHEAD):
         day = today + datetime.timedelta(n)
         mine = [x for x in hours if check.DAYS[day.weekday()] in x["days"]]
         if any(not x.get("holidays") for x in mine) and not holidays.known(day):
-            return {"open": None}
+            return
         spans = sorted((check.minutes(x["from"]), check.minutes(x["to"])) for x in mine if x.get("holidays") or day not in holidays)
-        for begin, end in ((_moment(day, a, where), _moment(day, b, where)) for a, b in spans):
-            if begin <= now < end:
-                return {"open": True, "always": False, "until": end, "zone": where.key}
-            if now < begin:
-                return {"open": False, "always": False, "opens": begin, "days": n, "zone": where.key}
-    return {"open": None}
+        yield from ((n, begin, end) for begin, end in ((_moment(day, a, where), _moment(day, b, where)) for a, b in spans) if now < end)
+
+
+LEFT = 0.25      # of the time to answer. With less than this, a case goes up
+
+
+def term(company, department, market, within, now):
+    """When something has to be answered, and when little time is left: (due, hurry), or (None, None) if it is not known.
+    within: {"minutes": 15}, {"hours": 4} or {"working_days": 1}, in the hours in which the team is there. A working day is one in which it opens, and ends at the hour at which it began."""
+    (unit, n), = within.items()
+    if market is None and not when(company, department, market, now)["open"]:
+        return None, None
+    hours = opening(company, department, market or next(iter(company.info["markets"])))
+    if not hours:
+        return None, None
+    if check.always_open(hours):
+        length = datetime.timedelta(**{"days" if unit == "working_days" else unit: n})
+        return now + length, now + length * (1 - LEFT)
+    where, spans = zone(company.folder, market), []
+    length = None if unit == "working_days" else datetime.timedelta(**{unit: n})
+    for _, begin, end in _spans(hours, market, where, now):
+        begin = max(begin, now)
+        if length is None:      # the day that is `n` opening days after the one in which it begins
+            days = dict.fromkeys(b.astimezone(where).date() for b, _ in [*spans, (begin, end)])
+            if len(days) > n:
+                start = (spans or [(begin, end)])[0][0].astimezone(where)
+                due = _moment(begin.astimezone(where).date(), start.hour * 60 + start.minute, where)
+                due = max(begin, min(due, end))
+                spans.append((begin, due))
+                return due, _after(spans, sum((b - a for a, b in spans), datetime.timedelta()) * (1 - LEFT))
+        spans.append((begin, end))
+        if length is not None and (due := _after(spans, length)):
+            return due, _after(spans, length * (1 - LEFT))
+    return None, None
+
+
+def _after(spans, length):
+    """The moment in which that much time has gone by inside the spans, or None if they are shorter."""
+    for begin, end in spans:
+        if length <= end - begin:
+            return begin + length
+        length -= end - begin
 
 
 def there(company, market, now):

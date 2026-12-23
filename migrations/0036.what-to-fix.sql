@@ -1,4 +1,4 @@
--- depends: 0034.policy-replays
+-- depends: 0035.supervisors-shift
 
 -- What to fix today: what is seen in the conversations of the last days, together when it is the same thing. Code works it out once an hour (desk/quality.py),
 -- and people decide on it. The conversations that measure.py invents have groups of their own.

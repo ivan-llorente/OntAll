@@ -384,7 +384,7 @@ def _replies(db, n):
     return {"number": n, "texts": [mask.text(e["body"]["text"]) for e in events if e["body"]["kind"] == "shown" and e["body"]["origin"] == "model"]}
 
 
-# What a person signs or approves: (who, when they opened it, when they decided, whether they approved). Shifts (27) and second signatures (28) add theirs here
+# What a person signs or approves: (who, when they opened it, when they decided, whether they approved). The exceptions of a supervisor are read in the page of the shift (`excepting.quick`); second signatures (28) add theirs here
 SIGNATURES = """select s.id, s.person, s.at, s.opened, s.decision = 'approve' as approved, d.id as draft, d.title from signature s join signature_request q on q.id = s.request join draft d on d.id = q.draft
                 where d.company = %s and s.at >= %s order by s.id"""
 
