@@ -185,7 +185,7 @@ def test_a_failed_check_is_not_a_yes_whatever_else_it_says(chat):
 def test_doing_nothing_says_so(chat):
     chat.asked()
     r = chat.do("answer", "Vale", yes=False)
-    assert r["results"] == [{"state": "none", "text": f"De acuerdo, no he cambiado nada. Tu límite sigue siendo de 500{NB}€.", "at": None, "card": None}] and not chat.row()
+    assert r["results"] == [{"state": "none", "text": f"De acuerdo, no he cambiado nada. Tu límite sigue siendo de 500{NB}€.", "at": None, "card": None}] and r["reply"] == "" and not chat.row()
     chat.asked()
     r = chat.say("¿Cuál es el máximo?", "1.500 €")      # writing is not pressing: the model answers
     assert r["results"] == [] and r["reply"] == "1.500 €" and chat.limit() == 500
@@ -365,9 +365,9 @@ def test_two_actions_on_the_same_thing_take_turns(chat):
 
 def test_in_italy_it_is_signed_in_the_app(chat):
     chat.start("paolo").speaks = "it"
-    r = chat.say("Alzami il limite a 600 €", [(LIMIT[0], {**LIMIT[1], "target": "c-paolo", "language": "it"})], "Apri l'app")
+    r = chat.say("Alzami il limite a 600 €", [(LIMIT[0], {**LIMIT[1], "target": "c-paolo", "language": "it"})], "Fatto!")
     (x,) = r["results"]
-    assert r["question"] is None and x["state"] == "to_sign" and x["card"]["go"] == "" and x["card"]["change"] is None and x["card"]["rows"][2] == ["Nuovo", f"600{NB}€"]
+    assert r["question"] is None and r["reply"] == "" and x["state"] == "to_sign" and x["card"]["go"] == "" and x["card"]["change"] is None and x["card"]["rows"][2] == ["Nuovo", f"600{NB}€"]
     assert "firmato nell'app" in x["text"] and chat.thing(id="c-paolo")["daily_limit"] == 500 and chat.app.db.one("select 1 from to_sign where space = %s", chat.space)
     assert chat.call("answer", id=chat.id, yes=True)[0] == 400
 

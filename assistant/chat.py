@@ -12,7 +12,6 @@ from .noticing import notice
 from .systems import Systems
 
 
-NOT_DONE = ("failed", "unknown")      # after these, nothing that the model writes is shown in that reply
 SAME = object()     # the language of the replies stays as the customer left it
 SIMPLER = ("The customer pressed a button to have your last reply said more simply. Say it again in easier words and short sentences, with the same facts and figures, "
            "and nothing new. Do not open anything or do anything else.")
@@ -245,7 +244,7 @@ class Conversation:
         results, self.gate.results = self.gate.results, []
         trace, self.trace = self.trace, []
         checking = self.systems.checking(self.key)
-        if reply and any(r["state"] in NOT_DONE for r in results):      # the model cannot be left to say how it ended
+        if reply and any(r["state"] != "done" for r in results):      # nothing changed, or it is not known: the model could still write that it did
             self.session.unseen.append("Your last message was not shown. They only read what code told them.")
             reply = ""
         elif reply and checking and not results and (text := self.gate.words().fixed("still_checking")):      # whatever it says, they are reminded that it is not known

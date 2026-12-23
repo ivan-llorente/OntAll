@@ -235,7 +235,7 @@ def ask(company, market, words, model):
         if error := next((e["error"] for e in r["trace"] if e["kind"] == "error"), None):
             return {"error": str(error)[:500], "at": now}
         to = next((company.cards["department"][e["to"]]["name"] for e in r["trace"] if e["kind"] == "handover"), None)
-        said = "\n\n".join(x for x in [*r["first"], r["reply"], *r["notices"], (r["question"] or {}).get("text")] if x)
+        said = "\n\n".join(x for x in [*r["first"], *(x["text"] for x in r["results"]), r["reply"], *r["notices"], (r["question"] or {}).get("text")] if x)
         return {"text": said, "opened": experiments.opened(r["trace"]), "to": to, "asks": bool(r["question"]), "at": now,
                 "language": evaluate.language_of(said, company.languages["languages"], model) if said else None}
     except Exception as failure:
