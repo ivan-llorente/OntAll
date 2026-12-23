@@ -73,6 +73,8 @@ def news(db, conversation, after=0):
     """What the page has not shown yet, and whether to go on asking."""
     if after is not None and (isinstance(after, bool) or not isinstance(after, int)):
         raise ValueError("that is not the number of a piece of news")
+    if db.one("select 1 from conversation where id = %s and session->>'kind' = 'representative'", conversation):
+        return {"news": [], "checking": False}      # whoever writes now is not the customer who asked for the change
     going_on = Systems.checking_in(db, conversation)       # asked first: what ends meanwhile is asked for again
     rows = db.all("select id, body from event where conversation = %s and id > %s and body->>'kind' = 'news' order by id", conversation, after or 0)
     return {"news": [{"id": r["id"], "at": r["body"]["read"], **{k: r["body"][k] for k in ("state", "text", "notices", "language")}} for r in rows], "checking": going_on}

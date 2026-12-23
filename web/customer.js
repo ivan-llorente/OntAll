@@ -3,7 +3,8 @@
 import { card, correct, make } from "./dom.js";
 
 const $ = id => document.getElementById(id), said = $("said"), text = $("text"), choose = $("choose");
-const asked = new URLSearchParams(location.search).get("company"), customer = (() => { try { return decodeURIComponent(location.pathname.split("/")[2] || ""); } catch { return ""; } })();
+const query = new URLSearchParams(location.search), asked = query.get("company"),  customer = (() => { try { return decodeURIComponent(location.pathname.split("/")[2] || ""); } catch { return ""; } })();
+let who = "customer", market = null;     // `who`: customer, visitor or representative. `market`: the country that somebody who has not signed in chose
 let page, id = null, busy = false, fixed = null, language = "en", latest = null;     // `fixed`: the language that the customer chose. null: the one they write in
 const painted = [];     // what changes when the language does: [element, how to write it again]
 
@@ -20,7 +21,7 @@ async function post(name, body = {}) {
 }
 let begun = null;     // two presses at once are still one conversation
 async function call(name, body) {
-  begun ??= post("start", { company: page.company, customer, language: fixed });
+  begun ??= post("start", page.as ? { company: page.company, as: page.as, speaks: language, language: fixed } : { company: page.company, customer, language: fixed });
   try { id = (await begun).id; } catch (e) { begun = null; throw e; }
   return post(name, { id, language: fixed, ...body });
 }
@@ -52,6 +53,7 @@ function question(q) {     // the card stays in the conversation, without its bu
   const verify = q.kind === "verify", c = q.card, row = make("div", "row"), place = make("div", "stack", row);
   const press = (body, name, words, cls) => { const b = button(() => { answered(words ?? t(name)); send("answer", body); }, cls); if (words) { b.textContent = words; b.lang = lang; } else named(b, name); return b; };
   const lang = language;
+  if (q.kind === "country") return which(q, lang);
   answered = chosen => { answered = null; place.replaceChildren(chosen === null ? named(make("p", "note"), "not_confirmed") : named(make("p", "note"), "your_answer", () => ({ answer: chosen }))); };
   if (verify) row.append(press({ yes: true }, "verify_yes", null, "main"), press({ yes: false, failed: true }, "verify_fail"), press({ yes: false, silent: true }, "verify_silent"), press({ yes: false }, "cancel"));
   else row.append(press({ yes: true }, "confirm_yes", c?.go, "main"), ...(c?.change ? [other()] : []), press({ yes: false }, "confirm_no"));
@@ -63,6 +65,14 @@ function question(q) {     // the card stays in the conversation, without its bu
     b.textContent = c.change.label; b.lang = lang; return b;
   }
   const inside = c ? card(c, place) : make("div", "change", make("p", "", q.text), place);
+  inside.lang = lang; add("fixed wide", "assistant", inside);
+}
+
+function which(q, lang) {     // the answer depends on the country, and the code asks for it: never the model, and never supposed from the language
+  const place = make("div", "stack"), names = Object.entries(page.markets), row = make("div", "row", ...names.map(([m, called]) => live(button(() => { answered(called[language]); send("country", { market: m }); }), e => { e.textContent = called[language]; })));
+  answered = chosen => { answered = null; place.replaceChildren(chosen === null ? named(make("p", "note"), "not_confirmed") : named(make("p", "note"), "your_answer", () => ({ answer: chosen }))); };
+  place.append(row);
+  const inside = make("div", "change", make("p", "", q.text), place);
   inside.lang = lang; add("fixed wide", "assistant", inside);
 }
 
@@ -94,11 +104,11 @@ function piece(p) {     // as it was written, in English
   const original = make("div", "stack", make("h3", "", p.name), make("p", "", p.text));
   original.lang = "en";
   if (Object.keys(p.terms).length) original.append(make("dl", "facts", ...Object.entries(p.terms).flatMap(([k, v]) => [make("dt", "", k.replaceAll("_", " ")), make("dd", "", String(v))])));
-  const about = live(make("p", "note small"), e => { e.textContent = [country(), t("original"), ...(p.reviewed ? [t("reviewed", { date: day(p.reviewed) })] : [])].join(" · "); });
+  const about = live(make("p", "note small"), e => { e.textContent = [...(country() ? [country()] : []), t("original"), ...(p.reviewed ? [t("reviewed", { date: day(p.reviewed) })] : [])].join(" · "); });
   const links = p.links.map(where => { const a = named(make("a"), "public_source"); a.href = where; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; });
   return make("div", "stack boxed", original, about, ...links);
 }
-const country = () => page.countries[language] ?? page.countries.en;
+const country = () => { const names = page.markets ? page.markets[market] : page.countries; return names ? names[language] ?? names.en : ""; };
 
 function under(r) {     // what goes below a reply: where it comes from, not right, and the same in easier words
   const box = make("div", "under"), row = make("div", "row");
@@ -129,7 +139,7 @@ function wrong(message) {
   return all;
 }
 
-async function send(name, body, mine) {
+async function send(name, body, mine, own) {
   busy = true; $("send").setAttribute("aria-disabled", "true"); latest?.remove(); latest = null;
   const wait = add("", "assistant", "…"); tell(t("writing"), language);
   let r;
@@ -140,10 +150,13 @@ async function send(name, body, mine) {
   if (!r) { fixedText("failed"); if (name === "answer") watch(); return back(); }      // what they confirmed may be on its way
   if (r.first.length && choose.open) choose.close();     // nothing covers an emergency
   if (!fixed) speak(r.language);
+  if (r.as) { who = r.as; market = r.market; paint(); }
+  if (r.said !== undefined && mine) { own.lastChild.textContent = r.said; fixedText("hidden"); }
   const place = [...r.first.map(x => add("fixed", "assistant", from(x, r.language))), ...r.results.map(x => ended(x, r.language)), ...(r.reply ? [add("", "assistant", from(r.reply, r.language))] : [])][0];
   if (r.reply) under(r);
   r.notices.forEach(x => add("fixed", "assistant", from(x, r.language)));
   if (r.question) question(r.question);
+  if (r.contact) whom("contact");
   if (r.checking) watch();
   tell([...r.first, ...r.results.map(x => x.text), r.reply, ...r.notices, r.question?.text, r.question?.card?.warning].filter(Boolean).join(" "), r.language);
   back();
@@ -161,22 +174,76 @@ async function person(body) {
     row.classList.add("teams"); row.firstChild.focus({ preventScroll: true });
     return;
   }
-  const name = () => ({ department: r.team.names[language] });
-  if (r.already) { fixedText("already", name); return back(); }
+  handed(r);
+  if (r.contact) whom("contact"); else back();
+}
+function handed(r) {     // who has the case, and when there are people
+  if (r.already) return fixedText("already", () => ({ department: r.team.names[language] }));
   r.texts.forEach(x => add("fixed", "assistant", from(x, language)));
+  if (!r.team.hours) return tell(r.texts.join(" "), language);
   const hours = add("", "assistant", live(make("span"), e => {      // the cards only say it in English, except when it is always
     const [before, after] = t("hours").split("{hours}"), h = from(r.team.all_day ? t("all_day") : r.team.hours, r.team.all_day ? language : "en");
     e.replaceChildren(before, h, after);
   }));
   tell([...r.texts, hours.lastChild.textContent].join(" "), language);
-  back();
+}
+
+let form = null;     // only one at a time
+function whom(name, body = {}) {     // where to call somebody who is not identified. It is only for the case
+  form?.remove();
+  const input = (label, type, auto, most) => { const i = make("input"); i.type = type; i.autocomplete = auto; i.maxLength = most; i.required = true; return [i, make("label", "field", named(make("span"), label), i)]; };
+  const [called, one] = input("contact_name", "text", "name", 100), [phone, two] = input("contact_phone", "tel", "tel", 25), error = make("p", "wrong"), go = named(make("button", "main"), "send");
+  const mine = form = make("form", "stack boxed", named(make("p"), "contact"), one, two, error, make("div", "row", go));
+  error.setAttribute("role", "alert");
+  mine.onsubmit = async e => {
+    e.preventDefault(); if (go.disabled) return;
+    go.disabled = true; error.textContent = "";
+    let r;
+    try { r = await call(name, { ...body, name: called.value, phone: phone.value }); } catch (x) { error.textContent = t(x.message === "400" ? "contact_wrong" : "failed"); go.disabled = false; go.scrollIntoView({ block: "nearest" }); return; }
+    mine.remove(); if (form === mine) form = null;
+    if (r.call) { const words = r.call[language]; add("fixed", "assistant", from(words, language)); tell(words, language); }
+    else { if (r.team) handed(r); fixedText("contact_saved"); }
+    text.focus({ preventScroll: true });
+  };
+  said.append(mine); down();
+  if (name === "urgent") called.focus({ preventScroll: true });
 }
 const clearTeams = () => { said.querySelectorAll(".teams").forEach(x => x.remove()); };
 
+const browser = () => {     // a random name for this browser, to count its warnings. It says nothing of who it is
+  try { return localStorage.getItem("browser") || (localStorage.setItem("browser", crypto.randomUUID()), localStorage.getItem("browser")); } catch { return null; }
+};
+const steps = (...buttons) => { const row = options(...buttons); row.classList.add("teams"); row.firstChild.focus({ preventScroll: true }); };
+function warn() {     // theft or fraud, with nobody identified: what is happening, what to do now, and where to call
+  const own = page.urgent, say = texts => { const words = texts[language]; add("fixed", "assistant", from(words, language)); tell(words, language); };
+  const chosen = (row, words) => { row.replaceWith(add("me", "you", words)); };
+  const what = now => {
+    if (now) say(own.happening);
+    fixedText("what_happened");
+    steps(...own.options.map(o => live(button(e => {
+      chosen(e.target.parentNode, o.label[language]); say(o.advice); whom("urgent", { now, what: o.id, browser: browser() });
+    }), e => { e.textContent = o.label[language]; })));
+  };
+  fixedText("happening_now");
+  steps(named(button(e => { chosen(e.target.parentNode, t("yes_now")); what(true); }, "main"), "yes_now"), named(button(e => { chosen(e.target.parentNode, t("no")); what(false); }), "no"));
+}
+
 function theft() {
+  if (who !== "customer") { clearTeams(); return warn(); }
   clearTeams(); fixedText("theft_ask", () => ({ department: page.urgent.names[language] }));
   const row = options(named(button(() => person({ urgent: true }), "main"), "yes_now"), named(button(() => { clearTeams(); back(); }), "not_now"));
   row.classList.add("teams"); row.firstChild.focus({ preventScroll: true });
+}
+
+// ---- The country, for whoever has not signed in
+function countries() {
+  if (busy) return;
+  const title = make("h2", "", t("which_country")), close = button(() => choose.close()); close.textContent = t("close"); title.id = "choose-title";
+  choose.replaceChildren(title, make("ul", "list", ...Object.entries(page.markets).map(([m, called]) => {
+    const b = button(() => { choose.close(); text.focus({ preventScroll: true }); if (m !== market && !busy) { clear(); send("country", { market: m }); } }, "pick");
+    b.textContent = called[language]; b.setAttribute("aria-pressed", m === market); return make("li", "", b);
+  })), close);
+  choose.showModal(); choose.querySelector("[aria-pressed=true]")?.focus();
 }
 
 // ---- The language of the replies and of the page
@@ -193,7 +260,7 @@ const grow = () => { text.style.height = ""; if (text.value) text.style.height =
 function write() {
   const words = text.value.trim();
   if (!words || busy) return;
-  clear(); add("me", "you", words); text.value = ""; grow(); send("message", { text: words }, words);
+  clear(); const own = add("me", "you", make("span", "", words)); text.value = ""; grow(); send("message", { text: words }, words, own);
 }
 
 // ---- Who is it: the sign-in is simulated, so this part is for whoever tests, and in English
@@ -203,27 +270,34 @@ const where = path => `${path}?${new URLSearchParams({ company: page.company })}
 
 function pick() {
   const list = make("ul", "list", ...page.customers.map(c => { const a = link("", where(`/chat/${encodeURIComponent(c.id)}`)); a.append(make("span", "", c.name), make("span", "", c.market)); return make("li", "", a); }));
-  said.append(make("div", "stack", make("h1", "", page.name), make("p", "", customer ? "There is no such customer. Pick another one." : "Simulated sign-in: which customer are you?"), page.customers.length ? list : make("p", "", "This company has no customers. Run: python load.py"), simulated(link("Test bench", where("/bench")))));
+  const others = make("ul", "list", ...[["visitor", "I am not a customer or have not signed in"], ["representative", "I am writing for another person"]].map(([as, words]) => make("li", "", link(words, `/chat?${new URLSearchParams({ company: page.company, as })}`))));
+  said.append(make("div", "stack", make("h1", "", page.name), make("p", "", customer ? "There is no such customer. Pick another one." : "Simulated sign-in: which customer are you?"), page.customers.length ? list : make("p", "", "This company has no customers. Run: python load.py"), others, simulated(link("Test bench", where("/bench")))));
 }
 
 async function begin() {
-  try { page = await post("open", { company: asked, customer }); } catch { page = { missing: "The page did not open. Is server.py running?" }; }
+  try { page = await post("open", { company: asked, customer, as: customer ? null : query.get("as") }); } catch { page = { missing: "The page did not open. Is server.py running?" }; }
   if (page.missing) return said.append(make("p", "notice", page.missing));
   document.title = page.name;
-  if (!page.customer) return pick();
-  language = page.main; document.documentElement.lang = language;
+  if (!page.customer && !page.as) return pick();
+  who = page.as ?? "customer";
+  language = page.as ? navigator.languages.map(x => x.slice(0, 2).toLowerCase()).find(x => page.texts.hello[x]) ?? page.main : page.main; document.documentElement.lang = language;
   $("company").textContent = page.name;
   live($("assistant"), e => { e.textContent = t("assistant"); document.title = `${page.name}, ${t("assistant")}`; });
   live($("language"), e => { e.textContent = t("language_name"); e.setAttribute("aria-label", `${t("language")}: ${t("language_name")}`); });
   live($("person"), e => { e.textContent = t("person"); e.setAttribute("aria-label", `${t("person")}: ${t("ask_person")}`); });
   named($("write"), "write"); live(text, e => { e.placeholder = t("write"); }); named($("send"), "send");
-  live($("contract"), e => { e.textContent = t("contract", { market: country() }); });
-  if (page.urgent) { live($("theft"), e => { e.textContent = [t("theft"), ...(page.urgent.all_day ? [t("all_day")] : [])].join(", "); }); $("theft").hidden = false; }
+  live($("contract"), e => { e.hidden = !!(page.as && market); e.textContent = page.as ? t("not_signed_in") : t("contract", { market: country() }); });
+  if (page.as) {
+    live($("country"), e => { e.hidden = !market; e.textContent = market ? t("country", { market: country() }) : ""; }); $("country").onclick = countries;
+    live($("enter"), e => { e.textContent = t("sign_in"); }); $("enter").href = where("/chat"); $("enter").hidden = false;
+  }
+  if (page.urgent && (!page.as || page.urgent.options.length)) { live($("theft"), e => { e.textContent = [t("theft"), ...(page.urgent.all_day ? [t("all_day")] : [])].join(", "); }); $("theft").hidden = false; }
   $("top").hidden = $("foot").hidden = false;
   $("language").onclick = languages; $("person").onclick = () => person({}); $("theft").onclick = theft;
   $("form").onsubmit = e => { e.preventDefault(); write(); }; text.oninput = grow;
   text.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); write(); } };
-  said.append(simulated(make("span", "", `Simulated sign-in: you are ${page.customer}.`), link("Change", where("/chat")), link("Test bench", where(`/bench/${encodeURIComponent(customer)}`))));
+  said.append(simulated(make("span", "", page.as ? "Simulated sign-in: nobody has signed in." : `Simulated sign-in: you are ${page.customer}.`), link("Change", where("/chat")), link("Test bench", where(page.as ? "/bench" : `/bench/${encodeURIComponent(customer)}`))));
   fixedText("hello");
+  if (page.as === "representative") { fixedText("on_behalf"); options(named(button(() => { clear(); person({}); }), "ask_person")); }
 }
 begin();

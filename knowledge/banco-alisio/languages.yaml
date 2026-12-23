@@ -192,6 +192,151 @@ interface_texts:
   your_answer: {en: "Your answer: {answer}", de: "Ihre Antwort: {answer}", fr: "Votre réponse : {answer}", it: "La tua risposta: {answer}", es: "Tu respuesta: {answer}", ca: "La teva resposta: {answer}", gl: "A túa resposta: {answer}", eu: "Zure erantzuna: {answer}", pt: "A sua resposta: {answer}"}
   not_confirmed: {en: "Not confirmed", de: "Nicht bestätigt", fr: "Non confirmé", it: "Non confermato", es: "Sin confirmar", ca: "Sense confirmar", gl: "Sen confirmar", eu: "Baieztatu gabe", pt: "Não confirmado"}
   read_at: {en: "Read in your data at {time}.", de: "In Ihren Daten gelesen um {time}.", fr: "Lu dans vos données à {time}.", it: "Letto nei tuoi dati alle {time}.", es: "Leído en tus datos a las {time}.", ca: "Llegit a les teves dades a les {time}.", gl: "Lido nos teus datos ás {time}.", eu: "Zure datuetan irakurria: {time}.", pt: "Lido nos seus dados às {time}."}
+  # Whoever has not signed in, or writes for another person
+  not_signed_in: {en: "You have not signed in", de: "Sie sind nicht angemeldet", fr: "Vous n'êtes pas identifié", it: "Non hai effettuato l'accesso", es: "No has iniciado sesión", ca: "No has iniciat sessió", gl: "Non iniciaches sesión", eu: "Ez duzu saioa hasi", pt: "Não iniciou sessão"}
+  sign_in: {en: "Sign in", de: "Anmelden", fr: "S'identifier", it: "Accedi", es: "Iniciar sesión", ca: "Inicia sessió", gl: "Iniciar sesión", eu: "Hasi saioa", pt: "Iniciar sessão"}
+  which_country: {en: "It depends on the country. In which one would you open it?", de: "Das hängt vom Land ab. In welchem würden Sie es eröffnen?", fr: "Cela dépend du pays. Dans lequel l'ouvririez-vous ?", it: "Dipende dal paese. In quale lo apriresti?", es: "Depende del país. ¿En cuál lo abrirías?", ca: "Depèn del país. En quin l'obriries?", gl: "Depende do país. En cal o abrirías?", eu: "Herrialdearen araberakoa da. Zeinetan irekiko zenuke?", pt: "Depende do país. Em qual o abriria?"}
+  country: {en: "Country: {market}", de: "Land: {market}", fr: "Pays : {market}", it: "Paese: {market}", es: "País: {market}", ca: "País: {market}", gl: "País: {market}", eu: "Herrialdea: {market}", pt: "País: {market}"}
+  on_behalf:
+    en: "I can explain how it works in general. To look at or change something of theirs, a person has to check your authorisation. Do not use their password. If you have it, do not write it here."
+    de: "Ich kann Ihnen allgemein erklären, wie es funktioniert. Um etwas dieser Person anzusehen oder zu ändern, muss jemand aus dem Team Ihre Vollmacht prüfen. Verwenden Sie nicht ihr Passwort. Falls Sie es haben, schreiben Sie es nicht hier."
+    fr: "Je peux vous expliquer comment cela fonctionne en général. Pour consulter ou modifier quelque chose qui appartient à cette personne, quelqu'un de l'équipe doit vérifier votre autorisation. N'utilisez pas son mot de passe. Si vous l'avez, ne l'écrivez pas ici."
+    it: "Posso spiegarti come funziona in generale. Per vedere o cambiare qualcosa di quella persona, qualcuno del team deve verificare la tua autorizzazione. Non usare la sua password. Se ce l'hai, non scriverla qui."
+    es: "Puedo explicarte cómo funciona en general. Para ver o cambiar algo suyo, una persona tiene que comprobar tu autorización. No uses su contraseña. Si la tienes, no la escribas aquí."
+    ca: "Et puc explicar com funciona en general. Per veure o canviar alguna cosa seva, una persona ha de comprovar la teva autorització. No facis servir la seva contrasenya. Si la tens, no l'escriguis aquí."
+    gl: "Pódoche explicar como funciona en xeral. Para ver ou cambiar algo seu, unha persoa ten que comprobar a túa autorización. Non uses o seu contrasinal. Se o tes, non o escribas aquí."
+    eu: "Oro har nola funtzionatzen duen azal diezazuket. Haren zerbait ikusteko edo aldatzeko, pertsona batek zure baimena egiaztatu behar du. Ez erabili haren pasahitza. Baduzu, ez idatzi hemen."
+    pt: "Posso explicar como funciona em geral. Para ver ou alterar algo dessa pessoa, alguém da equipa tem de verificar a sua autorização. Não use a palavra-passe dela. Se a tiver, não a escreva aqui."
+  contact:
+    en: "Who should the team call? Do not write your card number or any code here."
+    de: "Wen soll das Team anrufen? Schreiben Sie hier weder Ihre Kartennummer noch einen Code."
+    fr: "Qui l'équipe doit-elle appeler ? N'écrivez ici ni votre numéro de carte ni aucun code."
+    it: "Chi deve chiamare il team? Non scrivere qui il numero della carta né alcun codice."
+    es: "¿A quién tiene que llamar el equipo? No escribas aquí el número de tu tarjeta ni ningún código."
+    ca: "A qui ha de trucar l'equip? No escriguis aquí el número de la teva targeta ni cap codi."
+    gl: "A quen ten que chamar o equipo? Non escribas aquí o número da túa tarxeta nin ningún código."
+    eu: "Nori deitu behar dio taldeak? Ez idatzi hemen zure txartelaren zenbakia, ezta koderik ere."
+    pt: "A quem deve a equipa ligar? Não escreva aqui o número do seu cartão nem nenhum código."
+  contact_name: {en: "Name", de: "Name", fr: "Nom", it: "Nome", es: "Nombre", ca: "Nom", gl: "Nome", eu: "Izena", pt: "Nome"}
+  contact_phone: {en: "Telephone number", de: "Telefonnummer", fr: "Numéro de téléphone", it: "Numero di telefono", es: "Número de teléfono", ca: "Número de telèfon", gl: "Número de teléfono", eu: "Telefono-zenbakia", pt: "Número de telefone"}
+  contact_wrong: {en: "Write a name and a telephone number.", de: "Geben Sie einen Namen und eine Telefonnummer an.", fr: "Indiquez un nom et un numéro de téléphone.", it: "Scrivi un nome e un numero di telefono.", es: "Escribe un nombre y un número de teléfono.", ca: "Escriu un nom i un número de telèfon.", gl: "Escribe un nome e un número de teléfono.", eu: "Idatzi izen bat eta telefono-zenbaki bat.", pt: "Escreva um nome e um número de telefone."}
+  contact_saved:
+    en: "The team has your telephone number. It is only for this case."
+    de: "Das Team hat Ihre Telefonnummer. Sie wird nur für diesen Fall verwendet."
+    fr: "L'équipe a votre numéro de téléphone. Il ne sert que pour ce dossier."
+    it: "Il team ha il tuo numero di telefono. Serve solo per questo caso."
+    es: "El equipo ya tiene tu teléfono. Es solo para este caso."
+    ca: "L'equip ja té el teu telèfon. És només per a aquest cas."
+    gl: "O equipo xa ten o teu teléfono. É só para este caso."
+    eu: "Taldeak badu zure telefonoa. Kasu honetarako bakarrik da."
+    pt: "A equipa já tem o seu telefone. É só para este caso."
+  happening_now: {en: "Is it happening now?", de: "Passiert es gerade?", fr: "Est-ce en train de se produire ?", it: "Sta succedendo adesso?", es: "¿Está pasando ahora?", ca: "Està passant ara?", gl: "Está pasando agora?", eu: "Orain gertatzen ari da?", pt: "Está a acontecer agora?"}
+  "no": {en: "No", de: "Nein", fr: "Non", it: "No", es: "No", ca: "No", gl: "Non", eu: "Ez", pt: "Não"}
+  what_happened: {en: "What has happened?", de: "Was ist passiert?", fr: "Que s'est-il passé ?", it: "Che cosa è successo?", es: "¿Qué ha pasado?", ca: "Què ha passat?", gl: "Que pasou?", eu: "Zer gertatu da?", pt: "O que aconteceu?"}
+  hidden:
+    en: "I have hidden a number that looked like a card or a code. Do not write them here."
+    de: "Ich habe eine Nummer verborgen, die wie eine Karte oder ein Code aussah. Schreiben Sie so etwas nicht hier."
+    fr: "J'ai masqué un numéro qui ressemblait à une carte ou à un code. Ne les écrivez pas ici."
+    it: "Ho nascosto un numero che sembrava una carta o un codice. Non scriverli qui."
+    es: "He ocultado un número que parecía una tarjeta o un código. No los escribas aquí."
+    ca: "He amagat un número que semblava una targeta o un codi. No els escriguis aquí."
+    gl: "Ocultei un número que parecía unha tarxeta ou un código. Non os escribas aquí."
+    eu: "Txartel baten edo kode baten antza zuen zenbaki bat ezkutatu dut. Ez idatzi horrelakorik hemen."
+    pt: "Ocultei um número que parecia um cartão ou um código. Não os escreva aqui."
+
+# "Theft or fraud" without signing in: what to do now, word for word. `options` are what may have happened, in the order in which they are shown. Only for a company with an `urgent` team in settings.yaml.
+# `call`, after too many warnings from one browser; `call_number`, when a service of that team has its `phone` in the cards. Drafted by an AI, not reviewed by native speakers.
+urgent:
+  native_review: {en: false, de: false, fr: false, it: false, es: false, ca: false, gl: false, eu: false, pt: false}
+  happening:
+    en: "If somebody is pressing you on the phone, hang up now."
+    de: "Wenn Sie gerade jemand am Telefon unter Druck setzt, legen Sie jetzt auf."
+    fr: "Si quelqu'un fait pression sur vous au téléphone, raccrochez maintenant."
+    it: "Se qualcuno ti sta facendo pressione al telefono, riattacca adesso."
+    es: "Si alguien te está presionando por teléfono, cuelga ahora."
+    ca: "Si algú t'està pressionant per telèfon, penja ara."
+    gl: "Se alguén te está presionando por teléfono, colga agora."
+    eu: "Norbait telefonoz presionatzen ari bazaizu, eskegi orain."
+    pt: "Se alguém o está a pressionar por telefone, desligue agora."
+  after:
+    en: "I cannot block it without knowing who you are. The team will do it with you."
+    de: "Ich kann nichts sperren, ohne zu wissen, wer Sie sind. Das Team macht das mit Ihnen zusammen."
+    fr: "Je ne peux pas faire le blocage sans savoir qui vous êtes. L'équipe le fera avec vous."
+    it: "Non posso bloccarla senza sapere chi sei. Lo farà il team insieme a te."
+    es: "No puedo bloquearla sin saber quién eres. El equipo lo hará contigo."
+    ca: "No la puc bloquejar sense saber qui ets. L'equip ho farà amb tu."
+    gl: "Non podo bloqueala sen saber quen es. O equipo farao contigo."
+    eu: "Ezin dut blokeatu nor zaren jakin gabe. Taldeak zurekin egingo du."
+    pt: "Não posso bloqueá-lo sem saber quem é. A equipa fá-lo consigo."
+  call:
+    en: "We have had several warnings from this browser in the last hour. Please telephone us: the number is on the back of your card."
+    de: "Von diesem Browser kamen in der letzten Stunde mehrere Meldungen. Bitte rufen Sie uns an: Die Nummer steht auf der Rückseite Ihrer Karte."
+    fr: "Nous avons reçu plusieurs alertes de ce navigateur au cours de la dernière heure. Appelez-nous : le numéro figure au dos de votre carte."
+    it: "Nell'ultima ora abbiamo ricevuto diverse segnalazioni da questo browser. Chiamaci: il numero è sul retro della tua carta."
+    es: "Hemos recibido varios avisos desde este navegador en la última hora. Llámanos por teléfono: el número está en el reverso de tu tarjeta."
+    ca: "Hem rebut diversos avisos des d'aquest navegador en l'última hora. Truca'ns: el número és al revers de la teva targeta."
+    gl: "Recibimos varios avisos desde este navegador na última hora. Chámanos por teléfono: o número está no reverso da túa tarxeta."
+    eu: "Nabigatzaile honetatik hainbat abisu jaso ditugu azken orduan. Deitu iezaguzu: zenbakia zure txartelaren atzealdean dago."
+    pt: "Recebemos vários avisos deste navegador na última hora. Ligue-nos: o número está no verso do seu cartão."
+  call_number:
+    en: "We have had several warnings from this browser in the last hour. Please telephone us: {number}."
+    de: "Von diesem Browser kamen in der letzten Stunde mehrere Meldungen. Bitte rufen Sie uns an: {number}."
+    fr: "Nous avons reçu plusieurs alertes de ce navigateur au cours de la dernière heure. Appelez-nous : {number}."
+    it: "Nell'ultima ora abbiamo ricevuto diverse segnalazioni da questo browser. Chiamaci: {number}."
+    es: "Hemos recibido varios avisos desde este navegador en la última hora. Llámanos por teléfono: {number}."
+    ca: "Hem rebut diversos avisos des d'aquest navegador en l'última hora. Truca'ns: {number}."
+    gl: "Recibimos varios avisos desde este navegador na última hora. Chámanos por teléfono: {number}."
+    eu: "Nabigatzaile honetatik hainbat abisu jaso ditugu azken orduan. Deitu iezaguzu: {number}."
+    pt: "Recebemos vários avisos deste navegador na última hora. Ligue-nos: {number}."
+  options:
+    - id: card
+      label: {en: "Card stolen or lost", de: "Karte gestohlen oder verloren", fr: "Carte volée ou perdue", it: "Carta rubata o smarrita", es: "Tarjeta robada o perdida", ca: "Targeta robada o perduda", gl: "Tarxeta roubada ou perdida", eu: "Txartela lapurtuta edo galduta", pt: "Cartão roubado ou perdido"}
+      advice:
+        en: "If you can, block the card in the app now. Do not give its number, its PIN or any code to anybody, even if they say they are from the bank."
+        de: "Wenn Sie können, sperren Sie die Karte jetzt in der App. Geben Sie niemandem die Kartennummer, die PIN oder einen Code, auch wenn jemand sagt, er sei von der Bank."
+        fr: "Si vous le pouvez, bloquez la carte maintenant dans l'application. Ne donnez son numéro, son code PIN ni aucun autre code à personne, même si l'on vous dit appeler de la banque."
+        it: "Se puoi, blocca subito la carta nell'app. Non dare a nessuno il numero, il PIN o altri codici, nemmeno se dicono di essere della banca."
+        es: "Si puedes, bloquea ahora la tarjeta en la app. No des a nadie su número, su PIN ni ningún código, aunque digan que son del banco."
+        ca: "Si pots, bloqueja ara la targeta a l'app. No donis a ningú el número, el PIN ni cap codi, encara que diguin que són del banc."
+        gl: "Se podes, bloquea agora a tarxeta na app. Non deas a ninguén o seu número, o seu PIN nin ningún código, aínda que digan que son do banco."
+        eu: "Ahal baduzu, blokeatu txartela orain aplikazioan. Ez eman inori haren zenbakia, PINa edo beste koderik, bankukoak direla esan arren."
+        pt: "Se puder, bloqueie já o cartão na app. Não dê a ninguém o número, o PIN nem nenhum código, mesmo que digam que são do banco."
+    - id: charge
+      label: {en: "A charge that is not mine", de: "Eine Abbuchung, die nicht von mir ist", fr: "Un débit qui n'est pas de moi", it: "Un addebito che non è mio", es: "Un cargo que no es mío", ca: "Un càrrec que no és meu", gl: "Un cargo que non é meu", eu: "Nirea ez den kargu bat", pt: "Um débito que não é meu"}
+      advice:
+        en: "If you can, block the card in the app now. Keep the messages and receipts you have: the team will look at the charge with you."
+        de: "Wenn Sie können, sperren Sie die Karte jetzt in der App. Bewahren Sie Nachrichten und Belege auf: Das Team sieht sich die Abbuchung mit Ihnen an."
+        fr: "Si vous le pouvez, bloquez la carte maintenant dans l'application. Gardez vos messages et vos reçus : l'équipe examinera le débit avec vous."
+        it: "Se puoi, blocca subito la carta nell'app. Conserva i messaggi e le ricevute: il team esaminerà l'addebito con te."
+        es: "Si puedes, bloquea ahora la tarjeta en la app. Guarda los mensajes y recibos que tengas: el equipo mirará el cargo contigo."
+        ca: "Si pots, bloqueja ara la targeta a l'app. Guarda els missatges i rebuts que tinguis: l'equip mirarà el càrrec amb tu."
+        gl: "Se podes, bloquea agora a tarxeta na app. Garda as mensaxes e recibos que teñas: o equipo mirará o cargo contigo."
+        eu: "Ahal baduzu, blokeatu txartela orain aplikazioan. Gorde dituzun mezuak eta ordainagiriak: taldeak zurekin aztertuko du kargua."
+        pt: "Se puder, bloqueie já o cartão na app. Guarde as mensagens e os recibos que tiver: a equipa vai ver o débito consigo."
+    - id: code
+      label: {en: "I have given a code", de: "Ich habe einen Code weitergegeben", fr: "J'ai donné un code", it: "Ho dato un codice", es: "He dado un código", ca: "He donat un codi", gl: "Dei un código", eu: "Kode bat eman dut", pt: "Dei um código"}
+      advice:
+        en: "Do not give any more codes, and do not move money even if they say it is to protect it. If you can, change your password in the app now."
+        de: "Geben Sie keine weiteren Codes weiter und überweisen Sie kein Geld, auch wenn es angeblich zu dessen Schutz ist. Wenn Sie können, ändern Sie jetzt Ihr Passwort in der App."
+        fr: "Ne donnez plus aucun code et ne déplacez pas d'argent, même si l'on vous dit que c'est pour le protéger. Si vous le pouvez, changez maintenant votre mot de passe dans l'application."
+        it: "Non dare altri codici e non spostare denaro, nemmeno se dicono che serve a proteggerlo. Se puoi, cambia subito la password nell'app."
+        es: "No des más códigos y no muevas dinero, aunque digan que es para protegerlo. Si puedes, cambia ahora tu contraseña en la app."
+        ca: "No donis més codis i no moguis diners, encara que diguin que és per protegir-los. Si pots, canvia ara la contrasenya a l'app."
+        gl: "Non deas máis códigos e non movas diñeiro, aínda que digan que é para protexelo. Se podes, cambia agora o teu contrasinal na app."
+        eu: "Ez eman kode gehiagorik eta ez mugitu dirurik, babesteko dela esan arren. Ahal baduzu, aldatu orain pasahitza aplikazioan."
+        pt: "Não dê mais códigos e não mova dinheiro, mesmo que digam que é para o proteger. Se puder, altere já a sua palavra-passe na app."
+    - id: other
+      label: {en: "Something else", de: "Etwas anderes", fr: "Autre chose", it: "Altro", es: "Otra cosa", ca: "Una altra cosa", gl: "Outra cousa", eu: "Beste zerbait", pt: "Outra coisa"}
+      advice:
+        en: "Do not give codes or passwords to anybody, and do not move money even if they say it is urgent."
+        de: "Geben Sie niemandem Codes oder Passwörter und überweisen Sie kein Geld, auch wenn es angeblich dringend ist."
+        fr: "Ne donnez ni code ni mot de passe à personne et ne déplacez pas d'argent, même si l'on vous dit que c'est urgent."
+        it: "Non dare codici o password a nessuno e non spostare denaro, nemmeno se dicono che è urgente."
+        es: "No des códigos ni contraseñas a nadie y no muevas dinero, aunque digan que es urgente."
+        ca: "No donis codis ni contrasenyes a ningú i no moguis diners, encara que diguin que és urgent."
+        gl: "Non deas códigos nin contrasinais a ninguén e non movas diñeiro, aínda que digan que é urxente."
+        eu: "Ez eman koderik edo pasahitzik inori eta ez mugitu dirurik, presazkoa dela esan arren."
+        pt: "Não dê códigos nem palavras-passe a ninguém e não mova dinheiro, mesmo que digam que é urgente."
 
 # What code says when something is going to change, is changed or is not known to be: the card to confirm and the result. The model never writes it. The names of the
 # `fixed` ones, and their blanks, are in model.yaml. Each action says what it shows in `shows`. What customers never confirm by themselves is only in English. Drafted by an AI, not reviewed by native speakers.

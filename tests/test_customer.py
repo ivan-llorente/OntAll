@@ -286,7 +286,7 @@ def test_nothing_internal_reaches_the_customer(page):
     secrets += [s for r in db.all("select body from source_card where release = %s and kind = 'procedure'", release) for s in [*r["body"]["steps"], r["body"]["never_promise"]]]
     names = {r["id"] for r in db.all("select id from source_card where release = %s and kind in ('procedure', 'escalation', 'policy', 'topic')", release)}
     customers, count = page.app.systems(BANK).customers(), 0
-    talks = [(t["customer"], [(m["says"], m.get("signals", [])) for m in t["messages"]], None) for t in loading.read(BANK, "conversations")]
+    talks = [(t["customer"], [(m["says"], m.get("signals", [])) for m in t["messages"]], None) for t in loading.read(BANK, "conversations") if t.get("rule") != "on_behalf"]
     talks += [(next(k for k, c in customers.items() if c["market"] == q["market"]), [(q["asks"], [])], q["card"]) for q in loading.read(BANK, "questions") if "card" in q]
     for customer, messages, card in talks:
         market = customers[customer]["market"]

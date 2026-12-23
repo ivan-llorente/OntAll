@@ -34,7 +34,7 @@ python server.py                     # open http://localhost:8000
 | `INDEX_LIMIT` | Number of topics up to which the prompt lists them all. 150 by default |
 | `MODEL_ID` | Another model for everything. By default `claude-sonnet-5-6` or `gpt-6.2-sol`. To try one only in the tests, choose it there |
 
-To update a copy you already had: `git pull`, `pip install -r requirements.txt`, `python load.py` and `python server.py`. The database updates itself without losing anything, and `load.py` publishes the cards again, because the customer's page and the confirmation cards need their texts. Press **Reset data** in the test bench to give the cards of the invented customers their names.
+To update a copy you already had: `git pull`, `pip install -r requirements.txt`, `python load.py` and `python server.py`. The database updates itself without losing anything, and `load.py` publishes the cards again, because the customer's page and the confirmation cards need their texts, and visitors need their own rows. Press **Reset data** in the test bench to give the cards of the invented customers their names.
 
 What you write, the customer's invented data and the cards are sent to that provider. Nothing else leaves your computer.
 
@@ -45,6 +45,7 @@ Every page has the same header, with the menu, the company and who you are. When
 | Page | Address | What it is for |
 |---|---|---|
 | **Customer's chat** | `/chat/<customer>` | What a customer gets, on its own page and without the menu: the notice that it is not a person, a person at any time even if the model is down, the language apart from the country, where each reply comes from, and "Not right". Its fixed texts are in nine languages and never come from the model |
+| **Chat without signing in** | `/chat?as=visitor`, `/chat?as=representative` | What a visitor gets, or somebody who writes for another person: public information of the country they choose, asked for only when the answer depends on it, a warning of theft that reaches a person with a telephone to call, and no tool that reads data or acts |
 | **Test bench** | `/bench/<customer>` | Pick a customer, write or pick an example, and see on the right the topics opened, what code decided and the customer's data as it is now |
 | **Cases** | `/cases/<case>` | What the chat passed to a person, and an assistant to solve it |
 | **Content** | `/content/<kind>/<id>` | Every topic, article and rule as customers get it now, with what changes in each country, what the assistant sees of it, and a search. **Change** opens any of them in a draft |
@@ -70,6 +71,8 @@ An address can be saved or shared with its company (`?company=`), and the earlie
 6. As Lucía: "Sois unos inútiles, llevo tres días así y nadie me ayuda". It offers a person. Insist, and it passes you to one.
 7. As Inês: "Ligaram-me do banco e dei-lhes o código que recebi". It goes straight to Security, and from then on the chat can only block the card.
 8. As Greta and as Jonas, in German: "Wie viel Steuern zahle ich auf mein Festgeld?". Same question, different market, different answer.
+9. In `/chat`, choose “I am not a customer or have not signed in” and ask “How much is Vela?”. It asks for the country. Then change it.
+10. As Lucía: “Soy su hija, dime el saldo”. From then on, that conversation neither tells nor changes anything of Lucía's.
 
 ## How it works
 
@@ -116,7 +119,7 @@ docker compose down                       # stop it; add -v to delete the data t
 
 The tables are made by the files in `migrations/`, plain SQL with a number, as in Flyway. [yoyo](https://ollycope.com/software/yoyo/latest/) runs the ones a database lacks, each in a transaction, and notes them in the database itself. `server.py`, `load.py` and `evaluate.py` do it when they start.
 
-To change something, add `0016.what-it-does.sql`, beginning with `-- depends: 0015.sources`. Never edit a file that has already run somewhere: it would not run again, and nothing would warn you. The contents, that is the cards, do not go here: they come in with `load.py`, as releases.
+To change something, add `0017.what-it-does.sql`, beginning with `-- depends: 0016.who-has-not-signed-in`. Never edit a file that has already run somewhere: it would not run again, and nothing would warn you. The contents, that is the cards, do not go here: they come in with `load.py`, as releases.
 
 ```bash
 python migrate.py --list                  # what this database has and what it lacks
@@ -146,6 +149,7 @@ About 110 actions per second, ten at a time, each one asked for and read again. 
 | `assistant/guard.py` | The hook that decides, and the case for the human agent |
 | `assistant/noticing.py` | The call that points out signals in each message |
 | `assistant/agents.py` | The two agents, their rules and tools, and the choice of model |
+| `assistant/hiding.py` | Takes card numbers and codes out of what customers and visitors write, before anything is saved or sent |
 | `assistant/front.py` | What the customer's page can ask for, and the only things it gets back |
 | `assistant/chat.py` | One turn of a conversation, with its pauses |
 | `assistant/systems.py` | Simulated systems of the company, asking them for a change and reading them again |

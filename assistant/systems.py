@@ -12,6 +12,9 @@ WAIT = 10       # seconds that an action waits for another one on the same thing
 LOST = 30       # an action on its way for longer than this lost its server
 
 
+WARNINGS = 5    # urgent warnings from one browser in an hour, without signing in. After that, they are asked to telephone
+
+
 class Refused(Exception):
     def __init__(self, decision):
         self.decision = decision
@@ -189,14 +192,17 @@ class Systems:
         self.db.run("insert into to_sign (key, space, action, target, parameters) values (%s, %s, %s, %s, %s) on conflict do nothing",
                     key, self.space, action["id"], target, as_jsonb(parameters))
 
-    def last_reply(self, conversation):
+    def last_event(self, conversation):
+        return self.db.one("select coalesce(max(id), 0) as id from event where conversation = %s", conversation)["id"]
+
+    def last_reply(self, conversation, after=0):
         """What the assistant said last in its own words, with the pieces that it used."""
-        row = self.db.one("select body from event where conversation = %s and body->>'kind' = 'reply' and body->>'reply' <> '' order by id desc limit 1", conversation)
+        row = self.db.one("select body from event where conversation = %s and id > %s and body->>'kind' = 'reply' and body->>'reply' <> '' order by id desc limit 1", conversation, after)
         return row and row["body"]
 
     def save_case(self, conversation, same, package):
         """Returns the case's id, or None if this conversation had already passed the same thing."""
-        key = uuid.uuid4().hex[:12]
+        key, package = uuid.uuid4().hex[:12], self._reachable(package, conversation)
         new = self.db.run("insert into support_case (id, space, conversation, same, body) values (%s, %s, %s, %s, %s) on conflict do nothing",
                           key, self.space, conversation, same, as_jsonb(package))
         return key if new else None
@@ -206,6 +212,7 @@ class Systems:
         Returns the id of the new case, or None, and the team that has it. Two presses at once take turns."""
         with self.db.tx() as c:
             c.execute("select pg_advisory_xact_lock(7263, hashtext(%s))", (conversation,))
+            package = self._reachable(package, conversation, c)
             earlier = [r["body"] for r in c.execute("select body from support_case where conversation = %s order by at desc", (conversation,)).fetchall()]
             has = next((b for b in earlier if not urgent or b["department"] == package["department"] and (b["escalation"] or {}).get("urgent")), None)
             if has:
@@ -214,6 +221,28 @@ class Systems:
             new = c.execute("insert into support_case (id, space, conversation, same, body) values (%s, %s, %s, %s, %s) on conflict do nothing",
                             (key, self.space, conversation, same, as_jsonb(package))).rowcount
             return key if new else None, package["department"]
+
+    def contact(self, conversation, c=None):
+        """The name and telephone that whoever is not identified left for the cases of this conversation."""
+        sql = "select body->'contact' as contact from support_case where conversation = %s and jsonb_typeof(body->'contact') = 'object' order by at desc limit 1"
+        row = c.execute(sql, (conversation,)).fetchone() if c else self.db.one(sql, conversation)
+        return row and row["contact"]
+
+    def _reachable(self, package, conversation, c=None):
+        """The case, with the telephone that whoever is not identified had already left."""
+        return {**package, "contact": package["contact"] or self.contact(conversation, c)} if package["verification"] == "none" else package
+
+    def leave_contact(self, conversation, contact):
+        """It is only kept in the cases, and goes with them. Returns how many there are."""
+        return self.db.run("update support_case set body = jsonb_set(body, '{contact}', %s) where space = %s and conversation = %s", as_jsonb(contact), self.space, conversation)
+
+    def warn(self, browser, conversation):
+        """Counts an urgent warning from somebody who has not signed in. Returns its number, or None if there have been too many. Two at once take turns."""
+        with self.db.tx() as c:
+            c.execute("select pg_advisory_xact_lock(7264, hashtext(%s))", (browser,))
+            if c.execute("select count(*) as n from urgent_warning where space = %s and browser = %s and at > now() - interval '1 hour'", (self.space, browser)).fetchone()["n"] >= WARNINGS:
+                return None
+            return c.execute("insert into urgent_warning (space, browser, conversation) values (%s, %s, %s) returning id", (self.space, browser, conversation)).fetchone()["id"]
 
     def case(self, key):
         row = self.db.one("select body from support_case where space = %s and id = %s", self.space, key)

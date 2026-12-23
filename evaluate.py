@@ -167,7 +167,7 @@ def everything(db, company):
 def there(company, kind, item):
     """Whether the release has the card that the test needs. If not, there is nothing to check. Some ask precisely for what nobody has written."""
     key = items.card_of(kind, item)
-    if not key or item.get("no_answer"):
+    if not key or item.get("no_answer") or kind == "conversations" and key in company.model.get("signals", {}):
         return True
     kinds = {"cases": ["action"], "conversations": ["escalation"]}.get(kind) or [k for k in company.model["types"] if k != "topic"]
     return bool(company.db.one("select 1 from source_card where release = %s and id = %s and kind = any(%s)", company.release, key, kinds))
