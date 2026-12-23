@@ -1,15 +1,23 @@
-# Customer service assistant with Strands Agents, version 2: PostgreSQL
+# Customer service assistant on an ontology of cards
 
-The same two agents as version 1. Cards, customers' data, cases and conversations now live in PostgreSQL:
+A proof of concept of a customer service chat that answers and gets things done, built with [Strands Agents](https://strandsagents.com) and PostgreSQL. An AI model understands the customer and writes. Code, reading the company's rules, decides what may happen.
 
-- **For the customer**: answers in their language with the rules of their market, and acts.
+The company is an invented bank, Banco Alisio, with customers in six countries who write in nine languages. Nothing in the assistant is specific to banks: a small invented shop runs on the same code. There are two assistants:
+
+- **For the customer**: answers in their language with the rules of their country, and acts.
 - **For the human agent**: receives the cases the first one could not close, with the internal guides.
+
+**New here? Open `how-it-works.html` in a browser.** It needs no installation and no key. It follows real messages step by step and lets you explore the cards, the graph that links them and the rules.
+
+This is an experiment, not a product. Everything around the model is tested. With a real model there is only a first partial run: 36 of 38 questions came out as expected.
 
 ## Run it
 
 Needs Python 3.12 or later, Docker, and a key from Anthropic or OpenAI.
 
 ```bash
+git clone https://github.com/ivan-llorente/poc-chatbot-ontology-context-layer.git
+cd poc-chatbot-ontology-context-layer
 python3 -m venv .venv
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
@@ -33,7 +41,7 @@ What you write, the customer's invented data and the cards are sent to that prov
 - **Customer chat**: pick a customer, write or pick an example, and see on the right the topics opened, what code decided and the customer's data as it is now.
 - **Human agent**: the cases that the chat passed on, and an assistant to solve them.
 - **Tests**: runs the prepared tests with the real model, shows each reply with what happened inside, and keeps every run. You can repeat only what failed. It costs money; the price it shows is an estimate from your last run.
-- **How it works**: explains the design to somebody new. It is one file, `how-it-works.html`, that also opens on its own, so you can send it to a colleague who has nothing installed.
+- **How it works**: explains the design to somebody new. It is one file, `how-it-works.html`, that also opens on its own. Its data comes from the real cards and code: run `python explain.py` after changing them.
 
 ## Try this
 
@@ -90,7 +98,7 @@ About 390 actions per second, ten at a time. The texts are random words, so this
 
 | File | What it does |
 |---|---|
-| `knowledge/` | Copy of `contexto-empresa` (2026-12-23, 510 articles), plus `settings.yaml` with what the simulated systems do and the examples of the page. Only `load.py` reads the cards |
+| `knowledge/` | The cards: 510 articles of the bank, and the shop. `model.yaml` says what a card can be, `check.py` checks them and holds the gate, and `settings.yaml` says what the simulated systems do and the examples of the page. Only `load.py` reads the cards |
 | `assistant/schema.sql` | The tables, with a comment on each |
 | `assistant/loading.py` | From files to releases. The content ingesters will write here |
 | `assistant/knowledge.py` | Map, search and topics |
@@ -101,6 +109,7 @@ About 390 actions per second, ten at a time. The texts are random words, so this
 | `assistant/systems.py` | Simulated systems of the company |
 | `assistant/db.py` | The connection, the customer's role, and where Strands saves conversations |
 | `server.py`, `page.html`, `how-it-works.html` | Local web page |
+| `explain.py` | Plays the messages of `how-it-works.html` and writes their data into it |
 | `evaluate.py` | The tests with a real model, for the page and for the terminal |
 
 ## Test it

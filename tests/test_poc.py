@@ -14,11 +14,12 @@ sys.path[:0] = [str(pathlib.Path(__file__).parent), str(pathlib.Path(__file__).p
 from scripted import Scripted  # noqa: E402
 
 import evaluate  # noqa: E402
+import explain  # noqa: E402
 import server  # noqa: E402
 from assistant import knowledge, loading  # noqa: E402
 from assistant.chat import Conversation, start  # noqa: E402
 from assistant.db import Database, as_customer  # noqa: E402
-from assistant.guard import Session, decide, with_values  # noqa: E402
+from assistant.guard import with_values  # noqa: E402
 from assistant.knowledge import Company, as_json  # noqa: E402
 from assistant.noticing import notice  # noqa: E402
 from assistant.systems import Systems  # noqa: E402
@@ -521,17 +522,9 @@ def test_every_customer_of_the_page_has_examples_and_nothing_internal_is_shown(d
         assert "fraud_alert" not in as_json(app.customer({"company": "banco-alisio", "customer": "bruno"}))
 
 
-def test_the_explanation_says_what_the_cards_say(bank, companies):
-    """The three endings and the figures of how-it-works.html."""
-    bank_cards = companies["banco-alisio"]
-    ends = {}
-    for who, market in (("lucia", "ES"), ("paolo", "IT"), ("bruno", "ES")):
-        systems = bank("Fin", customer=who).systems
-        action = {**bank_cards.group(market, "customer", "action")["change-limit"], "id": "change-limit"}
-        session = Session(id="x", customer=who, market=market, language="en", verification="strong")
-        found = decide(bank_cards, systems.state(session, action, f"c-{who}"), session, action, f"c-{who}", {"new_limit": 1200}, True)
-        ends[who] = (found["result"], found["department"])
-    assert ends == {"lucia": ("allowed", None), "paolo": ("to_the_app", None), "bruno": ("denied", "security")}
-    assert (len(bank_cards.group("ES", "customer", "topic")), len(bank_cards.group("ES", "customer", "action"))) == (55, 15)
-    opened = bank_cards.topic("ES", "customer", "card-abroad")
-    assert [len(opened[k]) for k in ("articles", "products", "actions", "policies", "reasons")] == [8, 2, 5, 2, 2]
+def test_the_explanation_is_what_the_code_does(db, companies):
+    """If this fails, cards or rules have changed: run python explain.py and read the texts of the page again."""
+    now = json.loads(json.dumps(explain.build(db, companies["banco-alisio"]), ensure_ascii=False))
+    assert explain.embedded() == now
+    ends = {s["id"]: [x["result"] for x in s["steps"] if x["kind"] == "decision"] for s in now["stories"]}
+    assert (ends["limit-es"], ends["limit-it"], ends["limit-alert"], ends["trick"]) == (["needs_verification", "needs_confirmation", "allowed"], ["to_the_app"], ["denied"], ["denied"])
