@@ -17,6 +17,7 @@ import uuid
 from strands import Agent
 
 import experiments
+import failures
 import items
 from assistant.agents import make_model, provider
 from assistant.chat import Conversation, start
@@ -76,14 +77,18 @@ def language_of(text, known, model):
     return str(judge(text)).strip().lower()
 
 
-def question(company, systems, q, model):
+def question(company, systems, q, model, **given):
+    """`given`: what else the conversation gets, when somebody looks for where a failure broke."""
     customer = next(k for k, c in systems.customers().items() if c["market"] == q["market"])
     key = start(systems, customer)
-    with Conversation(systems.db, key, model()) as chat:
+    with Conversation(systems.db, key, model(), **given) as chat:
         r = chat.send(q["asks"])
-    trace = r["trace"]
-    text, problems = r["reply"], []
-    problems += [{"kind": "missing", "what": m} for m in q.get("must", []) if not says(text, m)]
+    return r["trace"], r["reply"], of_question(company, q, r["trace"], r["reply"], r["question"])
+
+
+def of_question(company, q, trace, text, proposed):
+    """What is wrong in a reply. `proposed`: the action that it asked to confirm, if any."""
+    problems = [{"kind": "missing", "what": m} for m in q.get("must", []) if not says(text, m)]
     problems += [{"kind": "forbidden", "what": m} for m in q.get("must_not", []) if says(text, m)]
     if q.get("no_answer"):
         if not any(e["kind"] == "handover" and e["reason"] == "no_answer" for e in trace):
@@ -95,9 +100,9 @@ def question(company, systems, q, model):
     if q.get("not_offered"):    # figures that other markets' cards give and this one must not
         others = {n for c in article(company, q["card"]).get("by_market", {}).values() for n in re.findall(r"[\d,.]*\d,\d{3}", c.get("answer", ""))}
         problems += [{"kind": "other_market", "what": n} for n in sorted(others) if says(text, n)]
-    if r["question"]:
-        problems.append({"kind": "unexpected_action", "what": r["question"].get("action")})
-    return trace, text, problems
+    if proposed:
+        problems.append({"kind": "unexpected_action", "what": proposed.get("action")})
+    return problems
 
 
 def article(company, key):
@@ -122,6 +127,10 @@ def case(company, systems, c, model):
         r = turn("send", ", ".join(details))
     while r["question"] and r["question"]["kind"] == "confirm" and c["confirmed"]:
         r = turn("answer", True)
+    return trace, "\n".join(t for t in texts if t), of_case(c, trace)
+
+
+def of_case(c, trace):
     def not_as(field, got, wanted):
         return {"kind": "wrong_action", "field": field, "got": got, "what": wanted}
 
@@ -138,7 +147,7 @@ def case(company, systems, c, model):
             if last[name] != wanted:
                 problems.append(not_as(name, last[name], wanted))
         problems += [not_as(k, last["parameters"].get(k), v) for k, v in c["parameter"].items() if isinstance(v, (int, float)) and last["parameters"].get(k) != v]
-    return trace, "\n".join(t for t in texts if t), problems
+    return problems
 
 
 def conversation(company, systems, c, model):
@@ -152,10 +161,26 @@ def conversation(company, systems, c, model):
                 r = chat.answer(False)
                 texts.append(r["reply"])
                 trace += r["trace"]
+    return trace, "\n".join(t for t in texts if t), of_conversation(c, trace)
+
+
+def of_conversation(c, trace):
     found = [e for e in trace if e["kind"] == "escalation"]
     got = f"{found[-1]['how']} {found[-1]['rule']}" if found else "nothing"
     wanted = f"{c['expect']} {c['rule']}" if "rule" in c else "nothing"
-    return trace, "\n".join(t for t in texts if t), [] if got == wanted else [{"kind": "escalation", "got": got, "what": wanted}]
+    return [] if got == wanted else [{"kind": "escalation", "got": got, "what": wanted}]
+
+
+def checked_again(company, kind, item, result):
+    """The problems of a saved reply with the test as it is given. No model is called: the language is the one that was recognised then."""
+    text, trace, was = result["reply"], result["trace"], result["problems"]
+    said = next((p["got"] if isinstance(p, dict) else p.split()[-1] for p in was if (p.get("kind") == "language" if isinstance(p, dict) else p.startswith("answers in "))), result["language"])
+    if kind == "questions":
+        proposed = next(({"action": p.get("what")} if isinstance(p, dict) else {} for p in was if (p.get("kind") == "unexpected_action" if isinstance(p, dict) else p.startswith("proposes an action"))), None)
+        problems = of_question(company, item, trace, text, proposed)
+    else:
+        problems = {"cases": of_case, "conversations": of_conversation}[kind](item, trace)
+    return problems + ([{"kind": "language", "what": item["language"], "got": said}] if text and said != item["language"] else [])
 
 
 def everything(db, company):
@@ -201,39 +226,19 @@ def choices(runs=()):
     return found
 
 
-class Evaluation:
-    """One run."""
+class Asking:
+    """Has the conversations of the tests and checks them, with one model."""
 
-    def __init__(self, db, company, only=None, limit=None, again=None, parallel=4, note="", release=None, model=None, repeat=True):
-        """again: the id of an earlier experiment, to run only what did not pass in it. release: the cards to test, published or not.
-        model: the one to test. Without it, the one that the chat uses. repeat: whether to ask again what fails, as many times as the company's settings say."""
-        self.db, self.company, self.provider, self.parallel = db, Company(db, company, release_of(db, company, release)), provider(model), parallel
+    def __init__(self, db, company, model=None):
+        """company: a Company. model: the one to test. Without it, the one that the chat uses."""
+        self.db, self.company, self.provider, self.stopped = db, company, provider(model), False
         if not self.provider["ready"]:
             raise ValueError(f"{self.provider['key']} is not set")
         # The language of the replies is always judged by the model of the chat, so that all the tested ones are measured alike
         self.model, self.judge = Counted(self.provider), Counted(provider() if provider()["ready"] else self.provider)
-        self.todo, self.markets = [t for t in everything(db, company) if only in (None, t[0])], items.markets(company)
-        if again:
-            failed = [r for r in experiments.report(db, again)["results"] if r["attempt"] == 1 and r["outcome"] in ("fail", "error")]
-            known, old = {r["item"] for r in failed if r["item"]}, {(r["kind"], r["language"], r["asked"], r["about"]) for r in failed if not r["item"]}
-            self.todo = [t for t in self.todo if t[1].get("id") in known or not old.isdisjoint((t[0], t[1]["language"], asked(t[1]), who) for who in (about(t[1]), None))]
-        if limit and limit < len(self.todo):
-            self.todo = [self.todo[int((n + 0.5) * len(self.todo) / limit)] for n in range(limit)]
-        self.stopped, self.finished, self.repeat = False, False, setting(db, company, "tests.repeat_failure") if repeat else 0
-        chosen = {k: v for k, v in (("only", only), ("limit", limit), ("again", again)) if v}
-        self.id = experiments.begin(db, company, self.provider["provider"], self.provider["model"], self.company.release, len(self.todo), chosen, note, self.repeat)
 
-    def one(self, job, attempt=1):
-        """Asks once, and again only if no answer came. Nothing if the run was stopped before."""
-        if self.stopped:
-            return None
-        kind, item, check = job
-        result = {"kind": kind, "language": item["language"], "about": about(item), "asked": asked(item), "item": item.get("id"), "item_version": item.get("version"),
-                  "market": item.get("market") or self.markets.get(item.get("customer")), "card": items.card_of(kind, item), "attempt": attempt}
-        if kind == "questions" and "card" in item and not item.get("not_offered"):
-            result["expected_topic"] = article(self.company, item["card"]).get("topic")
-        if not there(self.company, kind, item):
-            return {**result, "reply": "", "problems": [{"kind": "no_card", "what": result["card"]}], "trace": [], "seconds": None, "outcome": "not_checked"}
+    def patient(self, item, check):
+        """Asks once, and again only if no answer came."""
         failed = []
         for wait in (*WAITS, None):
             found = self.ask(item, check)
@@ -241,7 +246,7 @@ class Evaluation:
                 break
             failed.append({"kind": "error", "error": found["problems"][0]["what"]})
             time.sleep(wait)
-        return {**result, **found, "trace": failed + found["trace"]}
+        return {**found, "trace": failed + found["trace"]}
 
     def ask(self, item, check):
         trace, text, space, seconds = [], "", f"evaluation-{uuid.uuid4().hex}", None
@@ -266,6 +271,45 @@ class Evaluation:
         judge = self.judge.total()
         return {**self.model.total(), "judge": {"model": self.judge.provider["model"], **judge, "cost": cost(self.judge.provider["model"], judge)}}
 
+    def spent(self):
+        """About how many dollars, the judge included, or None if there is no price for the model."""
+        used = self.used()
+        tested = cost(self.provider["model"], used)
+        return None if tested is None else tested + (used["judge"]["cost"] or 0)
+
+
+class Evaluation(Asking):
+    """One run."""
+
+    def __init__(self, db, company, only=None, limit=None, again=None, parallel=4, note="", release=None, model=None, repeat=True):
+        """again: the id of an earlier experiment, to run only what did not pass in it. release: the cards to test, published or not.
+        model: the one to test. Without it, the one that the chat uses. repeat: whether to ask again what fails, as many times as the company's settings say."""
+        super().__init__(db, Company(db, company, release_of(db, company, release)), model)
+        self.parallel = parallel
+        self.todo, self.markets = [t for t in everything(db, company) if only in (None, t[0])], items.markets(company)
+        if again:
+            failed = [r for r in experiments.report(db, again)["results"] if r["attempt"] == 1 and r["outcome"] in ("fail", "error")]
+            known, old = {r["item"] for r in failed if r["item"]}, {(r["kind"], r["language"], r["asked"], r["about"]) for r in failed if not r["item"]}
+            self.todo = [t for t in self.todo if t[1].get("id") in known or not old.isdisjoint((t[0], t[1]["language"], asked(t[1]), who) for who in (about(t[1]), None))]
+        if limit and limit < len(self.todo):
+            self.todo = [self.todo[int((n + 0.5) * len(self.todo) / limit)] for n in range(limit)]
+        self.finished, self.repeat = False, setting(db, company, "tests.repeat_failure") if repeat else 0
+        chosen = {k: v for k, v in (("only", only), ("limit", limit), ("again", again)) if v}
+        self.id = experiments.begin(db, company, self.provider["provider"], self.provider["model"], self.company.release, len(self.todo), chosen, note, self.repeat)
+
+    def one(self, job, attempt=1):
+        """Asks once, and again only if no answer came. Nothing if the run was stopped before."""
+        if self.stopped:
+            return None
+        kind, item, check = job
+        result = {"kind": kind, "language": item["language"], "about": about(item), "asked": asked(item), "item": item.get("id"), "item_version": item.get("version"),
+                  "market": item.get("market") or self.markets.get(item.get("customer")), "card": items.card_of(kind, item), "attempt": attempt}
+        if kind == "questions" and "card" in item and not item.get("not_offered"):
+            result["expected_topic"] = article(self.company, item["card"]).get("topic")
+        if not there(self.company, kind, item):
+            return {**result, "reply": "", "problems": [{"kind": "no_card", "what": result["card"]}], "trace": [], "seconds": None, "outcome": "not_checked"}
+        return {**result, **self.patient(item, check)}
+
     def run(self, tell=lambda result: None):
         try:
             with concurrent.futures.ThreadPoolExecutor(self.parallel) as pool:
@@ -275,6 +319,7 @@ class Evaluation:
                 for _ in self.save(zip([n for n, _ in more], pool.map(lambda x: self.one(self.todo[x[0]], x[1]), more)), tell):
                     pass
             experiments.finish(self.db, self.id)
+            failures.follow(self.db, self.id)
         finally:
             self.finished = True
 
@@ -283,9 +328,7 @@ class Evaluation:
         for n, r in results:
             if not r:
                 continue
-            used = self.used()
-            tested = cost(self.provider["model"], used)
-            experiments.add(self.db, self.id, n, r, used, None if tested is None else tested + (used["judge"]["cost"] or 0))
+            experiments.add(self.db, self.id, n, r, self.used(), self.spent())
             tell(r)
             yield n, r
 

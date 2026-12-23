@@ -70,7 +70,7 @@ export function noModel(model) {
 export function event(e, address) {
   const thing = e.action && `${capital(words(e.action))} on ${e.target}` + (Object.keys(e.parameters || {}).length ? `, ${Object.entries(e.parameters).map(([k, v]) => `${words(k)}: ${v}`).join(", ")}` : "");
   const [by, title, text, tag] = {
-    topic: ["model", `Opened the topic ${words(e.topic)}`, (e.cards || []).join(", ")],
+    topic: [e.given ? "code" : "model", `${e.given ? "Gave already open" : "Opened"} the topic ${words(e.topic)}`, (e.cards || []).join(", ")],
     search: ["model", `Looked for topics: ${e.words}`, (e.topics || []).join(", ")],
     sources: ["model", e.used?.length ? `Says that it rests on: ${e.used.map(x => x.id).join(", ")}` : "Does not say what it rests on", e.refused?.length ? `Not shown, because it had not opened them: ${e.refused.join(", ")}` : ""],
     data: ["data", "Read the customer's data", (e.read || []).join(", ")],
@@ -93,4 +93,27 @@ export function event(e, address) {
   const inside = make("div", "", make("div", "row", make("b", "", title), ...(tag ? [make("span", `tag ${tag[0]}`, tag[1])] : [])), ...(text ? [make("p", "", text)] : []));
   if ((e.kind === "handover" && !e.waiting || e.kind === "sent") && address) inside.append(link("Open the case", address(`/cases/${encodeURIComponent(e.case)}`), "small"));
   return make("li", "", make("span", `by by-${by}`, capital(by)), inside);
+}
+
+// What went wrong in a reply to a test, in a sentence. The earliest runs already have theirs. `named`: how to call a topic, a language
+export function happened(x, named) {
+  const all = x.problems, quoted = kind => all.filter(p => p.kind === kind).map(p => `«${p.what}»`), text = [];
+  const person = what => { const [how, ...rule] = what.split(" "); return how === "nothing" ? "no person comes in" : `${how === "pass" ? "it passes to a person" : "it offers a person"} (${words(rule.join(" "))})`; };
+  const missing = quoted("missing"), forbidden = quoted("forbidden"), foreign = quoted("other_market");
+  if (all.length === 1 && all[0].kind === "language") return `Only the language fails: it answers in ${named.language(all[0].got)}`;
+  for (const p of all) {
+    if (typeof p === "string") text.push(p);
+    else if (p.kind === "wrong_topic") text.push(p.got.length ? `Opened another topic: ${p.got.map(named.topic).join(", ")} instead of ${named.topic(p.what)}` : `Opened no topic, instead of ${named.topic(p.what)}`);
+    else if (p.kind === "language") text.push(`It answers in ${named.language(p.got)}`);
+    else if (p.kind === "no_admission") text.push("It does not admit that it does not know");
+    else if (p.kind === "unexpected_action") text.push(`It proposes an action${p.what ? `: ${words(p.what)}` : ""}`);
+    else if (p.kind === "wrong_action") text.push(p.field === "action" && !p.got ? `It does not propose the action: ${words(p.what)}` : `${capital(words(p.field === "to" ? "team" : p.field))}: ${p.got === null ? "none" : words(p.got)} instead of ${p.what === null ? "none" : words(p.what)}`);
+    else if (p.kind === "escalation") text.push(`${capital(person(p.got))}. Expected: ${person(p.what)}`);
+    else if (p.kind === "error") text.push(`No answer came: ${p.what}`);
+    else if (p.kind === "no_card") text.push(`These cards do not have the one it needs: ${words(p.what)}`);
+  }
+  if (missing.length) text.push(`${x.expected_topic && x.opened.includes(x.expected_topic) ? "Right topic. " : ""}${missing.join(", ")} ${missing.length === 1 ? "was" : "were"} not found`);
+  if (forbidden.length) text.push(`It says ${forbidden.join(", ")}, and it must not`);
+  if (foreign.length) text.push(`It gives ${foreign.join(", ")}, from another country`);
+  return text.join(". ");
 }

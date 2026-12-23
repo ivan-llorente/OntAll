@@ -1,12 +1,12 @@
 """What waits for each person: the proposals to sign, in the order in which they should look at them, what became of those they sent,
-and what somebody has to look at without signing anything. Nothing here decides on a proposal: that is done in its review, one by one."""
+and what somebody has to look at without signing anything: published changes, reports and failures of the tests. Nothing here decides on a proposal: that is done in its review, one by one."""
 import datetime
 import dataclasses
 
 from assistant import texts
 from assistant.settings import setting
 
-from . import drafts, evidence, people, publishing, risk, signing
+from . import drafts, evidence, failing, people, publishing, risk, signing
 from .content import one_of, text
 from .errors import Changed, Mistake, NotAllowed
 
@@ -177,7 +177,7 @@ def list_(db, company, who, given):
     asked = {"market": one_of(given, "market", info["markets"], "There is no such country."), "kind": one_of(given, "kind", [*evidence.check.PLURAL, texts.KIND], "There is no such kind of piece."), "risk": one_of(given, "risk", risk.LEVELS, "There is no such risk.")}
     waiting = [_proposal(db, company, who, d, days, today) for d in db.all("select * from draft where company = %s and state = 'in_review' order by id", company)]
     tabs = {"sign": [r for r in waiting if r["mine"]], "sent": [r for r in waiting if r["sent"]], "back": list(_back(db, company, who, today)),
-            "look": sorted(_reports(db, company, who), key=lambda r: -r["n"]) + list(_questions(db, company, who)) + list(_changes(db, company, who))}
+            "look": sorted(_reports(db, company, who), key=lambda r: -r["n"]) + list(_questions(db, company, who)) + list(_changes(db, company, who)) + list(failing.waiting(db, company, who))}
     chosen = {name: [r for r in rows if _fits(r, asked)] for name, rows in tabs.items()}
     chosen |= {name: ordered(chosen[name]) for name in ("sign", "sent")}
     return {**chosen, "totals": {name: len(rows) for name, rows in tabs.items()}, "markets": {k: m["name"] for k, m in info["markets"].items()}, "kinds": sorted({k for rows in tabs.values() for r in rows for k in r["kinds"]}),
