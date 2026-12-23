@@ -13,7 +13,7 @@ from .errors import Mistake
 IN_TREE, IN_TOPIC, IN_SEARCH = 50, 20, 20      # how many come at a time
 READER = "customer"                            # whose view "What the assistant sees" shows
 KINDS = [k for k in check.PLURAL if k not in ("topic", "article")]
-ORDER = ["text", "date", "level", "flag", "assistant", "list", "map", "conditions", "relations", "ref"]      # of the fields on a page: the database does not keep model.yaml's
+ORDER = ["text", "date", "level", "flag", "assistant", "opening", "list", "map", "conditions", "relations", "ref"]      # of the fields on a page: the database does not keep model.yaml's
 EDITED = ("topic", "article", "product", "service", "reason", "procedure", "concept", "department")      # the others have their own editor
 MARK = "\x02", "\x03"                          # around the words found. No card can have them: YAML does not allow them
 
@@ -245,6 +245,8 @@ def field_of(c, kind, name, wanted, value, card):
         return {"links": [{**x, "before": r["verb"]} for x, r in zip(found, value, strict=True)]}
     if wanted == "conditions":
         return {"lines": [f"{datum} {operator} {', '.join(map(str, v)) if isinstance(v, list) else v}" for datum, operator, v in value]}
+    if wanted == "opening":
+        return {"lines": [check.hours_text([x]) for x in value]}
     if isinstance(value, dict):
         return {"lines": [f"{k.replace('_', ' ')}: {v}" for k, v in value.items()]}
     if name == "data":      # those that are internal go in their own field, with its label

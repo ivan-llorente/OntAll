@@ -14,6 +14,10 @@ NOT_CARDS = {"company.yaml", "languages.yaml", "state.yaml", "cases.yaml", "ques
 MARKET_FIELDS = {"markets", "by_market", "needs_market_answer", "source"}
 WHO_FIELDS = {"only_customers"}
 HOUSEKEEPING = {"id", "_dep"} | MARKET_FIELDS | WHO_FIELDS
+DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+DAY_NAMES = dict(zip(DAYS, ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], strict=True))
+HOURS = {"department": "human_hours", "service": "hours"}      # the sentence that `opening` writes
+UNITS = ("working_days", "days", "months", "years")            # of the deadlines of a complaint
 
 
 def read(path):
@@ -44,6 +48,59 @@ def load(folder):
     return cards, errors
 
 
+def minutes(text):
+    """An hour of the day, "9:00" to "24:00", in minutes."""
+    found = re.fullmatch(r"(\d{1,2}):([0-5]\d)", text) if isinstance(text, str) else None
+    value = int(found[1]) * 60 + int(found[2]) if found else None
+    return value if found and value <= 24 * 60 else None
+
+
+def fits_opening(value):
+    """A list of {days, from, to}, and `holidays: true` if it is also open on public holidays."""
+    def good(x):
+        return (isinstance(x, dict) and {"days", "from", "to"} <= x.keys() <= {"days", "from", "to", "holidays"} and isinstance(x.get("holidays", True), bool)
+                and isinstance(x["days"], list) and bool(x["days"]) and all(d in DAYS for d in x["days"]) and len(set(x["days"])) == len(x["days"])
+                and None not in (a := minutes(x["from"]), b := minutes(x["to"])) and a < b)
+    return isinstance(value, list) and bool(value) and all(map(good, value))
+
+
+def always_open(opening):
+    """Whether there is somebody at any time of any day, public holidays included."""
+    whole = {d for x in opening if x.get("holidays") and (minutes(x["from"]), minutes(x["to"])) == (0, 24 * 60) for d in x["days"]}
+    return whole == set(DAYS)
+
+
+def hours_text(opening):
+    """The same for people: "Working days, 9:00 to 18:00 local time"."""
+    if always_open(opening):
+        return "24 hours"
+
+    def one(x):
+        days, holidays = [d for d in DAYS if d in x["days"]], x.get("holidays")
+        at = [DAYS.index(d) for d in days]
+        if days == DAYS:
+            text = "Every day"
+        elif days == DAYS[:5] and not holidays:
+            text = "Working days"
+        elif len(days) > 2 and at == list(range(at[0], at[-1] + 1)):
+            text = f"{DAY_NAMES[days[0]]} to {DAY_NAMES[days[-1]]}"
+        else:
+            text = " and ".join(x for x in (", ".join(DAY_NAMES[d] for d in days[:-1]), DAY_NAMES[days[-1]]) if x)
+        except_ = "" if holidays or text == "Working days" else ", except public holidays"
+        return f"{text}, {x['from']} to {x['to']} local time{except_}"
+    return "; ".join(map(one, opening))
+
+
+def with_hours(kind, card):
+    """The card with the sentence of its hours written from `opening`, also the ones that a country has of its own."""
+    if kind not in HOURS:
+        return card
+    def write(part):
+        return {**part, HOURS[kind]: hours_text(part["opening"])} if fits_opening(part.get("opening")) else part
+    card = write(card)
+    return {**card, "by_market": {m: write(own) for m, own in card["by_market"].items()}} if "by_market" in card else card
+
+
 def in_market(cards, market):
     """The cards as they are in one market: what does not exist there is gone, what changes is replaced."""
     result = {}
@@ -56,7 +113,7 @@ def in_market(cards, market):
             merged = {f: v for f, v in card.items() if f not in ("by_market", "markets")}
             for field, value in own.items():
                 merged[field] = {**merged[field], **value} if isinstance(value, dict) else value
-            result[kind][key] = merged
+            result[kind][key] = with_hours(kind, merged)
     used = {a.get("topic") for a in result["article"].values()}
     result["topic"] = {k: t for k, t in result["topic"].items() if k in used}  # nothing to open here otherwise
     return result
@@ -109,6 +166,8 @@ def fits(kind, value, model):
         return isinstance(value, bool)
     if kind.startswith("ref "):
         return isinstance(value, str)
+    if kind == "opening":
+        return fits_opening(value)
     if kind == "relations":
         return isinstance(value, list) and all(set(r) == {"verb", "to"} for r in value)
     if kind == "conditions":
@@ -175,6 +234,8 @@ def check_cards(model, cards):
     for e in cards["escalation"].values():
         if not ({"offer_when", "pass_when"} & e.keys()):
             errors.append(f"escalation {e['id']}: it never offers or passes")
+        if "if_closed" in e and not e.get("urgent"):
+            errors.append(f"escalation {e['id']}: if_closed is only for what is urgent")
         for datum, _, _ in e.get("offer_when", []) + e.get("pass_when", []):
             if datum not in {f"conversation.{x}" for x in model["counters"]} | ({"signal.times"} if "signal" in e else set()):
                 errors.append(f"escalation {e['id']}: cannot read {datum}")
@@ -245,12 +306,57 @@ def check_languages(cards, company, languages, model):
         gaps = {frozenset(p for p in ("{action}", "{department}") if p in str(t)) for t in texts.values()}
         if len(gaps) > 1:
             errors.append(f"approved text {name}: not all languages have the same blanks")
+    if "complaint_rules" in company:
+        errors += check_complaints(company, cards["department"])
     if model.get("interface_texts"):      # the releases from before the customer's page have none
         errors += check_interface(company, languages, model["interface_texts"], known)
     if model.get("urgent_texts") and "urgent" in languages:
         errors += check_urgent(languages["urgent"], model["urgent_texts"], known)
     if model.get("action_texts"):         # nor those from before the card to confirm
         errors += check_action_texts(cards["action"], languages.get("action_texts") or {}, model, known)
+    return errors
+
+
+def fits_date(value):
+    """A date, also as the database gives it back."""
+    try:
+        return isinstance(value, datetime.date) or isinstance(value, str) and bool(datetime.date.fromisoformat(value))
+    except ValueError:
+        return False
+
+
+def check_complaints(company, departments):
+    """The deadlines of a complaint in each country, and who to go to next. Whether somebody has signed them is not a mistake: the chat does not use them until then."""
+    errors = []
+    for market, own in (company["complaint_rules"] or {}).items():
+        where = f"complaint rules {market}"
+        if market not in company["markets"]:
+            errors.append(f"{where}: unknown market")
+        if not isinstance(own, dict) or not {"signed", "answer"} <= own.keys() <= {"signed", "answer", "next", "source"}:
+            errors.append(f"{where}: it needs signed and answer, and may have next and source")
+            continue
+
+        def length(x, where=where):
+            good = isinstance(x, dict) and x.keys() == {"number", "unit"} and type(x["number"]) is int and x["number"] > 0 and x["unit"] in UNITS
+            return [] if good else [f"{where}: {x} is not a number and a unit"]
+
+        signed, after = own["signed"], own.get("next")
+        if signed is not None and not (isinstance(signed, dict) and signed.keys() == {"by", "on"} and isinstance(signed["by"], str) and signed["by"].strip() and fits_date(signed["on"])):
+            errors.append(f"{where}: signed says by whom and on which date")
+        named = []
+        for x in own["answer"] or []:
+            errors += length(x.get("within"))
+            named.append(x.get("departments"))
+            errors += [f"{where}: there is no department {d}" for d in x.get("departments") or [] if d not in departments]
+            if not isinstance(x.get("subject"), str) or x.keys() - {"subject", "departments", "within"}:
+                errors.append(f"{where}: each answer has a subject, its departments and within")
+        every = [d for n in named for d in n or []]
+        if named.count(None) > 1 or len(every) != len(set(every)):
+            errors.append(f"{where}: two answers for the same thing")
+        if after is not None:
+            if not isinstance(after.get("body"), str) or not after["body"].strip() or after.keys() - {"body", "until"}:
+                errors.append(f"{where}: next has a body, and may have until")
+            errors += length(after["until"]) if "until" in after else []
     return errors
 
 
@@ -445,6 +551,7 @@ def handover(all_cards, company, state, case, result, rule, department):
     policy = cards["policy"].get(rule)
     return {"customer": case["customer"], "contact": None, "market": market, "customer_language": case["language"],
             "human_language": case["language"] if case["language"] in spoken else [*spoken, "translation"],
+            "language_chosen": None, "customer_note": None, "explained": None, "complaint": None,
             "verification": case["verification"], "original_words": case["says"], "target": case["target"],
             "reason": "policy" if policy else rule if rule == "not_in_market" else "reserved_action",
             "escalation": None,
@@ -464,7 +571,7 @@ def readable(company, cards):
         for m, own in card.get("by_market", {}).items():
             what = []
             for f, v in own.items():
-                if f == "source":
+                if f in ("source", "opening"):
                     continue
                 if isinstance(v, dict):
                     v = "; ".join(f"{k.replace('_', ' ')}: {x}" for k, x in v.items())
@@ -481,6 +588,7 @@ def readable(company, cards):
     def refusal(card):
         return f"If not possible: “{card['say_if_not']}” " if "say_if_not" in card else ""
 
+    cards = {kind: {k: with_hours(kind, c) for k, c in group.items()} for kind, group in cards.items()}
     out = [f"# {company['name']}", "", company["summary"], "", "| Market | Chat languages customers use most | Languages people speak |", "| --- | --- | --- |"]
     out += [f"| {m['name']} | {', '.join(m['languages'])} | {', '.join(m['human_languages'])} |" for m in company["markets"].values()]
     out.append("")

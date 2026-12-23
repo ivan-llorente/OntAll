@@ -1,4 +1,4 @@
-department: {id: returns, name: Returns and warranty, covers: "Returns, refunds and faulty items", owner: Head of Customer Care, human_hours: "Working days, 9:00 to 18:00 local time"}
+department: {id: returns, name: Returns and warranty, covers: "Returns, refunds and faulty items", owner: Head of Customer Care, opening: [{days: [mon, tue, wed, thu, fri], from: "9:00", to: "18:00"}]}
 concepts:
   - {id: return, name: Return, definition: "Item sent back in exchange for a refund", data: [owner, amount], states: [requested, received, refunded], relations: [{verb: comes from, to: order}]}
 products: []

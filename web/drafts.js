@@ -242,6 +242,8 @@ async function edit(box, desk, id) {
     const kinds = {
       map: { cells: ["Name", "Value"], add: "Add a line", read: () => Object.entries(target[f] || {}).map(([k, v]) => [words(k), String(v)]), save: rows => Object.fromEntries(rows.filter(r => r[0].trim()).map(r => [r[0], r[1]])) },
       relations: { cells: ["How", "With"], add: "Add a relation", read: () => (target[f] || []).map(r => [r.verb, r.to]), save: rows => rows.filter(r => r[0].trim() && r[1]).map(r => ({ verb: r[0], to: r[1] })) },
+      opening: { cells: ["Days, such as: mon, tue, wed", "From", "To", "Open on public holidays? yes or no"], add: "Add hours", read: () => (target[f] || []).map(x => [x.days.join(", "), x.from, x.to, x.holidays ? "yes" : "no"]),
+        save: rows => rows.filter(r => r.some(x => x.trim())).map(r => ({ days: r[0].split(/[\s,]+/).filter(Boolean), from: r[1], to: r[2], ...(/^y/i.test(r[3].trim()) ? { holidays: true } : {}) })) },
       source: { cells: ["Document or address", "Which sentence it proves", "What the source says"], add: "Add a source", read: () => (typeof target[f] === "string" ? [[target[f], "", ""]] : (target[f] || []).map(x => [x.where, x.proves || "", x.sentence || ""])),
         save: rows => rows.filter(r => r[0].trim()).map(r => Object.fromEntries([["where", r[0]], ["proves", r[1]], ["sentence", r[2]]].filter(x => x[1].trim()))) } }[wanted];
     const lines = make("div", "stack"), rows = kinds.read();

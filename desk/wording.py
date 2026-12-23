@@ -3,7 +3,7 @@ import re
 
 from .people import listed
 
-LABELS = {"covers": "Description", "means": "What happened", "say": "What the customer is told", "internal": "Only for the staff", "internal_data": "Data that customers never see", "when": "When it is used"}
+LABELS = {"covers": "Description", "means": "What happened", "say": "What the customer is told", "internal": "Only for the staff", "internal_data": "Data that customers never see", "when": "When it is used", "opening": "Opening hours", "human_hours": "Hours, in words"}
 OWN = "by_market."      # what is of one country goes in one field: by_market.IE
 
 

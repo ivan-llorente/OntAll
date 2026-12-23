@@ -1,8 +1,6 @@
 """What code says about an action: the card to confirm, with the data read at that moment, and how it ended.
 The texts are the company's, in `action_texts` of languages.yaml, and what each action shows is in its card, in `shows`. The model writes none of it."""
-import zoneinfo
-
-from .loading import FOLDER, check
+from . import hours
 
 MARKS = {"en": (",", "."), "fr": ("\u202f", ",")}      # thousands and decimals. The rest write 1.500,50
 MONEY = "€"
@@ -16,11 +14,7 @@ def number(value, language):
 
 def hour(company, market, moment):
     """The time in the customer's country."""
-    zone = ((check.read(FOLDER / "settings.yaml").get(company) or {}).get("time_zones") or {}).get(market)
-    try:
-        return moment.astimezone(zoneinfo.ZoneInfo(zone) if zone else None).strftime("%H:%M")
-    except zoneinfo.ZoneInfoNotFoundError:      # a computer without the list of zones
-        return moment.astimezone().strftime("%H:%M")
+    return moment.astimezone(hours.zone(company, market)).strftime("%H:%M")       # without its zone, that of the computer
 
 
 class Words:
@@ -85,13 +79,17 @@ def summed(words, action, thing, parameters):
     return words.of(action, "title") + (f": {now} → {new}" if now and new else f": {new}" if new else "")
 
 
+def which(words, action, thing):
+    """The data that say which thing it is, if the action has any."""
+    return " · ".join(words.value(action, thing[f], f) for f in action.get("shows", {}).get("thing", []) if thing.get(f) is not None)
+
+
 def card(words, action, id, thing, parameters, sensitive, note=""):
     """What there is now and what there will be, with its buttons. Only what the customer may read."""
     shows, title = action["shows"], words.of(action, "title")
     now, (new, value) = words.now(action, thing), words.new(action, thing, parameters)
-    which = " · ".join(words.value(action, thing[f], f) for f in shows.get("thing", []) if thing.get(f) is not None) or id
     lasts = words.fill((words.texts.get("lasts") or {}).get(shows.get("lasts")), {})
-    rows = [(words.concept(action["target"]), which), (words.fixed("now"), now), (words.of(action, "label") or words.fixed("new"), new), (words.fixed("lasts"), lasts)]
+    rows = [(words.concept(action["target"]), which(words, action, thing) or id), (words.fixed("now"), now), (words.of(action, "label") or words.fixed("new"), new), (words.fixed("lasts"), lasts)]
     before = thing.get(shows.get("now"))
     less = isinstance(value, (int, float)) and isinstance(before, (int, float)) and value < before
     change = shows.get("change")

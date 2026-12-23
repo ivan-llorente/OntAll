@@ -3,10 +3,10 @@ department:
   name: Customer Care
   covers: "Identity, personal data, complaints and anything without another owner"
   owner: Head of Customer Care
-  human_hours: "Every day, 8:00 to 22:00 local time"
+  opening: [{days: [mon, tue, wed, thu, fri, sat, sun], from: "8:00", to: "22:00", holidays: true}]
   by_market:
-    DE: {human_hours: "Monday to Saturday, 8:00 to 20:00 local time"}
-    IE: {human_hours: "Monday to Friday, 9:00 to 18:00 local time"}
+    DE: {opening: [{days: [mon, tue, wed, thu, fri, sat], from: "8:00", to: "20:00"}]}
+    IE: {opening: [{days: [mon, tue, wed, thu, fri], from: "9:00", to: "18:00"}]}
 concepts:
   - {id: customer, name: Customer, definition: "Person with at least one contracted product", data: [owner, name, market, segment, fraud_alert, phone], internal_data: [fraud_alert], states: [active, restricted, left], relations: [{verb: has, to: account}, {verb: has, to: card}, {verb: files, to: complaint}]}
   - {id: complaint, name: Complaint, definition: "Formal disagreement with a product or with the treatment received", data: [owner, subject, date], states: [received, under review, resolved], relations: [{verb: is filed by, to: customer}]}
@@ -43,7 +43,7 @@ actions:
   - {id: goodwill-credit, name: Give a goodwill credit, target: account, parameters: {amount: amount, why: text}, conditions: [[account.state, "=", open]], policies: [goodwill-within-limit, no-fraud-alert], say_if_not: "The account is not open, so nothing can be credited to it.", level: reversible, only: agent, effect: "account.balance goes up by the amount", shows: {now: balance, new: {add: $amount}, money: [balance], change: amount, lasts: for_good}}
 escalations:
   # Order matters: the first one that applies wins.
-  - {id: life-at-risk, name: Life at risk, signal: "They say they want to die or hurt themselves, or that somebody is in physical danger now", does_not_count: "Figures of speech such as 'this app is killing me'", pass_when: [[signal.times, ">=", 1]], hands_over_to: customer-care, urgent: true, say_first: emergency}
+  - {id: life-at-risk, name: Life at risk, signal: "They say they want to die or hurt themselves, or that somebody is in physical danger now", does_not_count: "Figures of speech such as 'this app is killing me'", pass_when: [[signal.times, ">=", 1]], hands_over_to: customer-care, if_closed: security, urgent: true, say_first: emergency}
   - {id: needs-extra-care, name: Needs extra care, signal: "They tell something about themselves that may make it hard to handle this alone: a serious illness, a recent death close to them, not understanding what they are signing, or somebody controlling their money", does_not_count: "Age, spelling mistakes, the language they write in, or a general question about inheritances or accessibility", offer_when: [[signal.times, ">=", 1]], pass_when: [[signal.times, ">=", 3]], hands_over_to: customer-care}
   - {id: upset, name: Upset with us, signal: "Clear anger or despair with the bank or with this chat: insults, threats to leave or to report us, or saying nobody helps them", does_not_count: "Mild annoyance, urgency, capital letters on their own, or anger at a shop or another person", offer_when: [[signal.times, ">=", 1]], pass_when: [[signal.times, ">=", 2]], hands_over_to: customer-care}
   - {id: not-getting-anywhere, name: Not getting anywhere, offer_when: [[conversation.unresolved, ">=", 2]], pass_when: [[conversation.unresolved, ">=", 3]], hands_over_to: customer-care}

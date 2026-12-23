@@ -82,16 +82,6 @@ approved_texts:
     gl: "Preocúpame o que me contas. Se ti ou outra persoa estades en perigo agora, chama ao 112."
     eu: "Kezkatzen nau kontatzen didazunak. Zu edo beste norbait orain arriskuan bazaudete, deitu 112ra."
     pt: "Preocupa-me o que me está a contar. Se você ou outra pessoa estiver em perigo agora, ligue 112."
-  human_language:
-    en: "The team doesn't speak your language. Would you rather continue in another one, or with automatic translation?"
-    de: "Das Team spricht Ihre Sprache nicht. Möchten Sie in einer anderen Sprache oder mit automatischer Übersetzung fortfahren?"
-    fr: "L'équipe ne parle pas votre langue. Préférez-vous continuer dans une autre langue ou avec une traduction automatique ?"
-    it: "Il team non parla la tua lingua. Preferisci continuare in un'altra lingua o con la traduzione automatica?"
-    es: "El equipo no habla tu idioma. ¿Prefieres seguir en otro o con traducción automática?"
-    ca: "L'equip no parla el teu idioma. Prefereixes continuar en un altre o amb traducció automàtica?"
-    gl: "O equipo non fala o teu idioma. Prefires seguir noutro ou con tradución automática?"
-    eu: "Taldeak ez du zure hizkuntza hitz egiten. Beste batean jarraitu nahi duzu, ala itzulpen automatikoarekin?"
-    pt: "A equipa não fala a sua língua. Prefere continuar noutra ou com tradução automática?"
 
 # Countries, as the customer's page names them. Drafted by an AI, not reviewed by native speakers.
 markets:

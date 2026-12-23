@@ -200,12 +200,62 @@ class Systems:
         row = self.db.one("select body from event where conversation = %s and id > %s and body->>'kind' = 'reply' and body->>'reply' <> '' order by id desc limit 1", conversation, after)
         return row and row["body"]
 
-    def save_case(self, conversation, same, package):
-        """Returns the case's id, or None if this conversation had already passed the same thing."""
+    def save_case(self, conversation, same, package, waiting=False):
+        """Returns the case's id, or None if this conversation had already passed the same thing. `waiting`: the customer has to send it, and the same one may be shown again until then."""
         key, package = uuid.uuid4().hex[:12], self._reachable(package, conversation)
-        new = self.db.run("insert into support_case (id, space, conversation, same, body) values (%s, %s, %s, %s, %s) on conflict do nothing",
-                          key, self.space, conversation, same, as_jsonb(package))
-        return key if new else None
+        row = self.db.one("""insert into support_case (id, space, conversation, same, body, waiting) values (%s, %s, %s, %s, %s, %s)
+                             on conflict (conversation, same) do update set body = excluded.body, waiting = excluded.waiting, at = now() where support_case.waiting returning id""",
+                          key, self.space, conversation, same, as_jsonb(package), waiting)
+        return row and row["id"]
+
+    def waiting(self, conversation, id):
+        """A request that the customer has not sent, or None."""
+        row = self.db.one("select body from support_case where space = %s and conversation = %s and id = %s and waiting", self.space, conversation, id)
+        return row and row["body"]
+
+    def explain(self, conversation, id, text):
+        """What the assistant had told them, as they are going to see it in the request."""
+        self.db.run("update support_case set body = jsonb_set(body, '{explained}', %s) where conversation = %s and id = %s and waiting", as_jsonb(text), conversation, id)
+
+    def forget_waiting(self, conversation):
+        return self.db.run("delete from support_case where conversation = %s and waiting", conversation)
+
+    def send_case(self, conversation, id, change):
+        """The customer sends a request. A second press changes nothing. `change(body)` returns the body with what they chose.
+        Returns the case that somebody has, with whether it is this one, or None if there is no such request."""
+        with self.db.tx() as c:
+            c.execute("select pg_advisory_xact_lock(7263, hashtext(%s))", (conversation,))
+            row = c.execute("select id, body, waiting from support_case where space = %s and conversation = %s and id = %s for update", (self.space, conversation, id)).fetchone()
+            if not row or row["body"]["reason"] == "complaint":
+                return None
+            if row["waiting"] and row["body"]["reason"] == "customer_asks" and (has := self._had(c, conversation)):
+                c.execute("delete from support_case where id = %s", (id,))
+                return {**has, "new": False, "mine": False}
+            body = change(row["body"], row["waiting"])
+            c.execute("update support_case set body = %s, waiting = false, at = case when waiting then now() else at end where id = %s", (as_jsonb(self._reachable(body, conversation, c)), id))
+            return {"id": id, "body": body, "new": row["waiting"], "mine": True}
+
+    @staticmethod
+    def _had(c, conversation):
+        """The last case that somebody has of this conversation. A complaint is apart: another team reviews it, and nobody has taken the rest."""
+        return c.execute("select id, body from support_case where conversation = %s and not waiting and body->>'reason' <> 'complaint' order by at desc limit 1", (conversation,)).fetchone()
+
+    def had(self, conversation):
+        with self.db.tx() as c:
+            return self._had(c, conversation)
+
+    def prepare_once(self, conversation, same, package):
+        """A request to a person that the customer will send. If somebody already has the conversation, it is not needed. If there is one for that team waiting, it is that one.
+        Returns (id, None), or (None, the team that has it)."""
+        with self.db.tx() as c:
+            c.execute("select pg_advisory_xact_lock(7263, hashtext(%s))", (conversation,))
+            if has := self._had(c, conversation):
+                return None, has["body"]["department"]
+            row = c.execute("select id from support_case where conversation = %s and waiting and body->>'department' = %s order by at desc limit 1", (conversation, package["department"])).fetchone()
+            if not row:
+                row = c.execute("insert into support_case (id, space, conversation, same, body, waiting) values (%s, %s, %s, %s, %s, true) returning id",
+                                (uuid.uuid4().hex[:12], self.space, conversation, same, as_jsonb(self._reachable(package, conversation, c)))).fetchone()
+            return row["id"], None
 
     def pass_once(self, conversation, same, package, urgent=False):
         """Saves a case unless somebody already has the conversation: with one is enough. Something urgent only stops if that same team already has it as urgent.
@@ -213,7 +263,7 @@ class Systems:
         with self.db.tx() as c:
             c.execute("select pg_advisory_xact_lock(7263, hashtext(%s))", (conversation,))
             package = self._reachable(package, conversation, c)
-            earlier = [r["body"] for r in c.execute("select body from support_case where conversation = %s order by at desc", (conversation,)).fetchall()]
+            earlier = [r["body"] for r in c.execute("select body from support_case where conversation = %s and not waiting and body->>'reason' <> 'complaint' order by at desc", (conversation,)).fetchall()]
             has = next((b for b in earlier if not urgent or b["department"] == package["department"] and (b["escalation"] or {}).get("urgent")), None)
             if has:
                 return None, has["department"]
@@ -245,13 +295,14 @@ class Systems:
             return c.execute("insert into urgent_warning (space, browser, conversation) values (%s, %s, %s) returning id", (self.space, browser, conversation)).fetchone()["id"]
 
     def case(self, key):
-        row = self.db.one("select body from support_case where space = %s and id = %s", self.space, key)
+        """One that somebody of the staff may open: not a request that the customer has not sent."""
+        row = self.db.one("select body from support_case where space = %s and id = %s and not waiting", self.space, key)
         if not row:
             raise ValueError("unknown case")
         return row["body"]
 
     def cases(self):
-        return {r["id"]: r["body"] for r in self.db.all("select id, body from support_case where space = %s order by at desc limit 50", self.space)}
+        return {r["id"]: r["body"] for r in self.db.all("select id, body from support_case where space = %s and not waiting order by at desc limit 50", self.space)}
 
     def log(self, conversation, event):
         return self.db.one("insert into event (space, conversation, body) values (%s, %s, %s) returning id", self.space, conversation, as_jsonb(event))["id"]

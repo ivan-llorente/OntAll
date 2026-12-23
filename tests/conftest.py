@@ -1,4 +1,5 @@
 """What every test file can use. It needs the database."""
+import datetime
 import pathlib
 import sys
 
@@ -7,9 +8,21 @@ import pytest
 sys.path[:0] = [str(pathlib.Path(__file__).parent), str(pathlib.Path(__file__).parent.parent)]
 
 import items  # noqa: E402
-from assistant import loading  # noqa: E402
+from assistant import hours, loading  # noqa: E402
 from assistant.db import Database  # noqa: E402
 from assistant.knowledge import Company  # noqa: E402
+
+
+NOON = datetime.datetime(2026, 12, 16, 11, tzinfo=datetime.UTC)      # a Wednesday, with every team at work
+
+
+@pytest.fixture(autouse=True)
+def now(monkeypatch):
+    """The hour of the tests, so that they do not depend on when they run. now("2026-12-23T23:00+01:00") puts another one."""
+    def put(moment):
+        monkeypatch.setattr(hours, "clock", lambda: datetime.datetime.fromisoformat(moment) if isinstance(moment, str) else moment)
+    put(NOON)
+    return put
 
 
 @pytest.fixture(scope="session")

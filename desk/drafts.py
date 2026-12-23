@@ -93,6 +93,10 @@ def shaped(field, wanted, value):
         if not isinstance(value, list) or not all(isinstance(r, dict) and r.keys() == {"verb", "to"} for r in value):
             raise Mistake(ODD, field)
         return every(list, lambda all_: [r for r in ({k: clean(v) for k, v in r.items()} for r in all_) if r["verb"] and r["to"]])
+    if wanted == "opening":
+        if not isinstance(value, list) or not all(isinstance(x, dict) and {"days", "from", "to"} <= x.keys() <= {"days", "from", "to", "holidays"} and isinstance(x["days"], list) for x in value):
+            raise Mistake(ODD, field)
+        return every(list, lambda all_: [{"days": [clean(d).lower() for d in x["days"]], "from": clean(x["from"]), "to": clean(x["to"]), **({"holidays": True} if x.get("holidays") is True else {})} for x in all_])
     if wanted == "source":
         if isinstance(value, str):
             return clean(value)
@@ -589,7 +593,7 @@ def _piece(db, who, draft, documents, published, cards, edits, kind, id):
             "state": "published" if not edit else "removed" if not body else "new" if not before else "changed",
             "can": {"common": editable and people.may(who, "propose", shown["_dep"], kind=kind), "markets": [m for m in markets if editable and people.may(who, "propose", shown["_dep"], m, kind)]},
             "undo": bool(edit) and draft["state"] in OPEN and all(people.may(who, "propose", shown["_dep"], f.removeprefix(OWN) if f.startswith(OWN) else None, kind) for f in differing(body, before, markets)),
-            "fields": [{"name": f, "label": label(f), "wanted": w, "internal": f in model["internal"]["fields"] or kind in model["internal"]["types"]} for f, w in fields_of(model, kind).items()],
+            "fields": [{"name": f, "label": label(f), "wanted": w, "internal": f in model["internal"]["fields"] or kind in model["internal"]["types"]} for f, w in fields_of(model, kind).items() if not ("opening" in shown and f == check.HOURS.get(kind))],      # code writes it
             "changes": changes, "gaps": wording.gaps(body, info) if body else [], "notices": wording.without_source(body, info) if body and kind == "article" else [],
             "others": [{"id": r["id"], "text": "You also have another draft with this piece." if r["author"] == who.id else f"{names.get(r['author'], 'Somebody')} also has a draft with this piece."} for r in others],
             "moved": {"gone": not now, "differences": [

@@ -75,7 +75,7 @@ CHOSE = "The customer chose to be answered in {language}: write in {language}, a
 HUMAN_AGENT = """You help a human agent of {company} with a case that the customer's chat could not close. You talk to the agent, not to the customer. The customer is from {market}.
 
 Rules
-- Write to the agent in the language they write in. When they ask for a text for the customer, write it in the customer's language.
+- Write to the agent in the language they write in. When they ask for a text for the customer, write it in the customer's language, or in the one of `language_chosen` in the case if it is a language.
 - Start from the case: do not ask for what it already tells. Follow the procedures of the topic, and respect what must never be promised.
 - What a card marks as internal is for the agent. Never put it in a text for the customer.
 {common}
@@ -169,7 +169,9 @@ def build(company, systems, session, tell, model, case=None):
         if given["department"] not in departments:
             return "There is no such team."
         gate.hand_over(given["department"], given["reason"], given["case_in_english"])
-        return {"done": True, "passed_to": given["department"], "human_hours": departments[given["department"]]["human_hours"]}
+        waits = not session.agent and not session.handed
+        return {"done": not waits, "passed_to": given["department"], "human_hours": departments[given["department"]]["human_hours"],
+                **({"state": "The request is on their screen, written by code. It is sent when they press its button, not before."} if waits else {})}
 
     language = {"type": "string", "enum": list(languages), "description": "Language of the customer's last message"}
     summary = {"type": "string", "description": "One or two sentences in English for the colleague who may take the case: what the customer wants and why"}

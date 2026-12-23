@@ -12,7 +12,7 @@ FOLDER = pathlib.Path(__file__).resolve().parent.parent / "knowledge"
 sys.path.insert(0, str(FOLDER))
 import check  # noqa: E402  the cards' own checker and gate
 
-LEFT_OUT = {"id", "_dep", "source", "needs_market_answer", "checks", "topic", "reviewed", "only_customers"}   # not for the model, or already in a column
+LEFT_OUT = {"id", "_dep", "source", "needs_market_answer", "checks", "topic", "reviewed", "only_customers", "opening"}   # not for the model, or already in a column
 
 
 def companies():
@@ -216,5 +216,5 @@ def seed(db, company, space=None):
 def clear(db, space):
     with db.tx() as c:
         c.execute("delete from snapshot s using conversation v where v.space = %s and starts_with(s.key, 'session/' || v.id || '/')", (space,))
-        for table in ("thing", "human_agent", "conversation", "action_done", "to_sign", "support_case", "event"):
+        for table in ("thing", "human_agent", "conversation", "action_done", "to_sign", "support_case", "complaint", "event"):
             c.execute(f"delete from {table} where space = %s", (space,))
