@@ -2,3 +2,6 @@ run/
 __pycache__/
 .venv/
 .pytest_cache/
+*.zip
+.env
+.DS_Store
