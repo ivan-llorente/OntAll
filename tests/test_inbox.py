@@ -93,12 +93,13 @@ def test_working_days():
     assert [inbox.in_words(friday + datetime.timedelta(n), friday) for n in (0, 1, 3, 20)] == ["today", "tomorrow", "21 December", "7 January 2027"]
 
 
-def test_the_days_come_from_the_settings(db, desk):
+def test_the_days_come_from_the_settings_that_there_were_when_it_was_sent(db, desk):
     draft = sent(desk, FEE, **ANSWER)
-    first = desk("inbox_list", "luis")["sign"][0]["due"]
     choose(db, "due", {"high": 2, "medium": 5, "low": 10})
-    today = db.one("select at::date as d from signature_request where draft = %s", draft.id)["d"]
-    assert (first, desk("inbox_list", "luis")["sign"][0]["due"]) == (str(inbox.later(today, 1)), str(inbox.later(today, 2)))
+    other = sent(desk, PRICE, "marta", answer="It costs 9 € a month. Ask us in the app.", source="Price list 2027")
+    today = db.one("select current_date as d")["d"]
+    due = {r["id"]: r["due"] for r in desk("inbox_list", "luis")["sign"]}
+    assert due == {draft.id: str(inbox.later(today, 1)), other.id: str(inbox.later(today, 2))}
 
 
 # ---- 2, 5 and 6. Whose each one is

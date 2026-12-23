@@ -6,7 +6,7 @@ import dataclasses
 from assistant import texts
 from assistant.settings import setting
 
-from . import clashes, drafts, evidence, failing, people, publishing, risk, signing, wording
+from . import clashes, drafts, evidence, failing, people, publishing, risk, settings, signing, wording
 from .content import number, one_of, text
 from .errors import Changed, Mistake, NotAllowed
 
@@ -60,9 +60,10 @@ def _asked_about(db, company, edits):
                   company, ids["article"], ids["topic"], company, [id for _, id in edits])["n"]
 
 
-def _proposal(db, company, who, draft, days, today):
+def _proposal(db, company, who, draft, today):
     """A draft that waits, as a row of the inbox."""
     request, now = signing._request(db, draft["id"]), signing._now(db, draft)
+    days = setting(db, company, "due", request["at"])      # those that there were when it was sent
     needed = [r["keys"] for r in db.all("select keys from signature_needed where request = %s order by position", request["id"])]
     able = signing._able(now["staff"], now["authors"], needed, now["touched"])
     signers, can = signing._in_words(db, draft, request, who, now, needed)
@@ -79,6 +80,15 @@ def _proposal(db, company, who, draft, days, today):
             "kinds": sorted({kind for kind, _ in now["edits"]}), "markets": [m for m in now["markets"] if any(m in x[2] or x[0] == texts.KIND for x in now["touched"])], "asked_about": _asked_about(db, company, now["edits"]),
             "again": len(evidence.rejected_before(db, company, now["edits"], draft["id"])), "due": due.isoformat(), "overdue": overdue, "tell": list(dict.fromkeys(tell)),
             "due_says": f"{'Overdue since' if overdue else 'Due'} {in_words(due, today)}", "signers": signers, "mine": _for(who, at, overdue), "sent": who.id == request["asked_by"] or who.id in now["authors"]}
+
+
+def _settings(db, company, who, markets, today):
+    """The changes of settings that wait, as rows of the inbox. They are the rules with which everything else is signed, so they go with the high risk."""
+    for r in settings.pending(db, company, who, people.staff(db, company)):
+        due = later(r["at"].date(), setting(db, company, "due", r["at"])["high"])
+        yield {"id": r["id"], "what": "setting", "title": r["title"], "risk": "high", "why": "it changes a rule of the console", "by": r["by"], "ai": False, "at": r["at"].isoformat(), "kinds": ["setting"], "markets": list(markets),
+               "asked_about": 0, "again": 0, "due": due.isoformat(), "overdue": today > due, "tell": [], "due_says": f"{'Overdue since' if today > due else 'Due'} {in_words(due, today)}",
+               "signers": [{"who": ["You" if name == who.name else name for name in r["signers"]["names"]], "signed": None}], "mine": r["can"], "sent": r["mine"]}
 
 
 # ---- The order, and what decided it
@@ -204,14 +214,19 @@ def _back(db, company, who, today):
                "kinds": sorted({k for k, _ in edits}), "markets": [m for m in markets if any(m in x[2] for x in signing._touched(edits, markets, drafts.texts_of(db, company, drafts.active(db, company))))]}
 
 
+def _back_settings(db, company, who, markets, today):
+    """The changes of settings of this person that somebody rejected."""
+    return [{**r, "what": "setting", "risk": "high", "state": "rejected", "kinds": ["setting"], "markets": list(markets)} for r in settings.rejected(db, company, who, today - datetime.timedelta(KEPT))]
+
+
 def list_(db, company, who, given):
     """The tabs of the inbox. The filters choose rows in all of them; `totals` are without filters."""
     people.need(who, "read")
-    today, days = _today(db), setting(db, company, "due")
+    today = _today(db)
     info = drafts._cards(db, drafts.active(db, company))[0]["company"]
-    asked = {"market": one_of(given, "market", info["markets"], "There is no such country."), "kind": one_of(given, "kind", [*evidence.check.PLURAL, texts.KIND], "There is no such kind of piece."), "risk": one_of(given, "risk", risk.LEVELS, "There is no such risk.")}
-    waiting = [_proposal(db, company, who, d, days, today) for d in db.all("select * from draft where company = %s and state = 'in_review' order by id", company)]
-    tabs = {"sign": [r for r in waiting if r["mine"]], "sent": [r for r in waiting if r["sent"]], "back": list(_back(db, company, who, today)),
+    asked = {"market": one_of(given, "market", info["markets"], "There is no such country."), "kind": one_of(given, "kind", [*evidence.check.PLURAL, texts.KIND, "setting"], "There is no such kind of piece."), "risk": one_of(given, "risk", risk.LEVELS, "There is no such risk.")}
+    waiting = [_proposal(db, company, who, d, today) for d in db.all("select * from draft where company = %s and state = 'in_review' order by id", company)] + list(_settings(db, company, who, info["markets"], today))
+    tabs = {"sign": [r for r in waiting if r["mine"]], "sent": [r for r in waiting if r["sent"]], "back": sorted([*_back(db, company, who, today), *_back_settings(db, company, who, info["markets"], today)], key=lambda r: r["at"], reverse=True),
             "look": list(_late(db, company, who)) + list(_clashes(db, company, who)) + list(_lost(db, company, who)) + sorted(_reports(db, company, who), key=lambda r: -r["n"]) + list(_questions(db, company, who)) + list(_changes(db, company, who)) + list(failing.waiting(db, company, who))}
     chosen = {name: [r for r in rows if _fits(r, asked)] for name, rows in tabs.items()}
     chosen |= {name: ordered(chosen[name]) for name in ("sign", "sent")}

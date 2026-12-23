@@ -3,7 +3,7 @@ import { make } from "./frame.js";
 
 export const words = x => String(x).replaceAll("_", " ").replaceAll("-", " ");
 export const capital = x => x.charAt(0).toUpperCase() + x.slice(1);
-export const sort = kind => kind === "document" ? "Words and fixed texts" : capital(words(kind));     // what a piece is
+export const sort = kind => kind === "document" ? "Words and fixed texts" : kind === "setting" ? "Settings" : capital(words(kind));     // what a piece is
 export const button = (text, work, cls = "") => { const b = make("button", cls, text); b.type = "button"; b.onclick = work; return b; };
 export const fold = (title, ...inside) => make("details", "fold", make("summary", "", title), ...inside);
 

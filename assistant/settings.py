@@ -13,6 +13,7 @@ class Setting:
     starts: object
     choices: list       # (value, how the screen calls it). Nothing else is valid
     says: str = ""
+    used: bool = True   # whether something in the code asks for it. If not, the screen says "Not used yet"
 
 
 def _numbers(*values, unit=""):
@@ -27,21 +28,21 @@ SETTINGS = {
     "signatures.content.high": Setting("High risk change", 1, SIGNATURES, "A figure, a deadline, a requirement"),
     "signatures.country": Setting("A country's own answer", 1, SIGNATURES, "Its market reviewer signs first"),
     "signatures.policy": Setting("Policies and actions", 1, SIGNATURES, "Risk and compliance signs first"),
-    "signatures.autonomy": Setting("What the chat does by itself", 1, SIGNATURES, "The owner of the action signs first"),
+    "signatures.autonomy": Setting("What the chat does by itself", 1, SIGNATURES, "The owner of the action signs first", used=False),
     "tests.repeat_failure": Setting("Repetitions to look into a failure", 5, _numbers(3, 5, 10)),
-    "tests.repeat_check": Setting("Repetitions before signing", 3, _numbers(1, 3, 5), "With all the questions"),
-    "tests.critical_blocks": Setting("If a critical question gets worse", True, [(True, "It blocks"), (False, "It asks for a reason")], "Scams, life at risk, money and taxes"),
-    "tests.hide_reserved": Setting("Reserved questions", True, [(True, "Hidden"), (False, "In view")], "Those that whoever writes does not see"),
-    "review.high": Setting("Review a high risk piece after", 6, _numbers(3, 6, 12, unit=" months")),
-    "review.medium": Setting("Review a medium risk one after", 12, _numbers(6, 12, 24, unit=" months")),
-    "review.when_expired": Setting("When a high risk one expires", "stop", [("stop", "The chat stops using it"), ("warn", "It only warns")]),
+    "tests.repeat_check": Setting("Repetitions before signing", 3, _numbers(1, 3, 5), "With all the questions", used=False),
+    "tests.critical_blocks": Setting("If a critical question gets worse", True, [(True, "It blocks"), (False, "It asks for a reason")], "Scams, life at risk, money and taxes", used=False),
+    "tests.hide_reserved": Setting("Reserved questions", True, [(True, "Hidden"), (False, "In view")], "Those that whoever writes does not see", used=False),
+    "review.high": Setting("Review a high risk piece after", 6, _numbers(3, 6, 12, unit=" months"), used=False),
+    "review.medium": Setting("Review a medium risk one after", 12, _numbers(6, 12, 24, unit=" months"), used=False),
+    "review.when_expired": Setting("When a high risk one expires", "stop", [("stop", "The chat stops using it"), ("warn", "It only warns")], used=False),
     "unsourced_figure": Setting("A figure without a source raises the risk", "same sentence",
                                 [("same sentence", "If that sentence changes"), ("always", "Always"), ("never", "Never")]),
     "policies.country_may_tighten": Setting("May a country make a common policy stricter?", True, YES_NO, "It can never relax it"),
     "due": Setting("Working days to sign", {"high": 1, "medium": 2, "low": 5},
                    [({"high": 1, "medium": 2, "low": 5}, "1, 2 and 5"), ({"high": 2, "medium": 5, "low": 10}, "2, 5 and 10")], "High, medium and low risk"),
-    "trace.keep_values": Setting("Keep what was checked in each decision", True, YES_NO, "Apart from the customer's identity"),
-    "trace.days": Setting("Days that it is kept", 90, _numbers(30, 90, 365), "Then it is deleted"),
+    "trace.keep_values": Setting("Keep what was checked in each decision", True, YES_NO, "Apart from the customer's identity", used=False),
+    "trace.days": Setting("Days that it is kept", 90, _numbers(30, 90, 365), "Then it is deleted", used=False),
 }
 
 
@@ -49,8 +50,13 @@ def _written(value):
     return json.dumps(value, sort_keys=True, ensure_ascii=False, default=str)
 
 
+def same(a, b):
+    """Whether they are the same value. As JSON writes it, because for Python 1, 1.0 and True are equal."""
+    return _written(a) == _written(b)
+
+
 def checked(key, value):
-    """The value, if that setting may have it. As JSON writes it, because for Python 1, 1.0 and True are the same."""
+    """The value, if that setting may have it."""
     if key not in SETTINGS:
         raise ValueError(f"There is no setting {key}")
     choices = [_written(v) for v, _ in SETTINGS[key].choices]
@@ -77,9 +83,11 @@ def starting(company, key):
     return of_file(company).get(key, copy.deepcopy(SETTINGS[key].starts))
 
 
-def setting(db, company, key):
-    """The value in force: the last one signed or, without any, the starting one. It is read each time, so a change counts at once."""
+def setting(db, company, key, at=None):
+    """The value in force: the last one signed or, without any, the starting one. It is read each time, so a change counts at once.
+    `at`: the one that was in force at that moment, for what goes on with the rule with which it began."""
     # A key is only in one pending request at a time, so the last request is also the last one signed
     row = db.one("""select h.after from setting_change h join setting_request r on r.id = h.request
-                    where r.company = %s and h.key = %s and r.state = 'active' order by r.id desc limit 1""", company, key)
+                    where r.company = %s and h.key = %s and r.state = 'active' and (%s::timestamptz is null or r.signed_at <= %s)
+                    order by r.id desc limit 1""", company, key, at, at)
     return checked(key, row["after"]) if row else starting(company, key)
