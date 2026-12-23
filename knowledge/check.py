@@ -168,6 +168,9 @@ def fits(kind, value, model):
         return isinstance(value, str)
     if kind == "opening":
         return fits_opening(value)
+    if kind == "exception":
+        return (isinstance(value, dict) and value.keys() == {"by", "up_to"} and value["by"] in model.get("authorisers", [])
+                and bool(value["up_to"]) and fits("conditions", value["up_to"], model))
     if kind == "relations":
         return isinstance(value, list) and all(set(r) == {"verb", "to"} for r in value)
     if kind == "conditions":
@@ -255,7 +258,7 @@ def check_cards(model, cards):
         errors += check_shows(model, a, cards["concept"][a["target"]], places[a["target"]])
         if "owner" not in places[a["target"]]:
             errors.append(f"action {a['id']}: {a['target']} has no owner")
-        for datum, _, value in a["conditions"] + [c for p in a["policies"] for c in cards["policy"][p]["checks"]]:
+        for datum, _, value in a["conditions"] + [c for p in a["policies"] for c in cards["policy"][p]["checks"] + limit_of(cards["policy"][p])]:
             for x in (datum, value):
                 if x is datum or is_datum(x, places):
                     origin, _, field = str(x).partition(".")
@@ -265,6 +268,11 @@ def check_cards(model, cards):
             if field == "state" and any(x not in cards["concept"].get(origin, {}).get("states", []) for x in (value if isinstance(value, list) else [value])):
                 errors.append(f"action {a['id']}: {value} is not a state of {origin}")
     return errors
+
+
+def limit_of(policy):
+    """Up to where an exception to a policy may be authorised: conditions. Nothing if it admits none."""
+    return (policy.get("exception") or {}).get("up_to") or []
 
 
 def used_in(value):
@@ -474,6 +482,7 @@ def gate(model, all_cards, state, case):
 def gate_steps(model, all_cards, state, case, steps=None):
     """The same as gate(), and every check in order: {check, left, op, right, holds}. `holds` is None if it was not reached, and the one that decided is the last one with an answer.
     `rule`: the policy that a check belongs to. `waits`: it was skipped, because it needs something that the customer has not said yet.
+    `excepted`: it does not hold, and who authorised it all the same, in case["exception"]: {policy, by, id}. Whoever calls has checked that it is for this action, thing and value, and still counts.
     `values`: the data that it looked at, by their name. steps: the list to fill, for whoever wants what was checked even if a datum is missing and this fails."""
     steps = [] if steps is None else steps
     who = "agent" if "agent" in case else "customer"
@@ -534,12 +543,21 @@ def gate_steps(model, all_cards, state, case, steps=None):
         used = {x: context[x.split(".", 1)[0]].get(x.split(".", 1)[1]) for n, x in enumerate(c) if n != 1 and is_datum(x, context)}
         return not decides(s, holds(c, context), used)
 
+    def within(policy):
+        """Whether what is asked for is among what an exception to the policy may allow."""
+        limit = limit_of(policy)
+        return bool(limit) and not any(f"parameter.{p}" in c for c in limit for p in lacking) and all(holds(c, context) for c in limit)
+
     for c, s in conditions:
         if fails(c, s):
             return "denied", f"condition {c}", None, steps
     for p, checks in policies:
-        if any(fails(c, s) for c, s in checks):
-            return "denied", p, cards["policy"][p].get("hands_over_to"), steps
+        excepted = who == "agent" and (case.get("exception") or {}).get("policy") == p and within(cards["policy"][p])
+        for c, s in checks:
+            if fails(c, s):
+                if not excepted:
+                    return "denied", p, cards["policy"][p].get("hands_over_to"), steps
+                s["excepted"] = case["exception"]["by"]
     for p, s in data.items():
         if not decides(s, p not in lacking):
             return "needs_data", p, None, steps

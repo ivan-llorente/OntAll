@@ -110,6 +110,7 @@ interface_texts:
   change: {en: "Change", es: "Cambiar", pt: "Alterar"}
   send_request: {en: "Send request", es: "Enviar petición", pt: "Enviar pedido"}
   sent: {en: "Sent. Your number is {number}.", es: "Enviada. Tu número es {number}.", pt: "Enviado. O seu número é {number}."}
+  answer_before: {en: "We will answer you here before this time: {day}, {time}.", de: "Wir antworten Ihnen hier vor diesem Zeitpunkt: {day}, {time}.", fr: "Nous vous répondrons ici avant cette date : {day}, {time}.", it: "Ti risponderemo qui entro questo momento: {day}, {time}.", es: "Te responderemos aquí antes de este momento: {day}, {time}.", ca: "Et respondrem aquí abans d'aquest moment: {day}, {time}.", gl: "Responderémosche aquí antes deste momento: {day}, {time}.", eu: "Hemen erantzungo dizugu, une hau baino lehen: {day}, {time}.", pt: "Responderemos aqui antes deste momento: {day}, {time}."}
   language_noted: {en: "Noted. The team will see how you want to write.", es: "Anotado. El equipo verá cómo quieres escribir.", pt: "Registado. A equipa verá como quer escrever."}
   manager: {en: "Talk to a manager", es: "Hablar con un responsable", pt: "Falar com um responsável"}
   complain: {en: "Make a complaint", es: "Poner una queja", pt: "Fazer uma reclamação"}

@@ -3,7 +3,7 @@ A change is asked for and then read again. What is read decides whether it was d
 import time
 import uuid
 
-from . import autonomy, stops, tracing
+from . import autonomy, deadlines, exceptions, hours, stops, tracing
 from .db import as_customer, as_jsonb
 
 STILL = {"result": "denied", "rule": "still_checking", "say": "An earlier change is still being checked, so this cannot be repeated yet.", "department": None}
@@ -121,12 +121,12 @@ class Systems:
         row = c.execute(sql, values).fetchone() if c else self.db.one(sql, *values)
         return row and row["body"]
 
-    def run(self, key, session, action, target, parameters, decide, seen=None):
+    def run(self, key, session, action, target, parameters, decide, seen=None, exception=None):
         """Carries out an action: decides with the data locked, writes down that it is on its way, asks for the change and reads it again.
-        The same key runs only once, and actions on the same thing take turns. Returns the state, and the thing as it was read."""
+        The same key runs only once, and actions on the same thing take turns. `exception`: the number of the one that was authorised for it. Returns the state, and the thing as it was read."""
         until = time.monotonic() + WAIT
         while True:
-            row, read = self._begin(key, session, action, target, parameters, decide, seen)
+            row, read = self._begin(key, session, action, target, parameters, decide, seen, exception)
             if row and row["state"] != "asking":      # it had already run
                 return {"state": row["state"], "now": row["result"], "checked_at": row["checked_at"]}
             if not row:
@@ -136,7 +136,9 @@ class Systems:
                     return self._not_known(key)
                 if answer != "changed":
                     return self.settle(key, session.customer, action["target"], target, answer == "refused")
-                self.db.run("delete from action_done where key = %s and state = 'asking'", key)     # nothing was done: decide again with the new data
+                with self.db.tx() as c:     # nothing was done: decide again with the new data
+                    if c.execute("delete from action_done where key = %s and state = 'asking'", (key,)).rowcount:
+                        exceptions.give_back(c, key)
             if time.monotonic() > until:
                 raise Refused(STILL)
             time.sleep(0.02)
@@ -147,7 +149,7 @@ class Systems:
             return parameters[v[1:]] if isinstance(v, str) and v.startswith("$") else v
         return {f: {"add": value(v["add"])} if isinstance(v, dict) else value(v) for f, v in self.company.effects[action["id"]].items()}
 
-    def _begin(self, key, session, action, target, parameters, decide, seen):
+    def _begin(self, key, session, action, target, parameters, decide, seen, exception=None):
         """Writes the action down as on its way and returns what was read to decide it, or returns the action that has to end first."""
         with self.db.tx() as c:
             state = self._state(c, session, action, target, lock=True)
@@ -155,15 +157,18 @@ class Systems:
                 "select * from action_done where space = %s and target = %s and state = 'asking' limit 1", (self.space, target)).fetchone()
             if before:
                 return before, None
+            state["exception"] = exceptions.locked(c, exception, action["id"], target, parameters)
             decision = decide(state)
             if decision["result"] == "allowed" and self.not_known(action["id"], target, session.agent, c):
                 decision = STILL
             if decision["result"] != "allowed":
                 raise Refused(decision)
+            if state["exception"]:
+                exceptions.use(c, state["exception"], key)
             c.execute("""insert into action_done (key, space, conversation, action, target, parameters, state, wanted, seen, next_check)
                          values (%s, %s, %s, %s, %s, %s, 'asking', %s, %s, now() + %s * interval '1 second')""",
                       (key, self.space, session.id, action["id"], target, as_jsonb(parameters), as_jsonb(self.changes(action, parameters)), as_jsonb({"now": seen}), LOST))
-            return None, {(kind, id): thing for kind, group in state.items() if kind not in ("agent", "stop", "autonomy") for id, thing in group.items()}
+            return None, {(kind, id): thing for kind, group in state.items() if kind not in ("agent", "stop", "autonomy", "exception") for id, thing in group.items()}
 
     def settle(self, key, customer, kind, target, refused=False):
         """Reads the data again, and only that says how it ended."""
@@ -220,9 +225,12 @@ class Systems:
     def save_case(self, conversation, same, package, waiting=False):
         """Returns the case's id, or None if this conversation had already passed the same thing. `waiting`: the customer has to send it, and the same one may be shown again until then."""
         key, package = uuid.uuid4().hex[:12], self._reachable(package, conversation)
-        row = self.db.one("""insert into support_case (id, space, conversation, same, body, waiting) values (%s, %s, %s, %s, %s, %s)
-                             on conflict (conversation, same) do update set body = excluded.body, waiting = excluded.waiting, at = now() where support_case.waiting returning id""",
-                          key, self.space, conversation, same, as_jsonb(package), waiting)
+        with self.db.tx() as c:
+            row = c.execute("""insert into support_case (id, space, conversation, same, body, waiting) values (%s, %s, %s, %s, %s, %s)
+                               on conflict (conversation, same) do update set body = excluded.body, waiting = excluded.waiting, at = now() where support_case.waiting returning id""",
+                            (key, self.space, conversation, same, as_jsonb(package), waiting)).fetchone()
+            if row and not waiting:
+                deadlines.start(c, self.company, row["id"])
         return row and row["id"]
 
     def waiting(self, conversation, id):
@@ -250,6 +258,8 @@ class Systems:
                 return {**has, "new": False, "mine": False}
             body = change(row["body"], row["waiting"])
             c.execute("update support_case set body = %s, waiting = false, at = case when waiting then now() else at end where id = %s", (as_jsonb(self._reachable(body, conversation, c)), id))
+            if row["waiting"]:
+                deadlines.start(c, self.company, id)
             return {"id": id, "body": body, "new": row["waiting"], "mine": True}
 
     @staticmethod
@@ -287,12 +297,23 @@ class Systems:
             key = uuid.uuid4().hex[:12]
             new = c.execute("insert into support_case (id, space, conversation, same, body) values (%s, %s, %s, %s, %s) on conflict do nothing",
                             (key, self.space, conversation, same, as_jsonb(package))).rowcount
+            if new:
+                deadlines.start(c, self.company, key)
             return key if new else None, package["department"]
 
-    def new_case(self, c, conversation, same, package, due, earlier):
-        """The case of the team that goes on with another one, inside the caller's transaction."""
-        return c.execute("insert into support_case (id, space, conversation, same, body, due, passed_from) values (%s, %s, %s, %s, %s, %s, %s) returning id",
-                         (uuid.uuid4().hex[:12], self.space, conversation, same, as_jsonb(self._reachable(package, conversation, c)), due, earlier)).fetchone()["id"]
+    def new_case(self, c, conversation, same, package, earlier):
+        """The case of the team that goes on with another one, inside the caller's transaction. It has the same term, because the customer waits for the same answer."""
+        new = c.execute("""insert into support_case (id, space, conversation, same, body, due, answer_by, hurry, passed_from) select %s, %s, %s, %s, %s, due, answer_by, hurry, id from support_case where id = %s returning id, answer_by""",
+                        (uuid.uuid4().hex[:12], self.space, conversation, same, as_jsonb(self._reachable(package, conversation, c)), earlier)).fetchone()
+        if not new["answer_by"]:
+            deadlines.start(c, self.company, new["id"])
+        return new["id"]
+
+    def answer_by(self, id):
+        """When a case has to be answered, for the customer: {at, zone}, or None. That of a complaint is told with it."""
+        row = self.db.one("select answer_by, body->>'market' as market from support_case where id = %s and not waiting and kind = 'request'", id)
+        where = row and row["answer_by"] and row["market"] and hours.zone(self.company.folder, row["market"])
+        return {"at": row["answer_by"].isoformat(), "zone": where.key} if where else None
 
     def contact(self, conversation, c=None):
         """The name and telephone that whoever is not identified left for the cases of this conversation."""

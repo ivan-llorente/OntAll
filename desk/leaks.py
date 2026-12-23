@@ -25,7 +25,7 @@ def _texts(value):
             yield from _texts(x)
 
 
-NOT_TEXTS = ("id", "_dep", "_concepts", "may_offer", "hands_over_to", "if_closed", "say_first", "still_allows", "pass_when", "offer_when", "checks", "source", "markets")
+NOT_TEXTS = ("id", "_dep", "_concepts", "may_offer", "hands_over_to", "if_closed", "say_first", "still_allows", "pass_when", "offer_when", "checks", "exception", "source", "markets")
 
 
 def _cards(company, assistant):

@@ -99,7 +99,7 @@ async function trace(box, desk, n) {
     return make("div", `msg${m.who === "customer" ? " me" : m.origin === "model" ? "" : " fixed"}`, make("span", "only-read", m.who === "customer" ? "The customer: " : "The chat: "), m.text, ...(small ? [make("small", "", small)] : []));
   };
   const version = p => p.version ? `«${p.name}», version ${p.version}` : `«${p.name}»`;
-  const answer = c => c.waits ? ["Waiting for a datum", ""] : c.unknown ? ["Could not be checked", "bad"] : c.holds === null ? ["Not reached", ""] : c.holds ? ["Yes", "good"] : ["No", "bad"];
+  const answer = c => c.excepted ? ["No, but it was authorised", "wait"] : c.waits ? ["Waiting for a datum", ""] : c.unknown ? ["Could not be checked", "bad"] : c.holds === null ? ["Not reached", ""] : c.holds ? ["Yes", "good"] : ["No", "bad"];
   function inside(s) {
     if (s.kind === "read") {
       const list = all => make("ul", "", ...all.map(p => make("li", "", version(p), ...(p.version || !s.recorded ? [] : [make("span", "note", ", never published")]), ...(p.kind ? [make("span", "note", `, ${sort(p.kind).toLowerCase()}`)] : []))));

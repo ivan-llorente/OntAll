@@ -3,7 +3,7 @@ The gate is the same as always, with the human agent in it. Who of the staff may
 import dataclasses
 import datetime
 
-from . import changes, hours, stops, tracing
+from . import changes, deadlines, exceptions, hours, stops, tracing
 from .db import as_jsonb
 from .guard import CHANGED, Gate, Session, decide, package, with_own
 from .knowledge import as_json
@@ -48,16 +48,19 @@ def attended(db, conversation):
     return bool(db.one("select 1 from support_case where conversation = %s and not waiting and closed is null limit 1", conversation))
 
 
-def answered(db, conversation):
-    """The customer has written or pressed something: what was waiting for them waits no more."""
-    db.run("update support_case set state = 'open' where conversation = %s and state = 'for_customer'", conversation)
+def answered(systems, conversation):
+    """The customer has written or pressed something: what was waiting for them waits no more, and the time to answer begins again. That of a complaint never stops."""
+    with systems.db.tx() as c:
+        for r in c.execute("update support_case set state = 'open' where conversation = %s and state = 'for_customer' returning id, kind", (conversation,)).fetchall():
+            if r["kind"] != deadlines.COMPLAINT:
+                deadlines.start(c, systems.company, r["id"])
 
 
 # ---- What can be done
 
-def rule(systems, session, action, target, parameters, state=None):
-    """What the gate answers now, without running anything."""
-    d = decide(systems.company, state or systems.state(session, action, target), session, action, target, parameters, False)
+def rule(systems, session, action, target, parameters, state=None, exception=None):
+    """What the gate answers now, without running anything. `exception`: one that was authorised, or that somebody thinks of authorising: {policy, by, id}."""
+    d = decide(systems.company, {**(state or systems.state(session, action, target)), "exception": exception}, session, action, target, parameters, False)
     if d["result"] not in ("denied", "to_a_person", "needs_data") and systems.not_known(action["id"], target, session.agent):
         return {**STILL, "steps": with_own(STILL, d["steps"])}
     return d
@@ -101,15 +104,16 @@ def key_of(row, conversation):
 
 def prepare(systems, session, case, action, target, parameters, by, phone=False):
     """Sends the card to the customer or, if they have confirmed it by telephone, carries it out. Returns the row and the decision: without a row, nothing was prepared."""
-    d = rule(systems, session, action, target, parameters)
+    exception = exceptions.find(systems.db, case["id"], action["id"], target, parameters, by)
+    d = rule(systems, session, action, target, parameters, exception=exception)
     _decided(systems, session, action, target, parameters, d)
     ready = d["result"] in ("needs_verification", "needs_confirmation", "to_the_app", "allowed")
     if not ready or phone and d["result"] not in ("needs_confirmation", "allowed"):
         return None, d
     with systems.db.tx() as c:
         c.execute("update case_action set state = 'withdrawn', ended = now() where case_id = %s and action = %s and target = %s and state = 'waiting'", (case["id"], action["id"], target))      # the last one is the good one
-        row = c.execute("insert into case_action (case_id, action, target, parameters, by, agent, by_phone, state) values (%s, %s, %s, %s, %s, %s, %s, %s) returning *",
-                        (case["id"], action["id"], target, as_jsonb(parameters), by, session.agent, phone, "running" if phone else "to_sign" if d["result"] == "to_the_app" else "waiting")).fetchone()
+        row = c.execute("insert into case_action (case_id, action, target, parameters, by, agent, by_phone, state, exception) values (%s, %s, %s, %s, %s, %s, %s, %s, %s) returning *",
+                        (case["id"], action["id"], target, as_jsonb(parameters), by, session.agent, phone, "running" if phone else "to_sign" if d["result"] == "to_the_app" else "waiting", exception and exception["id"])).fetchone()
         if not phone:
             _event(c, systems, session.id, {"kind": "prepared", "prepared": row["id"], "case": case["id"], "action": action["id"], "target": target})
             _tell(c, session.id, {"says": f"A person of the team {case['body']['department']} prepared the action {action['id']} on {target}, and the customer has the card to confirm it on their screen. Do not do it yourself."})
@@ -148,7 +152,7 @@ def _carry_out(systems, session, case, row, action, seen):
             _tell(c, session.id, {"says": f"The customer confirmed the action {action['id']} on {row['target']} that a person of the team had prepared{' by telephone' if row['by_phone'] else ''}, and it was {dict(done='done', failed='not done', unknown='not known whether it was done').get(state, 'not done')}. They have read: {text!r}."})
         return {"state": state if state in RUN else "none", "text": text, "at": at, "card": None}
     try:
-        r = systems.run(key_of(row, session.id), session, action, row["target"], row["parameters"], still_so, seen)
+        r = systems.run(key_of(row, session.id), session, action, row["target"], row["parameters"], still_so, seen, row["exception"])
     except Refused as refused:
         d = refused.decision
         _decided(systems, session, action, row["target"], row["parameters"], {**d, "steps": with_own(d, last)})
@@ -164,7 +168,7 @@ def _carry_out(systems, session, case, row, action, seen):
 def _question(systems, session, row, action, note=""):
     """What the customer has to answer now, and what they have in front of them: who they are, if it has not been proved, and then the card. Without one, it can no longer be done."""
     chat = of_chat(systems.company, systems, session)
-    words, thing, d = chat.words(), _thing(systems, session, action, row["target"]), rule(systems, session, action, row["target"], row["parameters"])
+    words, thing, d = chat.words(), _thing(systems, session, action, row["target"]), rule(systems, session, action, row["target"], row["parameters"], exception=exceptions.still(systems.db, row["exception"]))
     if d["result"] == "needs_verification":
         return {"kind": "verify", "text": chat.asks_identity(words, action, thing, row["parameters"]), "card": None}
     if d["result"] not in ("needs_confirmation", "allowed"):
@@ -204,7 +208,7 @@ def answer(systems, conversation, id, yes, failed=False, silent=False, kind="con
     if row["state"] != "waiting" or not action:
         done = row["state"] in RUN and row["note"]
         return {"results": [{"state": row["state"] if done else "none", "text": done or words.fixed("no_longer"), "at": None, "card": None}], "question": None}
-    answered(db, session.id)
+    answered(systems, session.id)
     systems.log(session.id, {"at": moment(), "kind": "pressed", "button": "yes" if yes else "no"})
     if not yes:
         if failed or silent:
@@ -267,16 +271,18 @@ def news(systems, conversation, after=0):
 def close(c, systems, conversation, case, how, sentence, to=None):
     """`how`: solved, passed or for_customer. `sentence`: what was agreed. With `to`, another team goes on with it in a case of its own. Returns its id, or None."""
     session, team, new = Session(**conversation["session"]), case["body"]["department"], None
+    deadlines.missed(c, case["id"])
     if how == "for_customer":
-        c.execute("update support_case set state = 'for_customer', outcome = %s where id = %s", (sentence, case["id"]))
+        c.execute("update support_case set state = 'for_customer', outcome = %s, answer_by = case when kind = 'complaint' then answer_by end, hurry = case when kind = 'complaint' then hurry end where id = %s", (sentence, case["id"]))
         _tell(c, session.id, {"says": f"A person of the team {team} waits for the customer to answer. What was agreed: {sentence!r}."})
         return None
-    c.execute("update support_case set state = %s, closed = now(), outcome = %s, same = same || ':' || id where id = %s", (how, sentence, case["id"]))      # the same thing may be asked for again later
+    c.execute("update support_case set state = %s, closed = now(), outcome = %s, reply = null, same = same || ':' || id where id = %s", (how, sentence, case["id"]))      # the same thing may be asked for again later
     c.execute("update case_action set state = 'withdrawn', ended = now() where case_id = %s and state = 'waiting'", (case["id"],))
+    c.execute("update exception_request set state = 'withdrawn' where case_id = %s and state = 'asked'", (case["id"],))
     if how == "passed":
         own = {**package(systems.company, session, to, case["body"]["reason"], case["body"]["summary_en"]), "department": to}
         body = {**case["body"], **{k: own[k] for k in ("department", "procedures")}, "already_said": case["body"]["already_said"]}
-        new = systems.new_case(c, session.id, as_json([to, "passed", case["id"]]), body, case["due"], case["id"])
+        new = systems.new_case(c, session.id, as_json([to, "passed", case["id"]]), body, case["id"])
         _event(c, systems, session.id, {"kind": "handover", "case": new, "to": to, "reason": case["body"]["reason"]})
         _tell(c, session.id, {"says": f"The team {team} has passed the conversation to {to}, which goes on with it."})
         return new

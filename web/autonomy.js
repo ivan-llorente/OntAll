@@ -7,7 +7,9 @@ const TAG = { off: "tag bad", person: "tag", shadow: "tag wait", chat: "tag good
 const short = s => s.state === "chat" ? `${s.share} %` : s.says;
 const place = (action, market) => [`/autonomy/${encodeURIComponent(action)}`, { market }];
 
-export const show = (box, desk, action) => action ? one(box, desk, action) : all(box, desk);
+export async function show(box, desk, action) {
+  await (action ? one(box, desk, action) : all(box, desk));
+}
 
 /** The panel to stop an action, already open */
 async function stopIn(node, desk, action, markets, then) {
