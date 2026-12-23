@@ -15,6 +15,20 @@ export function marked(all, tag) {
   return p;
 }
 
+export const when = at => new Date(at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
+export const and = names => new Intl.ListFormat("en-GB").format(names);
+export const or = names => new Intl.ListFormat("en-GB", { type: "disjunction" }).format(names);
+export const many = (n, word) => `${n.toLocaleString("en-GB")} ${word}${n === 1 ? "" : "s"}`;
+
+/** A table that is a block for each row on a narrow screen. rows: [[title, ...cells]] */
+export function table(heads, rows, cls = "") {
+  const head = make("tr", "", ...heads.map(x => { const th = make("th", "", x); th.scope = "col"; return th; }));
+  return make("div", `table ${cls}`, make("table", "", make("thead", "", head), make("tbody", "", ...rows.map(([first, ...cells]) => {
+    const th = make("th", "title", ...[first].flat()); th.scope = "row";
+    return make("tr", "", th, ...cells.map((x, n) => { const td = make("td", "", Array.isArray(x) && x.length > 1 ? make("div", "", ...x) : [x].flat()[0]); td.dataset.of = heads[n + 1]; return td; }));
+  }))));
+}
+
 const RISK = { low: ["Low risk", "tag"], medium: ["Medium risk", "tag wait"], high: ["High risk", "tag bad"] };
 export const risk = level => make("span", RISK[level][1], RISK[level][0]);
 /** Why a change has that risk: the reasons, the most serious first, with the piece if there are several */

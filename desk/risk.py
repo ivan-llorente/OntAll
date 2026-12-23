@@ -35,9 +35,15 @@ def _same(card):
     return {k: v for k, v in (card or {}).items() if k not in ("reviewed", "_dep", "id", "needs_market_answer")}
 
 
+def _said_in(card, market):
+    """What is said there. The common source is not that of a text that the country has of its own."""
+    own, there = (card or {}).get("by_market", {}).get(market, {}), _same(in_market(card, market))
+    return {k: v for k, v in there.items() if k != "source" or "source" in own or not own.keys() - {"questions"}}
+
+
 def affected(before, body, markets):
     """The countries where what is said changes. Those with their own text are not touched by the common one."""
-    return [m for m in markets if _same(in_market(before, m)) != _same(in_market(body, m))]
+    return [m for m in markets if _said_in(before, m) != _said_in(body, m)]
 
 
 # ---- Figures and dates

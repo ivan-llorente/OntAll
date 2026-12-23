@@ -1,0 +1,231 @@
+"""What waits for each person: the proposals to sign, in the order in which they should look at them, what became of those they sent,
+and what somebody has to look at without signing anything. Nothing here decides on a proposal: that is done in its review, one by one."""
+import datetime
+import dataclasses
+
+from assistant.settings import setting
+
+from . import drafts, evidence, people, publishing, risk, signing
+from .content import one_of, text
+from .errors import Changed, Mistake, NotAllowed
+
+GRACE = 2                     # working days overdue until whoever is responsible for the area has to be told
+KEPT = 30                     # days that a rejected proposal stays in "Sent back"
+WRONG = {"not_true": "It is not true", "no_answer": "It does not answer", "not_clear": "It is not clear"}
+
+
+# ---- When it is due
+
+def later(day, n):
+    """That many working days after a day. Without holidays: each country has its own, and nobody has written them."""
+    while n:
+        day += datetime.timedelta(1)
+        n -= day.weekday() < 5
+    return day
+
+
+def _today(db):
+    return db.one("select current_date as d")["d"]      # the database's, as for permissions
+
+
+def in_words(day, today):
+    far = (day - today).days
+    return "today" if not far else "tomorrow" if far == 1 else f"{day.day} {day:%B}" + (f" {day.year}" if day.year != today.year else "")
+
+
+# ---- Whose it is
+
+def _own(who):
+    """The person with only the permissions that they use every day: those with which they cover somebody count while the cover has an end."""
+    return dataclasses.replace(who, permissions=tuple(p for p in who.permissions if not p["deputy_of"] or p["until_date"]))
+
+
+def _for(who, at, overdue):
+    """Whether it goes in their inbox. A deputy gets it when it is overdue, or if the person they cover cannot sign it. By its address they can always open it."""
+    if not at["can"]:
+        return False
+    free = [n for n in range(1, len(at["needed"]) + 1) if n not in at["signed"] and who.id in at["able"][n - 1]]
+    if overdue or any(signing.key_of(_own(who), at["needed"][n - 1], at["now"]["touched"]) for n in free):
+        return True
+    covered, decided = {p["deputy_of"] for p in who.permissions if p["deputy_of"]}, {s["person"] for s in at["signed"].values()}
+    return any(not (covered & at["able"][n - 1].keys() - decided) for n in free)
+
+
+def _asked_about(db, company, edits):
+    """How many test questions and phrases are about what changes. Until there are figures of real customers."""
+    ids = {k: [id for kind, id in edits if kind == k] for k in ("article", "topic")}
+    return db.one("""select (select count(*) from phrase where company = %s and state = 'kept' and (article = any(%s) or topic = any(%s)))
+                          + (select count(*) from test_item where company = %s and current and state = 'active' and body->>'card' = any(%s)) as n""",
+                  company, ids["article"], ids["topic"], company, [id for _, id in edits])["n"]
+
+
+def _proposal(db, company, who, draft, days, today):
+    """A draft that waits, as a row of the inbox."""
+    request, now = signing._request(db, draft["id"]), signing._now(db, draft)
+    needed = [r["keys"] for r in db.all("select keys from signature_needed where request = %s order by position", request["id"])]
+    able = signing._able(now["staff"], now["authors"], needed, now["touched"])
+    signers, can = signing._in_words(db, draft, request, who, now, needed)
+    at = {"needed": needed, "able": able, "signed": signing._valid(db, request, able), "now": now, "can": can}
+    due, names, by_id = later(request["at"].date(), days[draft["risk"]]), {p.id: p.name for p in now["staff"]}, {p.id: p for p in now["staff"]}
+    overdue, tell = today > due, []
+    if overdue and today >= later(due, GRACE):      # those who are told do not sign: it only says who can move it
+        for n, all_ in enumerate(able, 1):
+            if n not in at["signed"]:
+                own = [id for id, _ in all_.items() if signing.key_of(_own(by_id[id]), needed[n - 1], now["touched"])] or list(all_)
+                tell += [names.get(by_id[id].responsible, by_id[id].responsible) for id in own if by_id[id].responsible]
+    first, asked = next(iter(draft["risk_why"]), None), names.get(request["asked_by"], request["asked_by"])
+    return {"id": draft["id"], "title": draft["title"], "risk": draft["risk"], "why": first["text"] if first else "", "by": asked, "ai": draft["origin"] == "ai", "at": request["at"].isoformat(),
+            "kinds": sorted({kind for kind, _ in now["edits"]}), "markets": [m for m in now["markets"] if any(m in x[2] for x in now["touched"])], "asked_about": _asked_about(db, company, now["edits"]),
+            "again": len(evidence.rejected_before(db, company, now["edits"], draft["id"])), "due": due.isoformat(), "overdue": overdue, "tell": list(dict.fromkeys(tell)),
+            "due_says": f"{'Overdue since' if overdue else 'Due'} {in_words(due, today)}", "signers": signers, "mine": _for(who, at, overdue), "sent": who.id == request["asked_by"] or who.id in now["authors"]}
+
+
+# ---- The order, and what decided it
+
+ORDER = [("overdue", lambda r: not r["overdue"]), ("risk", lambda r: -risk.LEVELS.index(r["risk"])), ("due", lambda r: r["due"]), ("asked_about", lambda r: -r["asked_about"]), ("at", lambda r: r["at"]), ("id", lambda r: r["id"])]
+
+
+def ordered(rows):
+    """Overdue first, then by risk, by due date and by how many questions there are about it. `here` says, in words, what put each one before the next one."""
+    rows = sorted(rows, key=lambda r: [key(r) for _, key in ORDER])
+    for r, below in zip(rows, [*rows[1:], *([None] if rows else [])], strict=True):
+        what = next((name for name, key in ORDER if below and key(r) != key(below)), "overdue" if r["overdue"] else "risk")
+        r["here"] = {"overdue": r["due_says"], "due": r["due_says"], "asked_about": f"{r['asked_about']} test question{'' if r['asked_about'] == 1 else 's'} and phrases about it"}.get(what) or (
+            "It was sent before" if what in ("at", "id") else f"{r['risk'].capitalize()} risk: {r['why']}")
+    return rows
+
+
+# ---- What is not a signature
+
+def _changes(db, company, who):
+    """What was published with somebody else's signature and is theirs too."""
+    for r in publishing.to_look_at(db, company, who):
+        edits = drafts._edits(db, r["id"])
+        documents = drafts._cards(db, r["release"] or drafts.active(db, company))[0]
+        touched = signing._touched(edits, documents["company"]["markets"])
+        yield {"what": "change", "draft": r["id"], "title": r["title"], "risk": r["risk"], "keys": r["keys"], "at": r["at"].isoformat(), "reason": r["reason"], "kinds": sorted({k for k, *_ in touched}),
+               "markets": [m for m in documents["company"]["markets"] if any(m in x[2] for x in touched)], "can_draft": bool(_to_change(who, edits, documents))}
+
+
+def _to_change(who, edits, documents):
+    """The first of its pieces that they may change and that is still there."""
+    return next(((kind, id) for (kind, id), e in edits.items() if e["body"] and kind in drafts.EDITED and drafts.may_change(who, kind, e["body"]["_dep"], documents["company"]["markets"])), None)
+
+
+def _theirs(who, card, kind, market):
+    """A report is for the owner of the piece and for whoever reviews that country. If the reply used no piece, for the country."""
+    dep = card and card["_dep"]
+    return people.may(who, "sign_as_market", dep, market, kind or None) or people.may(who, "sign_as_owner", dep, market, kind or None)
+
+
+def _reports(db, company, who):
+    """What customers and human agents say is wrong in a reply, together if it is about the same piece, country and fault."""
+    documents, cards = drafts._cards(db, drafts.active(db, company))
+    rows = db.all("""select r.*, coalesce(x->>'kind', '') as piece, coalesce(x->>'id', '') as card from fault_report r left join lateral jsonb_array_elements(r.cards) x on true
+                     where r.company = %s and r.state = 'open' and not exists (select 1 from fault_decision where report = r.id and kind = coalesce(x->>'kind', '') and card = coalesce(x->>'id', '')) order by r.id""", company)
+    groups = {}
+    for r in rows:
+        card = cards.get(r["piece"], {}).get(r["card"])
+        if _theirs(who, card, r["piece"], r["market"]) or not card and r["piece"] and people.somewhere(who, "sign_as_owner"):      # its piece is no longer there: any owner can close it
+            groups.setdefault((r["piece"], r["card"], r["market"], r["kind"]), {})[r["id"]] = r
+    for (kind, id, market, fault), all_ in groups.items():
+        all_ = list(all_.values())
+        card = cards.get(kind, {}).get(id)
+        notes = [r["note"] for r in all_ if r["note"]]
+        yield {"what": "report", "kind": kind, "card": id, "market": market, "fault": fault, "reports": [r["id"] for r in all_], "title": signing.title(kind, card) if card else "A piece that is no longer there" if id else "The reply used no piece",
+               "says": WRONG.get(fault, fault), "country": documents["company"]["markets"].get(market, {}).get("name", market), "n": len(all_), "at": all_[-1]["at"].isoformat(), "kinds": [kind] if kind else [], "markets": [market],
+               "notes": notes[-3:] if people.may(who, "see_conversation", card and card["_dep"], market) else [], "hidden": len(notes),      # they are a customer's own words
+               "can_draft": bool(card) and kind in drafts.EDITED and drafts.may_change(who, kind, card["_dep"], documents["company"]["markets"])}
+
+
+# ---- What the page asks for
+
+def _fits(row, given):
+    return all(not given[name] or given[name] in row[of] for name, of in (("market", "markets"), ("kind", "kinds"))) and given["risk"] in (None, row.get("risk"))
+
+
+def _back(db, company, who, today):
+    """Their proposals that somebody sent back or rejected."""
+    names = {p.id: p.name for p in people.staff(db, company)}
+    for d in db.all("""select d.*, q.id as request, q.ended_by, q.ended_at from draft d join lateral (select * from signature_request where draft = d.id order by id desc limit 1) q on true
+                       where d.company = %s and (q.asked_by = %s or exists (select 1 from draft_author where draft = d.id and person = %s))
+                       and (d.state = 'returned' or d.state = 'rejected' and q.ended_at::date > %s) order by q.ended_at desc limit 100""", company, who.id, who.id, today - datetime.timedelta(KEPT)):
+        said = db.one("select reason from signature where request = %s and decision <> 'approve' order by id desc limit 1", d["request"])
+        edits = drafts._edits(db, d["id"])
+        markets = drafts._cards(db, drafts.active(db, company))[0]["company"]["markets"]
+        yield {"id": d["id"], "title": d["title"], "risk": d["risk"], "state": d["state"], "by": names.get(d["ended_by"], d["ended_by"]), "reason": said and said["reason"], "at": d["ended_at"].isoformat(),
+               "kinds": sorted({k for k, _ in edits}), "markets": [m for m in markets if any(m in x[2] for x in signing._touched(edits, markets))]}
+
+
+def list_(db, company, who, given):
+    """The tabs of the inbox. The filters choose rows in all of them; `totals` are without filters."""
+    people.need(who, "read")
+    today, days = _today(db), setting(db, company, "due")
+    info = drafts._cards(db, drafts.active(db, company))[0]["company"]
+    asked = {"market": one_of(given, "market", info["markets"], "There is no such country."), "kind": one_of(given, "kind", evidence.check.PLURAL, "There is no such kind of piece."), "risk": one_of(given, "risk", risk.LEVELS, "There is no such risk.")}
+    waiting = [_proposal(db, company, who, d, days, today) for d in db.all("select * from draft where company = %s and state = 'in_review' order by id", company)]
+    tabs = {"sign": [r for r in waiting if r["mine"]], "sent": [r for r in waiting if r["sent"]], "back": list(_back(db, company, who, today)),
+            "look": sorted(_reports(db, company, who), key=lambda r: -r["n"]) + list(_changes(db, company, who))}
+    chosen = {name: [r for r in rows if _fits(r, asked)] for name, rows in tabs.items()}
+    chosen |= {name: ordered(chosen[name]) for name in ("sign", "sent")}
+    return {**chosen, "totals": {name: len(rows) for name, rows in tabs.items()}, "markets": {k: m["name"] for k, m in info["markets"].items()}, "kinds": sorted({k for rows in tabs.values() for r in rows for k in r["kinds"]}),
+            "risks": {level: sum(r["risk"] == level for r in tabs["sign"]) for level in reversed(risk.LEVELS)}, "away": sorted(p.name for p in people.staff(db, company) if any(x["deputy_of"] == who.id for x in p.permissions)),
+            "signs": any(people.somewhere(who, f"sign_as_{k}") for k in ("owner", "market", "risk", "actions"))}
+
+
+def _group(db, company, who, given):
+    """The reports that the page shows as one, as they are now."""
+    asked = [text(given, name) if given.get(name) != "" else "" for name in ("kind", "card", "market", "fault")]      # the first two are empty if the reply used no piece
+    found = next((g for g in _reports(db, company, who) if [g["kind"], g["card"], g["market"], g["fault"]] == asked), None)
+    if found:
+        return found
+    last = db.one("""select f.by from fault_decision f join fault_report r on r.id = f.report where r.company = %s and f.kind = %s and f.card = %s and r.market = %s and r.kind = %s order by f.at desc limit 1""", company, *asked)
+    if last:
+        raise Changed(f"{'You have' if last['by'] == who.id else drafts._names(db, company).get(last['by'], 'Somebody') + ' has'} already decided on it.")
+    raise Mistake("There is nothing for you to look at there.")
+
+
+def _settle(db, company, who, group, decision, reason="", draft=None):
+    """The same decision for all the reports of the group. The ones that arrive later are looked at again."""
+    with db.tx() as c:
+        done = [r["report"] for id in group["reports"] for r in c.execute("""insert into fault_decision (report, kind, card, decision, draft, reason, by) values (%s, %s, %s, %s, %s, %s, %s)
+                on conflict do nothing returning report""", (id, group["kind"], group["card"], decision, draft, reason, who.id)).fetchall()]
+        if not done:
+            raise Changed("Somebody has already decided on it.")
+        c.execute("""update fault_report r set state = 'closed' where id = any(%s)
+                     and (select count(*) from fault_decision where report = r.id) >= greatest(1, (select count(distinct (x->>'kind', x->>'id')) from jsonb_array_elements(r.cards) x))""", (done,))
+        about = ("draft", draft) if draft else ("report", done[0])
+        people.note(c, company, who, "opened a draft from a report" if draft else "decided that a report changes nothing", *about, {"reports": done, "kind": group["kind"], "card": group["card"], **({"why": reason} if reason else {})})
+
+
+def draft(db, company, who, given):
+    """Opens a draft with the piece that a report or a published change is about."""
+    last = db.one("select coalesce(max(id), 0) as n from draft")["n"]
+    if one_of(given, "what", ["change", "report"], drafts.ODD) == "report":
+        group = _group(db, company, who, given)
+        opened = drafts.open_(db, company, who, {"kind": group["kind"], "card": group["card"]})["id"]
+        _settle(db, company, who, group, "draft", draft=opened)
+        db.run("update draft set origin = 'report' where id = %s and id > %s and author = %s", opened, last, who.id)      # not if they already had one with this piece
+        return {"id": opened, "kind": group["kind"], "card": group["card"]}
+    row = signing._row(db, company, given, "draft")
+    if row["id"] not in [r["id"] for r in publishing.to_look_at(db, company, who)]:
+        raise Mistake("There is nothing for you to look at in this change.")
+    piece = _to_change(who, drafts._edits(db, row["id"]), drafts._cards(db, drafts.active(db, company))[0])
+    if not piece:
+        raise NotAllowed(people.NO)
+    opened = drafts.open_(db, company, who, {"kind": piece[0], "card": piece[1]})["id"]
+    publishing.seen(db, company, who, {"draft": row["id"]})
+    return {"id": opened, "kind": piece[0], "card": piece[1]}
+
+
+def nothing(db, company, who, given):
+    """Nothing to change, and why."""
+    reason = signing._said(given, "reason", "Say why there is nothing to change.")
+    if one_of(given, "what", ["change", "report"], drafts.ODD) == "report":
+        _settle(db, company, who, _group(db, company, who, given), "nothing", reason)
+    else:
+        publishing.seen(db, company, who, {"draft": given.get("draft"), "reason": reason})
+    return {}
+
+
+CALLS = {"inbox_list": list_, "inbox_draft": draft, "inbox_nothing": nothing}

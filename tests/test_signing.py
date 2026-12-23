@@ -17,7 +17,7 @@ from assistant.knowledge import Company
 from assistant.loading import check
 from assistant.settings import setting
 from assistant.systems import Systems
-from desk import api, drafts, people, risk, signing, testing
+from desk import api, drafts, evidence, people, risk, signing, testing
 
 
 
@@ -25,11 +25,12 @@ from desk import api, drafts, people, risk, signing, testing
 def desk(db, published, monkeypatch):
     """What the page can ask, as anybody of the staff, with drafts that need no test. At the end everything is as it was."""
     monkeypatch.setattr(testing, "ready", lambda db, draft: {"ok": True, "state": "tested", "reasons": []})
+    monkeypatch.setattr(evidence, "question", lambda *_: None)      # what proves it is asked in test_inbox.py
     last = {t: db.one(f"select coalesce(max(id), 0) as n from {t}")["n"] for t in ("draft", "setting_request")}
     permissions = db.all("select id, until_date, from_date from permission")
 
     def ask(name, /, who="marta", company=BANK, status=200, **given):
-        got, reply = api.answer(db, name if name.startswith("review") else f"draft_{name}", who, json.dumps({"company": company, **given}))
+        got, reply = api.answer(db, name if name.startswith(("review", "inbox")) else f"draft_{name}", who, json.dumps({"company": company, **given}))
         assert got == status, reply
         return reply
     yield ask
@@ -63,6 +64,10 @@ def choose(db, key, value, company=BANK):
     """As if a change of a setting had been signed."""
     request = db.one("insert into setting_request (company, reason, author, state, signed_by, signed_at) values (%s, 'tests', 'andres', 'active', 'birgit', now()) returning id", company)["id"]
     db.run("insert into setting_change values (%s, %s, %s, %s)", request, key, as_jsonb(setting(db, company, key)), as_jsonb(value))
+
+
+def said(shown):
+    return " ".join("".join(line["parts"]) for line in shown["pieces"][0]["changes"][0]["after"])
 
 
 def state(db, draft):
@@ -362,7 +367,7 @@ def test_an_edit_withdraws_the_request(db, desk):
     draft.put(FEE, who="luis", answer="Ask us. It costs nothing.")
     assert state(db, draft) == "open" and db.one("select ended, ended_by from signature_request where draft = %s", draft.id) == {"ended": "withdrawn", "ended_by": "luis"}
     late = decide(desk, draft, "diego", status=409, revision=before)
-    assert late["error"] == "The signature was not saved because sentence 2 changed while you decided."
+    assert late["error"] == "Your decision was not saved. Revision 2 changed sentence 2 while you were deciding. Your notes are still here."
     decide(desk, draft, "luis", status=409)
     assert drafts.active(db, BANK) == db.one("select id from release where company = %s and active", BANK)["id"]
 
@@ -523,12 +528,12 @@ def test_the_others_are_told(db, desk):
     decide(desk, draft, "luis")
     told = {r["person"] for r in db.all("select person from change_told where draft = %s", draft.id)}
     assert told == {"elena", "julien", "andres", "birgit"}      # neither who wrote it, nor who signed it, nor Portugal and Germany, that have their own answer
-    look = desk("review_list", "elena")["look"]
-    assert [x["id"] for x in look if x["id"] == draft.id] and desk("review_history", "elena", kind="article", card="avoid-vela-fee")["changes"][0]["look"]
+    look = desk("inbox_list", "elena")["look"]
+    assert [x for x in look if x.get("draft") == draft.id] and desk("review_history", "elena", kind="article", card="avoid-vela-fee")["changes"][0]["look"]
     shown = desk("review_get", "elena", draft=draft.id)
-    assert shown["look"] and "900" in "".join(shown["pieces"][0]["changes"][0]["after"]) and [d["by"] for d in shown["decided"]] == ["Luis Otero"]
+    assert shown["look"] and "900" in said(shown) and [d["by"] for d in shown["decided"]] == ["Luis Otero"]
     desk("review_seen", "elena", draft=draft.id)
-    assert draft.id not in [x["id"] for x in desk("review_list", "elena")["look"]]
+    assert draft.id not in [x.get("draft") for x in desk("inbox_list", "elena")["look"]]
     desk("review_seen", "elena", status=400, draft=draft.id)
     desk("review_seen", "joana", status=400, draft=draft.id)
 
@@ -537,7 +542,7 @@ def test_each_one_finds_what_waits_for_them(db, desk):
     draft = sent(desk)
 
     def waits(who):
-        return draft.id in [x["id"] for x in desk("review_list", who)["sign"]]
+        return draft.id in [x["id"] for x in desk("inbox_list", who)["sign"]]
     assert waits("luis") and not any(map(waits, ("marta", "nuria", "elena", "andres", "claire")))
     decide(desk, draft, "luis")
     assert not waits("luis")
@@ -548,7 +553,7 @@ def test_what_whoever_signs_sees(db, desk):
     shown, piece = desk("review_get", "luis", draft=draft.id), None
     piece = shown["pieces"][0]
     assert shown["can"] and shown["request"]["reason"] == "It was wrong" and piece["name"] and piece["department"] == "Accounts"
-    assert "".join(piece["changes"][0]["after"]) == "Six euros." and {c["id"]: c["state"] for c in piece["countries"]}["PT"] == ("same" if "PT" in article(db, "vela-price").get("by_market", {}) else "changes")
+    assert said(shown) == "Six euros." and {c["id"]: c["state"] for c in piece["countries"]}["PT"] == ("same" if "PT" in article(db, "vela-price").get("by_market", {}) else "changes")
     assert desk("review_get", "marta", draft=draft.id)["can"] is False and desk("review_get", "marta", draft=draft.id)["author"]
     desk("review_get", "luis", status=400, draft=10**8)
 

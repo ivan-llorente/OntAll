@@ -1,15 +1,16 @@
 // "Ask for a signature", in a draft: how risky the change is and why, who can sign it, what is left, and what became of the request.
-import { button, fold, link, reasons, risk } from "./parts.js";
+import { button, fold, link, or, reasons, risk, when } from "./parts.js";
 import { make } from "./frame.js";
 
-const when = at => new Date(at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
-const or = names => new Intl.ListFormat("en-GB", { type: "disjunction" }).format(names);
 const AS = { owner: "for the department", market: "for the countries", risk: "for Risk and compliance", actions: "as owner of actions" };
 
 /** Who signs, a line for each one. While somebody can still decide, the server does not say who has */
 export function signers(all) {
   return make("ol", "", ...all.map(s => make("li", "", `${s.who.length ? or(s.who) : "Nobody can now"}, ${s.keys.map(k => AS[k]).join(" or ")}`, ...("signed" in s && s.signed ? [" ", make("span", "tag good", `Signed by ${s.signed}`)] : []))));
 }
+
+/** The same text was rejected before, and nothing new proves it */
+export const rejected = r => make("p", "notice", `The same text was rejected by ${r.ended_by}, ${when(r.ended_at)}, and there is no new source: “${r.reason}”`);
 
 /** A form to raise the risk. Nobody can lower it */
 export function raise({ call, options, say }, id, levels, done) {
@@ -57,6 +58,8 @@ export function signature(desk, id, page) {
     const n = d.signers.length;
     return [...(n ? [make("p", "", n === 1 ? "One signature publishes it. Any of them can give it:" : `${n} different people have to sign it. It is published with the last signature:`), signers(d.signers)] : []),
       ...(d.covers ? [make("p", "note", "Nobody reviews the countries in this company, so the owner of the department covers them.")] : []),
+      ...(d.unproved ? [make("p", "notice", `It is high risk and ${d.unproved.where} has no source: “${d.unproved.text}” Whoever signs has to say what proves it, and without a source they cannot approve it. Add one in the piece.`)] : []),
+      ...d.again.map(rejected),
       ...(d.left.length ? [make("div", "notice", make("div", "stack", make("p", "", "Before it can be sent:"), make("ul", "", ...d.left.slice(0, 8).map(x => make("li", "", x)), ...(d.left.length > 8 ? [make("li", "", `And ${d.left.length - 8} more`)] : []))))] : []),
       ...(d.ask ? [make("label", "field", "Why you make this change", why, make("small", "", "Whoever signs reads it, and it stays in the history.")), make("div", "row", go), make("p", "note", "Somebody else signs, with the before and after in front of them.")]
         : [make("p", "note", "Only somebody who has written this draft can ask for its signature.")])];

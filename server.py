@@ -28,7 +28,7 @@ WEB = HERE / "web"
 KINDS = {".html": "text/html", ".js": "text/javascript", ".css": "text/css"}
 CUSTOMER = "chat"     # the customer's page: /chat/<customer>. It is apart, because customers do not get the menu of the staff
 PAGES = {*desk.SECTIONS, *desk.INSIDE, "profile"}     # the first part of each address. web/frame.js shows the page of the rest of it
-MOVED = {"": "/bench", "agent": "/cases", "console": "/profile", "how-it-works.html": "/how-it-works"}     # addresses that somebody may have saved
+MOVED = {"": "/bench", "agent": "/cases", "console": "/profile", "how-it-works.html": "/how-it-works", "reviews": "/inbox"}     # addresses that somebody may have saved
 
 
 class App:
