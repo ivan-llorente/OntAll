@@ -8,6 +8,21 @@ export const fold = (title, ...inside) => make("details", "fold", make("summary"
 
 export function link(text, href, cls = "") { const a = make("a", cls, text); a.href = href; return a; }
 
+/** A text in pieces, as the server compares two versions: the odd ones are what the other does not have. `tag`: ins, del or mark */
+export function marked(all, tag) {
+  const p = make("p", "said-text"); p.append(...all.map((t, n) => n % 2 ? make(tag, "", t) : t));
+  if (!all.join("")) p.append(make("span", "note", "Nothing"));
+  return p;
+}
+
+const RISK = { low: ["Low risk", "tag"], medium: ["Medium risk", "tag wait"], high: ["High risk", "tag bad"] };
+export const risk = level => make("span", RISK[level][1], RISK[level][0]);
+/** Why a change has that risk: the reasons, the most serious first, with the piece if there are several */
+export function reasons(why, several) {
+  const one = w => make("li", "", `${capital(w.level)}: ${w.text}${several && w.name ? `, in ${w.name}` : ""}${w.by ? ` (${w.by})` : ""}`), list = make("ul", "", ...why.slice(0, 4).map(one));
+  return why.length > 4 ? make("div", "", list, fold(`${why.length - 4} more`, make("ul", "", ...why.slice(4).map(one)))) : list;
+}
+
 export function origin(sources) {     // where a fact was taken from. Each source is {where, proves, sentence}
   if (!sources?.length) return "No source noted";
   const one = x => {

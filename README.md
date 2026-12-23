@@ -49,13 +49,14 @@ Every page has the same header, with the menu, the company and who you are. When
 | **Test bench** | `/bench/<customer>` | Pick a customer, write or pick an example, and see on the right the topics opened, what code decided and the customer's data as it is now |
 | **Cases** | `/cases/<case>` | What the chat passed to a person, and an assistant to solve it |
 | **Content** | `/content/<kind>/<id>` | Every topic, article and rule as customers get it now, with what changes in each country, what the assistant sees of it, and a search. **Change** opens any of them in a draft |
-| **Drafts** | `/drafts/<number>` | Changes to the content that customers do not see: the texts, what each country has of its own, the sources and the facts that are missing, with what the assistant would see. It saves by itself. **Does it improve?** tests it against what is published with the real model, which costs money: whether its topics are found, whether the neighbouring ones lose, and both answers side by side. You can also try two wordings of a topic. A draft cannot be signed or published from the page yet |
+| **Drafts** | `/drafts/<number>` | Changes to the content that customers do not see: the texts, what each country has of its own, the sources and the facts that are missing, with what the assistant would see. It saves by itself. **Does it improve?** tests it against what is published with the real model, which costs money: whether its topics are found, whether the neighbouring ones lose, and both answers side by side. You can also try two wordings of a topic. **Ask for a signature** says how risky the change is and why, which code calculates, and sends it to whoever can sign it |
+| **To review** | `/reviews/<draft>` | The changes that wait for your signature, with the before and the after, and those already published that you should know about. Nobody signs what they have edited. One signature publishes a change at once, as a new release; a company can ask for two or three (`signatures.*` in the settings) |
 | **How topics are found** | `/finding/<topic>` | Asks the real model with many phrases, in the customers' languages, and looks only at which topic it opens first: which ones are missed, what opens instead and which word may confuse them. In what customers get or in a draft. The test questions are already there; people add their own, and the model can suggest more. It costs money, less than a whole conversation |
 | **Experiments** | `/experiments/<number>` | Runs the prepared tests with the real model, shows each reply with what happened inside, and keeps the history of every run to compare them (`?against=<number>`), also with another model. What fails is asked five more times, to tell what always fails from what sometimes passes. It costs money; the price it shows is an estimate from your last run |
 | **How it works** | `/how-it-works` | Explains the design to somebody new, follows a request through every call to the model and every SQL statement, and compares it with a vector RAG that does the same. It is one file, `how-it-works.html`, that also opens on its own. Run `python explain.py` after changing the cards, the code or `web/style.css` |
 | **Profile** | `/profile` | What the person you picked may do, and what they did |
 
-Content, Drafts, How topics are found and Profile depend on who you are. The sign-in is simulated: you pick somebody of the staff in the header. These invented people are in `knowledge/<company>/people.yaml`.
+Content, Drafts, To review, How topics are found and Profile depend on who you are. The sign-in is simulated: you pick somebody of the staff in the header. These invented people are in `knowledge/<company>/people.yaml`.
 
 An address can be saved or shared with its company (`?company=`), and the earlier ones, such as `/agent` or `/console/content`, lead to the new ones. A chat is still there when you come back from another page, until you reload.
 
@@ -93,6 +94,7 @@ The cards' `escalations` say when to offer a person and when to pass the convers
 ## What the database adds
 
 - **Releases.** `load.py` checks the cards and publishes them all at once, or none. `python load.py banco-alisio --use 1` goes back. With `--draft` it builds one that customers do not get, so that it can be tested first. An open conversation keeps the release it began with.
+- **The database is the truth once somebody edits.** When a change has been published from the page, the files are behind: `load.py` stops and lists what it would undo. `--export` takes those changes to files, without the comments and the layout of the originals; put them in the place of the old ones and it loads again.
 - **Each reader has its own rows.** Every card is saved as each assistant sees it in each market. Internal content is not in the rows of the customer's assistant.
 - **Other customers are out of reach.** Reading and changing data happens under a role that only sees the customer of the conversation (row level security). It is not up to the model, nor to our queries.
 - **Safe actions.** Data is locked, the gate checks it again and the request is written down, in one transaction. Then the company's system is asked and read again. Each request has a key, so the same action sent twice runs once, and a server that dies halfway leaves a trace that another one picks up.
@@ -104,6 +106,8 @@ python load.py --list                     # what is loaded: * is what customers 
 python load.py banco-alisio --draft       # builds a release to test. Then: evaluate.py --release N, or Cards in Experiments
 python load.py banco-alisio --use 7       # publishes it, or goes back to an earlier one
 python load.py banco-alisio --delete 7    # deletes one that nobody uses
+python load.py banco-alisio --export DIR  # writes the published cards as files, also what was changed from the page
+python load.py banco-alisio --replace     # loads the files and undoes what was changed from the page
 python measure.py 10000 100000            # speed with invented topics; no key, no cost
 docker compose exec db psql -U assistant  # look inside
 docker compose down                       # stop it; add -v to delete the data too
@@ -137,7 +141,7 @@ About 110 actions per second, ten at a time, each one asked for and read again. 
 | `migrations/` | The tables, with a comment on each, in the order in which they were added |
 | `migrate.py` | Runs the migrations that a database lacks, or lists them |
 | `assistant/loading.py` | From files to releases. The content ingesters will write here |
-| `assistant/settings.py` | What each company may decide, such as how many people sign or how long data are kept: the choices, the starting values and the one in force. So far the tests use one, how many times a failure is repeated, and there is no screen to change them |
+| `assistant/settings.py` | What each company may decide, such as how many people sign or how long data are kept: the choices, the starting values and the one in force. The tests use how many times a failure is repeated, and drafts, how many people sign and what a figure without a source does. There is no screen to change them yet |
 | `assistant/knowledge.py` | Map, search and topics |
 | `assistant/guard.py` | The hook that decides, and the case for the human agent |
 | `assistant/noticing.py` | The call that points out signals in each message |
@@ -149,7 +153,7 @@ About 110 actions per second, ten at a time, each one asked for and read again. 
 | `assistant/changes.py` | The card to confirm and how each action ended, in the customer's words, without the model |
 | `assistant/checking.py` | Reads again, in the background, the actions that nobody answered |
 | `assistant/db.py` | The connection, the customer's role, and where Strands saves conversations |
-| `desk/` | The server's side of the pages that depend on who you are: `people.py` has the people, their permissions and the record of what they do, `content.py` reads the content, `drafts.py` changes it without customers noticing and builds the release to test each draft, `finding.py` measures which topic opens and keeps the phrases, `testing.py` tests a draft against what is published, `runs.py` lets one long run go at a time, `wording.py` says its problems in plain words, and `api.py` has what the page can ask for |
+| `desk/` | The server's side of the pages that depend on who you are: `people.py` has the people, their permissions and the record of what they do, `content.py` reads the content, `drafts.py` changes it without customers noticing and builds the release to test each draft, `finding.py` measures which topic opens and keeps the phrases, `testing.py` tests a draft against what is published, `risk.py` says how risky a change is, `signing.py` who signs it, `publishing.py` makes it reach customers, `runs.py` lets one long run go at a time, `wording.py` says its problems in plain words, and `api.py` has what the page can ask for |
 | `web/` | The pages, in plain JavaScript: `customer.html` and `customer.js` are the customer's, and the others are for the staff: `frame.js` is the header and what they share, `style.css` the design of all of them, and each page is a module with the name of its address |
 | `server.py`, `how-it-works.html` | The local web server, and the page that explains it all |
 | `explain.py` | Plays the messages of `how-it-works.html`, records each step and statement, and writes it into the page |
@@ -212,7 +216,7 @@ Loading cards and "Reset data" do not touch the history. Deleting the Docker vol
 - Loading unstructured documents. The cards are already written.
 - Real sign-in and identity checks. You choose the customer, or the person of the console, in a list, and a button imitates the app.
 - Real company systems, or what publishing needs: users, encryption, backups, how long data is kept. The page only answers on your own computer.
-- Publishing from the page what is written in a draft. The published cards still change in `knowledge/` and are loaded again. Policies, actions, escalations and the words of each language cannot be written in a draft yet.
+- Going back to an earlier version from the page: `load.py --use` does it. Policies, actions, escalations and the words of each language cannot be written in a draft yet.
 - Review of the escalation rules by people who know about vulnerable customers and fraud.
 - A page to read what customers report with "Not right". It is kept in the table `fault_report`.
 - Native review of the approved texts, those of the confirmation cards, those of the customer's page and the team names in nine languages. An AI wrote them.

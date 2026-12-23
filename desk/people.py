@@ -40,14 +40,20 @@ class Person:
 
 
 def person(db, company, id):
-    """The person with today's permissions, or nothing. Today is the database's, which is also the one that dates each permission."""
-    row = db.one("select company, id, name, active, human_agent, responsible from person where company = %s and id = %s", company, id)
-    if not row:
-        return None
-    permissions = db.all("""select key, departments, markets, kinds, languages, from_date, until_date, deputy_of from permission
-                            where company = %s and person = %s and from_date <= current_date and (until_date is null or until_date >= current_date) order by id""", company, id)
+    """The person with today's permissions, or nothing."""
+    return next(iter(staff(db, company, id)), None)
+
+
+def staff(db, company, id=None):
+    """Everybody of the company, or only one, with today's permissions. Today is the database's, which is also the one that dates each permission."""
+    permissions = {}
+    for p in db.all("""select person, key, departments, markets, kinds, languages, from_date, until_date, deputy_of from permission
+                       where company = %s and (%s::text is null or person = %s) and from_date <= current_date and (until_date is null or until_date >= current_date) order by id""", company, id, id):
+        permissions.setdefault(p.pop("person"), []).append(p)
     # Whoever audits changes nothing, whatever else they were given
-    return Person(**row, permissions=tuple([p for p in permissions if p["key"] == "audit"] or permissions))
+    return [Person(**row, permissions=tuple([p for p in mine if p["key"] == "audit"] or mine))
+            for row in db.all("select company, id, name, active, human_agent, responsible from person where company = %s and (%s::text is null or id = %s) order by name", company, id, id)
+            for mine in [permissions.get(row["id"], [])]]
 
 
 def may(person, verb, department=None, market=None, kind=None, language=None):

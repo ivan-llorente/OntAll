@@ -3,6 +3,7 @@ import datetime
 import pathlib
 import sys
 
+import yaml
 from psycopg.errors import ForeignKeyViolation
 
 from .db import as_jsonb
@@ -112,17 +113,74 @@ def build(db, company, documents, cards, note="", origin="files", parent=None):
         return insert_release(c, company, documents, cards, note, origin, parent)
 
 
-def load(db, company, note=""):
-    """Publishes the cards of the files as a new release. If anything fails, the previous one stays."""
+class Edited(ValueError):
+    """What is published was changed in the console, and the files do not have it."""
+
+
+def undone(db, company, cards):
+    """The active release, and what people changed in it from the console that these cards do not have: [(kind, id, card or nothing, title of the draft)]."""
+    row = active = db.one("select id, origin, parent from release where company = %s and active", company)
+    came = []      # the releases from the console, up to the files that they began from
+    while row and row["origin"] == "draft":
+        came.append(row["id"])
+        row = db.one("select id, origin, parent from release where id = %s", row["parent"])
+    if not came:
+        return active, []
+    now, first = cards_of(db, active["id"])[1], cards_of(db, row["id"])[1] if row else None      # that first one may have been deleted
+    titles = {(r["kind"], r["card"]): r["title"] for r in db.all("select e.kind, e.card, d.title from draft d join draft_edit e on e.draft = d.id where d.release = any(%s) order by d.release", came)}
+    def said(card):      # the date of the last review alone is not a change of the content
+        return card and {k: v for k, v in card.items() if k != "reviewed"}
+    found = []
+    for kind in now:
+        for id in dict.fromkeys([*now[kind], *(first or cards)[kind]]):
+            mine = said(now[kind].get(id))
+            if (not first or mine != said(first[kind].get(id))) and mine != said(cards[kind].get(id)):
+                found.append((kind, id, mine, titles.get((kind, id))))
+    return active, found
+
+
+def load(db, company, note="", replace=False):
+    """Publishes the cards of the files as a new release. If anything fails, the previous one stays.
+    It does not undo what people changed from the console, unless it is told to `replace` it."""
     documents, cards = from_files(company)
     with db.tx() as c:
+        take_turn(c, company)      # nobody publishes between looking and loading
+        active, lost = undone(db, company, cards)
+        if lost and not replace:
+            raise Edited(f"{company}: the published content was edited in the console (release {active['id']}). Loading the files would undo {len(lost)} change{'s' if len(lost) != 1 else ''}:\n"
+                         + "\n".join(f"  {kind} {id}{'' if card else ', which was removed'}{f': {title}' if title else ''}" for kind, id, card, title in lost)
+                         + f"\nTo keep them, take them to the files first: python load.py {company} --export FOLDER. To undo them: --replace")
         release = insert_release(c, company, documents, cards, note)
         activate(c, company, release)
     return release
 
 
+def take_turn(c, company):
+    """Whoever publishes something of a company waits here until the one before has finished."""
+    c.execute("select pg_advisory_xact_lock(7262, hashtext(%s))", (company,))
+
+
+def export(db, company, folder):
+    """Writes the published cards as files that load.py reads back to the same ones. Returns their names."""
+    folder = pathlib.Path(folder)
+    if folder.exists() and (not folder.is_dir() or any(folder.iterdir())):
+        raise ValueError(f"{folder} is not an empty folder, so nothing was written")
+    row = db.one("select id from release where company = %s and active", company)
+    if not row:
+        raise ValueError(f"{company} has nothing published")
+    cards, names = cards_of(db, row["id"])[1], []
+    folder.mkdir(parents=True, exist_ok=True)
+    for id, department in cards["department"].items():
+        def tidy(card):
+            return {"id": card["id"], **{k: v for k, v in card.items() if k not in ("id", "_dep")}}
+        own = {check.PLURAL[kind]: [tidy(x) for x in cards[kind].values() if x["_dep"] == id] for kind in check.PLURAL}
+        names.append(f"{id}.yaml")
+        (folder / names[-1]).write_text(yaml.safe_dump({"department": tidy(department), **{k: v for k, v in own.items() if v}}, allow_unicode=True, sort_keys=False, width=160), encoding="utf-8")
+    return names
+
+
 def activate(c, company, release):
-    c.execute("select pg_advisory_xact_lock(7262, hashtext(%s))", (company,))     # two at once take turns
+    take_turn(c, company)
     c.execute("update release set active = false where company = %s and active", (company,))
     if not c.execute("update release set active = true, activated = now() where company = %s and id = %s", (company, release)).rowcount:
         raise ValueError(f"{company} has no release {release}")

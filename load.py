@@ -2,14 +2,17 @@
 python load.py                         loads every company, its tests, and the invented customers and people of the console if there are none
 python load.py banco-alisio            loads one, for example after changing its cards
 python load.py banco-alisio --draft    builds a release to test: customers keep the one they have
+python load.py banco-alisio --replace  loads its files although somebody has changed the published content in the console, and undoes those changes
+python load.py banco-alisio --export FOLDER  writes the published cards as files, also what was changed in the console
 python load.py --list                  shows what is loaded. * is what customers use, and test what they never had
 python load.py banco-alisio --use 3    publishes release 3: one that was tested, or an earlier one
 python load.py banco-alisio --delete 7 deletes a release that nobody uses"""
 import argparse
+import pathlib
 
 import items
 from assistant.db import Database
-from assistant.loading import activate, build, companies, delete, from_files, load, seed
+from assistant.loading import FOLDER, Edited, activate, build, check, companies, delete, export, from_files, load, seed
 from assistant.settings import of_file
 from desk import finding, people
 
@@ -18,6 +21,13 @@ def draft(db, company, note):
     release = build(db, company, *from_files(company), note=note)
     active = db.one("select id from release where company = %s and active", company)
     print(f"Release {release} is ready to test. " + (f"Customers still use release {active['id']}." if active else "Customers have none yet."))
+
+
+def write(db, company, folder):
+    names = export(db, company, folder)
+    old = sorted(p.name for p in (FOLDER / company).glob("*.yaml") if p.name not in check.NOT_CARDS)
+    print(f"The published cards of {company} are in {folder}: {', '.join(names)}.\nThe comments and the layout of the original files are not in them."
+          f"\nTo load them, put them in {pathlib.Path('knowledge', company)} in the place of its files of cards, which are: {', '.join(old)}.")
 
 
 def show(db):
@@ -35,12 +45,17 @@ def main():
     what.add_argument("--use", type=int, metavar="RELEASE")
     what.add_argument("--delete", type=int, metavar="RELEASE")
     what.add_argument("--list", action="store_true")
+    what.add_argument("--replace", action="store_true")
+    what.add_argument("--export", metavar="FOLDER")
     options = options.parse_args()
-    if not options.company and (options.draft or options.use is not None or options.delete is not None):
-        raise SystemExit("Say which company: --draft, --use and --delete need it")
+    if not options.company and (options.draft or options.replace or options.export or options.use is not None or options.delete is not None):
+        raise SystemExit("Say which company: --draft, --use, --delete, --replace and --export need it")
     db = Database()
     db.prepare()
+    stopped = []
     try:
+        if options.export:
+            return write(db, options.company, options.export)
         if not (options.list or options.use is not None or options.delete is not None):
             for company in [options.company] if options.company else companies():
                 of_file(company)      # a wrong setting stops everything before anything is loaded
@@ -56,13 +71,18 @@ def main():
                 activate(c, options.company, options.use)
         elif not options.list:
             for company in [options.company] if options.company else companies():
-                load(db, company, options.note)
+                try:
+                    load(db, company, options.note, options.replace)
+                except Edited as error:      # the others go on, and this one keeps what it has
+                    stopped.append(str(error))
                 if not db.one("select 1 from thing where space = %s limit 1", company):
                     seed(db, company)
                 people.seed(db, company)
                 items.seed(db, company)
                 finding.questions(db, company)
         show(db)
+        if stopped:
+            raise SystemExit("\n" + "\n\n".join(stopped))
     except ValueError as error:
         raise SystemExit(str(error))
     finally:

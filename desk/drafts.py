@@ -4,7 +4,6 @@ import contextlib
 import datetime
 import difflib
 import functools
-import json
 import re
 import unicodedata
 
@@ -23,7 +22,8 @@ from .wording import OWN, called, label
 NEW = ("article", "topic")                    # what can be written from nothing, and removed
 FIXED = ("id", "_dep", "topic", "reviewed", "needs_market_answer")      # not edited here: moving is another task, and the review has the date of the publication
 OPEN = ("open", "returned")
-CLOSED = {"in_review": "This draft is waiting for a signature, so it cannot be changed.", "published": "This draft is already published.",
+WAITS = "This draft is waiting for a signature. If you change something, the request is withdrawn."
+CLOSED = {"published": "This draft is already published.",
           "rejected": "This draft was rejected.", "discarded": "This draft was discarded."}
 LONGEST, MOST = 10_000, 200                   # letters in a text, and items in a list
 ODD = "The server did not understand what the page sent."
@@ -279,7 +279,7 @@ def _editing(db, company, given):
         row = c.execute("select * from draft where company = %s and id = %s for update", (company, id)).fetchone()
         if not row:
             raise Mistake("There is no such draft.", "id")
-        if row["state"] not in OPEN:
+        if row["state"] in CLOSED:      # one that waits for a signature can be changed: _save ends the request
             raise Mistake(CLOSED[row["state"]])
         if "revision" not in given:
             raise Mistake(ODD, "revision")
@@ -298,6 +298,11 @@ def _allowed(who, kind, card, changes, markets):
             raise NotAllowed(f"You can only change what is said in {people.listed(mine)}." if mine else people.NO)
 
 
+def end_request(c, draft, who, how="withdrawn"):
+    """The request for a signature that is waiting, if there is one, waits no more."""
+    return c.execute("update signature_request set ended = %s, ended_by = %s, ended_at = now() where draft = %s and ended is null", (how, who.id, draft)).rowcount
+
+
 def _save(c, who, draft, kind, id, op, body=None, before=None):
     """One edit, or none if op is empty, with all that goes with it."""
     if op:
@@ -308,6 +313,7 @@ def _save(c, who, draft, kind, id, op, body=None, before=None):
         c.execute("delete from draft_edit where draft = %s and kind = %s and card = %s", (draft["id"], kind, id))
     c.execute("insert into draft_author values (%s, %s) on conflict do nothing", (draft["id"], who.id))
     c.execute("""update draft set revision = revision + 1, state = 'open', updated = now(), updated_by = %s, author = coalesce(author, %s) where id = %s""", (who.id, who.id, draft["id"]))
+    end_request(c, draft["id"], who)      # what was going to be signed is not this any more
     _clear(c, draft["id"])
     people.note(c, draft["company"], who, "changed a draft", "draft", draft["id"], {"kind": kind, "card": id, "op": op or "undo", "revision": draft["revision"] + 1})
 
@@ -351,7 +357,7 @@ def put(db, company, who, given):
         error.now |= {"body": current, "differences": [{"field": f, "name": _field_name(f, markets), "theirs": a, "yours": b}
                                                        for f in differing(current, body, markets) for a, b in [_two(documents, cards, kind, f, current, body)]]}
         raise
-    return get(db, company, who, {"id": draft["id"], "page": given.get("page") or {"kind": kind, "card": id}})
+    return get(db, company, who, {"id": draft["id"], "edit": True, "page": given.get("page") or {"kind": kind, "card": id}})
 
 
 def undo(db, company, who, given):
@@ -371,7 +377,7 @@ def undo(db, company, who, given):
             now = {f: v for f, v in {**now, field: was.get(field)}.items() if v is not None}
             body = joined(now, before, markets)
             _save(c, who, draft, kind, id, "put" if differing(before, body, markets) else None, body, before)
-    return get(db, company, who, {"id": draft["id"], "page": given.get("page") or {"kind": kind, "card": id}})
+    return get(db, company, who, {"id": draft["id"], "edit": True, "page": given.get("page") or {"kind": kind, "card": id}})
 
 
 def _refers(company, cards, model, kind, id):
@@ -401,7 +407,7 @@ def remove(db, company, who, given):
             if (pieces or asks) and given.get("sure") is not True:
                 return {"refers": pieces[:20], "more": max(0, len(pieces) - 20), "questions": asks}
             _save(c, who, draft, kind, id, "remove" if before else None, None, before)
-    return get(db, company, who, {"id": draft["id"], "page": given.get("page") or {"kind": kind, "card": id}})
+    return get(db, company, who, {"id": draft["id"], "edit": True, "page": given.get("page") or {"kind": kind, "card": id}})
 
 
 def settle(db, company, who, given):
@@ -418,7 +424,7 @@ def settle(db, company, who, given):
             _save(c, who, draft, kind, id, "put" if differing(published, body, markets) else None, body, published)
         else:
             _save(c, who, draft, kind, id, "remove" if keep == "mine" and published else None, None, published)
-    return get(db, company, who, {"id": draft["id"], "page": given.get("page") or {"kind": kind, "card": id}})
+    return get(db, company, who, {"id": draft["id"], "edit": True, "page": given.get("page") or {"kind": kind, "card": id}})
 
 
 def _create(c, db, company, who, name, kind, id):
@@ -500,6 +506,7 @@ def discard(db, company, who, given):
         raise NotAllowed(f"Only {_names(db, company).get(row['author'], 'its author')} can discard this draft.")
     with _editing(db, company, {"id": given.get("id"), "revision": row["revision"] if row else 0}) as (c, draft):
         c.execute("update draft set state = 'discarded', updated = now(), updated_by = %s where id = %s", (who.id, draft["id"]))
+        end_request(c, draft["id"], who)
         _clear(c, draft["id"])
         people.note(c, company, who, "discarded a draft", "draft", draft["id"])
     return {}
@@ -634,12 +641,15 @@ class _Place:
 
 
 def get(db, company, who, given):
-    """The draft and one of its pieces: the one of `page`, or the one it was opened for."""
+    """The draft and one of its pieces: the one of `page`, or the one it was opened for. `edit`: also to change it while it waits for a signature."""
     people.need(who, "read")
     id = given.get("id")
     row = db.one("select * from draft where company = %s and id = %s", company, id) if isinstance(id, int) and not isinstance(id, bool) else None
     if not row:
         raise Mistake("There is no such draft.", "id")
+    waits = row["state"] == "in_review"
+    if waits and given.get("edit") is True:      # they have said that they want to change it, although it is waiting
+        row["state"] = "open"
     kind, card = _view_of(given, row["kind"], row["card"])
     release, names, edits = active(db, company), _names(db, company), _edits(db, id)
     documents, published = _cards(db, release)
@@ -658,7 +668,7 @@ def get(db, company, who, given):
     found = _problems(documents, cards, edits)
     wanted = {f["wanted"].split()[1] if " " in f["wanted"] else "concept" for p in (piece, topic) if p for f in p["fields"] if " " in f["wanted"] or f["wanted"] == "relations"}
     authors = [r["person"] for r in db.all("select person from draft_author where draft = %s order by person", id)]
-    return {"draft": {"id": id, "title": row["title"], "state": row["state"], "says": CLOSED.get(row["state"]), "revision": row["revision"], "updated": row["updated"].isoformat(),
+    return {"draft": {"id": id, "title": row["title"], "state": row["state"], "says": WAITS if row["state"] == "in_review" else CLOSED.get(row["state"]), "waits": waits, "revision": row["revision"], "updated": row["updated"].isoformat(),
                       "author": names.get(row["author"], row["author"]), "mine": row["author"] == who.id, "authors": [names.get(a, a) for a in authors],
                       "write": row["state"] in OPEN and people.may(who, "propose", kind="article")},
             "pieces": [{"kind": k, "id": i, "name": title(k, e["body"] or e["before"]), "state": "removed" if e["op"] == "remove" else "changed" if e["before"] else "new"} for (k, i), e in edits.items()],

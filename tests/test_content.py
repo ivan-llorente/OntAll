@@ -263,4 +263,4 @@ def test_the_calls_need_a_person_and_say_which_release(db, published):
                 content.CALLS[name](db, BANK, who, {})
     release = lambda: content.CALLS["content_tree"](db, SHOP, person({}), {})["release"]  # noqa: E731
     assert release() == published[SHOP]
-    assert loading.load(db, SHOP, "tests") == release() != published[SHOP]       # so the page notices that there is a newer one
+    assert loading.load(db, SHOP, "tests", replace=True) == release() != published[SHOP]       # so the page notices that there is a newer one

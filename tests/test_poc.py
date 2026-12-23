@@ -333,7 +333,7 @@ def test_with_too_many_topics_the_model_looks_them_up(bank, monkeypatch):
 def test_a_new_release_does_not_change_conversations_already_open(db, bank, published):
     chat = bank("Hola", "Hola")
     chat.send("hola")
-    new = loading.load(db, "banco-alisio", "tests")
+    new = loading.load(db, "banco-alisio", "tests", replace=True)
     assert Company(db, "banco-alisio").release == new
     with Conversation(db, chat.key, chat.model, notice=chat.notice) as c:
         assert c.systems.company.release == chat.systems.company.release != new
@@ -343,7 +343,7 @@ def test_cards_with_problems_are_not_loaded(db, monkeypatch):
     before = db.all("select id from release")
     monkeypatch.setattr(loading.check, "load", lambda folder: ({}, ["broken"]))
     with pytest.raises(ValueError, match="broken"):
-        loading.load(db, "banco-alisio")
+        loading.load(db, "banco-alisio", replace=True)
     assert db.all("select id from release") == before
 
 

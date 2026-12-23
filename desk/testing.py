@@ -483,7 +483,7 @@ def _draft(db, company, given, name="id"):
 
 
 def _open(draft):
-    if draft["state"] in drafts.CLOSED and draft["state"] != "in_review":
+    if draft["state"] in drafts.CLOSED:
         raise Mistake(drafts.CLOSED[draft["state"]])
 
 
@@ -519,7 +519,7 @@ def get(db, company, who, given):
     live, a, base = all_[-1], drafts.alternative(db, draft["id"]), drafts.active(db, company)
     info, engine, wanted = live["documents"]["company"], _engine(), setting(db, company, "tests.repeat_failure")
     found = drafts._problems(live["documents"], live["cards"], live["edits"]) if live["edits"] else []
-    can = finding._may(who, info) and not (draft["state"] in drafts.CLOSED and draft["state"] != "in_review")
+    can = finding._may(who, info) and draft["state"] not in drafts.CLOSED
     published = drafts._cards(db, base)[1]
     names = {id: t["name"] for r in (_published(db, base), Reading(live["documents"], live["cards"])) for g in r.rows.values() for id, t in g["topic"].items()}
     result = {"id": draft["id"], "revision": draft["revision"], "can": can, "engine": {k: engine[k] for k in ("model", "key", "ready")}, "busy": runs.busy(), "changed": bool(live["edits"]), "wanted": wanted,
@@ -674,6 +674,8 @@ def two(db, company, who, given):
     """`do` try: keeps the wording of a topic as version A, and what is written from now on is B. `do` use: leaves only the one of `keep`, A or B."""
     do, keep = one_of(given, "do", ("try", "use"), ODD), one_of(given, "keep", ("A", "B"), ODD)
     with drafts._editing(db, company, given) as (c, draft):
+        if draft["state"] == "in_review":
+            raise Mistake("This draft is waiting for a signature. Withdraw the request first.")
         a, edits = drafts.alternative(db, draft["id"]), drafts._edits(db, draft["id"])
         card = text(given, "card") if do == "try" else a and a["card"]
         now, markets = edits.get(("topic", card)), drafts._cards(db, drafts.active(db, company))[0]["company"]["markets"]
