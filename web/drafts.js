@@ -428,7 +428,7 @@ async function edit(box, desk, id) {
   // Testing it against what is published. The panel is made once, and asks again after each change
   const ready = async () => { await flush(); return !clash && !failed; }, revision = () => data.draft.revision;
   const sign = signature(desk, id, { revision, ready }), test = improve(desk, id, { act, revision, ready, painted: () => sign.changed() });
-  const ask = at && at.kind !== "document" && !data.draft.says ? wish(desk, id, at, { act, revision, ready }) : null;
+  const ask = at && at.kind !== "document" && !data.draft.says ? wish(desk, id, at, { act, revision, ready, asked: asked.ask }) : null;
   const done = steps(desk, id, { act });
   function refresh() { watch.forEach(w => w()); done.painted(data.steps, !data.draft.says); if (alive()) paintTop(); test.changed(); sign.changed(); ask?.changed(); }
   function repaint() {     // everything, leaving who is typing where they were

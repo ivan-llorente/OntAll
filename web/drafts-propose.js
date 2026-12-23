@@ -7,7 +7,7 @@ const WAIT = 700;
 const price = n => n == null ? "price not known yet" : n < 0.01 ? "less than $0.01" : `about $${n.toFixed(2)}`;
 const quoted = x => x.charAt(0).toLowerCase() + x.slice(1);
 
-/** `page`: what the draft does for it. ready() saves what is being typed and says whether it could; act(name, args, focus) changes the draft; revision() is the one on the screen */
+/** `page`: what the draft does for it. `asked`: the request that the address asks for. ready() saves what is being typed and says whether it could; act(name, args, focus) changes the draft; revision() is the one on the screen */
 export function wish(desk, id, piece, page) {
   const { call, options, say, alive } = desk;
   const what = make("textarea"), country = make("select"), where = make("label", "field narrow", "Country", country), chips = make("div", "tabs"), hint = make("small"), go = button("Propose", ask, "main");
@@ -78,11 +78,14 @@ export function wish(desk, id, piece, page) {
   }
 
   function paint(got) {
+    const first = !data;
     data = got; node.hidden = !got.can && !got.used.length; form.hidden = !got.can;
     if (chosen && !got.requests.some(r => r.id === chosen.id)) chosen = null;
     const next = JSON.stringify(got); if (next === seen) return allow(); seen = next;
     const held = node.contains(document.activeElement) ? document.activeElement.id : null;
-    ways();
+    const wanted = first && page.asked && got.requests.find(r => r.id === page.asked);     // whoever came from a suggestion finds the request already chosen
+    wanted ? choose(wanted) : ways();
+    if (wanted) setTimeout(() => { node.scrollIntoView({ block: "start" }); what.focus({ preventScroll: true }); });
     cost.replaceChildren(...(got.engine.ready ? [`One call to ${got.engine.model} with your key: ${price(got.cost)}.`] : [noModel(got.engine)]));
     came.replaceChildren(...got.proposals.map(proposal));
     used.replaceChildren(...got.used.map(x => make("p", "note", `${x}.`)));

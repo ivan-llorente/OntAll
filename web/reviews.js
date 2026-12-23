@@ -53,6 +53,7 @@ export async function show(box, desk, id) {
   }
   const organised = () => data.steps.map(s => make("div", "notice", make("p", "", `${s.says} By ${s.by}.${s.unsure ? ` Nobody has said which half ${many(s.unsure, "test")} belong${s.unsure === 1 ? "s" : ""} to: they stay with the first.` : ""}`),
     ...(s.lost.length ? [fold(`${many(s.lost.length, "sentence")} not said any more`, make("ul", "", ...s.lost.map(x => make("li", "", `“${x.text}”, in ${x.where}`))))] : [])));      // moved, split or joined, before each piece
+  const linked = () => data.broken.map(t => make("div", "notice bad", make("p", "", make("b", "", `“${t.a.name}” and “${t.b.name}” would no longer give the same figures. `), `${t.says} ${t.by} linked them to be warned of this.`), link("See the other one", address(`/content/article/${encodeURIComponent(t.b.id)}`), "button")));      // two articles that have to go on saying the same
   const several = () => data.pieces.length > 1;
   const named = (p, ...inside) => make("div", "stack", ...(several() ? [make("h3", "", p.name)] : []), ...inside);
   function proof(p) {
@@ -161,7 +162,7 @@ export async function show(box, desk, id) {
     top.replaceChildren(...said);
     page.replaceChildren(
       make("section", "panel", make("div", "row", risk(data.risk), make("span", "note", `Asked by ${request.by}, ${when(request.at)}`)), reasons(data.why, several()), make("p", "quote", request.reason), ...(data.raise.length ? [raise(desk, draft, data.raise, again)] : [])),
-      make("section", "panel", make("h2", "", "What changes"), ...organised(), ...pieces.map(changes)),
+      make("section", "panel", make("h2", "", "What changes"), ...organised(), ...linked(), ...pieces.map(changes)),
       make("section", "panel", make("h2", "", "What proves each sentence"), ...pieces.map(proof)),
       simulated(),
       make("section", "panel", make("h2", "", "Whom it affects"), ...pieces.map(whom)),
