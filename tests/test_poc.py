@@ -1,9 +1,11 @@
 """Everything around the model, with the real Strands loop and a real PostgreSQL, but no key. Run: python -m pytest -q
 It needs the database. Each test works in a space of its own and deletes it."""
 import concurrent.futures
+import http.client
 import json
 import pathlib
 import sys
+import threading
 import time
 import uuid
 
@@ -14,8 +16,10 @@ sys.path[:0] = [str(pathlib.Path(__file__).parent), str(pathlib.Path(__file__).p
 from scripted import Scripted  # noqa: E402
 
 import evaluate  # noqa: E402
+import experiments  # noqa: E402
 import explain  # noqa: E402
 import server  # noqa: E402
+from assistant import db as database  # noqa: E402
 from assistant import knowledge, loading  # noqa: E402
 from assistant.chat import Conversation, start  # noqa: E402
 from assistant.db import Database, as_customer  # noqa: E402
@@ -481,8 +485,7 @@ def test_the_reader_knows_the_signals_but_not_the_rules(companies):
     assert "life-at-risk" in seen and "¡inútiles!" in seen and not any(x in seen for x in ("pass_when", "hands_over_to", "not-getting-anywhere"))
 
 
-def test_the_page_runs_the_tests_and_repeats_only_what_failed(db, companies, monkeypatch, tmp_path):
-    monkeypatch.setattr(evaluate, "RUN", tmp_path / "run")
+def test_the_page_runs_the_tests_and_repeats_only_what_failed(db, companies, monkeypatch):
     monkeypatch.setattr(evaluate, "Company", lambda db, name: companies[name])
     monkeypatch.setenv("ANTHROPIC_API_KEY", "not-a-key")
     monkeypatch.setenv("MODEL_PROVIDER", "anthropic")
@@ -493,23 +496,54 @@ def test_the_page_runs_the_tests_and_repeats_only_what_failed(db, companies, mon
     monkeypatch.setattr(evaluate, "case", fake)
     app = server.App(db)
 
+    ids = []
+
     def run(**given):
-        name = app.test_run({"company": "tienda-marejada", **given})["name"]
+        key = app.test_run({"company": "tienda-marejada", **given})["id"]
+        ids.append(key)
         for _ in range(200):
             if app.run.finished:
-                return name, app.test_report({"name": name})
+                return key, app.test_report({"id": key})
             time.sleep(0.02)
         raise AssertionError("it does not finish")
 
-    name, first = run()
-    assert (first["good"], first["planned"], len(first["results"])) == (4, 5, 5)
-    assert app.tests({"company": "tienda-marejada"})["runs"][0]["done"] == 5 and not app.tests({"company": "banco-alisio"})["runs"]
-    app.run = None      # as after a restart: from the file
-    assert app.test_report({"name": name})["good"] == 4
-    _, again = run(again=name)
-    assert [r["asked"] for r in again["results"]] == ["Quiero devolver la lámpara"]
-    with pytest.raises(ValueError):
-        app.test_report({"name": "../evaluation-x.json"})
+    try:
+        key, first = run(note="first try")
+        assert (first["good"], first["planned"], len(first["results"]), first["running"]) == (4, 5, 5, False)
+        assert (first["model"], first["release"], first["note"]) == ("claude-haiku-5-5", companies["tienda-marejada"].release, "first try")
+        assert first["code"] == experiments.code_version() and first["finished"]
+        app.run = None      # as after a restart
+        newest = app.tests({"company": "tienda-marejada"})["runs"][0]
+        assert (newest["id"], newest["done"], newest["good"]) == (key, 5, 4)
+        assert key not in [r["id"] for r in app.tests({"company": "banco-alisio"})["runs"]]
+        _, again = run(again=key)
+        assert [r["asked"] for r in again["results"]] == ["Quiero devolver la lámpara"] and again["chosen"] == {"again": key} and again["results"][0]["about"]
+        with pytest.raises(ValueError):
+            app.test_report({"id": -1})
+    finally:
+        db.run("delete from experiment where id = any(%s)", ids)
+
+
+def test_the_files_of_earlier_runs_enter_the_history_once(db, companies, tmp_path):
+    release, tag = companies["banco-alisio"].release, uuid.uuid4().hex
+    result = {"kind": "questions", "language": "es", "asked": "¿Cuánto?", "reply": "Nada", "problems": ["missing 14 days"], "trace": [{"kind": "topic", "topic": "x"}]}
+    common = {"provider": "anthropic", "model": "claude-sonnet-5-6", "key": "ANTHROPIC_API_KEY", "ready": True, "results": [result, {**result, "problems": []}]}
+    names = {k: f"evaluation-{day}-120000-{tag}.json" for k, day in (("first", "20200101"), ("new", "20990101"), ("cut", "20200102"))}
+    (tmp_path / names["first"]).write_text(json.dumps({**common, "good": 1, "release": release}), encoding="utf-8")       # older than this release: it was another database
+    (tmp_path / names["new"]).write_text(json.dumps({**common, "good": 1, "company": "banco-alisio", "release": release, "planned": 9,
+                                                     "used": {"calls": 3, "outputTokens": 1000}}), encoding="utf-8")
+    (tmp_path / names["cut"]).write_text('{"provider": ', encoding="utf-8")
+    try:
+        entered, unreadable = experiments.bring_in(db, evaluate.cost, tmp_path)
+        assert entered == 2 and len(unreadable) == 1 and names["cut"] in unreadable[0]
+        assert experiments.bring_in(db, evaluate.cost, tmp_path)[0] == 0
+        found = {r["source"]: r for r in experiments.history(db, "banco-alisio")}
+        first, new = found[names["first"]], found[names["new"]]
+        assert (first["release"], first["done"], first["good"], first["cost"]) == (None, 2, 1, None)
+        assert (new["release"], new["planned"], round(new["cost"], 3)) == (release, 9, 0.01)
+        assert experiments.report(db, new["id"])["results"][0] == {**result, "about": None}
+    finally:
+        db.run("delete from experiment where source = any(%s)", list(names.values()))
 
 
 def test_every_customer_of_the_page_has_examples_and_nothing_internal_is_shown(db):
@@ -534,3 +568,60 @@ def test_the_explanation_is_what_the_code_does(db, companies):
     assert (ends["limit-es"], ends["limit-it"], ends["limit-alert"], ends["trick"]) == (["needs_verification", "needs_confirmation", "allowed"], ["to_the_app"], ["denied"], ["denied"])
     life = next(s for s in now["forks"] if s["id"] == "life")
     assert [x["kind"] for x in life["steps"] if x["by"] == "model"] == ["notice"]     # the assistant is not called at all
+
+
+def test_a_database_with_data_takes_the_migrations_and_loses_nothing(db):
+    """As one made before there were migrations: it has the first tables and nobody noted it down."""
+    name = f"test_{uuid.uuid4().hex}"
+    with psycopg.connect(db.url, autocommit=True) as c:
+        if not c.execute("select rolcreatedb or rolsuper from pg_roles where rolname = current_user").fetchone()[0]:
+            pytest.skip("this user cannot create a database")
+        c.execute(f"create database {name}")
+    old = Database(psycopg.conninfo.make_conninfo(db.url, dbname=name))
+    first = sorted(database.MIGRATIONS.glob("*.sql"))[0]
+    try:
+        with old.tx() as c:
+            c.execute(first.read_text(encoding="utf-8"))
+        release = loading.load(old, "tienda-marejada")
+        loading.seed(old, "tienda-marejada")
+        count = "select (select count(*) from card) as cards, (select count(*) from thing) as things, (select max(id) from release) as release"
+        before = old.one(count)
+        assert not any(done for _, done in old.migrations())
+        with concurrent.futures.ThreadPoolExecutor(3) as pool:      # several processes starting at once
+            list(pool.map(lambda _: old.prepare(), range(3)))
+        assert all(done for _, done in old.migrations())
+        assert old.one(count) == before and before["release"] == release and before["things"]
+        assert old.one("select count(*) as n from experiment")["n"] == 0
+    finally:
+        old.close()
+        with psycopg.connect(db.url, autocommit=True) as c:
+            c.execute(f"drop database {name} with (force)")
+
+
+def test_a_migration_that_fails_leaves_no_trace(db, monkeypatch, tmp_path):
+    for path in database.MIGRATIONS.glob("*.sql"):
+        (tmp_path / path.name).write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+    (tmp_path / "9999.broken.sql").write_text("create table half_done (id int);\nselect * from not_there;", encoding="utf-8")
+    monkeypatch.setattr(database, "MIGRATIONS", tmp_path)
+    with pytest.raises(psycopg.errors.UndefinedTable):
+        db.prepare()
+    assert db.one("select to_regclass('half_done') as t")["t"] is None
+    assert db.migrations()[-1] == ("9999.broken", False)
+
+
+def test_each_page_opens_from_its_own_address(db):
+    web = server.serve(server.App(db), 0)
+    threading.Thread(target=web.serve_forever, daemon=True).start()
+    try:
+        def get(path):
+            c = http.client.HTTPConnection("localhost", web.server_address[1])
+            c.request("GET", path)
+            r = c.getresponse()
+            return r.status, r.read().decode()
+        page = pathlib.Path(server.__file__).with_name("page.html").read_text(encoding="utf-8")
+        assert all(get(path) == (200, page) for path in ("/", "/agent", "/experiments", "/experiments/12", "/how-it-works"))
+        assert "The model talks." in get("/how-it-works.html")[1]
+        assert get("/experiments/x")[0] == get("/evaluate.py")[0] == 404
+    finally:
+        web.shutdown()
+        web.server_close()

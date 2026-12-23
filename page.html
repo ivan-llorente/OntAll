@@ -16,8 +16,8 @@ select,button,textarea{font:inherit;color:inherit;background:none;border:1px sol
 select{background:var(--bg);color:var(--ink)}label{display:flex;gap:8px;align-items:center;font-size:14px}
 button{cursor:pointer;min-height:38px}button.main{background:var(--band);border-color:var(--band);color:#fff}button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid #ff6f59;outline-offset:2px}
-nav{display:flex;gap:4px}nav button{border:0;border-radius:8px 8px 0 0;color:#fff;padding:9px 16px}
-nav button[aria-selected=true]{background:var(--bg);color:var(--ink);font-weight:600}
+nav{display:flex;gap:4px;overflow-x:auto}nav a{flex:none;border-radius:8px 8px 0 0;color:#fff;padding:10px 16px;text-decoration:none}nav a:hover{text-decoration:underline}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink);font-weight:600}
 .view{flex:1;min-height:0;display:flex;flex-direction:column}
 iframe{border:0;width:100%}.pick{padding:12px max(2vw,16px);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
 #who{flex:1 1 320px}#who button{text-align:left;line-height:1.2;padding:6px 12px}#who small{display:block;font-size:12.5px;color:var(--soft)}
@@ -38,6 +38,8 @@ form{display:flex;gap:10px}textarea{flex:1;resize:none;height:46px;background:va
 .good b,b.good{color:var(--ok)}.bad b,b.bad{color:var(--bad)}.wait b{color:var(--warn)}
 summary{cursor:pointer;font-weight:600;font-size:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0;padding:10px;border-radius:8px;background:var(--bot);font-size:12px;line-height:1.45}
 #tests{overflow:auto}#tests>div{padding:22px max(2vw,16px) 40px;max-width:1250px;width:100%;margin:0 auto;display:grid;gap:16px}
+.scroll{overflow:auto;max-height:330px;border:1px solid var(--line);border-radius:10px}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:9px 14px;border-top:1px solid var(--line);vertical-align:top;white-space:nowrap}td:last-child{white-space:normal;min-width:200px}thead th{position:sticky;top:0;background:var(--bot);border:0}tbody tr{cursor:pointer}tbody tr:hover{background:var(--bot)}tr.now,tr.now:hover{background:var(--lime);color:var(--on-lime)}td a{color:inherit;font-weight:600}
+#note{flex:1 1 280px;max-width:520px;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px}.wide{flex:1 1 380px}
 #score{font-size:32px;font-weight:700;line-height:1.1}progress{width:100%;accent-color:var(--ok)}
 .r{display:grid;grid-template-columns:90px minmax(0,1fr) minmax(0,1.6fr);gap:4px 18px;padding:12px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .r details{grid-column:2/-1}.r .trace{margin-top:8px}.r .said{white-space:pre-wrap}
@@ -47,12 +49,12 @@ summary{cursor:pointer;font-weight:600;font-size:14px}pre{white-space:pre-wrap;o
 <body>
 <header>
   <div class="bar"><h1 id="title">Customer service assistant</h1><label id="l-company" hidden>Company<select id="company"></select></label><div id="model"></div></div>
-  <nav role="tablist" aria-label="View">
-    <button role="tab" id="tab-customer">Customer chat</button><button role="tab" id="tab-agent">Human agent</button><button role="tab" id="tab-tests">Tests</button><button role="tab" id="tab-how">How it works</button>
+  <nav aria-label="Pages">
+    <a href="/" id="to-customer">Customer chat</a><a href="/agent" id="to-agent">Human agent</a><a href="/experiments" id="to-tests">Experiments</a><a href="/how-it-works" id="to-how">How it works</a>
   </nav>
 </header>
 
-<div class="view" id="chats" role="tabpanel">
+<div class="view" id="chats">
   <div class="pick">
     <div id="who" role="group" aria-label="Customer"></div>
     <label class="for-agent">Agent<select id="agent"></select></label>
@@ -74,13 +76,18 @@ summary{cursor:pointer;font-weight:600;font-size:14px}pre{white-space:pre-wrap;o
   </div>
 </div>
 
-<div class="view" id="tests" role="tabpanel" hidden><div>
-  <h2>Tests with the real model</h2>
+<div class="view" id="tests" hidden><div>
+  <h2>Try the assistant with the real model</h2>
   <p>They run the prepared questions, requests and conversations, and check them with fixed rules: the right topic, the figure for that market and not another's, the action that should come out, and the language. They do not judge whether the text sounds natural, so read the replies.</p>
   <p class="note" id="price"></p>
+  <label class="wide">What are you trying? <input id="note" maxlength="200" placeholder="For example: shorter answers"></label>
   <div class="row" id="sets"></div>
-  <div class="row"><label>Results<select id="runs"></select></label><button id="failed" hidden></button><label id="l-only" hidden><input type="checkbox" id="only"> Only what failed</label><button id="save" hidden>Download results</button></div>
-  <div id="score" role="status"></div><progress id="progress" hidden aria-label="Tests done"></progress><p class="note" id="about"></p>
+  <h2>History</h2>
+  <p class="note" id="no-history">Nothing yet. Each run is kept here with its model, its cards and its version of the program.</p>
+  <div class="scroll" id="scroll"><table id="history"><thead><tr><th>No.</th><th>When</th><th>What ran</th><th>Model</th><th>Cards</th><th>Program</th><th>As expected</th><th>Cost</th><th>Note</th></tr></thead><tbody></tbody></table></div>
+  <h2 id="which"></h2>
+  <div class="row"><label id="l-against" hidden>Compare with<select id="against"></select></label><button id="failed" hidden></button><label id="l-only" hidden><input type="checkbox" id="only"> Only what failed</label><label id="l-changed" hidden><input type="checkbox" id="changed"> Only what changed</label><button id="save" hidden>Download results</button></div>
+  <div id="score" role="status"></div><progress id="progress" hidden aria-label="Tests done"></progress><p class="note" id="about"></p><div id="versus"></div>
   <div id="rows"></div>
 </div></div>
 
@@ -88,7 +95,7 @@ summary{cursor:pointer;font-weight:600;font-size:14px}pre{white-space:pre-wrap;o
 
 <script>
 const $ = id => document.getElementById(id);
-let info, cases = {}, view = "customer", customer, chat = null, busy = false, report = null, opened = 0;
+let info, cases = {}, view = "customer", side = "customer", customer, chat = null, busy = false, report = null, opened = 0;
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const words = x => String(x).replaceAll("_", " ").replaceAll("-", " ");
 const company = () => info.companies[$("company").value];
@@ -124,16 +131,16 @@ function event(e) {
 const add = el => { $("talk").querySelector(".empty")?.remove(); $("talk").append(el); $("talk").scrollTop = $("talk").scrollHeight; };
 const approved = text => { const m = make("div", "m", text); m.append(make("small", "", "Approved text, added by code")); add(m); };
 function paint() {
-  const human = view === "agent", ready = human ? !!$("case").value : !!customer;
+  const human = side === "agent", ready = human ? !!$("case").value : !!customer;
   $("send").disabled = $("text").disabled = busy || !ready;
   for (const id of ["again", "reset", "agent", "case", "company"]) $(id).disabled = busy;
-  for (const b of document.querySelectorAll("nav button, .m .row button")) b.disabled = busy;
+  for (const b of document.querySelectorAll(".m .row button")) b.disabled = busy;
   $("who").replaceChildren(...Object.entries(company().customers).map(([k, x]) => { const b = make("button", "", x.name); b.append(make("small", "", x.market)); b.setAttribute("aria-pressed", k === customer); b.disabled = busy; b.onclick = () => { customer = k; fresh(); }; return b; }));
   const ideas = human ? (ready ? ["What should I do first?", "Write the reply for the customer"] : []) : company().examples[customer] || [];
   $("ideas").replaceChildren(...ideas.map(t => { const b = make("button", "", t); b.disabled = busy; b.onclick = () => say(t); return b; }));
 }
 function fresh(text) {
-  chat = null; const human = view === "agent", c = company().customers[customer];
+  chat = null; const human = side === "agent", c = company().customers[customer];
   $("identity").textContent = "";
   $("talk").replaceChildren(make("p", "empty", text || (human ? ($("case").value ? "Ask about the case, or pick an example." : "There are no cases yet. First let the customer's chat pass one to a person, for example by asking to cancel a deposit.") : `You are ${c.name}, a customer from ${c.market}. Write in any language of the company, or pick an example.`)));
   $("trace").replaceChildren(make("p", "note", "Topics opened, decisions of the code and actions will appear here."));
@@ -141,7 +148,7 @@ function fresh(text) {
   $("own").hidden = human; paint(); look();
 }
 async function look() {
-  const who = customer; if (view !== "customer") return;
+  const who = customer; if (side !== "customer") return;
   try { const data = await api("customer", { customer: who }); if (who === customer) $("own-text").textContent = JSON.stringify(data, null, 1); } catch { $("own-text").textContent = ""; }
 }
 async function loadCases() {
@@ -153,7 +160,7 @@ function show(r) {
   if (r.reply) add(make("div", "m", r.reply));
   r.notices.forEach(approved);
   if (r.question) {
-    const q = r.question, verify = q.kind === "verify", human = view === "agent", m = make("div", "m", q.text || (verify ? "Identity check needed." : "Please confirm."));
+    const q = r.question, verify = q.kind === "verify", human = side === "agent", m = make("div", "m", q.text || (verify ? "Identity check needed." : "Please confirm."));
     m.append(make("small", "", [words(q.action), q.target, ...Object.entries(q.parameters).map(([k, v]) => `${words(k)}: ${v}`)].join(" · ")));
     const row = make("div", "row");
     const yes = make("button", "main", human ? (verify ? "Customer verified" : "Customer confirms") : verify ? "Verify in the app (simulated)" : "Confirm");
@@ -168,9 +175,9 @@ function show(r) {
 async function go(name, body) {
   busy = true; paint(); const wait = make("div", "m", "…"); add(wait);
   try {
-    chat ??= (await api("start", view === "agent" ? { agent: $("agent").value, case: $("case").value } : { customer })).id;
+    chat ??= (await api("start", side === "agent" ? { agent: $("agent").value, case: $("case").value } : { customer })).id;
     const r = await api(name, { id: chat, ...body }); wait.remove(); show(r);
-    if (view === "customer") await loadCases();
+    if (side === "customer") await loadCases();
   } catch (e) { wait.remove(); add(make("div", "m error", e.message)); }
   busy = false; paint(); await look(); $("text").focus();
 }
@@ -179,68 +186,108 @@ function say(text) {
   document.querySelectorAll(".m .row").forEach(r => r.remove()); add(make("div", "m me", text)); $("text").value = ""; go("message", { text });
 }
 
-// ---- Tests
+// ---- Experiments: the tests with the real model and their history
 const SETS = { questions: "Questions", cases: "Requests to act", conversations: "When a person comes in" };
-async function loadTests(name) {
-  const { runs, running } = await api("tests"), sets = company().tests, all = Object.values(sets).reduce((a, b) => a + b, 0);
-  options($("runs"), runs.length ? runs.map(r => [r.name, `${r.name.replace(/evaluation-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d).*/, "$1-$2-$3 $4:$5")} · ${r.good} of ${r.done} · ${r.model}`]) : [["", "None yet"]]);
-  if (name || running) { if (!runs.some(r => r.name === (name || running))) $("runs").prepend(Object.assign(make("option", "", "Running now"), { value: name || running })); $("runs").value = name || running; }
+let runs = [], running = null, shown = null, against = null, other = null;     // the history, the id of the open one, the id and the report of the one it is compared with
+const ran = r => r.chosen.again ? `What failed in ${r.chosen.again}` : r.source ? "From a file" : [SETS[r.chosen.only] || (r.chosen.limit ? "" : "Everything"), r.chosen.limit ? `${r.chosen.only ? "some" : "Short test"}` : ""].filter(Boolean).join(", ");
+const when = r => new Date(r.started).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const cards = r => r.release ? `Release ${r.release}${r.release_note ? `, ${r.release_note}` : ""}` : "Not known";
+async function loadTests(id) {
+  const found = await api("tests"), sets = company().tests, all = Object.values(sets).reduce((a, b) => a + b, 0); ({ runs, running } = found);
+  shown = id || shown || running || runs[0]?.id || null;
   const known = runs.find(r => r.model === info.model.model && r.cost && r.done), each = known && known.cost / known.done;
   const price = n => each ? `, about ${dollars(each * n)}` : "";
   $("price").textContent = !info.model.ready ? `${info.model.key} is not set, so the tests cannot run. Stop the server, set it and start again.` : `They call ${info.model.model} with your key and cost money${each ? `: about ${dollars(each * all)} for all of them, going by the last run with this model` : ". Begin with the short one: afterwards this page estimates the price of the others if it knows the model's rates"}. They use data of their own, so your chats stay as they are.`;
   const button = (text, body, main) => { const b = make("button", main ? "main" : "", text); b.disabled = !!running || !info.model.ready || !all; b.onclick = () => begin(body); return b; };
   $("sets").replaceChildren(button(`Short test (${Math.min(8, all)}${price(Math.min(8, all))})`, { limit: 8 }, true), ...Object.entries(sets).map(([k, n]) => button(`${SETS[k]} (${n}${price(n)})`, { only: k })), button(`Everything (${all}${price(all)})`, {}));
   if (running) { const stop = make("button", "", "Stop"); stop.onclick = async () => { stop.disabled = true; stop.textContent = "Stopping…"; await api("test_stop"); }; $("sets").append(stop); }
-  await loadReport();
+  paintHistory(); await loadReport();
+}
+function paintHistory() {
+  $("history").hidden = !runs.length; $("no-history").hidden = !!runs.length;
+  $("history").tBodies[0].replaceChildren(...runs.map(r => {
+    const tr = make("tr"), a = make("a", "", String(r.id)); a.href = `/experiments/${r.id}`; a.setAttribute("aria-label", `Open experiment ${r.id}`); if (r.id === shown) { tr.className = "now"; a.setAttribute("aria-current", "true"); }
+    tr.append(...[a, when(r), ran(r), r.model, cards(r), r.code || "Not known", `${r.good} of ${r.done}`, r.cost === null ? "" : dollars(r.cost), r.note].map(x => { const td = make("td"); td.append(x); return td; }));
+    tr.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); visit(`/experiments/${r.id}`); }; return tr; }));
 }
 async function begin(body) {
   for (const b of document.querySelectorAll("#sets button, #failed")) b.disabled = true;
-  try { await loadTests((await api("test_run", body)).name); } catch (e) { $("score").textContent = ""; $("about").textContent = e.message; }
+  try { const { id } = await api("test_run", { note: $("note").value.trim(), ...body }); $("note").value = ""; against = other = null; history.pushState(null, "", `/experiments/${id}`); await loadTests(id); } catch (e) { $("score").textContent = ""; $("about").textContent = e.message; }
 }
 async function loadReport() {
-  const turn = ++opened, name = $("runs").value, r = name ? await api("test_report", { name }) : null;
+  const turn = ++opened, was = report?.running && report.id === shown, r = shown ? await api("test_report", { id: shown }) : null;
   if (turn !== opened) return;      // another one was asked for meanwhile
-  report = r; paintReport();
+  if (r && r.company !== $("company").value && info.companies[r.company]) { $("company").value = r.company; return choose(); }     // a link to the other company's
+  report = r; offerOthers(); paintReport();
   if (r?.running) setTimeout(() => { if (turn === opened && view === "tests") loadReport().catch(e => { $("about").textContent = e.message; }); }, 1500);
-  else if ($("sets").querySelector("button:last-child")?.textContent.startsWith("Stop")) await loadTests(name);
+  else if (was) await loadTests();
+  else if (running) setTimeout(() => { if (turn === opened && view === "tests") loadTests().catch(e => { $("about").textContent = e.message; }); }, 3000);     // another one is running
+}
+function offerOthers() {
+  options($("against"), [["", "Nothing"], ...runs.filter(r => r.id !== shown).map(r => [String(r.id), `${r.id} · ${when(r)} · ${r.good} of ${r.done} · ${r.model}`])]);
+  $("against").value = against || ""; $("l-against").hidden = !report || report.running || $("against").options.length < 2;
+}
+const test = x => JSON.stringify([x.kind, x.language, x.asked]);
+function pairs(now, then) {      // each result with that of the same test in the other one. Old files do not say which customer it was, so there the order decides
+  const left = new Map(), found = new Map(); for (const y of then) left.set(test(y), [...left.get(test(y)) || [], y]);
+  for (const x of now) { const all = left.get(test(x)) || [], y = all.find(y => y.about === x.about) || (all[0] && (!all[0].about || !x.about) ? all[0] : null); if (y) { found.set(x, y); all.splice(all.indexOf(y), 1); } }
+  return found;
 }
 function paintReport() {
-  const r = report, bad = r ? r.results.filter(x => x.problems.length).length : 0, n = r ? r.results.length : 0;
+  const r = report, bad = r ? r.results.filter(x => x.problems.length).length : 0, n = r ? r.results.length : 0, before = r && !r.running && other ? pairs(r.results, other.results) : new Map();
+  const change = x => { const y = before.get(x); return !y ? "" : !!y.problems.length === !!x.problems.length ? "same" : x.problems.length ? "broken" : "fixed"; };
+  $("which").textContent = r ? `Experiment ${r.id}${r.note ? `: ${r.note}` : ""}` : "";
   $("score").textContent = !r ? "" : n ? `${n - bad} of ${n} as expected` : r.running ? "Starting…" : "No results";
   $("progress").hidden = !r?.running; if (r?.running) { $("progress").max = r.planned; $("progress").value = n; }
-  $("about").textContent = !r ? "" : [r.running ? `${n} of ${r.planned} done` : n < r.planned ? `Stopped after ${n} of ${r.planned}` : "", r.model, r.used?.calls ? `${r.used.calls} calls to the model` : "", r.cost ? `about ${dollars(r.cost)}` : ""].filter(Boolean).join(" · ");
-  $("save").hidden = !n || r.running; $("l-only").hidden = !bad;
+  $("about").textContent = !r ? "" : [r.running ? `${n} of ${r.planned} done` : n < r.planned ? `Stopped after ${n} of ${r.planned}` : "", when(r), ran(r), r.model, `Cards: ${cards(r).toLowerCase()}`, `Program: ${r.code || "not known"}`, r.used?.calls ? `${r.used.calls} calls to the model` : "", r.cost ? `about ${dollars(r.cost)}` : ""].filter(Boolean).join(" · ");
+  $("save").hidden = !n || r.running; $("l-only").hidden = !bad; $("l-changed").hidden = !before.size;
   $("failed").hidden = !bad || r.running; $("failed").disabled = !info.model.ready; $("failed").textContent = `Run only what failed (${bad})`;
-  const shown = r ? r.results.filter(x => x.problems.length || !($("only").checked && bad)) : [], open = new Set([...document.querySelectorAll(".r details[open]")].map(d => d.dataset.key));
-  $("rows").replaceChildren(...shown.map(x => {
-    const row = make("div", "r"), left = make("div"), right = make("div"), more = make("details"), list = make("div", "trace");
-    left.append(make("b", x.problems.length ? "bad" : "good", x.problems.length ? "Wrong" : "Right"), make("div", "note", x.language));
+  $("versus").replaceChildren(); if (before.size) {
+    const count = k => r.results.filter(x => change(x) === k).length, apart = r.results.length + other.results.length - 2 * before.size;
+    const differs = [["model", other.model, r.model], ["cards", cards(other).toLowerCase(), cards(r).toLowerCase()], ["program", other.code || "not known", r.code || "not known"]].filter(([, a, b]) => a !== b).map(([k, a, b]) => `${k}, from ${a} to ${b}`);
+    $("versus").append(make("b", "", `Since ${other.id}: ${count("fixed")} fixed, ${count("broken")} broken, ${count("same")} with the same result`), make("p", "", `${differs.length ? `What changed: ${differs.join("; ")}.` : "The same model, cards and program, so any difference is the model answering differently."}${apart ? ` ${apart} ${apart === 1 ? "test is" : "tests are"} only in one of them.` : ""}`)); }
+  const rows = r ? r.results.filter(x => (x.problems.length || !($("only").checked && bad)) && (!before.size || !$("changed").checked || ["fixed", "broken"].includes(change(x)))) : [], open = new Set([...document.querySelectorAll(".r details[open]")].map(d => d.dataset.key));
+  $("rows").replaceChildren(...rows.map(x => {
+    const row = make("div", "r"), left = make("div"), right = make("div"), key = r.results.indexOf(x), y = before.get(x), extra = [];
+    const fold = (name, title, ...inside) => { const d = make("details"); d.append(make("summary", "", title), ...inside); d.dataset.key = `${r.id} ${name} ${key}`; d.open = open.has(d.dataset.key); extra.push(d); };
+    left.append(make("b", x.problems.length ? "bad" : "good", x.problems.length ? "Wrong" : "Right"), make("div", "note", [x.language, x.about].filter(Boolean).join(" · "))); if (["fixed", "broken"].includes(change(x))) left.append(make("div", "", change(x) === "fixed" ? "Fixed" : "Broken"));
     right.append(make("div", "said", x.reply || "(no text)"), ...(x.problems.length ? [make("b", "bad", x.problems.join("; "))] : []));
-    list.append(...x.trace.map(event)); more.append(make("summary", "", "What happened inside"), list); more.dataset.key = r.results.indexOf(x); more.open = open.has(more.dataset.key);
-    row.append(left, make("div", "", x.asked), right, ...(x.trace.length ? [more] : [])); return row;
+    if (y) fold("before", `What it said in ${other.id}`, make("div", "said", y.reply || "(no text)"), ...(y.problems.length ? [make("b", "bad", y.problems.join("; "))] : []));
+    if (x.trace.length) { const list = make("div", "trace"); list.append(...x.trace.map(event)); fold("inside", "What happened inside", list); }
+    row.append(left, make("div", "", x.asked), right, ...extra); return row;
   }));
+  if (r && n && !rows.length) $("rows").append(make("p", "note", "Nothing to show with these filters."));
 }
-$("runs").onchange = () => { $("rows").replaceChildren(); loadReport().catch(e => { $("about").textContent = e.message; }); };
-$("only").onchange = paintReport;
-$("failed").onclick = () => begin({ again: $("runs").value });
-$("save").onclick = () => { const a = make("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(report, null, 1)], { type: "application/json" })); a.download = $("runs").value; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+$("only").onchange = $("changed").onchange = paintReport;
+$("against").onchange = async () => { against = +$("against").value || null; const turn = opened; other = against ? await api("test_report", { id: against }) : null; if (turn === opened) paintReport(); };
+$("failed").onclick = () => begin({ again: shown });
+$("save").onclick = () => { const a = make("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(report, null, 1)], { type: "application/json" })); a.download = `experiment-${shown}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
 
 // ---- Page
-async function open(next) {
-  view = next; opened++;
-  for (const k of ["customer", "agent", "tests", "how"]) $("tab-" + k).setAttribute("aria-selected", k === view);
+const VIEWS = { "/": "customer", "/agent": "agent", "/experiments": "tests", "/how-it-works": "how" };
+let talking = "";      // whose conversation is on the screen: it is still there when you come back from another page
+async function show_page() {     // the address says which page: it can be saved, shared with somebody on this computer, or reached with Back
+  const [, first, id] = location.pathname.split("/"); view = VIEWS["/" + first] || "customer"; opened++;
+  if (busy && ["customer", "agent"].includes(view) && view !== side) { view = side; history.replaceState(null, "", side === "agent" ? "/agent" : "/"); }     // the other chat waits until this one has answered
+  for (const k of Object.values(VIEWS)) view === k ? $("to-" + k).setAttribute("aria-current", "page") : $("to-" + k).removeAttribute("aria-current");
+  document.title = `${$("to-" + view).textContent} · ${company().name}`;
   $("chats").hidden = view === "tests" || view === "how"; $("how").hidden = view !== "how"; $("tests").hidden = view !== "tests"; $("who").hidden = view !== "customer";
   document.querySelectorAll(".for-agent").forEach(e => e.hidden = view !== "agent");
-  if (view === "how") return void ($("how").src ||= "/how-it-works");
-  try { if (view === "tests") await loadTests(); else { await loadCases(); fresh(); } }
-  catch (e) { if (view === "tests") $("about").textContent = e.message; else fresh(e.message); }
+  if (view === "how") return void ($("how").src ||= "/how-it-works.html" + location.hash);
+  try {
+    if (view === "tests") { if (+id && +id !== shown) { shown = +id; against = other = null; $("rows").replaceChildren(); } return await loadTests(); }
+    side = view; await loadCases(); const who = `${view} ${$("company").value}`;
+    if (talking !== who) { talking = who; fresh(); } else paint();
+  } catch (e) { if (view === "tests") $("about").textContent = e.message; else fresh(e.message); }
 }
+const visit = path => { history.pushState(null, "", path); return show_page(); };
 async function choose() {
-  const c = company(); customer = Object.keys(c.customers)[0]; $("title").textContent = `${c.name}: customer service`;
-  options($("agent"), Object.entries(c.agents).map(([k, x]) => [k, `${x.team}, ${x.market}`])); await open(view);
+  const c = company(); if (!c.customers[customer]) customer = Object.keys(c.customers)[0]; $("title").textContent = `${c.name}: customer service`;
+  options($("agent"), Object.entries(c.agents).map(([k, x]) => [k, `${x.team}, ${x.market}`])); await show_page();
 }
-for (const k of ["customer", "agent", "tests", "how"]) $("tab-" + k).onclick = () => open(k);
-$("company").onchange = choose; $("agent").onchange = $("case").onchange = $("again").onclick = () => fresh();
+for (const a of document.querySelectorAll("nav a")) a.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); visit(a.getAttribute("href")); };
+onpopstate = show_page;
+$("company").onchange = () => { shown = against = other = report = null; if (view === "tests") history.replaceState(null, "", "/experiments"); choose(); }; $("agent").onchange = $("case").onchange = $("again").onclick = () => fresh();
 $("reset").onclick = async () => { await api("reset"); await loadCases(); fresh("Customers' data is back to the beginning and the cases are gone."); };
 $("form").onsubmit = e => { e.preventDefault(); say($("text").value); };
 $("text").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); } };
