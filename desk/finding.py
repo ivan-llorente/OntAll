@@ -153,7 +153,7 @@ def fingerprint(words):
 
 
 class Finding:
-    """One run over many phrases. What is done is kept, also if it is stopped."""
+    """One run over many phrases. What is done is kept, also if it is stopped. A test of a draft makes two, and gives each phrase itself: begin(), save() and end()."""
 
     def __init__(self, db, c, phrases, scope, label, draft=None, revision=None, parallel=4):
         self.db, self.company, self.phrases, self.parallel, self.provider = db, c, phrases, parallel, provider()
@@ -180,24 +180,33 @@ class Finding:
             line = self.company.map_line(topic, self.company.group(market, READER, "topic")[topic])
             self.db.run("insert into finding_seen values (%s, %s, %s, %s, %s)", self.id, topic, market, fingerprint(line), maps[market])
 
+    def begin(self):
+        self.note_seen()
+        loading.seed(self.db, self.company.folder, self.space)      # clean data, and nothing here changes them: one copy is enough for all
+        self.systems = Systems(self.db, self.company, self.space)
+
+    def save(self, phrase, r, attempt=1):
+        used = self.model.total()
+        with self.db.tx() as c:
+            c.execute("insert into finding_result (run, phrase, attempt, text, expected, opened, calls, error) values (%s, %s, %s, %s, %s, %s, %s, %s)",
+                      (self.id, phrase["id"], attempt, phrase["text"], phrase["expected"], r["opened"], r["calls"], r["error"]))
+            c.execute("update finding_run set used = %s, cost = %s where id = %s", (as_jsonb(used), evaluate.cost(self.provider["model"], used), self.id))
+
+    def end(self):
+        loading.clear(self.db, self.space)
+        self.finished = True
+
     def run(self):
         try:
-            self.note_seen()
-            loading.seed(self.db, self.company.folder, self.space)      # clean data, and nothing here changes them: one copy is enough for all
-            self.systems = Systems(self.db, self.company, self.space)
+            self.begin()
             with concurrent.futures.ThreadPoolExecutor(self.parallel) as pool:
                 going = {pool.submit(self.one, p): p for p in self.phrases}
                 for done in concurrent.futures.as_completed(going):
                     if r := done.result():
-                        p, used = going[done], self.model.total()
-                        with self.db.tx() as c:
-                            c.execute("insert into finding_result (run, phrase, text, expected, opened, calls, error) values (%s, %s, %s, %s, %s, %s, %s)",
-                                      (self.id, p["id"], p["text"], p["expected"], r["opened"], r["calls"], r["error"]))
-                            c.execute("update finding_run set used = %s, cost = %s where id = %s", (as_jsonb(used), evaluate.cost(self.provider["model"], used), self.id))
+                        self.save(going[done], r)
             self.db.run("update finding_run set finished = now() where id = %s", self.id)
         finally:
-            loading.clear(self.db, self.space)
-            self.finished = True
+            self.end()
 
 
 # ---- What the page sends
@@ -255,7 +264,7 @@ def _phrase(words):
 
 def _price(db, company, model):
     """About how much a phrase costs, by the last run with that model, or None."""
-    row = db.one("""select cost / n as each from (select cost, id, (select count(*) from finding_result where run = f.id) as n from finding_run f
+    row = db.one("""select cost / n as each from (select cost, id, (select count(*) from finding_result where run = f.id and from_run is null) as n from finding_run f
                     where company = %s and model = %s and cost > 0) x where n > 0 order by id desc limit 1""", company, model)
     return row and row["each"]
 
@@ -266,7 +275,7 @@ def _results(db, c, phrases):
     if not last:
         return None, {}
     rows = db.all("""select distinct on (r.phrase) r.* from finding_result r join finding_run f on f.id = r.run where f.release = %s and f.model = %s
-                     order by r.phrase, r.error is not null, r.run desc, r.attempt desc""", c.release, last["model"])
+                     order by r.phrase, r.error is not null, r.run desc, r.attempt""", c.release, last["model"])
     text_of = {p["id"]: p["text"] for p in phrases if not p["reason"]}
     return last["model"], {r["phrase"]: {**r, "verdict": verdict(r)} for r in rows if text_of.get(r["phrase"]) == r["text"]}
 
@@ -317,7 +326,7 @@ def _run_now(db, c, topics, names):
     going = runs.current(Finding)
     going = going if going and going.company.folder == c.folder else None
     row = db.one("select f.*, (select count(*) from finding_result where run = f.id) as done from finding_run f where "
-                 + ("id = %s" if going else "release = %s order by id desc limit 1"), going.id if going else c.release)
+                 + ("id = %s" if going else "release = %s and not scope ? 'draft_test' order by id desc limit 1"), going.id if going else c.release)
     if not row:
         return None
     scope = row["scope"]
