@@ -18,7 +18,7 @@ market_fields:              # any card may carry these
   markets: where the card exists; without it, everywhere
   by_market: fields that change in a market; they replace the common ones, and maps are merged
   needs_market_answer: true when the common text is not enough and every market must have its own
-  source: page a real fact was taken from
+  source: "page a real fact was taken from: a text, or a list of {where, proves, sentence}. `proves` is what our text says, and `sentence`, the words of the source"
 
 types:
   department:

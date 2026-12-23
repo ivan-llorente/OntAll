@@ -14,6 +14,7 @@ IN_TREE, IN_TOPIC, IN_SEARCH = 50, 20, 20      # how many come at a time
 READER = "customer"                            # whose view "What the assistant sees" shows
 KINDS = [k for k in check.PLURAL if k not in ("topic", "article")]
 ORDER = ["text", "date", "level", "flag", "assistant", "list", "map", "conditions", "relations", "ref"]      # of the fields on a page: the database does not keep model.yaml's
+EDITED = ("topic", "article", "product", "service", "reason", "procedure", "concept", "department")      # the others have their own editor
 MARK = "\x02", "\x03"                          # around the words found. No card can have them: YAML does not allow them
 
 
@@ -116,6 +117,11 @@ def internal(c, kind, card):
     return not c.model["assistants"][READER]["sees_internal"] and (kind in c.model["internal"]["types"] or card.get("only", READER) != READER)
 
 
+def may_change(who, kind, department, markets):
+    """Whether they may change this piece at least in one country. It is for showing the button: each change is checked by itself."""
+    return kind in EDITED and any(people.may(who, "propose", department, m, kind) for m in (None, *(markets if kind != "topic" else [])))      # a topic is the same everywhere
+
+
 def row_of(c, card):
     """An article in a table. Its common answer goes only if it applies somewhere."""
     exists = markets_of(c, card)
@@ -185,7 +191,7 @@ def tree(c, who, given):
     names = {k: d["name"] for k, d in c.cards["department"].items()}
     mine = [d for p in who.permissions for d in p["departments"] if d in names]
     opened = [where] if where else mine or [d for d in names if counts[kind].get(d)][:1]
-    return {"kind": kind, "made": made is not None, "at": at if where else None, "topics": sum(counts["topic"].values()), "articles": sum(counts["article"].values()),
+    return {"kind": kind, "made": made is not None, "write": people.may(who, "propose", kind="article"), "at": at if where else None, "topics": sum(counts["topic"].values()), "articles": sum(counts["article"].values()),
             "kinds": [{"id": k, "name": check.PLURAL[k].capitalize(), "total": sum(counts[k].values())} for k in KINDS],
             "markets": {k: m["name"] for k, m in c.info["markets"].items()},
             "departments": [{"id": d, "name": name, "total": counts[kind].get(d, 0), **({"articles": counts["article"].get(d, 0)} if kind == "topic" else {}),
@@ -202,6 +208,7 @@ def topic(c, who, given):
     total = c.db.one("select count(*) as n from source_card where release = %s and kind = 'article' and topic = %s", c.release, id)["n"]
     sees, ties = what_it_sees(c, id, market or place(c, who))
     return {"topic": {"id": id, "name": found["body"]["name"], "covers": found["body"]["covers"], "department": c.cards["department"][found["department"]]["name"], "made": found["made"],
+                      "change": not found["made"] and may_change(who, "topic", found["department"], c.info["markets"]), "write": people.may(who, "propose", found["department"], kind="article"),
                       "concepts": titles(c, "concept", found["body"].get("concepts", [id]))},
             "markets": {k: m["name"] for k, m in c.info["markets"].items()}, "page": page, "size": IN_TOPIC, "total": total,
             "articles": [row_of(c, r["body"]) for r in rows], "sees": sees, "opens_with": ties}
@@ -218,12 +225,12 @@ def article(c, who, given):
         there, own = in_market(card, m), card.get("by_market", {}).get(m, {})
         by_country.append({"id": m, "name": about["name"], "state": "none" if there is None else "own" if "answer" in own else "same",
                            **({"answer": own["answer"]} if there and "answer" in own else {}), **({"questions": own["questions"]} if there and "questions" in own else {}),
-                           **({"source": own["source"]} if there and "source" in own else {})})
+                           **({"sources": check.sources(own)} if there and "source" in own else {})})
     first = place(c, who)
     sees, ties = what_it_sees(c, row["topic"], market or (first if first in exists else (exists or [first])[0]))
     about = topic_of(c, row["topic"])
     return {"article": {"id": id, "questions": card["questions"], "answer": card["answer"], "common_in": [x["name"] for x in by_country if x["state"] == "same"],
-                        "reviewed": card["reviewed"], "source": card.get("source"), "department": c.cards["department"][row["department"]]["name"],
+                        "reviewed": card["reviewed"], "sources": check.sources(card), "department": c.cards["department"][row["department"]]["name"], "change": may_change(who, "article", row["department"], c.info["markets"]),
                         "topic": {"id": row["topic"], "name": about["body"]["name"] if about else row["topic"], "made": bool(about and about["made"])}, "concepts": titles(c, "concept", card["concepts"])},
             "by_country": by_country, "markets": {k: m["name"] for k, m in c.info["markets"].items()}, "sees": sees, "opens_with": ties}
 
@@ -261,9 +268,9 @@ def card(c, who, given):
 
     own = {m: body.get("by_market", {}).get(m, {}) for m in exists}
     return {"card": {"kind": kind, "id": id, "title": title(kind, body), "department": c.cards["department"][row["department"]]["name"], "internal": internal(c, kind, body),
-                     "source": body.get("source"), "fields": fields(body)},
+                     "sources": check.sources(body), "change": may_change(who, kind, row["department"], c.info["markets"]), "fields": fields(body)},
             "by_country": [{"id": m, "name": name, "state": "none" if m not in exists else "own" if own[m] else "same",
-                            **({"fields": fields(own[m]), "source": own[m].get("source")} if own.get(m) else {})} for m, name in names.items()]}
+                            **({"fields": fields(own[m]), "sources": check.sources(own[m])} if own.get(m) else {})} for m, name in names.items()]}
 
 
 # ---- Search

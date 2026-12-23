@@ -268,7 +268,7 @@ def test_the_earlier_results_say_as_much_as_they_can(db, monkeypatch, tmp_path):
             pytest.skip("this user cannot create a database")
         c.execute(f"create database {name}")
     here = database.MIGRATIONS
-    for path in sorted(here.glob("000[1-7]*.sql")):
+    for path in sorted(here.glob("000[1-8]*.sql")):
         (tmp_path / path.name).write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
     old = Database(psycopg.conninfo.make_conninfo(db.url, dbname=name))
     try:

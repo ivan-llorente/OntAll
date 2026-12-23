@@ -15,5 +15,9 @@ class NotAllowed(Exception):
 
 
 class Changed(Exception):
-    """Somebody else changed it meanwhile."""
+    """Somebody else changed it meanwhile. `now` is what there is now, for the page to show both."""
     status = 409
+
+    def __init__(self, text, now=None):
+        super().__init__(text)
+        self.now = now

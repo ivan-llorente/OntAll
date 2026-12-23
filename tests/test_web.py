@@ -27,7 +27,7 @@ def get(db):
 
 def test_every_page_is_the_same_frame(get):
     frame = (server.WEB / "index.html").read_text(encoding="utf-8")
-    for path in (*(f"/{name}" for name in api.SECTIONS), "/profile", "/chat/lucia", "/experiments/12?against=3", "/content/article/a.b?company=tienda-marejada", "/cases/"):
+    for path in (*(f"/{name}" for name in (*api.SECTIONS, *api.INSIDE)), "/profile", "/drafts/12?kind=article", "/chat/lucia", "/experiments/12?against=3", "/content/article/a.b?company=tienda-marejada", "/cases/"):
         assert get(path) == (200, "text/html", frame), path
     assert get("/nothing") == get("/evaluate.py") == (404, "text/html", frame)       # which says that there is no such page
 
@@ -49,7 +49,7 @@ def test_the_files_of_the_web(get):
 
 
 def test_every_page_built_has_its_module_and_what_it_imports(get):
-    for name in (*api.READY, "profile"):
+    for name in (*api.READY, *api.INSIDE, "profile"):
         status, _, text = get(f"/static/{name}.js")
         assert status == 200 and "export async function show(" in text, name
         for file in re.findall(r'from "\./([a-z-]+\.js)"', text):
