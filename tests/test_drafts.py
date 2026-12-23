@@ -263,7 +263,7 @@ def test_every_problem_is_said_without_internal_names(db, desk, published):
         (FEE, {"by_market": {"DE": {"answer": cards["article"]["avoid-vela-fee"]["answer"]}}}, "Germany's own answer is the same as the common one."),
         (FEE, {"by_market": {"DE": {"answer": ""}}}, "Germany's own answer is empty."),
         (FEE, {"markets": [], "by_market": {}}, "It does not exist in any country."),
-        (FEE, {"concepts": ["gone"]}, "needs the concept a piece that is no longer there, which does not exist any more."),
+        (FEE, {"concepts": ["gone"]}, "needs a concept that no longer exists."),
         (TOPIC, {"covers": ""}, "Description is empty."), (TOPIC, {"name": ""}, "Name is empty."),
         (concept, {"definition": ""}, "Definition is empty."), (concept, {"data": []}, "needs “owner” in the data of “Account”."),
         (concept, {"markets": ["ES"]}, "needs the concept “Account”, which does not exist in "),
