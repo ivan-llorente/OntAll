@@ -13,19 +13,30 @@ OLD = HERE / "run"      # where evaluate.py used to leave a file for each run
 
 def code_version():
     """Changes with any change in the program or in how the tests are checked. The cards have their own release."""
-    files = [*sorted((HERE / "assistant").glob("*.py")), HERE / "knowledge" / "check.py", HERE / "evaluate.py"]
+    files = [*sorted((HERE / "assistant").glob("*.py")), HERE / "knowledge" / "check.py", HERE / "evaluate.py", HERE / "wording.py", HERE / "knowledge" / "units.yaml"]
     return hashlib.sha256(b"".join(f.read_bytes().replace(b"\r\n", b"\n") for f in files)).hexdigest()[:7]
 
 
-def begin(db, company, provider, model, release, planned, chosen, note=""):
-    return db.one("""insert into experiment (company, provider, model, release, code, planned, chosen, note) values (%s, %s, %s, %s, %s, %s, %s, %s) returning id""",
-                  company, provider, model, release, code_version(), planned, as_jsonb(chosen), note)["id"]
+def begin(db, company, provider, model, release, planned, chosen, note="", repeat=0):
+    return db.one("""insert into experiment (company, provider, model, release, code, planned, chosen, note, repeat) values (%s, %s, %s, %s, %s, %s, %s, %s, %s) returning id""",
+                  company, provider, model, release, code_version(), planned, as_jsonb(chosen), note, repeat)["id"]
+
+
+def outcome_of(problems):
+    """Of a result that does not say it. In the earlier ones the problems are sentences, and only the name of an exception begins with a capital."""
+    return "pass" if not problems else "error" if re.match(r"[A-Z]\w*: ", str(problems[0])) else "fail"
+
+
+def opened(trace):
+    return list(dict.fromkeys(e["topic"] for e in trace if e["kind"] == "topic" and e.get("topic")))
+
+
+COLUMNS = ("kind", "language", "about", "asked", "reply", "problems", "trace", "seconds", "item", "item_version", "market", "card", "expected_topic", "opened", "attempt", "outcome")
 
 
 def insert(c, key, position, r):
-    c.execute("""insert into experiment_result (experiment, position, kind, language, about, asked, reply, problems, trace, seconds)
-                 values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
-              (key, position, r["kind"], r["language"], r.get("about"), r["asked"], r["reply"], as_jsonb(r["problems"]), as_jsonb(r["trace"]), r.get("seconds")))
+    row = {"attempt": 1, "outcome": outcome_of(r["problems"]), "opened": opened(r["trace"]), **r, "problems": as_jsonb(r["problems"]), "trace": as_jsonb(r["trace"])}
+    c.execute(f"insert into experiment_result (experiment, position, {', '.join(COLUMNS)}) values (%s, %s{', %s' * len(COLUMNS)})", (key, position, *(row.get(x) for x in COLUMNS)))
 
 
 def add(db, key, position, result, used, cost):
@@ -39,23 +50,32 @@ def finish(db, key):
     db.run("update experiment set finished = now() where id = %s", key)
 
 
-SELECT = """select e.*, r.note as release_note, r.id is not null and r.activated is null as unpublished,
-    (select count(*) from experiment_result x where x.experiment = e.id) as done,
-    (select count(*) from experiment_result x where x.experiment = e.id and x.problems = '[]') as good,
-    (select percentile_cont(0.5) within group (order by x.seconds) from experiment_result x where x.experiment = e.id) as seconds
-    from experiment e left join release r on r.id = e.release"""
+# What counts is the first attempt. `done` are the tests that gave a result; those without an answer (`errors`) and those whose card
+# is not in the release (`not_checked`) are apart. `talks` are the conversations that took place, repetitions included, to know what each one costs.
+SELECT = """select e.*, r.note as release_note, r.id is not null and r.activated is null as unpublished, x.*
+    from experiment e left join release r on r.id = e.release cross join lateral (
+        select count(*) filter (where attempt = 1) as tried,
+            count(*) filter (where attempt = 1 and outcome in ('pass', 'fail')) as done, count(*) filter (where attempt = 1 and outcome = 'pass') as good,
+            count(*) filter (where attempt = 1 and outcome = 'error') as errors, count(*) filter (where attempt = 1 and outcome = 'not_checked') as not_checked,
+            count(*) filter (where outcome in ('pass', 'fail')) as talks,
+            percentile_cont(0.5) within group (order by seconds) filter (where attempt = 1 and outcome in ('pass', 'fail')) as seconds
+        from experiment_result where experiment = e.id) x"""
 
 
 def history(db, company):
     """Newest first. A run that stopped before its first result says nothing, so it is left out."""
-    return db.all(f"select * from ({SELECT} where e.company = %s) h where done > 0 order by started desc, id desc", company)
+    return db.all(f"select * from ({SELECT} where e.company = %s) h where tried > 0 order by started desc, id desc", company)
 
 
 def report(db, key):
+    """The experiment and all its attempts. `only_topic`: the test only looks at which topic opened, not at what was said."""
     found = db.one(f"{SELECT} where e.id = %s", key)
     if not found:
         raise ValueError("there is no such experiment")
-    return {**found, "results": db.all("select kind, language, about, asked, reply, problems, trace, seconds from experiment_result where experiment = %s order by position", key)}
+    return {**found, "results": db.all(f"""select x.position, {', '.join(f'x.{c}' for c in COLUMNS)},
+            i.kind = 'questions' and not i.body ?| array['no_answer', 'not_offered'] and coalesce(i.body->'must', '[]') = '[]' and coalesce(i.body->'must_not', '[]') = '[]' as only_topic
+        from experiment_result x left join test_item i on i.company = %s and i.id = x.item and i.version = x.item_version
+        where x.experiment = %s order by x.position, x.attempt""", found["company"], key)}
 
 
 def bring_in(db, price, folder=None):

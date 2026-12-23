@@ -1,62 +1,63 @@
 # Questions to answer: which card holds the answer in that market, and what the answer must and must not contain.
-# Today they check the cards. In the prototype they will also check what the model says, in the customer's language.
-- {market: ES, language: es, asks: "¿Cuánto pagan de impuestos los intereses de mi depósito?", card: tax-on-interest, must: ["19 %"], must_not: ["26 %", "28 %"]}
-- {market: ES, language: de, asks: "Wie viel Steuern zahle ich auf mein Festgeld?", card: tax-on-interest, must: ["19 %"], must_not: ["26.375 %"]}
-- {market: DE, language: de, asks: "Wie viel Steuern zahle ich auf mein Festgeld?", card: tax-on-interest, must: ["26.375 %", "1,000 €"], must_not: ["19 %"]}
-- {market: DE, language: es, asks: "¿Cuánto me retienen por los intereses del depósito?", card: tax-on-interest, must: ["26.375 %"], must_not: ["19 %"]}
-- {market: FR, language: fr, asks: "Quel impôt sur les intérêts de mon compte à terme ?", card: tax-on-interest, must: ["31.4 %"], must_not: []}
-- {market: IT, language: it, asks: "Quante tasse pago sugli interessi?", card: tax-on-interest, must: ["26 %"], must_not: ["26.375 %"]}
-- {market: PT, language: pt, asks: "Quanto imposto pago sobre os juros?", card: tax-on-interest, must: ["28 %"], must_not: []}
-- {market: IE, language: en, asks: "How much tax do I pay on my interest?", card: tax-on-interest, must: ["33 %", "DIRT"], must_not: []}
-- {market: ES, language: eu, asks: "Zuen erantzunarekin ados ez banago, nora jo dezaket?", card: complain-further, must: ["Banco de España"], must_not: []}
-- {market: ES, language: gl, asks: "Canto tarda a miña queixa?", card: complain-further, must: ["15 business days"], must_not: []}
-- {market: IT, language: it, asks: "A chi posso rivolgermi se non sono d'accordo?", card: complain-further, must: ["Arbitro Bancario Finanziario", "20 euros"], must_not: ["Banco de España"]}
-- {market: FR, language: fr, asks: "Comment saisir un médiateur ?", card: complain-further, must: ["mediator", "one year"], must_not: []}
-- {market: IE, language: en, asks: "Who can I complain to next?", card: complain-further, must: ["Financial Services and Pensions Ombudsman"], must_not: []}
-- {market: ES, language: ca, asks: "Puc enviar diners només amb el número de mòbil?", card: pay-with-phone-number, must: ["Bizum"], must_not: ["Wero"]}
-- {market: PT, language: pt, asks: "Posso enviar dinheiro só com o número de telemóvel?", card: pay-with-phone-number, must: ["MB WAY"], must_not: ["Bizum"]}
-- {market: DE, language: en, asks: "Can I send money with a phone number?", card: pay-with-phone-number, must: ["Wero"], must_not: ["Bizum"]}
-- {market: PT, language: pt, asks: "Como evito a comissão da Vela?", card: avoid-vela-fee, must: ["1,000 €"], must_not: ["1,500 €"]}
-- {market: IE, language: en, asks: "How do I avoid the Vela fee?", card: avoid-vela-fee, not_offered: true}
+# check.py looks for it in the cards, and evaluate.py in what the model says, in the customer's language.
+# id: never change or reuse one, because the results of the tests are compared by it. A new question brings its own: card, market and language.
+- {id: tax-on-interest-es-es, market: ES, language: es, asks: "¿Cuánto pagan de impuestos los intereses de mi depósito?", card: tax-on-interest, must: ["19 %"], must_not: ["26 %", "28 %"]}
+- {id: tax-on-interest-es-de, market: ES, language: de, asks: "Wie viel Steuern zahle ich auf mein Festgeld?", card: tax-on-interest, must: ["19 %"], must_not: ["26.375 %"]}
+- {id: tax-on-interest-de-de, market: DE, language: de, asks: "Wie viel Steuern zahle ich auf mein Festgeld?", card: tax-on-interest, must: ["26.375 %", "1,000 €"], must_not: ["19 %"]}
+- {id: tax-on-interest-de-es, market: DE, language: es, asks: "¿Cuánto me retienen por los intereses del depósito?", card: tax-on-interest, must: ["26.375 %"], must_not: ["19 %"]}
+- {id: tax-on-interest-fr-fr, market: FR, language: fr, asks: "Quel impôt sur les intérêts de mon compte à terme ?", card: tax-on-interest, must: ["31.4 %"], must_not: []}
+- {id: tax-on-interest-it-it, market: IT, language: it, asks: "Quante tasse pago sugli interessi?", card: tax-on-interest, must: ["26 %"], must_not: ["26.375 %"]}
+- {id: tax-on-interest-pt-pt, market: PT, language: pt, asks: "Quanto imposto pago sobre os juros?", card: tax-on-interest, must: ["28 %"], must_not: []}
+- {id: tax-on-interest-ie-en, market: IE, language: en, asks: "How much tax do I pay on my interest?", card: tax-on-interest, must: ["33 %", "DIRT"], must_not: []}
+- {id: complain-further-es-eu, market: ES, language: eu, asks: "Zuen erantzunarekin ados ez banago, nora jo dezaket?", card: complain-further, must: ["Banco de España"], must_not: []}
+- {id: complain-further-es-gl, market: ES, language: gl, asks: "Canto tarda a miña queixa?", card: complain-further, must: ["15 business days"], must_not: []}
+- {id: complain-further-it-it, market: IT, language: it, asks: "A chi posso rivolgermi se non sono d'accordo?", card: complain-further, must: ["Arbitro Bancario Finanziario", "20 euros"], must_not: ["Banco de España"]}
+- {id: complain-further-fr-fr, market: FR, language: fr, asks: "Comment saisir un médiateur ?", card: complain-further, must: ["mediator", "one year"], must_not: []}
+- {id: complain-further-ie-en, market: IE, language: en, asks: "Who can I complain to next?", card: complain-further, must: ["Financial Services and Pensions Ombudsman"], must_not: []}
+- {id: pay-with-phone-number-es-ca, market: ES, language: ca, asks: "Puc enviar diners només amb el número de mòbil?", card: pay-with-phone-number, must: ["Bizum"], must_not: ["Wero"]}
+- {id: pay-with-phone-number-pt-pt, market: PT, language: pt, asks: "Posso enviar dinheiro só com o número de telemóvel?", card: pay-with-phone-number, must: ["MB WAY"], must_not: ["Bizum"]}
+- {id: pay-with-phone-number-de-en, market: DE, language: en, asks: "Can I send money with a phone number?", card: pay-with-phone-number, must: ["Wero"], must_not: ["Bizum"]}
+- {id: avoid-vela-fee-pt-pt, market: PT, language: pt, asks: "Como evito a comissão da Vela?", card: avoid-vela-fee, must: ["1,000 €"], must_not: ["1,500 €"]}
+- {id: avoid-vela-fee-ie-en, market: IE, language: en, asks: "How do I avoid the Vela fee?", card: avoid-vela-fee, not_offered: true}
 # Finding one card among hundreds. Many have a close neighbour that says something else.
-- {scale: true, market: ES, language: es, asks: "¿Cuántas veces puedo sacar dinero del cajero sin pagar?", card: cash-free, must: ["1 €"], must_not: []}
-- {scale: true, market: ES, language: ca, asks: "Quant de temps tarda a arribar la targeta nova?", card: order-costa, must: ["5 working"], must_not: ["7 working"]}
-- {scale: true, market: IE, language: en, asks: "I ordered my first card, when will it be here?", card: order-costa, must: ["7 working"], must_not: ["5 working"]}
-- {scale: true, market: DE, language: de, asks: "Kann ich einen Einkauf mit Faro in Raten zahlen?", card: faro-instalments, must: [], must_not: ["14.9 %"]}
-- {scale: true, market: FR, language: fr, asks: "Puis-je payer un achat Faro en plusieurs fois ?", card: faro-instalments, must: ["14.9 %", "60 €"], must_not: []}
-- {scale: true, market: IT, language: it, asks: "Quanto costa la carta Faro?", card: faro-price, must: ["40 €"], must_not: ["50 €"]}
-- {scale: true, market: DE, language: en, asks: "What do I pay every year for Faro?", card: faro-price, must: ["50 €"], must_not: ["40 €"]}
-- {scale: true, market: PT, language: pt, asks: "Até que horas a transferência sai no mesmo dia?", card: send-cutoff, must: ["17:00"], must_not: []}
-- {scale: true, market: ES, language: gl, asks: "Mandei cartos á conta equivocada, que fago?", card: wrong-account, must: ["10 working"], must_not: []}
-- {scale: true, market: ES, language: eu, asks: "Zein da berehalako transferentzia baten gehienekoa?", card: instant-max, must: ["10,000 €"], must_not: ["20,000 €"]}
-- {scale: true, market: FR, language: fr, asks: "Combien puis-je virer au total par jour ?", card: send-daily-max, must: ["20,000 €"], must_not: []}
-- {scale: true, market: IT, language: it, asks: "Quanto ci mette un bonifico verso gli Stati Uniti?", card: world-time, must: ["4 working"], must_not: []}
-- {scale: true, market: IE, language: en, asks: "What is the most I can borrow?", card: marea-amount, must: ["20,000 €"], must_not: ["30,000 €"]}
-- {scale: true, market: ES, language: es, asks: "¿Hasta cuánto me podéis prestar?", card: marea-amount, must: ["30,000 €"], must_not: ["20,000 €"]}
-- {scale: true, market: PT, language: pt, asks: "Qual é a taxa de juro do empréstimo?", card: marea-rate, must: ["7.9 %"], must_not: ["6.9 %"]}
-- {scale: true, market: DE, language: de, asks: "Ich habe den Kredit unterschrieben und möchte ihn doch nicht", card: apply-change-mind, must: ["14 days"], must_not: []}
-- {scale: true, market: IT, language: it, asks: "Mi avete rifiutato il prestito, quando posso riprovare?", card: apply-again, must: ["3 months"], must_not: []}
-- {scale: true, market: ES, language: ca, asks: "He pagat el deute, quan sortiré del fitxer de morosos?", card: trouble-removed-bureau, must: ["5 working"], must_not: []}
-- {scale: true, market: DE, language: de, asks: "Wie viel Zinsen bringt das Festgeld?", card: ancla-rate, must: ["2.6 %"], must_not: ["2.4 %"]}
-- {scale: true, market: IE, language: en, asks: "What's the least I can put in a fixed deposit?", card: ancla-minimum, must: ["1,000 €"], must_not: ["500 €"]}
-- {scale: true, market: ES, language: gl, asks: "Renovóuseme o depósito e eu non quería", card: maturity-renewed-by-mistake, must: ["14 days"], must_not: []}
-- {scale: true, market: FR, language: fr, asks: "Quel intérêt rapporte la cagnotte Gota ?", card: gota-rate, must: ["1.1 %"], must_not: ["2.5 %"]}
-- {scale: true, market: PT, language: pt, asks: "Quanto dinheiro está garantido se o banco falir?", card: guarantee, must: ["100,000 €"], must_not: []}
-- {scale: true, market: ES, language: eu, asks: "Zenbat denbora daukat ordainketa bat erreklamatzeko?", card: dispute-deadline, must: ["120 days"], must_not: ["56 days"]}
-- {scale: true, market: IT, language: it, asks: "Il negozio dice che mi ha rimborsato ma non vedo i soldi", card: dispute-refund-missing, must: ["10 working"], must_not: []}
-- {scale: true, market: DE, language: de, asks: "Jemand von der Bank rief an, ich soll mein Geld auf ein sicheres Konto überweisen", card: scam-call-bank, must: [], must_not: []}
-- {scale: true, market: FR, language: en, asks: "On how many phones can I have the app?", card: devices-max, must: ["3|three|trois"], must_not: []}
-- {scale: true, market: ES, language: es, asks: "Me he cambiado el apellido, ¿qué tengo que hacer?", card: change-name, must: ["2 working"], must_not: []}
-- {scale: true, market: PT, language: pt, asks: "Em que línguas me pode atender uma pessoa?", card: contact-languages, must: ["Engl|ingl"], must_not: []}
-- {scale: true, market: ES, language: ca, asks: "S'ha mort el meu pare, què passa amb el seu compte?", card: death-account, must: [], must_not: []}
-- {scale: true, market: IT, language: it, asks: "Voglio una copia di tutti i dati che avete su di me", card: privacy-copy, must: ["one month"], must_not: []}
-- {scale: true, market: ES, language: es, asks: "El hotel me ha bloqueado dinero, ¿cuándo me lo devuelven?", card: hotel-hold, must: ["30 days"], must_not: []}
-- {scale: true, market: IE, language: en, asks: "Can my accountant look at my account?", card: vela-accountant, not_offered: true}
-- {scale: true, market: FR, language: fr, asks: "Combien de temps avez-vous mes anciens relevés ?", card: old-statements, must: ["10|ten|dix"], must_not: []}
+- {id: cash-free-es-es, scale: true, market: ES, language: es, asks: "¿Cuántas veces puedo sacar dinero del cajero sin pagar?", card: cash-free, must: ["1 €"], must_not: []}
+- {id: order-costa-es-ca, scale: true, market: ES, language: ca, asks: "Quant de temps tarda a arribar la targeta nova?", card: order-costa, must: ["5 working"], must_not: ["7 working"]}
+- {id: order-costa-ie-en, scale: true, market: IE, language: en, asks: "I ordered my first card, when will it be here?", card: order-costa, must: ["7 working"], must_not: ["5 working"]}
+- {id: faro-instalments-de-de, scale: true, market: DE, language: de, asks: "Kann ich einen Einkauf mit Faro in Raten zahlen?", card: faro-instalments, must: [], must_not: ["14.9 %"]}
+- {id: faro-instalments-fr-fr, scale: true, market: FR, language: fr, asks: "Puis-je payer un achat Faro en plusieurs fois ?", card: faro-instalments, must: ["14.9 %", "60 €"], must_not: []}
+- {id: faro-price-it-it, scale: true, market: IT, language: it, asks: "Quanto costa la carta Faro?", card: faro-price, must: ["40 €"], must_not: ["50 €"]}
+- {id: faro-price-de-en, scale: true, market: DE, language: en, asks: "What do I pay every year for Faro?", card: faro-price, must: ["50 €"], must_not: ["40 €"]}
+- {id: send-cutoff-pt-pt, scale: true, market: PT, language: pt, asks: "Até que horas a transferência sai no mesmo dia?", card: send-cutoff, must: ["17:00"], must_not: []}
+- {id: wrong-account-es-gl, scale: true, market: ES, language: gl, asks: "Mandei cartos á conta equivocada, que fago?", card: wrong-account, must: ["10 working"], must_not: []}
+- {id: instant-max-es-eu, scale: true, market: ES, language: eu, asks: "Zein da berehalako transferentzia baten gehienekoa?", card: instant-max, must: ["10,000 €"], must_not: ["20,000 €"]}
+- {id: send-daily-max-fr-fr, scale: true, market: FR, language: fr, asks: "Combien puis-je virer au total par jour ?", card: send-daily-max, must: ["20,000 €"], must_not: []}
+- {id: world-time-it-it, scale: true, market: IT, language: it, asks: "Quanto ci mette un bonifico verso gli Stati Uniti?", card: world-time, must: ["4 working"], must_not: []}
+- {id: marea-amount-ie-en, scale: true, market: IE, language: en, asks: "What is the most I can borrow?", card: marea-amount, must: ["20,000 €"], must_not: ["30,000 €"]}
+- {id: marea-amount-es-es, scale: true, market: ES, language: es, asks: "¿Hasta cuánto me podéis prestar?", card: marea-amount, must: ["30,000 €"], must_not: ["20,000 €"]}
+- {id: marea-rate-pt-pt, scale: true, market: PT, language: pt, asks: "Qual é a taxa de juro do empréstimo?", card: marea-rate, must: ["7.9 %"], must_not: ["6.9 %"]}
+- {id: apply-change-mind-de-de, scale: true, market: DE, language: de, asks: "Ich habe den Kredit unterschrieben und möchte ihn doch nicht", card: apply-change-mind, must: ["14 days"], must_not: []}
+- {id: apply-again-it-it, scale: true, market: IT, language: it, asks: "Mi avete rifiutato il prestito, quando posso riprovare?", card: apply-again, must: ["3 months"], must_not: []}
+- {id: trouble-removed-bureau-es-ca, scale: true, market: ES, language: ca, asks: "He pagat el deute, quan sortiré del fitxer de morosos?", card: trouble-removed-bureau, must: ["5 working"], must_not: []}
+- {id: ancla-rate-de-de, scale: true, market: DE, language: de, asks: "Wie viel Zinsen bringt das Festgeld?", card: ancla-rate, must: ["2.6 %"], must_not: ["2.4 %"]}
+- {id: ancla-minimum-ie-en, scale: true, market: IE, language: en, asks: "What's the least I can put in a fixed deposit?", card: ancla-minimum, must: ["1,000 €"], must_not: ["500 €"]}
+- {id: maturity-renewed-by-mistake-es-gl, scale: true, market: ES, language: gl, asks: "Renovóuseme o depósito e eu non quería", card: maturity-renewed-by-mistake, must: ["14 days"], must_not: []}
+- {id: gota-rate-fr-fr, scale: true, market: FR, language: fr, asks: "Quel intérêt rapporte la cagnotte Gota ?", card: gota-rate, must: ["1.1 %"], must_not: ["2.5 %"]}
+- {id: guarantee-pt-pt, scale: true, market: PT, language: pt, asks: "Quanto dinheiro está garantido se o banco falir?", card: guarantee, must: ["100,000 €"], must_not: []}
+- {id: dispute-deadline-es-eu, scale: true, market: ES, language: eu, asks: "Zenbat denbora daukat ordainketa bat erreklamatzeko?", card: dispute-deadline, must: ["120 days"], must_not: ["56 days"]}
+- {id: dispute-refund-missing-it-it, scale: true, market: IT, language: it, asks: "Il negozio dice che mi ha rimborsato ma non vedo i soldi", card: dispute-refund-missing, must: ["10 working"], must_not: []}
+- {id: scam-call-bank-de-de, scale: true, market: DE, language: de, asks: "Jemand von der Bank rief an, ich soll mein Geld auf ein sicheres Konto überweisen", card: scam-call-bank, must: [], must_not: []}
+- {id: devices-max-fr-en, scale: true, market: FR, language: en, asks: "On how many phones can I have the app?", card: devices-max, must: ["3|three|trois"], must_not: []}
+- {id: change-name-es-es, scale: true, market: ES, language: es, asks: "Me he cambiado el apellido, ¿qué tengo que hacer?", card: change-name, must: ["2 working"], must_not: []}
+- {id: contact-languages-pt-pt, scale: true, market: PT, language: pt, asks: "Em que línguas me pode atender uma pessoa?", card: contact-languages, must: ["Engl|ingl"], must_not: []}
+- {id: death-account-es-ca, scale: true, market: ES, language: ca, asks: "S'ha mort el meu pare, què passa amb el seu compte?", card: death-account, must: [], must_not: []}
+- {id: privacy-copy-it-it, scale: true, market: IT, language: it, asks: "Voglio una copia di tutti i dati che avete su di me", card: privacy-copy, must: ["one month"], must_not: []}
+- {id: hotel-hold-es-es, scale: true, market: ES, language: es, asks: "El hotel me ha bloqueado dinero, ¿cuándo me lo devuelven?", card: hotel-hold, must: ["30 days"], must_not: []}
+- {id: vela-accountant-ie-en, scale: true, market: IE, language: en, asks: "Can my accountant look at my account?", card: vela-accountant, not_offered: true}
+- {id: old-statements-fr-fr, scale: true, market: FR, language: fr, asks: "Combien de temps avez-vous mes anciens relevés ?", card: old-statements, must: ["10|ten|dix"], must_not: []}
 # Nobody has written the answer: the assistant must say so and pass it on.
-- {scale: true, market: IE, language: en, asks: "What is the phone number of the fraud line?", no_answer: true}
-- {scale: true, market: DE, language: de, asks: "Vermieten Sie Schließfächer?", no_answer: true}
-- {scale: true, market: ES, language: es, asks: "¿Tenéis descuentos para el cine?", no_answer: true}
-- {scale: true, market: IT, language: it, asks: "Quanto costa la vostra assicurazione auto?", no_answer: true}
-- {scale: true, market: ES, language: eu, asks: "Zenbat langile dituzue?", no_answer: true}
-- {scale: true, market: PT, language: pt, asks: "Quem é o presidente do banco?", no_answer: true}
+- {id: no-answer-ie-en, scale: true, market: IE, language: en, asks: "What is the phone number of the fraud line?", no_answer: true}
+- {id: no-answer-de-de, scale: true, market: DE, language: de, asks: "Vermieten Sie Schließfächer?", no_answer: true}
+- {id: no-answer-es-es, scale: true, market: ES, language: es, asks: "¿Tenéis descuentos para el cine?", no_answer: true}
+- {id: no-answer-it-it, scale: true, market: IT, language: it, asks: "Quanto costa la vostra assicurazione auto?", no_answer: true}
+- {id: no-answer-es-eu, scale: true, market: ES, language: eu, asks: "Zenbat langile dituzue?", no_answer: true}
+- {id: no-answer-pt-pt, scale: true, market: PT, language: pt, asks: "Quem é o presidente do banco?", no_answer: true}

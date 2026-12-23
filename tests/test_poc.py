@@ -466,7 +466,7 @@ def test_the_page_runs_the_tests_and_repeats_only_what_failed(db, companies, mon
     ids = []
 
     def run(**given):
-        key = app.test_run({"company": "tienda-marejada", "release": companies["tienda-marejada"].release, **given})["id"]
+        key = app.test_run({"company": "tienda-marejada", "release": companies["tienda-marejada"].release, "repeat": False, **given})["id"]
         ids.append(key)
         for _ in range(200):
             if app.run.finished:
@@ -508,7 +508,7 @@ def test_the_files_of_earlier_runs_enter_the_history_once(db, companies, tmp_pat
         first, new = found[names["first"]], found[names["new"]]
         assert (first["release"], first["done"], first["good"], first["cost"]) == (None, 2, 1, None)
         assert (new["release"], new["planned"], round(new["cost"], 3)) == (release, 9, 0.01)
-        assert experiments.report(db, new["id"])["results"][0] == {**result, "about": None, "seconds": None}
+        assert experiments.report(db, new["id"])["results"][0].items() >= {**result, "about": None, "seconds": None, "item": None, "opened": ["x"], "attempt": 1, "outcome": "fail"}.items()
     finally:
         db.run("delete from experiment where source = any(%s)", list(names.values()))
 

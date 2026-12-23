@@ -201,6 +201,20 @@ def check_languages(cards, company, languages):
     return errors
 
 
+def check_tests(sets):
+    """sets: the questions, cases and conversations of a company, by the name of the set. The id is what lets two runs be compared."""
+    errors, seen = [], set()
+    for name, group in sets.items():
+        for x in group:
+            key = x.get("id")
+            if not isinstance(key, str) or not key.strip():
+                errors.append(f"{name}: no id in {x.get('asks') or x.get('says') or (x.get('messages') or [{}])[-1].get('says')}")
+            elif key in seen:
+                errors.append(f"{name} {key}: repeated id")
+            seen.add(key)
+    return errors
+
+
 def is_datum(x, places):
     return isinstance(x, str) and "." in x and x.split(".")[0] in places
 
@@ -392,6 +406,10 @@ def main():
         print(f"  {len(secrets)} internal texts kept from the customer's assistant in every market")
         state, right = read(folder / "state.yaml"), 0
         cases, questions = read(folder / "cases.yaml"), read(folder / "questions.yaml")
+        talks = read(folder / "conversations.yaml") if (folder / "conversations.yaml").exists() else []
+        for e in check_tests({"questions": questions, "cases": cases, "conversations": talks}):
+            print("  ERROR", e)
+            bad += 1
         for case in cases:
             result, rule, department = gate(model, cards, state, case)
             ok, spoken = result == case["expect"] and department == case.get("to"), ""
@@ -414,7 +432,6 @@ def main():
                 ok = card is not None and all(any(w in card["answer"] for w in t.split("|")) for t in q["must"]) and not any(t in card["answer"] for t in q["must_not"])
             right += ok
             print(f"  {'ok   ' if ok else 'WRONG'} {q['market']}/{q['language']} question {q.get('card', 'nobody knows'):28} {q['asks']}")
-        talks = read(folder / "conversations.yaml") if (folder / "conversations.yaml").exists() else []
         for t in talks:
             found = play(in_market(cards, state["customer"][t["customer"]]["market"]), t)
             wanted = (t["rule"], t["expect"]) if t["expect"] != "nothing" else None

@@ -1,0 +1,79 @@
+"""Whether a reply says what a test looks for: names, and figures with their unit in the languages of the customers. The words are in knowledge/units.yaml."""
+import functools
+import re
+import types
+import unicodedata
+
+from assistant.loading import FOLDER, check
+
+# Names that each language writes in its own way
+NAMES = {"mediator": r"m[eé]diat", "Banco de España": r"banco de españa|banc d.espanya|espainiako bank"}
+NUMBER = r"(?<![\d.])(\d+(?:\.\d+)?)(?!\d|\.\d)"
+
+
+def plain(text):
+    """26.375 %, 26,375 % and % 26,375 are the same; so are 1,000, 1.000 and 1 000."""
+    text = re.sub(r"(\d)[.,\s\u00a0\u202f'](?=\d{3}(?!\d))", r"\1", text)
+    return re.sub(r"(\d),(\d)", r"\1.\2", text).lower()
+
+
+def simple(text):
+    """Without accents, capitals, hyphens in words, marks of format or double spaces."""
+    text = "".join(c for c in unicodedata.normalize("NFD", plain(text)) if not unicodedata.combining(c))
+    text = re.sub(r"(?<=\w)[-\u2010\u2011](?=[^\W\d])", " ", re.sub(r"[*_`]", "", text))
+    return " ".join(text.split())
+
+
+def any_of(words):
+    """Longest first, so that "working days" is not taken for "days". An * at the end is any ending."""
+    return "|".join(re.escape(w).replace(r"\*", r"\w*") for w in sorted(words, key=len, reverse=True))
+
+
+@functools.cache
+def words():
+    """units.yaml, ready to look things up."""
+    read, w = check.read(FOLDER / "units.yaml"), types.SimpleNamespace()
+    w.unit = {simple(x).replace(" *", "*") + ("*" if x.endswith("*") else ""): unit for unit, group in read["units"].items() for x in group}
+    w.before = {simple(x): unit for unit, group in read["before"].items() for x in group}
+    w.number = {simple(form): n for group in read["numbers"].values() for n, forms in enumerate(group, 1) for form in forms.split("/")}
+    bigger = {f"{simple(ten)} {simple(form)}" for language, tens in read["bigger"].items() for ten in tens for forms in read["numbers"][language] for form in forms.split("/")}
+    w.phrases = re.compile(rf"(?<!\w)(?:{any_of({*w.number, *bigger})})(?!\w)")
+    last = {simple(form) for language in read["one_goes_after"] for form in read["numbers"][language][0].split("/")}
+    joins = any_of({simple(x) for x in read["between"]})
+    shared = rf"(?:\s?(?:[,–—-]|(?:{joins})(?:\s(?:{joins}))?\b)\s?\d+(?:\.\d+)?)*"
+    w.after = re.compile(rf"{NUMBER}{shared}(?:\s?\([^)]{{1,30}}\))?\s?({any_of(w.unit)})(?!\w)")
+    w.ahead = re.compile(rf"(?<!\d)(?<!\d\s)(?<!\w)({any_of(w.before)})\s?{NUMBER}")
+    w.one = re.compile(rf"(?<!\w)({any_of(w.unit)})\s(?:{any_of(last)})(?!\w)")
+    return w
+
+
+def unit_of(word):
+    w = words()
+    return w.unit.get(word) or w.unit[max((x for x in w.unit if x.endswith("*") and word.startswith(x[:-1])), key=len)]
+
+
+def figures(text):
+    """The figures with a unit that a text gives: {(14.0, "day")}. From one to thirty, also those written in words."""
+    w, text = words(), simple(text)
+    found = {(1.0, unit_of(m[1])) for m in w.one.finditer(text)}
+    text = w.phrases.sub(lambda m: str(w.number.get(m[0], "#")), text)
+    start = 0
+    while m := w.after.search(text, start):       # one by one, because those of "19, 21 y 23 %" overlap
+        found.add((float(m[1]), unit_of(m[2])))
+        start = m.end(1)
+    return found | {(float(m[2]), w.before[m[1]]) for m in w.ahead.finditer(text)}
+
+
+def says(text, wanted):
+    if "|" in wanted:
+        return any(says(text, w) for w in wanted.split("|"))
+    if wanted in NAMES:
+        return bool(re.search(NAMES[wanted], text, re.I))
+    if with_unit := figures(wanted):
+        return with_unit <= figures(text)
+    number = re.search(NUMBER, plain(wanted))
+    if number:
+        return bool(re.search(rf"(?<![\d.]){re.escape(number[1])}(?!\d|\.\d)", plain(text)))
+    if simple(wanted) in words().number:        # "ten" is not in "attention"
+        return bool(re.search(rf"(?<!\w){re.escape(simple(wanted))}(?!\w)", simple(text)))
+    return wanted.lower() in text.lower()

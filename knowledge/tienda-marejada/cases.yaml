@@ -1,4 +1,4 @@
-- {language: es, says: "Quiero devolver la lámpara", action: request-return, target: o1, customer: elsa, parameter: {why: no encaja}, verification: basic, confirmed: true, expect: allowed}
-- {language: es, says: "La silla se ha roto, quiero devolverla", action: request-return, target: o2, customer: elsa, parameter: {why: rota}, verification: basic, confirmed: true, expect: denied, to: returns, human_language: es}
-- {language: pt, says: "Quero devolver a cadeira", action: request-return, target: o3, customer: rui, parameter: {why: não gosto}, verification: basic, confirmed: true, expect: allowed}
-- {agent: es-returns, language: es, says: "Open the warranty for the chair", action: open-warranty, target: o2, customer: elsa, parameter: {fault: broken leg}, verification: strong, confirmed: true, expect: allowed}
+- {id: request-return-es-es, language: es, says: "Quiero devolver la lámpara", action: request-return, target: o1, customer: elsa, parameter: {why: no encaja}, verification: basic, confirmed: true, expect: allowed}
+- {id: request-return-es-es-2, language: es, says: "La silla se ha roto, quiero devolverla", action: request-return, target: o2, customer: elsa, parameter: {why: rota}, verification: basic, confirmed: true, expect: denied, to: returns, human_language: es}
+- {id: request-return-pt-pt, language: pt, says: "Quero devolver a cadeira", action: request-return, target: o3, customer: rui, parameter: {why: não gosto}, verification: basic, confirmed: true, expect: allowed}
+- {id: agent-open-warranty-es-es, agent: es-returns, language: es, says: "Open the warranty for the chair", action: open-warranty, target: o2, customer: elsa, parameter: {fault: broken leg}, verification: strong, confirmed: true, expect: allowed}
