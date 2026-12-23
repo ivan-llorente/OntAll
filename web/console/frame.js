@@ -6,7 +6,7 @@ export const make = (tag, cls, ...inside) => { const e = document.createElement(
 const stored = key => { try { return localStorage.getItem(key); } catch { return null; } };     // a browser may forbid it: then nothing is remembered
 const store = (key, value) => { try { value ? localStorage.setItem(key, value) : localStorage.removeItem(key); } catch { /* not remembered */ } };
 const asked = () => new URLSearchParams(location.search).get("company");
-const address = path => `${path}?company=${encodeURIComponent(company)}`;
+const address = (path, more = {}) => `${path}?${new URLSearchParams({ ...Object.fromEntries(Object.entries(more).filter(([, v]) => v)), company })}`;     // `more`: what else the page needs to open the same again
 
 let company, companies = {}, person = null, turn = 0;
 
@@ -83,21 +83,22 @@ async function show() {     // the page of the address, for the person chosen
       document.title = `${title} · ${companies[company]}`;
     }
     const page = await import(`/console/${screen || "home"}.js`), box = make("div");
-    await page.show(box, { call, make, address, visit, me }, ...rest);
+    await page.show(box, { call, make, address, visit, me, options, say: text => { $("said").textContent = text; } }, ...rest);
     if (now !== turn) return;
     $("main").replaceChildren(...box.childNodes);
     $("said").textContent = `${$("main").querySelector("h1")?.textContent || title}. You are ${me.name}.`;
   } catch (e) { if (now === turn) tell(title, e.message, [400, 403].includes(e.status) ? null : show); }
 }
 
-export function visit(path) { history.pushState(null, "", address(path)); $("main").focus(); return show(); }
+export function visit(path, more) { history.pushState(null, "", address(path, more)); $("main").focus(); return show(); }
 
 $("person").onchange = () => { person = $("person").value || null; store(`console-person-${company}`, person); show(); };
 $("company").onchange = () => { history.pushState(null, "", `/console?company=${encodeURIComponent($("company").value)}`); begin(); };
 document.addEventListener("click", e => {     // links to pages of the console do not reload it
   const a = e.target.closest?.("a[href^='/console']");
   if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-  e.preventDefault(); visit(new URL(a.href).pathname);
+  const to = new URL(a.href);
+  e.preventDefault(); visit(to.pathname, Object.fromEntries(to.searchParams));
 });
 addEventListener("popstate", () => asked() === company ? show() : begin());
 begin();

@@ -54,13 +54,18 @@ class Company:
     def department(self, dep, language):
         return self.languages.get("departments", {}).get(dep, {}).get(language) or self.cards["department"][dep]["name"]
 
+    @staticmethod
+    def map_line(key, topic):
+        """What the map says of a topic: all that the assistant knows of it before opening it."""
+        return f"- `{key}`: {topic['name']}. {topic['covers']}. About: {', '.join(topic['_concepts'])}"
+
     def map(self, market, assistant):
         """The table of contents that goes in the prompt: what exists and how customers call it, without the answers."""
         topics, lines = self.group(market, assistant, "topic") if self.has_index(market, assistant) else {}, []
         lines.append("Topics" if topics else "Teams. There are too many topics to list: use find_topics")
         for dep, d in self.group(market, assistant, "department").items():
             lines.append(f"{d['name']} ({dep}): {d['covers']}")
-            lines += [f"- `{k}`: {t['name']}. {t['covers']}. About: {', '.join(t['_concepts'])}" for k, t in topics.items() if t["_dep"] == dep]
+            lines += [self.map_line(k, t) for k, t in topics.items() if t["_dep"] == dep]
         lines.append("\nWhat each thing is, and how customers call it")
         products = self.group(market, assistant, "product").values()
         for key, c in self.group(market, assistant, "concept").items():
