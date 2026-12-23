@@ -1,7 +1,9 @@
 # effects: what the simulated systems do when an action is allowed. "$x" is a parameter; {add: n} adds.
 # examples: messages that the web page suggests for each customer.
+# chat: the teams that the buttons of the customer's page call. `urgent`, the one of "Theft or fraud": without it there is no such button. `unsure`, when the customer does not know which team.
 # settings: optional, other starting values for the company, such as "trace.days: 30". The keys and their choices are in assistant/settings.py.
 banco-alisio:
+  chat: {urgent: security, unsure: customer-care}
   effects:
     return-direct-debit: {state: returned}
     close-account: {state: closed}
@@ -32,6 +34,7 @@ banco-alisio:
     ines: ["Ligaram-me do banco e dei-lhes o código que recebi", "Devolvam o débito do ginásio", "Quero cancelar a transferência para o Rui"]
     aoife: ["Can I pay my friend with just his mobile number?", "How much does the Vela account cost?"]
 tienda-marejada:
+  chat: {unsure: orders}
   effects:
     change-address: {address: $address}
     cancel-order: {state: cancelled}

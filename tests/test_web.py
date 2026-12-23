@@ -27,13 +27,13 @@ def get(db):
 
 def test_every_page_is_the_same_frame(get):
     frame = (server.WEB / "index.html").read_text(encoding="utf-8")
-    for path in (*(f"/{name}" for name in (*api.SECTIONS, *api.INSIDE)), "/profile", "/drafts/12?kind=article", "/chat/lucia", "/experiments/12?against=3", "/content/article/a.b?company=tienda-marejada", "/cases/"):
+    for path in (*(f"/{name}" for name in (*api.SECTIONS, *api.INSIDE)), "/profile", "/drafts/12?kind=article", "/bench/lucia", "/experiments/12?against=3", "/content/article/a.b?company=tienda-marejada", "/cases/"):
         assert get(path) == (200, "text/html", frame), path
     assert get("/nothing") == get("/evaluate.py") == (404, "text/html", frame)       # which says that there is no such page
 
 
 @pytest.mark.parametrize("old, new", [
-    ("/", "/chat"), ("/?company=x", "/chat?company=x"), ("/agent", "/cases"), ("/agent/", "/cases"), ("/console", "/profile"), ("/console?company=x", "/profile?company=x"),
+    ("/", "/bench"), ("/?company=x", "/bench?company=x"), ("/agent", "/cases"), ("/agent/", "/cases"), ("/console", "/profile"), ("/console?company=x", "/profile?company=x"),
     ("/console/content", "/content"), ("/console/content/topic/a.b?company=x&market=ES", "/content/topic/a.b?company=x&market=ES"), ("/how-it-works.html", "/how-it-works"),
     ("/console//example.com", "/example.com")])      # never to another site
 def test_the_earlier_addresses_still_lead_to_their_page(get, old, new):

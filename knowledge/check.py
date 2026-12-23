@@ -3,6 +3,7 @@ action gate and its questions against the cards; writes a readable version.
 Usage: python3 check.py [folder]   (needs PyYAML)"""
 import datetime
 import pathlib
+import re
 import sys
 
 import yaml
@@ -194,7 +195,7 @@ def check_cards(model, cards):
     return errors
 
 
-def check_languages(cards, company, languages):
+def check_languages(cards, company, languages, model):
     known, errors = set(languages["languages"]), []
     for code, m in company["markets"].items():
         used = {*m["languages"], *m["human_languages"], m["main"]}
@@ -214,6 +215,24 @@ def check_languages(cards, company, languages):
         gaps = {frozenset(p for p in ("{action}", "{department}") if p in str(t)) for t in texts.values()}
         if len(gaps) > 1:
             errors.append(f"approved text {name}: not all languages have the same blanks")
+    if model.get("interface_texts"):      # the releases from before the customer's page have none
+        errors += check_interface(company, languages, model["interface_texts"], known)
+    return errors
+
+
+def check_interface(company, languages, wanted, known):
+    """The texts of the customer's page: all of them, in every language, with the blanks that code fills in."""
+    texts, countries = languages.get("interface_texts") or {}, languages.get("markets") or {}
+    errors = [f"interface text {name}: nothing uses it" for name in sorted(texts.keys() - wanted.keys() - {"native_review"})]
+    errors += [f"interface text native_review: missing in {x}" for x in sorted(known - (texts.get("native_review") or {}).keys())]
+    errors += [f"market {m}: no name in {x}" for m in company["markets"] for x in sorted(known - (countries.get(m) or {}).keys())]
+    for name, blanks in wanted.items():
+        own = texts.get(name) or {}
+        for x in sorted(known):
+            if not isinstance(own.get(x), str) or not own[x].strip():
+                errors.append(f"interface text {name}: missing in {x}")
+            elif set(re.findall(r"\{(\w+)\}", own[x])) != set(blanks):
+                errors.append(f"interface text {name}: in {x} its blanks are not {', '.join(blanks) or 'none'}")
     return errors
 
 
@@ -400,7 +419,7 @@ def main():
         markets, languages = company["markets"], read(folder / "languages.yaml")
         cards, errors = load(folder)
         errors += [f"topic {t}: no articles" for t in cards["topic"] if not any(a.get("topic") == t for a in cards["article"].values())]
-        errors += check_variants(model, cards, markets) + check_languages(cards, company, languages)
+        errors += check_variants(model, cards, markets) + check_languages(cards, company, languages, model)
         for market in markets:
             errors += [f"[{market}] {e}" for e in check_cards(model, in_market(cards, market))]
         print(f"{company['name']}: {len(markets)} markets, {len(languages['languages'])} languages, "

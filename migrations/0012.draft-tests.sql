@@ -1,4 +1,4 @@
--- depends: 0010.finding
+-- depends: 0011.customers-page
 
 -- Whether a draft improves what is published: each test asks the same in both contents. Its phrases are in finding_run and finding_result.
 create table draft_test (

@@ -42,6 +42,7 @@ export function event(e, address) {
   const [by, title, text, tag] = {
     topic: ["model", `Opened the topic ${words(e.topic)}`, (e.cards || []).join(", ")],
     search: ["model", `Looked for topics: ${e.words}`, (e.topics || []).join(", ")],
+    sources: ["model", e.used?.length ? `Says that it rests on: ${e.used.map(x => x.id).join(", ")}` : "Does not say what it rests on", e.refused?.length ? `Not shown, because it had not opened them: ${e.refused.join(", ")}` : ""],
     data: ["data", "Read the customer's data", (e.read || []).join(", ")],
     decision: ["code", "Decided", `${thing}. Rule: ${words(e.rule)}${e.to ? `. Goes to ${words(e.to)}` : ""}`, [/^(needs|to)_/.test(e.result) ? "wait" : e.result === "allowed" ? "good" : "bad", capital(words(e.result || ""))]],
     done: ["code", "Action done", thing, ["good", "Done"]],

@@ -27,6 +27,10 @@ class Session:
     escalated: list = dataclasses.field(default_factory=list)     # rules that already passed the conversation to one
     handed: bool = False                                          # somebody already has a case, for whatever reason
     unseen: list = dataclasses.field(default_factory=list)        # what was said without the agent, to tell it next time
+    heard: int = 0                                                # how many of the sentences in conversation.aside have gone to `unseen`
+    language_fixed: str | None = None                             # the one the customer chose. Without it, replies follow the one they write in
+    opened: list = dataclasses.field(default_factory=list)        # every topic opened in the conversation
+    looked: list = dataclasses.field(default_factory=list)        # those of the last message that opened any
 
     @property
     def assistant(self):
@@ -160,7 +164,7 @@ class Gate(HookProvider):
         event.cancel_tool = as_json({"done": False, "decision": d["result"], "tell_the_customer": say, "passed_to": d["department"]})
 
     def use_language(self, language):
-        if language in self.company.languages["languages"]:
+        if not self.session.language_fixed and language in self.company.languages["languages"]:
             self.session.language = language
 
     def carry_out(self, action, use_id):
@@ -188,6 +192,9 @@ class Gate(HookProvider):
         self.session.handed = True
         self.tell("handover", case=key, to=department, reason=reason)
         if not self.session.agent:    # word for word, added by code after the model's own message
-            self.notices.append(self.text("handover", department=self.company.department(department, self.session.language)))
-            if isinstance(case["human_language"], list):
-                self.notices.append(self.text("human_language"))
+            self.notices += self.passed(department, case)
+
+    def passed(self, department, case):
+        """The approved texts for whoever has just been passed to a person."""
+        texts = [self.text("handover", department=self.company.department(department, self.session.language))]
+        return texts + ([self.text("human_language")] if isinstance(case["human_language"], list) else [])

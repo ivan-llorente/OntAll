@@ -170,7 +170,7 @@ def cards_with(db, draft, release):
 
 def _problems(documents, cards, edits):
     info, model, errors = documents["company"], documents["model"], {}
-    for error in check.check_variants(model, cards, info["markets"]) + check.check_languages(cards, info, documents["languages"]):
+    for error in check.check_variants(model, cards, info["markets"]) + check.check_languages(cards, info, documents["languages"], model):
         errors[error] = []
     for market in info["markets"]:
         for error in check.check_cards(model, check.in_market(cards, market)):
