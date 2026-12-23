@@ -78,12 +78,31 @@ class Systems:
         self.db.run("insert into to_sign (key, space, action, target, parameters) values (%s, %s, %s, %s, %s) on conflict do nothing",
                     key, self.space, action["id"], target, as_jsonb(parameters))
 
+    def last_reply(self, conversation):
+        """What the assistant said last in its own words, with the pieces that it used."""
+        row = self.db.one("select body from event where conversation = %s and body->>'kind' = 'reply' and body->>'reply' <> '' order by id desc limit 1", conversation)
+        return row and row["body"]
+
     def save_case(self, conversation, same, package):
         """Returns the case's id, or None if this conversation had already passed the same thing."""
         key = uuid.uuid4().hex[:12]
         new = self.db.run("insert into support_case (id, space, conversation, same, body) values (%s, %s, %s, %s, %s) on conflict do nothing",
                           key, self.space, conversation, same, as_jsonb(package))
         return key if new else None
+
+    def pass_once(self, conversation, same, package, urgent=False):
+        """Saves a case unless somebody already has the conversation: with one is enough. Something urgent only stops if that same team already has it as urgent.
+        Returns the id of the new case, or None, and the team that has it. Two presses at once take turns."""
+        with self.db.tx() as c:
+            c.execute("select pg_advisory_xact_lock(7263, hashtext(%s))", (conversation,))
+            earlier = [r["body"] for r in c.execute("select body from support_case where conversation = %s order by at desc", (conversation,)).fetchall()]
+            has = next((b for b in earlier if not urgent or b["department"] == package["department"] and (b["escalation"] or {}).get("urgent")), None)
+            if has:
+                return None, has["department"]
+            key = uuid.uuid4().hex[:12]
+            new = c.execute("insert into support_case (id, space, conversation, same, body) values (%s, %s, %s, %s, %s) on conflict do nothing",
+                            (key, self.space, conversation, same, as_jsonb(package))).rowcount
+            return key if new else None, package["department"]
 
     def case(self, key):
         row = self.db.one("select body from support_case where space = %s and id = %s", self.space, key)
@@ -95,4 +114,4 @@ class Systems:
         return {r["id"]: r["body"] for r in self.db.all("select id, body from support_case where space = %s order by at desc limit 50", self.space)}
 
     def log(self, conversation, event):
-        self.db.run("insert into event (space, conversation, body) values (%s, %s, %s)", self.space, conversation, as_jsonb(event))
+        return self.db.one("insert into event (space, conversation, body) values (%s, %s, %s) returning id", self.space, conversation, as_jsonb(event))["id"]

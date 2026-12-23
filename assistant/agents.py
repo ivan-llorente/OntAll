@@ -26,15 +26,19 @@ COMMON = """- Answer only from the topics you open and the customer's data. If t
 CUSTOMER = """You are the customer service assistant of {company}. The customer is from {market}.
 
 Rules
-- Write in the language of the customer's last message ({languages}). Keep product names and official bodies as they are.
+- {language} Keep product names and official bodies as they are.
 - Read the customer's data before talking about their products or acting on them. You can only help with what appears there.
 - If they ask for a person, or accept one that was offered, use pass_to_team.
 - If they are upset, unwell or in trouble, begin with one short and calm sentence that shows you have understood. Do not argue, do not give medical or legal advice, and do not offer a person yourself: code does it when it is time.
+- When you write the answer, call sources_used in the same message, after the text, with the articles and products that it rests on. That ends your turn. If it rests on none, do not call it.
 - A part that begins with [From the system] is not theirs: it tells what happened in the chat without you.
 {common}
 
 Map of what you can open
 {map}"""
+
+WRITES_IN = "Write in the language of the customer's last message ({languages})."
+CHOSE = "The customer chose to be answered in {language}: write in {language}, also what they have to confirm, whatever language they write in."
 
 HUMAN_AGENT = """You help a human agent of {company} with a case that the customer's chat could not close. You talk to the agent, not to the customer. The customer is from {market}.
 
@@ -102,6 +106,8 @@ def build(company, systems, session, tell, model, case=None):
 
     def open_topic(given, _):
         found = company.topic(market, who, given["topic"])
+        if found and given["topic"] not in session.opened:
+            session.opened.append(given["topic"])
         tell("topic", topic=given["topic"], cards=[c for kind, group in (found or {}).items() if kind != "department" for c in group])
         return found or "There is no such topic. Use one from the map."
 
@@ -114,6 +120,16 @@ def build(company, systems, session, tell, model, case=None):
         found = company.customer_data(systems.customer_things(session.customer), market, who)
         tell("data", read=[f"{kind} {key}" for kind, group in found.items() for key in group])
         return found
+
+    def sources_used(given, _):
+        """The model says what its reply rests on, and code only believes what it has opened. If the reply is already written, this ends the turn without calling the model again."""
+        known, ids = company.usable(market, who, session.opened), given.get("ids")
+        ids = list(dict.fromkeys(str(x) for x in ids)) if isinstance(ids, list) else []
+        tell("sources", used=[{"kind": kind, "id": id} for id in ids for kind in known.get(id, [])], refused=[id for id in ids if id not in known])
+        said = agent.messages[-1]["content"]
+        if any(b.get("text", "").strip() for b in said) and sum("toolUse" in b for b in said) == 1:
+            agent.cancel(after_current_tools=True)
+        return "Noted. If the customer still has no answer, write it now."
 
     def pass_to_team(given, _):
         gate.use_language(given["language"])
@@ -132,6 +148,10 @@ def build(company, systems, session, tell, model, case=None):
              {"department": {"type": "string", "enum": list(departments)}, "reason": {"type": "string", "enum": ["no_answer", "customer_asks"]},
               "language": language, "case_in_english": summary}, pass_to_team)]
 
+    if not session.agent:
+        tools.append(tool("sources_used", "Says which articles and products your answer rests on. Call it in the same message as the answer, after its text.",
+                          {"ids": {"type": "array", "items": {"type": "string"}, "description": "Their ids, as they appear in the topics you opened. Only those that hold what you say"}}, sources_used))
+
     if not listed:
         tools.insert(0, tool("find_topics", "Finds which topics to open. It looks in their names and questions, which are in English.",
                              {"words": {"type": "string", "description": "In English, the words that such a topic would use, with synonyms"}}, find_topics))
@@ -145,7 +165,8 @@ def build(company, systems, session, tell, model, case=None):
         note = " NOT offered in this market: call it anyway if the customer asks for it, and code will answer." if a["id"] in gone else ""
         tools.append(tool(name, f"{a['name']}. Effect: {a['effect']}.{note}", properties, lambda _, use_id, a=a: gate.carry_out(a, use_id), optional=a["parameters"]))
 
-    values = {"company": company.info["name"], "market": company.info["markets"][market]["name"], "languages": ", ".join(languages.values()),
+    values = {"company": company.info["name"], "market": company.info["markets"][market]["name"],
+              "language": CHOSE.format(language=languages[session.language_fixed]) if session.language_fixed else WRITES_IN.format(languages=", ".join(languages.values())),
               "common": COMMON, "map": company.map(market, who)}
     if session.agent:
         prompt = HUMAN_AGENT.format(**values, case=as_json(case or "None yet"), agent=as_json(systems.agent(session.agent)))
@@ -153,4 +174,5 @@ def build(company, systems, session, tell, model, case=None):
         prompt = CUSTOMER.format(**values)
     agent = Agent(model=model, system_prompt=prompt, tools=tools, hooks=[gate], callback_handler=None, tool_executor=SequentialToolExecutor(),
                   session_manager=SnapshotSessionManager(session.id, storage=Snapshots(systems.db)))
+    agent.system_prompt = prompt      # Strands brings back the one of the first message, and the customer may have chosen a language since
     return agent, gate

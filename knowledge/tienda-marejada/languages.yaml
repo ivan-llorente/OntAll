@@ -13,3 +13,53 @@ approved_texts:
   confirm: {en: "Please confirm: {action}. Shall I go ahead?", es: "Confírmalo, por favor: {action}. ¿Lo hago?", pt: "Confirme, por favor: {action}. Posso avançar?"}
   handover: {en: "I'm passing you to {department}. They already have what you told me.", es: "Te paso con {department}. Ya tienen lo que me has contado.", pt: "Vou passar para {department}. Já têm o que me contou."}
   human_language: {en: "The team doesn't speak your language. Another language, or automatic translation?", es: "El equipo no habla tu idioma. ¿Otro idioma o traducción automática?", pt: "A equipa não fala a sua língua. Outra língua ou tradução automática?"}
+
+# Countries, as the customer's page names them. Drafted by an AI, not reviewed by native speakers.
+markets:
+  ES: {en: Spain, es: España, pt: Espanha}
+  PT: {en: Portugal, es: Portugal, pt: Portugal}
+
+# The texts of the customer's page, /chat. The model never writes them. Which ones there must be, and their blanks, is in model.yaml.
+interface_texts:
+  native_review: {en: false, es: false, pt: false}
+  language_name: {en: "English", es: "Español", pt: "Português"}
+  hello: {en: "Hello. I am an artificial intelligence assistant, not a person. I can make mistakes. You can ask for a person whenever you want.", es: "Hola. Soy un asistente de inteligencia artificial, no una persona. Puedo equivocarme. Puedes pedir hablar con una persona cuando quieras.", pt: "Olá. Sou um assistente de inteligência artificial, não uma pessoa. Posso enganar-me. Pode pedir para falar com uma pessoa sempre que quiser."}
+  assistant: {en: "AI assistant", es: "Asistente de IA", pt: "Assistente de IA"}
+  you: {en: "You", es: "Tú", pt: "Você"}
+  contract: {en: "Contract in {market}", es: "Contrato: {market}", pt: "Contrato: {market}"}
+  write: {en: "Write your message", es: "Escribe tu mensaje", pt: "Escreva a sua mensagem"}
+  send: {en: "Send", es: "Enviar", pt: "Enviar"}
+  writing: {en: "The assistant is writing", es: "El asistente está escribiendo", pt: "O assistente está a escrever"}
+  failed: {en: "I could not answer. Try again, or ask for a person.", es: "No he podido responder. Inténtalo otra vez o pide hablar con una persona.", pt: "Não consegui responder. Tente outra vez ou peça para falar com uma pessoa."}
+  language: {en: "Language", es: "Idioma", pt: "Idioma"}
+  my_language: {en: "The one I write in", es: "El que uso al escribir", pt: "O que uso ao escrever"}
+  close: {en: "Close", es: "Cerrar", pt: "Fechar"}
+  person: {en: "Person", es: "Persona", pt: "Pessoa"}
+  ask_person: {en: "Talk to a person", es: "Hablar con una persona", pt: "Falar com uma pessoa"}
+  which_team: {en: "Which team do you want to talk to?", es: "¿Con qué equipo quieres hablar?", pt: "Com que equipa quer falar?"}
+  not_sure: {en: "I do not know", es: "No lo sé", pt: "Não sei"}
+  already: {en: "Your request is already with a person: {department}. You do not need to ask again.", es: "Tu petición ya la tiene una persona: {department}. No hace falta que la repitas.", pt: "O seu pedido já está com uma pessoa: {department}. Não precisa de o repetir."}
+  hours: {en: "People available: {hours}", es: "Atienden personas: {hours}", pt: "Atendimento por pessoas: {hours}"}
+  all_day: {en: "24 hours", es: "24 horas", pt: "24 horas"}
+  theft: {en: "Theft or fraud", es: "Robo o fraude", pt: "Roubo ou fraude"}
+  theft_ask: {en: "Do you want to talk to {department} now?", es: "¿Quieres hablar ahora con {department}?", pt: "Quer falar agora com {department}?"}
+  yes_now: {en: "Yes, now", es: "Sí, ahora", pt: "Sim, agora"}
+  not_now: {en: "Not now", es: "Ahora no", pt: "Agora não"}
+  confirm_yes: {en: "Yes, go ahead", es: "Sí, hazlo", pt: "Sim, avance"}
+  confirm_no: {en: "Do nothing", es: "No hacer nada", pt: "Não fazer nada"}
+  verify: {en: "Confirm in the app that it is you.", es: "Confirma en la app que eres tú.", pt: "Confirme na app que é você."}
+  verify_yes: {en: "I confirm in the app (simulation)", es: "Confirmo en la app (simulación)", pt: "Confirmo na app (simulação)"}
+  verify_fail: {en: "It fails (simulation)", es: "Falla (simulación)", pt: "Falha (simulação)"}
+  source: {en: "Where it comes from", es: "De dónde sale", pt: "De onde vem"}
+  looked_at: {en: "It looked at: {topics}", es: "Ha consultado: {topics}", pt: "Consultou: {topics}"}
+  original: {en: "The original is in English.", es: "El original está en inglés.", pt: "O original está em inglês."}
+  reviewed: {en: "Reviewed on {date}.", es: "Revisado el {date}.", pt: "Revisto em {date}."}
+  public_source: {en: "Open the public source", es: "Abrir la fuente pública", pt: "Abrir a fonte pública"}
+  simpler: {en: "Say it more simply", es: "Dilo más fácil", pt: "Diga de forma mais simples"}
+  not_right: {en: "Not right", es: "No es correcto", pt: "Não está correto"}
+  what_wrong: {en: "What is wrong?", es: "¿Qué está mal?", pt: "O que está errado?"}
+  not_true: {en: "It is not true", es: "No es verdad", pt: "Não é verdade"}
+  no_answer: {en: "It does not answer me", es: "No me responde", pt: "Não responde à minha pergunta"}
+  not_clear: {en: "I do not understand it", es: "No lo entiendo", pt: "Não percebo"}
+  note: {en: "Note, if you wish", es: "Nota, si quieres", pt: "Nota, se quiser"}
+  thanks: {en: "Thank you. A person will look at it. Do you want to talk to somebody now?", es: "Gracias. Lo mirará una persona. ¿Quieres hablar con alguien ahora?", pt: "Obrigado. Uma pessoa vai ver isto. Quer falar com alguém agora?"}

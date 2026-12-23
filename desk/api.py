@@ -9,17 +9,17 @@ from .errors import Changed, Mistake, NotAllowed
 # The pages of the web: the name of each one, which is also its address, and the permissions that open it: any of them, in any place.
 # None: everybody, also without having said who they are. Those that are not in READY are not built yet, and nobody sees them in the menu.
 SECTIONS = {
-    "chat": ("Chat", None), "cases": ("Cases", None),
+    "bench": ("Test bench", None), "cases": ("Cases", None),
     "content": ("Content", ["read"]), "sources": ("Sources", ["read"]),
     "inbox": ("Inbox", ["sign_as_owner", "sign_as_market", "sign_as_risk", "sign_as_actions"]), "history": ("History", ["read"]),
     "quality": ("What to fix", ["sign_test", "sign_as_owner"]), "experiments": ("Experiments", None),
     "policies": ("Policies", ["read"]), "autonomy": ("Autonomy", ["read"]), "access": ("Access", ["give_access", "export"]), "settings": ("Settings", ["read"]),
     "how-it-works": ("How it works", None)}
 INSIDE = {"drafts": ("Drafts", ["read"], "content")}     # pages inside another one, that is the last value. They are not in the menu
-READY = {"chat", "cases", "content", "experiments", "how-it-works"}     # each one needs web/<section>.js
+READY = {"bench", "cases", "content", "experiments", "how-it-works"}     # each one needs web/<section>.js
 
 # The menu of the header, in its order. A group with more than one page built shows them at the side of each of them
-MENU = {"Chat": ["chat"], "Cases": ["cases"], "Content": ["content", "sources"], "Review": ["inbox", "history"], "Quality": ["quality", "experiments"],
+MENU = {"Test bench": ["bench"], "Cases": ["cases"], "Content": ["content", "sources"], "Review": ["inbox", "history"], "Quality": ["quality", "experiments"],
         "Rules": ["policies", "autonomy", "access", "settings"], "How it works": ["how-it-works"]}
 
 

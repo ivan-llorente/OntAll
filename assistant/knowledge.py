@@ -116,6 +116,32 @@ class Company:
         }
         return {k: v for k, v in found.items() if v}
 
+    def usable(self, market, assistant, topics):
+        """The articles and products of those topics, which are what a reply can rest on: {id: [kinds]}. Internal ones are not in the customer's rows."""
+        found = {}
+        for key in topics:
+            opened = self.topic(market, assistant, key) or {}
+            for kind in ("article", "product"):
+                for id in opened.get(f"{kind}s", {}):
+                    found.setdefault(id, set()).add(kind)
+        return {id: sorted(kinds) for id, kinds in found.items()}
+
+    def pieces(self, market, assistant, used):
+        """What the customer may see of the pieces that a reply used: [{kind, id}]. The text is the one of their country, as it was written."""
+        found = []
+        for u in used:
+            row = self.db.one("""select c.body, s.body as whole from card c join source_card s using (release, kind, id)
+                where c.release = %s and c.market = %s and c.assistant = %s and c.kind = %s and c.id = %s""", self.release, market, assistant, u["kind"], u["id"])
+            if not row:
+                continue
+            card, whole, field = row["body"], row["whole"], "answer" if u["kind"] == "article" else "description"
+            own = whole.get("by_market", {}).get(market, {})
+            sources = check.sources(own if "source" in own or field in own else whole)     # the common source does not prove what a country says apart
+            found.append({"name": card.get("name") or card["questions"][0], "text": card[field], "terms": card.get("terms") or {},
+                          "reviewed": own.get("reviewed") or whole.get("reviewed"),
+                          "links": [s["where"] for s in sources if s["where"].startswith(("https://", "http://"))]})
+        return found
+
     def customer_data(self, things, market, assistant):
         """The customer's own things. A reason code comes with the card that explains it."""
         concepts, reasons, hidden, result = self.group(market, assistant, "concept"), self.group(market, assistant, "reason"), self.hidden(assistant), {}

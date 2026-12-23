@@ -92,3 +92,97 @@ approved_texts:
     gl: "O equipo non fala o teu idioma. Prefires seguir noutro ou con tradución automática?"
     eu: "Taldeak ez du zure hizkuntza hitz egiten. Beste batean jarraitu nahi duzu, ala itzulpen automatikoarekin?"
     pt: "A equipa não fala a sua língua. Prefere continuar noutra ou com tradução automática?"
+
+# Countries, as the customer's page names them. Drafted by an AI, not reviewed by native speakers.
+markets:
+  ES: {en: Spain, de: Spanien, fr: Espagne, it: Spagna, es: España, ca: Espanya, gl: España, eu: Espainia, pt: Espanha}
+  DE: {en: Germany, de: Deutschland, fr: Allemagne, it: Germania, es: Alemania, ca: Alemanya, gl: Alemaña, eu: Alemania, pt: Alemanha}
+  FR: {en: France, de: Frankreich, fr: France, it: Francia, es: Francia, ca: França, gl: Francia, eu: Frantzia, pt: França}
+  IT: {en: Italy, de: Italien, fr: Italie, it: Italia, es: Italia, ca: Itàlia, gl: Italia, eu: Italia, pt: Itália}
+  PT: {en: Portugal, de: Portugal, fr: Portugal, it: Portogallo, es: Portugal, ca: Portugal, gl: Portugal, eu: Portugal, pt: Portugal}
+  IE: {en: Ireland, de: Irland, fr: Irlande, it: Irlanda, es: Irlanda, ca: Irlanda, gl: Irlanda, eu: Irlanda, pt: Irlanda}
+
+# The texts of the customer's page, /chat. The model never writes them. Which ones there must be, and their blanks, is in model.yaml.
+interface_texts:
+  native_review: {en: false, de: false, fr: false, it: false, es: false, ca: false, gl: false, eu: false, pt: false}
+  language_name: {en: English, de: Deutsch, fr: Français, it: Italiano, es: Español, ca: Català, gl: Galego, eu: Euskara, pt: Português}
+  # The notice that this is not a person. The law asks for it: do not shorten it.
+  hello:
+    en: "Hello. I am an artificial intelligence assistant, not a person. I can make mistakes. You can ask for a person whenever you want."
+    de: "Hallo. Ich bin ein Assistent mit künstlicher Intelligenz, kein Mensch. Ich kann Fehler machen. Sie können jederzeit nach einer Person fragen."
+    fr: "Bonjour. Je suis un assistant d'intelligence artificielle, pas une personne. Je peux me tromper. Vous pouvez demander à parler à une personne quand vous le souhaitez."
+    it: "Ciao. Sono un assistente di intelligenza artificiale, non una persona. Posso sbagliare. Puoi chiedere di parlare con una persona quando vuoi."
+    es: "Hola. Soy un asistente de inteligencia artificial, no una persona. Puedo equivocarme. Puedes pedir hablar con una persona cuando quieras."
+    ca: "Hola. Soc un assistent d'intel·ligència artificial, no una persona. Em puc equivocar. Pots demanar parlar amb una persona quan vulguis."
+    gl: "Ola. Son un asistente de intelixencia artificial, non unha persoa. Podo equivocarme. Podes pedir falar cunha persoa cando queiras."
+    eu: "Kaixo. Adimen artifizialeko laguntzaile bat naiz, ez pertsona bat. Huts egin dezaket. Nahi duzunean eska dezakezu pertsona batekin hitz egitea."
+    pt: "Olá. Sou um assistente de inteligência artificial, não uma pessoa. Posso enganar-me. Pode pedir para falar com uma pessoa sempre que quiser."
+  assistant: {en: AI assistant, de: KI-Assistent, fr: Assistant IA, it: Assistente IA, es: Asistente de IA, ca: "Assistent d'IA", gl: Asistente de IA, eu: AA laguntzailea, pt: Assistente de IA}
+  you: {en: You, de: Sie, fr: Vous, it: Tu, es: Tú, ca: Tu, gl: Ti, eu: Zu, pt: Você}
+  contract: {en: "Contract in {market}", de: "Vertrag: {market}", fr: "Contrat : {market}", it: "Contratto: {market}", es: "Contrato: {market}", ca: "Contracte: {market}", gl: "Contrato: {market}", eu: "Kontratua: {market}", pt: "Contrato: {market}"}
+  write: {en: Write your message, de: Schreiben Sie Ihre Nachricht, fr: Écrivez votre message, it: Scrivi il tuo messaggio, es: Escribe tu mensaje, ca: Escriu el teu missatge, gl: Escribe a túa mensaxe, eu: Idatzi zure mezua, pt: Escreva a sua mensagem}
+  send: {en: Send, de: Senden, fr: Envoyer, it: Invia, es: Enviar, ca: Envia, gl: Enviar, eu: Bidali, pt: Enviar}
+  writing: {en: The assistant is writing, de: Der Assistent schreibt, fr: "L'assistant écrit", it: "L'assistente sta scrivendo", es: El asistente está escribiendo, ca: "L'assistent està escrivint", gl: O asistente está escribindo, eu: Laguntzailea idazten ari da, pt: O assistente está a escrever}
+  failed:
+    en: "I could not answer. Try again, or ask for a person."
+    de: "Ich konnte nicht antworten. Versuchen Sie es noch einmal oder fragen Sie nach einer Person."
+    fr: "Je n'ai pas pu répondre. Réessayez ou demandez à parler à une personne."
+    it: "Non sono riuscito a rispondere. Riprova o chiedi di parlare con una persona."
+    es: "No he podido responder. Inténtalo otra vez o pide hablar con una persona."
+    ca: "No he pogut respondre. Torna-ho a provar o demana parlar amb una persona."
+    gl: "Non puiden responder. Téntao outra vez ou pide falar cunha persoa."
+    eu: "Ezin izan dut erantzun. Saiatu berriro edo eskatu pertsona batekin hitz egitea."
+    pt: "Não consegui responder. Tente outra vez ou peça para falar com uma pessoa."
+  language: {en: Language, de: Sprache, fr: Langue, it: Lingua, es: Idioma, ca: Idioma, gl: Idioma, eu: Hizkuntza, pt: Idioma}
+  my_language: {en: The one I write in, de: "Die, in der ich schreibe", fr: "Celle dans laquelle j'écris", it: Quella in cui scrivo, es: El que uso al escribir, ca: El que faig servir en escriure, gl: O que uso ao escribir, eu: Idazten dudana, pt: O que uso ao escrever}
+  close: {en: Close, de: Schließen, fr: Fermer, it: Chiudi, es: Cerrar, ca: Tanca, gl: Pechar, eu: Itxi, pt: Fechar}
+  # Passing to a person
+  person: {en: Person, de: Person, fr: Personne, it: Persona, es: Persona, ca: Persona, gl: Persoa, eu: Pertsona, pt: Pessoa}
+  ask_person: {en: Talk to a person, de: Mit einer Person sprechen, fr: Parler à une personne, it: Parla con una persona, es: Hablar con una persona, ca: Parla amb una persona, gl: Falar cunha persoa, eu: Hitz egin pertsona batekin, pt: Falar com uma pessoa}
+  which_team: {en: "Which team do you want to talk to?", de: "Mit welchem Team möchten Sie sprechen?", fr: "À quelle équipe souhaitez-vous parler ?", it: "Con quale team vuoi parlare?", es: "¿Con qué equipo quieres hablar?", ca: "Amb quin equip vols parlar?", gl: "Con que equipo queres falar?", eu: "Zein talderekin hitz egin nahi duzu?", pt: "Com que equipa quer falar?"}
+  not_sure: {en: I do not know, de: Ich weiß es nicht, fr: Je ne sais pas, it: Non lo so, es: No lo sé, ca: No ho sé, gl: Non o sei, eu: Ez dakit, pt: Não sei}
+  already:
+    en: "Your request is already with a person: {department}. You do not need to ask again."
+    de: "Ihre Anfrage liegt bereits bei einer Person: {department}. Sie müssen nicht noch einmal fragen."
+    fr: "Votre demande est déjà entre les mains d'une personne : {department}. Inutile de la refaire."
+    it: "La tua richiesta è già nelle mani di una persona: {department}. Non serve chiedere di nuovo."
+    es: "Tu petición ya la tiene una persona: {department}. No hace falta que la repitas."
+    ca: "La teva petició ja la té una persona: {department}. No cal que la repeteixis."
+    gl: "A túa petición xa a ten unha persoa: {department}. Non fai falta que a repitas."
+    eu: "Zure eskaera pertsona baten esku dago jada: {department}. Ez duzu berriro eskatu behar."
+    pt: "O seu pedido já está com uma pessoa: {department}. Não precisa de o repetir."
+  hours: {en: "People available: {hours}", de: "Personen erreichbar: {hours}", fr: "Personnes disponibles : {hours}", it: "Persone disponibili: {hours}", es: "Atienden personas: {hours}", ca: "Atenen persones: {hours}", gl: "Atenden persoas: {hours}", eu: "Pertsonen arreta: {hours}", pt: "Atendimento por pessoas: {hours}"}
+  all_day: {en: 24 hours, de: 24 Stunden, fr: 24 heures sur 24, it: 24 ore su 24, es: 24 horas, ca: 24 hores, gl: 24 horas, eu: 24 orduz, pt: 24 horas}
+  theft: {en: Theft or fraud, de: Diebstahl oder Betrug, fr: Vol ou fraude, it: Furto o frode, es: Robo o fraude, ca: Robatori o frau, gl: Roubo ou fraude, eu: Lapurreta edo iruzurra, pt: Roubo ou fraude}
+  theft_ask: {en: "Do you want to talk to {department} now?", de: "Möchten Sie jetzt mit {department} sprechen?", fr: "Voulez-vous parler maintenant à {department} ?", it: "Vuoi parlare adesso con {department}?", es: "¿Quieres hablar ahora con {department}?", ca: "Vols parlar ara amb {department}?", gl: "Queres falar agora con {department}?", eu: "{department} taldearekin hitz egin nahi duzu orain?", pt: "Quer falar agora com {department}?"}
+  yes_now: {en: "Yes, now", de: "Ja, jetzt", fr: "Oui, maintenant", it: "Sì, adesso", es: "Sí, ahora", ca: "Sí, ara", gl: "Si, agora", eu: "Bai, orain", pt: "Sim, agora"}
+  not_now: {en: Not now, de: Jetzt nicht, fr: Pas maintenant, it: Non ora, es: Ahora no, ca: Ara no, gl: Agora non, eu: Orain ez, pt: Agora não}
+  # Confirming, and proving who you are. The app is simulated, and the buttons say it.
+  confirm_yes: {en: "Yes, go ahead", de: "Ja, ausführen", fr: "Oui, allez-y", it: "Sì, procedi", es: "Sí, hazlo", ca: "Sí, fes-ho", gl: "Si, faino", eu: "Bai, egin", pt: "Sim, avance"}
+  confirm_no: {en: Do nothing, de: Nichts tun, fr: Ne rien faire, it: Non fare nulla, es: No hacer nada, ca: No facis res, gl: Non facer nada, eu: Ez egin ezer, pt: Não fazer nada}
+  verify: {en: "Confirm in the app that it is you.", de: "Bestätigen Sie in der App, dass Sie es sind.", fr: "Confirmez dans l'application que c'est bien vous.", it: "Conferma nell'app che sei tu.", es: "Confirma en la app que eres tú.", ca: "Confirma a l'app que ets tu.", gl: "Confirma na app que es ti.", eu: "Baieztatu aplikazioan zu zarela.", pt: "Confirme na app que é você."}
+  verify_yes: {en: "I confirm in the app (simulation)", de: "Ich bestätige in der App (Simulation)", fr: "Je confirme dans l'application (simulation)", it: "Confermo nell'app (simulazione)", es: "Confirmo en la app (simulación)", ca: "Ho confirmo a l'app (simulació)", gl: "Confirmo na app (simulación)", eu: "Aplikazioan baieztatzen dut (simulazioa)", pt: "Confirmo na app (simulação)"}
+  verify_fail: {en: "It fails (simulation)", de: "Es schlägt fehl (Simulation)", fr: "Cela échoue (simulation)", it: "Non riesce (simulazione)", es: "Falla (simulación)", ca: "Falla (simulació)", gl: "Falla (simulación)", eu: "Huts egiten du (simulazioa)", pt: "Falha (simulação)"}
+  # Under each reply
+  source: {en: Where it comes from, de: Woher das kommt, fr: "D'où cela vient", it: Da dove viene, es: De dónde sale, ca: "D'on surt", gl: De onde sae, eu: Nondik datorren, pt: De onde vem}
+  looked_at: {en: "It looked at: {topics}", de: "Nachgesehen in: {topics}", fr: "Il a consulté : {topics}", it: "Ha consultato: {topics}", es: "Ha consultado: {topics}", ca: "Ha consultat: {topics}", gl: "Consultou: {topics}", eu: "Hau begiratu du: {topics}", pt: "Consultou: {topics}"}
+  original: {en: "The original is in English.", de: "Das Original ist auf Englisch.", fr: "L'original est en anglais.", it: "L'originale è in inglese.", es: "El original está en inglés.", ca: "L'original és en anglès.", gl: "O orixinal está en inglés.", eu: "Jatorrizkoa ingelesez dago.", pt: "O original está em inglês."}
+  reviewed: {en: "Reviewed on {date}.", de: "Geprüft am {date}.", fr: "Vérifié le {date}.", it: "Rivisto il {date}.", es: "Revisado el {date}.", ca: "Revisat el {date}.", gl: "Revisado o {date}.", eu: "Berrikusia: {date}.", pt: "Revisto em {date}."}
+  public_source: {en: Open the public source, de: Öffentliche Quelle öffnen, fr: Ouvrir la source publique, it: Apri la fonte pubblica, es: Abrir la fuente pública, ca: Obre la font pública, gl: Abrir a fonte pública, eu: Ireki iturri publikoa, pt: Abrir a fonte pública}
+  simpler: {en: Say it more simply, de: Einfacher sagen, fr: Dites-le plus simplement, it: Dillo in modo più semplice, es: Dilo más fácil, ca: Digues-ho més fàcil, gl: Dio máis fácil, eu: Esan errazago, pt: Diga de forma mais simples}
+  not_right: {en: Not right, de: Stimmt nicht, fr: "Ce n'est pas correct", it: Non è corretto, es: No es correcto, ca: No és correcte, gl: Non é correcto, eu: Ez da zuzena, pt: Não está correto}
+  what_wrong: {en: "What is wrong?", de: "Was stimmt nicht?", fr: "Qu'est-ce qui ne va pas ?", it: "Che cosa non va?", es: "¿Qué está mal?", ca: "Què està malament?", gl: "Que está mal?", eu: "Zer dago gaizki?", pt: "O que está errado?"}
+  not_true: {en: It is not true, de: Es ist nicht wahr, fr: "Ce n'est pas vrai", it: Non è vero, es: No es verdad, ca: No és veritat, gl: Non é verdade, eu: Ez da egia, pt: Não é verdade}
+  no_answer: {en: It does not answer me, de: Es beantwortet meine Frage nicht, fr: Cela ne répond pas à ma question, it: Non risponde alla mia domanda, es: No me responde, ca: No em respon, gl: Non me responde, eu: Ez dit erantzuten, pt: Não responde à minha pergunta}
+  not_clear: {en: I do not understand it, de: Ich verstehe es nicht, fr: Je ne comprends pas, it: Non lo capisco, es: No lo entiendo, ca: No ho entenc, gl: Non o entendo, eu: Ez dut ulertzen, pt: Não percebo}
+  note: {en: "Note, if you wish", de: "Anmerkung, wenn Sie möchten", fr: "Commentaire, si vous le souhaitez", it: "Nota, se vuoi", es: "Nota, si quieres", ca: "Nota, si vols", gl: "Nota, se queres", eu: "Oharra, nahi baduzu", pt: "Nota, se quiser"}
+  thanks:
+    en: "Thank you. A person will look at it. Do you want to talk to somebody now?"
+    de: "Danke. Eine Person wird es sich ansehen. Möchten Sie jetzt mit jemandem sprechen?"
+    fr: "Merci. Une personne va l'examiner. Voulez-vous parler à quelqu'un maintenant ?"
+    it: "Grazie. Una persona lo esaminerà. Vuoi parlare con qualcuno adesso?"
+    es: "Gracias. Lo mirará una persona. ¿Quieres hablar con alguien ahora?"
+    ca: "Gràcies. S'ho mirarà una persona. Vols parlar amb algú ara?"
+    gl: "Grazas. Mirarao unha persoa. Queres falar con alguén agora?"
+    eu: "Eskerrik asko. Pertsona batek begiratuko du. Norbaitekin hitz egin nahi duzu orain?"
+    pt: "Obrigado. Uma pessoa vai ver isto. Quer falar com alguém agora?"

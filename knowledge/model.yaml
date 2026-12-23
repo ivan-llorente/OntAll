@@ -87,6 +87,11 @@ levels:
 gate: [ownership, market, assistant, conditions, policies, data, level]
 results: [allowed, denied, needs_data, needs_verification, needs_confirmation, to_the_app, to_a_person]
 
+# The texts of the customer's page that every company needs, in all its languages, with the blanks that code fills in. They go in languages.yaml.
+# The page never leaves one of them to the model.
+interface_texts:
+  {language_name: [], hello: [], assistant: [], you: [], contract: [market], write: [], send: [], writing: [], failed: [], language: [], my_language: [], close: [], person: [], ask_person: [], which_team: [], not_sure: [], already: [department], hours: [hours], all_day: [], theft: [], theft_ask: [department], yes_now: [], not_now: [], confirm_yes: [], confirm_no: [], verify: [], verify_yes: [], verify_fail: [], source: [], looked_at: [topics], original: [], reviewed: [date], public_source: [], simpler: [], not_right: [], what_wrong: [], not_true: [], no_answer: [], not_clear: [], note: [], thanks: []}
+
 # What the customer's chat gives the agent's assistant when it cannot close the case.
 handover:
   reasons: [reserved_action, policy, not_in_market, no_answer, customer_asks, escalation]

@@ -11,7 +11,7 @@ export async function show(box, desk, id) {
   const all = Object.entries(cases), key = id ?? all[0]?.[0], c = cases[key], asked = new URLSearchParams(location.search).get("agent"), agent = asked in agents ? asked : Object.keys(agents)[0];
   fill = !!c; now = null;
   if (!c) {
-    const chat = link("Open the chat", address("/chat"), "button main");
+    const chat = link("Open the test bench", address("/bench"), "button main");
     if (all.length) desk.side("Cases", [side()], true);
     box.append(make("div", "head", make("h1", "", "Cases")), make("div", "empty",
       make("h2", "", id ? "There is no such case" : "There are no cases yet"),

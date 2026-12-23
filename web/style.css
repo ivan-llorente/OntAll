@@ -237,3 +237,19 @@ ins,del{border-radius:2px;text-decoration-thickness:2px}ins{background:var(--on-
 .foot{position:sticky;bottom:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s4);padding:var(--s3) 0;border-top:1px solid var(--line);background:var(--paper)}
 @media(max-width:1240px){.columns.edit{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:900px){.line,.line.cells-3,.versus.three,.countries{grid-template-columns:minmax(0,1fr)}.line button{justify-self:start}}
+
+/* 13. The customer's page, /chat: customer.html. No menu; the rest is the same. Its sizes follow the text size of the browser ------- */
+.customer{--t1:.8125rem;--t2:1rem;--t3:1.0625rem;--t4:1.25rem;display:flex;flex-direction:column;height:100dvh;max-width:720px;margin:0 auto;border-inline:1px solid var(--line)}
+html:has(>.customer){background:var(--ground)}
+.customer>header{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s3);padding:var(--s2) var(--s4);background:var(--band);color:var(--on-band)}
+.customer>header h1{flex:1 1 auto;font-size:var(--t2);font-weight:400;letter-spacing:0;color:var(--on-band-soft)}.customer>header b{color:var(--on-band);font-weight:650}
+.customer>header .row{gap:var(--s2)}.customer>header button{background:none;border-color:#7fa89d;color:#fff}.customer>header button:hover{background:#ffffff1f}.customer>header :focus-visible{outline-color:#ffb3a5}
+.customer>main{flex:1 1 auto;min-height:9rem;display:flex;flex-direction:column;gap:var(--s3);padding:var(--s4);overflow-y:auto}.customer>main>*{flex:none}
+.customer .msg{max-width:min(88%,60ch);scroll-margin-top:var(--s3)}.simulated a{display:inline-flex;align-items:center;min-height:44px}.customer .msg.me{white-space:pre-wrap}
+.customer .under{display:grid;gap:var(--s1);margin-top:calc(-1*var(--s2))}.customer .under>.row{align-items:flex-start;gap:0 var(--s4)}.customer .under .fold[open]{flex:1 0 100%}.customer .under summary,.customer .under .plain{color:var(--main)}.customer .under .plain{padding-inline:0;font-weight:550}
+.customer .fold>.boxed+.boxed{margin-top:var(--s2)}.customer fieldset .check{display:flex}.customer .choice button{max-width:100%}
+.customer>footer{display:grid;gap:var(--s2);padding:var(--s2) var(--s4) var(--s3);border-top:1px solid var(--line)}.customer>footer form{display:flex;gap:var(--s2);align-items:flex-end}
+#text{flex:1;height:max(46px,2.875rem);max-height:30dvh;resize:none}.customer>footer .row{justify-content:space-between;gap:var(--s1) var(--s3)}#theft{border-color:var(--bad);color:var(--bad)}#send[aria-disabled]{opacity:.55;cursor:not-allowed}
+dialog{width:min(24rem,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow-y:auto;padding:var(--s4);border:1px solid var(--edge);border-radius:var(--r2);background:var(--paper);color:var(--ink)}dialog::backdrop{background:#04231d99}dialog[open]{display:grid;gap:var(--s3)}
+.list.more{padding-top:var(--s2);border-top:1px solid var(--line)}
+@media(max-height:480px){.customer{height:auto;min-height:100dvh}.customer>main{overflow:visible}.customer>header{position:sticky;top:0;z-index:2}.customer>footer{position:sticky;bottom:0;z-index:2;background:var(--paper);padding-block:var(--s1)}#contract{display:none}.customer .msg{scroll-margin-top:7rem}}
