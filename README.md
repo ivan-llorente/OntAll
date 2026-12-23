@@ -48,11 +48,12 @@ Every page has the same header, with the menu, the company and who you are. When
 | **Cases** | `/cases/<case>` | What the chat passed to a person, and an assistant to solve it |
 | **Content** | `/content/<kind>/<id>` | Every topic, article and rule as customers get it now, with what changes in each country, what the assistant sees of it, and a search. **Change** opens any of them in a draft |
 | **Drafts** | `/drafts/<number>` | Changes to the content that customers do not see: the texts, what each country has of its own, the sources and the facts that are missing, with what the assistant would see. It saves by itself. A draft cannot be tested, signed or published from the page yet |
+| **How topics are found** | `/finding/<topic>` | Asks the real model with many phrases, in the customers' languages, and looks only at which topic it opens first: which ones are missed, what opens instead and which word may confuse them. In what customers get or in a draft. The test questions are already there; people add their own, and the model can suggest more. It costs money, less than a whole conversation |
 | **Experiments** | `/experiments/<number>` | Runs the prepared tests with the real model, shows each reply with what happened inside, and keeps the history of every run to compare them (`?against=<number>`), also with another model. You can repeat only what failed. It costs money; the price it shows is an estimate from your last run |
 | **How it works** | `/how-it-works` | Explains the design to somebody new, follows a request through every call to the model and every SQL statement, and compares it with a vector RAG that does the same. It is one file, `how-it-works.html`, that also opens on its own. Run `python explain.py` after changing the cards, the code or `web/style.css` |
 | **Profile** | `/profile` | What the person you picked may do, and what they did |
 
-Content, Drafts and Profile depend on who you are. The sign-in is simulated: you pick somebody of the staff in the header. These invented people are in `knowledge/<company>/people.yaml`.
+Content, Drafts, How topics are found and Profile depend on who you are. The sign-in is simulated: you pick somebody of the staff in the header. These invented people are in `knowledge/<company>/people.yaml`.
 
 An address can be saved or shared with its company (`?company=`), and the earlier ones, such as `/agent` or `/console/content`, lead to the new ones. A chat is still there when you come back from another page, until you reload.
 
@@ -107,7 +108,7 @@ docker compose down                       # stop it; add -v to delete the data t
 
 The tables are made by the files in `migrations/`, plain SQL with a number, as in Flyway. [yoyo](https://ollycope.com/software/yoyo/latest/) runs the ones a database lacks, each in a transaction, and notes them in the database itself. `server.py`, `load.py` and `evaluate.py` do it when they start.
 
-To change something, add `0009.what-it-does.sql`, beginning with `-- depends: 0008.drafts`. Never edit a file that has already run somewhere: it would not run again, and nothing would warn you. The contents, that is the cards, do not go here: they come in with `load.py`, as releases.
+To change something, add `0010.what-it-does.sql`, beginning with `-- depends: 0009.finding`. Never edit a file that has already run somewhere: it would not run again, and nothing would warn you. The contents, that is the cards, do not go here: they come in with `load.py`, as releases.
 
 ```bash
 python migrate.py --list                  # what this database has and what it lacks
@@ -139,7 +140,7 @@ About 390 actions per second, ten at a time. The texts are random words, so this
 | `assistant/chat.py` | One turn of a conversation, with its pauses |
 | `assistant/systems.py` | Simulated systems of the company |
 | `assistant/db.py` | The connection, the customer's role, and where Strands saves conversations |
-| `desk/` | The server's side of the pages that depend on who you are: `people.py` has the people, their permissions and the record of what they do, `content.py` reads the content, `drafts.py` changes it without customers noticing and builds the release to test each draft, `wording.py` says its problems in plain words, and `api.py` has what the page can ask for |
+| `desk/` | The server's side of the pages that depend on who you are: `people.py` has the people, their permissions and the record of what they do, `content.py` reads the content, `drafts.py` changes it without customers noticing and builds the release to test each draft, `finding.py` measures which topic opens and keeps the phrases, `runs.py` lets one long run go at a time, `wording.py` says its problems in plain words, and `api.py` has what the page can ask for |
 | `web/` | The pages, in plain JavaScript: `frame.js` is the header and what they share, `style.css` the design of all of them, and each page is a module with the name of its address |
 | `server.py`, `how-it-works.html` | The local web server, and the page that explains it all |
 | `explain.py` | Plays the messages of `how-it-works.html`, records each step and statement, and writes it into the page |

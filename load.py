@@ -10,7 +10,7 @@ import argparse
 from assistant.db import Database
 from assistant.loading import activate, build, companies, delete, from_files, load, seed
 from assistant.settings import of_file
-from desk import people
+from desk import finding, people
 
 
 def draft(db, company, note):
@@ -57,6 +57,7 @@ def main():
                 if not db.one("select 1 from thing where space = %s limit 1", company):
                     seed(db, company)
                 people.seed(db, company)
+                finding.questions(db, company)
         show(db)
     except ValueError as error:
         raise SystemExit(str(error))

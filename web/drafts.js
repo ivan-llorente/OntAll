@@ -84,7 +84,7 @@ async function edit(box, desk, id) {
   const bodies = new Map();     // what is on the screen, by piece: body, and base, the last one that the server had
   const key = p => `${p.kind}/${p.id}`, kept = p => `draft-${desk.company}-${desk.me.id}-${id}-${key(p)}`;
   const top = make("div", "stack"), heads = make("div"), main = make("div", "stack wide"), side = make("aside", "stack wide"), saved = make("span", "note");
-  let watch = [], timer = null, chain = Promise.resolve(), clash = null, failed = false;
+  let watch = [], timer = null, chain = Promise.resolve(), clash = null, failed = false, apart = null;
 
   const link_ = (p, text) => link(text ?? p.name, address(`/drafts/${id}`, { kind: p.kind, card: p.id ?? p.card }));
   const shown = () => [data.topic, data.piece].filter(Boolean);
@@ -313,6 +313,7 @@ async function edit(box, desk, id) {
     if (error) said.push(make("div", "notice bad", make("p", "", error), ...(b && b.dirty ? [button("Try again", () => { failed = false; flush().then(() => { if (!failed && !clash) paintTop(); }); })] : [])));
     if (error && b) status("Not saved");
     if (error) say(error);
+    if (apart) said.push(apart());
     if (draft.says) said.push(make("p", "notice", draft.says));
     else if (piece && piece.state !== "removed" && !piece.can.common) said.push(make("p", "notice", piece.can.markets.length && piece.kind !== "topic" ? `You can only change what is said in ${and(piece.can.markets.map(m => data.markets[m]))}. The rest is for reading.` : "You can read this draft, but not change this piece."));
     for (const p of shown()) {
@@ -428,6 +429,11 @@ async function edit(box, desk, id) {
   }
 
   sync();
+  const pair = asked.with && page && [page.card, asked.with];     // two topics that open one instead of the other: both are changed in this draft
+  const called = pair && await Promise.all(pair.map(t => call("content_topic", { topic: t }).then(x => x.topic.name).catch(() => null)));
+  if (pair && called.every(Boolean)) apart = () => make("nav", "notice", make("p", "", "You are telling two topics apart. What you change in either goes in this same draft."), make("div", "row", ...pair.map((card, n) => {
+    const a = link(called[n], address(`/drafts/${id}`, { kind: page.kind, card, with: pair[1 - n] }), "button"); if (!n) a.setAttribute("aria-current", "page"); return a;
+  })));
   for (const b of bodies.values()) {     // what could not be saved the last time that this page was open
     const was = stash.get(kept(b.piece));
     if (was && !data.draft.says && !same(was, b.body)) { b.body = was; b.dirty = true; }

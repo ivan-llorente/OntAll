@@ -5,7 +5,6 @@ import json
 import pathlib
 import re
 import sys
-import threading
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -19,7 +18,7 @@ from assistant.loading import FOLDER, check, companies, seed
 from assistant.noticing import notice
 from assistant.systems import Systems
 from desk import api as desk
-from desk import people
+from desk import finding, people, runs
 
 HERE = pathlib.Path(__file__).parent
 WEB = HERE / "web"
@@ -33,7 +32,7 @@ class App:
         self.db, self.make_model, self.notice = db or Database(), make_model, notice
         self.db.prepare()
         self.company = functools.lru_cache(maxsize=50)(functools.partial(Company, self.db))    # by release: a release never changes
-        self.run, self.starting = None, threading.Lock()     # the tests that are running, or the last ones
+        self.run = None     # the tests that are running, or the last ones
 
     def systems(self, company):
         row = self.db.one("select id from release where company = %s and active", company)
@@ -93,12 +92,8 @@ class App:
 
     def test_run(self, given):
         """Starts tests with the real model. `again` is an earlier one: only what failed in it. `release` says with which cards, and `model` with which model."""
-        with self.starting:
-            if self.run and not self.run.finished:
-                raise ValueError("Some tests are already running")
-            self.run = evaluate.Evaluation(self.db, given["company"], given.get("only"), given.get("limit"), given.get("again"), note=str(given.get("note") or "")[:200],
-                                           release=given.get("release"), model=given.get("model"))
-            threading.Thread(target=self.run.run, daemon=True).start()
+        self.run = runs.begin(lambda: evaluate.Evaluation(self.db, given["company"], given.get("only"), given.get("limit"), given.get("again"), note=str(given.get("note") or "")[:200],
+                                                          release=given.get("release"), model=given.get("model")))
         return {"id": self.run.id}
 
     def test_stop(self, _):
@@ -193,7 +188,9 @@ if __name__ == "__main__":
     evaluate.bring_in(app.db)
     for company in companies():     # databases from before the console have nobody in it
         people.seed(app.db, company)
+        finding.questions(app.db, company)      # and the test questions may have changed
     try:
         serve(app, port).serve_forever()
     except KeyboardInterrupt:
         app.test_stop({})
+        runs.stop()
