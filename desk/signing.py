@@ -3,7 +3,7 @@ from assistant import variants
 from assistant.db import as_jsonb
 from assistant.settings import setting
 
-from . import drafts, evidence, full_check, people, proposing, publishing, risk, scheduled, stopping, suggestions, testing
+from . import drafts, evidence, full_check, people, proposing, publishing, replaying, risk, scheduled, stopping, suggestions, testing
 from .content import number, one_of, title
 from .errors import Changed, Mistake, NotAllowed
 from .languages import KIND
@@ -157,8 +157,8 @@ def _now(db, draft):
             "together": {k: [edits[x]["before"] for x in keys if edits[x]["before"]] for _, keys in risk.groups(steps, edits) for k in keys}}
 
 
-def _plan(db, draft):
-    """The risk, who would sign and what is left before asking for it."""
+def _plan(db, draft, reader=None):
+    """The risk, who would sign and what is left before asking for it. `reader`: for whom it is, because only whoever writes a rule reads how its cases were classified."""
     now = _now(db, draft)
     test = _test(db, draft, now["edits"])
     level = risk.of_draft(db, draft, now["edits"], test["losses"] if test else 0)
@@ -167,6 +167,7 @@ def _plan(db, draft):
     who = positions(db, draft["company"], now["edits"], level["risk"], now["markets"], now["staff"], now["touched"], now["authors"])
     able = _able(now["staff"], now["authors"], who["needed"], now["touched"])
     left = drafts.signable(db, draft["id"])["reasons"] + testing.ready(db, draft["id"])["reasons"] + full_check.ready(db, draft, now["edits"], level["risk"])["reasons"]
+    left += replaying.ready(db, draft, now["edits"], not reader or reader.id in now["authors"])["reasons"]
     lacks = _missing(able, who["needed"], now["touched"], now["documents"], now["cards"])
     return {**now, **level, **who, "test": test, "able": able, "left": left + ([lacks] if lacks else [])}
 
@@ -204,7 +205,7 @@ def get_risk(db, company, who, given):
     people.need(who, "read")
     draft = _row(db, company, given)
     request, state = _request(db, draft["id"]), draft["state"]
-    plan = _plan(db, draft) if state in drafts.OPEN else None
+    plan = _plan(db, draft, who) if state in drafts.OPEN else None
     now = plan or _now(db, draft)
     names = {p.id: p.name for p in now["staff"]}
     shown = plan or {"risk": draft["risk"], "calculated": None, "why": draft["risk_why"], "covers": False, "unreviewed": False, "left": [], "setting": request and request["setting"]}
@@ -319,6 +320,7 @@ def ask(db, company, who, given):
         request = c.execute("insert into signature_request (draft, revision, reason, setting, edits, asked_by) values (%s, %s, %s, %s, %s, %s) returning id",
                             (draft["id"], draft["revision"], reason, plan["setting"], as_jsonb(edits), who.id)).fetchone()["id"]
         _need(c, request, plan["needed"])
+        replaying.sent_with(c, draft["id"], request, plan["edits"], plan["cards"], db)
         people.note(c, company, who, "asked for a signature", "draft", draft["id"], {"request": request, "revision": draft["revision"], "risk": plan["risk"], "signatures": len(plan["needed"])})
     return get_risk(db, company, who, {"id": draft["id"]})
 
@@ -449,6 +451,8 @@ def decide(db, company, who, given):
             mine = [n for n in range(1, len(needed) + 1) if me and who.id in able[n - 1]]
             if not mine:
                 raise NotAllowed("You cannot sign this change. It is for: " + "; ".join(people.listed([names[id] for id in x]) for x in able if x) + ".")
+            if decision == "approve" and replaying.missing(db, request["id"], who.id):
+                raise Mistake("Classify first the cases of the rule that changes. You will see then what whoever wrote it has said of them.", "cases")
             free = [n for n in mine if n not in valid]
             if not free:
                 raise Changed(f"{names[valid[mine[0]]['person']]} has already decided for you both. Your signature is not needed.")
@@ -560,7 +564,8 @@ def get(db, company, who, given):
     if test:
         test["accepted_by"] = names.get(test["accepted_by"], test["accepted_by"])
     return {"draft": {"id": draft["id"], "title": draft["title"], "state": draft["state"], "on": _on(draft), "together": together(db, draft, who, now["authors"]), "revision": draft["revision"], "release": draft["release"], "authors": [names.get(a, a) for a in sorted(now["authors"])]},
-            "risk": draft["risk"], "why": _named(draft["risk_why"], names), "request": _last(db, request, names), "pieces": pieces, "test": _tested(db, draft, now["edits"], test, documents), "check": full_check.for_whoever_signs(db, draft, who, now["edits"], now["authors"]), "signers": signers, "decided": decided, "origin": draft["origin"],
+            "risk": draft["risk"], "why": _named(draft["risk_why"], names), "request": _last(db, request, names), "pieces": pieces, "test": _tested(db, draft, now["edits"], test, documents), "check": full_check.for_whoever_signs(db, draft, who, now["edits"], now["authors"]),
+            "rules": replaying.for_whoever_signs(db, draft, request, who, documents, cards, now["edits"], now["authors"], can), "signers": signers, "decided": decided, "origin": draft["origin"],
             "question": evidence.question(documents, cards, now["edits"], now["together"]) if can and draft["risk"] == "high" else None, "again": _again(db, company, now["edits"], draft["id"], names) if draft["state"] == "in_review" else [],
             "stops": stopping.in_draft(db, company, who, now["edits"], now["cards"], now["markets"]) if draft["state"] in drafts.WAITING else [],
             "will_tell": [{"name": p.name, "of": of} for p, _, of in publishing.told(db, draft, now["edits"], documents, cards, [who.id])] if can else [],
@@ -591,4 +596,14 @@ def _if_edited(db, draft, now, who, request, names):
     return sorted({names[id] for x in able for id in x})
 
 
-CALLS = {"draft_risk": get_risk, "draft_ask": ask, "draft_withdraw": withdraw, "draft_raise_risk": raise_risk, "review_get": get, "review_decide": decide, "draft_alone": alone}
+def classify(db, company, who, given):
+    """Whoever is going to sign a rule says of some cases whether they should change, before seeing what its writers have said."""
+    draft = _row(db, company, given, "draft")
+    request, now = _request(db, draft["id"]), _now(db, draft)
+    if not request or draft["state"] != "in_review" or not _in_words(db, draft, request, who, now)[1]:
+        raise NotAllowed("This is for whoever has to sign it now.")
+    replaying.answer(db, company, who, draft, request["id"], given.get("answers"))
+    return get(db, company, who, {"draft": draft["id"]})
+
+
+CALLS = {"review_classify": classify, "draft_risk": get_risk, "draft_ask": ask, "draft_withdraw": withdraw, "draft_raise_risk": raise_risk, "review_get": get, "review_decide": decide, "draft_alone": alone}
