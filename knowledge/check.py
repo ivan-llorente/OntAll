@@ -181,6 +181,7 @@ def check_cards(model, cards):
         for c in {"customer", a["target"]}:
             concept = cards["concept"][c]
             places[c] = set(concept["data"]) | ({"state"} if concept.get("states") else set())
+        errors += check_shows(model, a, cards["concept"][a["target"]], places[a["target"]])
         if "owner" not in places[a["target"]]:
             errors.append(f"action {a['id']}: {a['target']} has no owner")
         for datum, _, value in a["conditions"] + [c for p in a["policies"] for c in cards["policy"][p]["checks"]]:
@@ -192,6 +193,25 @@ def check_cards(model, cards):
             origin, _, field = datum.partition(".")
             if field == "state" and value not in cards["concept"].get(origin, {}).get("states", []):
                 errors.append(f"action {a['id']}: {value} is not a state of {origin}")
+    return errors
+
+
+def used_in(value):
+    """The parameters that `new` names: "$x", a list of them or {add: "$x"}."""
+    return [v[1:] for v in (value if isinstance(value, list) else value.values() if isinstance(value, dict) else [value]) if isinstance(v, str) and v.startswith("$")]
+
+
+def check_shows(model, action, concept, data):
+    """What an action shows to be confirmed: data that exist, and values that somebody gives."""
+    shows, where = action.get("shows"), f"action {action['id']}"
+    if shows is None:
+        return []
+    fields = [f for name in ("thing", "money") for f in shows.get(name, [])] + ([shows["now"]] if "now" in shows else [])
+    errors = [f"{where}: unknown {f} in shows" for f in shows.keys() - model.get("shows", {}).keys()]
+    errors += [f"{where}: shows {f}, which is not a datum of {concept['id']}" for f in dict.fromkeys(fields) if f not in data]
+    errors += [f"{where}: shows the parameter {p}, which it does not have" for p in dict.fromkeys(used_in(shows.get("new")) + ([shows["change"]] if "change" in shows else [])) if p not in action["parameters"]]
+    if shows.get("now") == "state" and shows.get("new") not in concept.get("states", []):
+        errors.append(f"{where}: shows {shows.get('new')}, which is not a state of {concept['id']}")
     return errors
 
 
@@ -217,7 +237,49 @@ def check_languages(cards, company, languages, model):
             errors.append(f"approved text {name}: not all languages have the same blanks")
     if model.get("interface_texts"):      # the releases from before the customer's page have none
         errors += check_interface(company, languages, model["interface_texts"], known)
+    if model.get("action_texts"):         # nor those from before the card to confirm
+        errors += check_action_texts(cards["action"], languages.get("action_texts") or {}, model, known)
     return errors
+
+
+def by_customers(model, action):
+    """Whether a customer can confirm or sign it by themselves in some country. If not, its card is only for the human agent, in English."""
+    levels = {action.get("level"), *(own["level"] for own in action.get("by_market", {}).values() if "level" in own)}
+    return action.get("only") != "agent" and any(model["levels"].get(x, {}).get("customer") != "person" for x in levels)
+
+
+def check_action_texts(actions, texts, model, known):
+    """What code says about an action: the common texts, and those of each action that says what it shows."""
+    errors = []
+
+    def one(name, own, languages, blanks, exactly=False):
+        for x in sorted(languages):
+            text = (own or {}).get(x)
+            found = set(re.findall(r"\{(\w+)\}", text)) if isinstance(text, str) else set()
+            if not isinstance(text, str) or not text.strip():
+                errors.append(f"action text {name}: missing in {x}")
+            elif found - blanks or exactly and found != blanks:
+                errors.append(f"action text {name}: in {x} its blanks are not {', '.join(sorted(blanks)) or 'none'}")
+
+    fixed = texts.get("fixed") or {}
+    for name in sorted(fixed.keys() - model["action_texts"].keys()):
+        errors.append(f"action text {name}: nothing uses it")
+    for name, blanks in model["action_texts"].items():
+        one(name, fixed.get(name), known, set(blanks), True)
+    errors += [f"action text {a}: there is no such action, or it shows nothing" for a in (texts.get("actions") or {}) if "shows" not in actions.get(a, {})]
+    for key, action in actions.items():
+        shows = action.get("shows")
+        if not isinstance(shows, dict):
+            continue
+        languages, own = known if by_customers(model, action) else {"en"}, (texts.get("actions") or {}).get(key) or {}
+        for name in dict.fromkeys(["title", "button", "done", *(["change"] if "change" in shows else []), *own]):
+            one(f"{name} of {key}", own.get(name), languages, {"now", "new"} if name in ("button", "button_less", "done", "still") else set())
+        if "lasts" in shows:
+            one(f"lasts {shows['lasts']}", (texts.get("lasts") or {}).get(shows["lasts"]), known, set())
+        if shows.get("now") == "state" and languages == known:
+            for state, words in ((texts.get("states") or {}).get(action.get("target")) or {shows.get("new"): None}).items():
+                one(f"state {state} of {action.get('target')}", words, known, set())
+    return list(dict.fromkeys(errors))
 
 
 def check_interface(company, languages, wanted, known):

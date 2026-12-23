@@ -112,7 +112,7 @@ def case(company, systems, c, model):
     def turn(name, given):      # each turn comes from the database, as in the web page
         with Conversation(systems.db, key, model()) as chat:
             r = getattr(chat, name)(given)
-        texts.append(r["reply"])
+        texts.extend([*(x["text"] for x in r["results"]), r["reply"]])
         trace.extend(r["trace"])
         return r
 
@@ -146,7 +146,7 @@ def conversation(company, systems, c, model):
     for m in c["messages"]:
         with Conversation(systems.db, key, model()) as chat:
             r = chat.send(m["says"])
-            texts += [r["reply"], *r["first"]]
+            texts += [r["reply"], *r["first"], *(x["text"] for x in r["results"])]
             trace += r["trace"]
             if r["question"]:       # it proposed an action: the rules speak once that is over
                 r = chat.answer(False)

@@ -34,7 +34,7 @@ python server.py                     # open http://localhost:8000
 | `INDEX_LIMIT` | Number of topics up to which the prompt lists them all. 150 by default |
 | `MODEL_ID` | Another model for everything. By default `claude-sonnet-5-6` or `gpt-6.2-sol`. To try one only in the tests, choose it there |
 
-To update a copy you already had: `git pull`, `pip install -r requirements.txt`, `python load.py` and `python server.py`. The database updates itself without losing anything, and `load.py` publishes the cards again, because the customer's page needs its texts.
+To update a copy you already had: `git pull`, `pip install -r requirements.txt`, `python load.py` and `python server.py`. The database updates itself without losing anything, and `load.py` publishes the cards again, because the customer's page and the confirmation cards need their texts. Press **Reset data** in the test bench to give the cards of the invented customers their names.
 
 What you write, the customer's invented data and the cards are sent to that provider. Nothing else leaves your computer.
 
@@ -60,7 +60,7 @@ An address can be saved or shared with its company (`?company=`), and the earlie
 
 ## Try this
 
-1. As Lucía: "Me han rechazado un pago, súbeme el límite a 600 €". It explains why, checks the identity, asks for a confirmation and acts.
+1. As Lucía: "Me han rechazado un pago, súbeme el límite a 600 €". It explains why, checks the identity, shows a card with what will change, and acts. In the test bench, choose under the card how the company's system behaves: it answers, it refuses, or it goes silent with the change done or not done.
 2. The same as Bruno, who has a fraud alert: it goes to Security without saying why.
 3. As Ane, in Basque: "Nire gordailua bertan behera utzi nahi dut". It goes to Savings, because only a person can do it.
 4. Open **Cases**, pick that case and the agent of Savings, Spain, and ask what to do first.
@@ -75,8 +75,9 @@ An address can be saved or shared with its company (`?company=`), and the earlie
 2. The agent opens topics with `open_topic`. That brings its articles and follows the links to products, rules and actions: about 4 KB of the 180 KB of cards. There are no embeddings and no text search.
 3. Each action card becomes a **Strands tool**. A new card is a new tool, with no code.
 4. Before any action, a **Strands hook** asks the gate in `knowledge/check.py`. The model never decides whether something is allowed.
-5. If a confirmation or an identity check is needed, a **Strands interrupt** pauses the agent until the person answers. Then the gate checks again with fresh data.
-6. If a person has to take it, code writes the case. The model only adds the English summary.
+5. If a confirmation or an identity check is needed, a **Strands interrupt** pauses the agent until the person answers. Code writes the card to confirm: the thing, how it is now, how it will be and how long it lasts. Then the gate checks again with fresh data, and if something changed meanwhile, it asks again.
+6. After acting, code reads the company's system again, and only then says that it is **done**. If there is no answer, it says that it does not know, keeps reading for an hour and refuses to repeat the action; after that, a person takes it.
+7. If a person has to take it, code writes the case. The model only adds the English summary.
 
 ## When a person comes in
 
@@ -91,7 +92,7 @@ The cards' `escalations` say when to offer a person and when to pass the convers
 - **Releases.** `load.py` checks the cards and publishes them all at once, or none. `python load.py banco-alisio --use 1` goes back. With `--draft` it builds one that customers do not get, so that it can be tested first. An open conversation keeps the release it began with.
 - **Each reader has its own rows.** Every card is saved as each assistant sees it in each market. Internal content is not in the rows of the customer's assistant.
 - **Other customers are out of reach.** Reading and changing data happens under a role that only sees the customer of the conversation (row level security). It is not up to the model, nor to our queries.
-- **Safe actions.** Data is locked, the gate checks it again, and it changes, all in one transaction. The same action sent twice runs once.
+- **Safe actions.** Data is locked, the gate checks it again and the request is written down, in one transaction. Then the company's system is asked and read again. Each request has a key, so the same action sent twice runs once, and a server that dies halfway leaves a trace that another one picks up.
 - **No memory in the server.** Every message rebuilds the conversation from the database, so a restart loses nothing and several servers can share the work.
 - **Room to grow.** Above `INDEX_LIMIT` topics, the prompt lists only the teams and the agent gets `find_topics`. It searches names and questions of topics to know which one to open. It is still not RAG: no loose fragments reach the model, only whole topics with their rules.
 
@@ -109,7 +110,7 @@ docker compose down                       # stop it; add -v to delete the data t
 
 The tables are made by the files in `migrations/`, plain SQL with a number, as in Flyway. [yoyo](https://ollycope.com/software/yoyo/latest/) runs the ones a database lacks, each in a transaction, and notes them in the database itself. `server.py`, `load.py` and `evaluate.py` do it when they start.
 
-To change something, add `0012.what-it-does.sql`, beginning with `-- depends: 0011.customers-page`. Never edit a file that has already run somewhere: it would not run again, and nothing would warn you. The contents, that is the cards, do not go here: they come in with `load.py`, as releases.
+To change something, add `0014.what-it-does.sql`, beginning with `-- depends: 0013.what-really-happened`. Never edit a file that has already run somewhere: it would not run again, and nothing would warn you. The contents, that is the cards, do not go here: they come in with `load.py`, as releases.
 
 ```bash
 python migrate.py --list                  # what this database has and what it lacks
@@ -125,11 +126,11 @@ Measured on a 4-core machine, with database and program on it. Median times, wit
 | 100,000 | 10,000 | 0.6 ms | 0.3 ms |
 | 1,000,000 | 100,000 | 3.4 ms | 0.4 ms |
 
-About 390 actions per second, ten at a time. The texts are random words, so this says nothing about whether the model finds the right topic among so many. With 100,000 articles, the console's pages take less than 0.1 seconds in the server, and a search for a very common word 0.3.
+About 110 actions per second, ten at a time, each one asked for and read again. The texts are random words, so this says nothing about whether the model finds the right topic among so many. With 100,000 articles, the console's pages take less than 0.1 seconds in the server, and a search for a very common word 0.3.
 
 | File | What it does |
 |---|---|
-| `knowledge/` | The cards: 510 articles of the bank, and the shop. `model.yaml` says what a card can be, `check.py` checks them and holds the gate, and `settings.yaml` says what the simulated systems do, the examples of the page, the teams that the customer's page calls and, under `settings:`, the starting values that a company changes. Only `load.py` reads the cards |
+| `knowledge/` | The cards: 510 articles of the bank, and the shop. `model.yaml` says what a card can be, `check.py` checks them and holds the gate, and `settings.yaml` says what the simulated systems do, the examples of the page, the time zone of each country, the teams that the customer's page calls and, under `settings:`, the starting values that a company changes. Only `load.py` reads the cards |
 | `migrations/` | The tables, with a comment on each, in the order in which they were added |
 | `migrate.py` | Runs the migrations that a database lacks, or lists them |
 | `assistant/loading.py` | From files to releases. The content ingesters will write here |
@@ -140,7 +141,9 @@ About 390 actions per second, ten at a time. The texts are random words, so this
 | `assistant/agents.py` | The two agents, their rules and tools, and the choice of model |
 | `assistant/front.py` | What the customer's page can ask for, and the only things it gets back |
 | `assistant/chat.py` | One turn of a conversation, with its pauses |
-| `assistant/systems.py` | Simulated systems of the company |
+| `assistant/systems.py` | Simulated systems of the company, asking them for a change and reading them again |
+| `assistant/changes.py` | The card to confirm and how each action ended, in the customer's words, without the model |
+| `assistant/checking.py` | Reads again, in the background, the actions that nobody answered |
 | `assistant/db.py` | The connection, the customer's role, and where Strands saves conversations |
 | `desk/` | The server's side of the pages that depend on who you are: `people.py` has the people, their permissions and the record of what they do, `content.py` reads the content, `drafts.py` changes it without customers noticing and builds the release to test each draft, `finding.py` measures which topic opens and keeps the phrases, `testing.py` tests a draft against what is published, `runs.py` lets one long run go at a time, `wording.py` says its problems in plain words, and `api.py` has what the page can ask for |
 | `web/` | The pages, in plain JavaScript: `customer.html` and `customer.js` are the customer's, and the others are for the staff: `frame.js` is the header and what they share, `style.css` the design of all of them, and each page is a module with the name of its address |
@@ -208,4 +211,4 @@ Loading cards and "Reset data" do not touch the history. Deleting the Docker vol
 - Publishing from the page what is written in a draft. The published cards still change in `knowledge/` and are loaded again. Policies, actions, escalations and the words of each language cannot be written in a draft yet.
 - Review of the escalation rules by people who know about vulnerable customers and fraud.
 - A page to read what customers report with "Not right". It is kept in the table `fault_report`.
-- Native review of the approved texts, those of the customer's page and the team names in nine languages. An AI wrote them.
+- Native review of the approved texts, those of the confirmation cards, those of the customer's page and the team names in nine languages. An AI wrote them.

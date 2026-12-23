@@ -155,11 +155,13 @@ mark{background:var(--data);color:var(--on-data);border-radius:2px}
 
 /* 8. Conversation and trace --------------------------------------------- */
 .talk{display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden!important}
-.said{display:flex;flex-direction:column;gap:var(--s3);padding:var(--s5) var(--gutter);overflow-y:auto}
+.said{position:relative;display:flex;flex-direction:column;gap:var(--s3);padding:var(--s5) var(--gutter);overflow-y:auto}
 .msg{align-self:flex-start;max-width:min(78%,60ch);padding:10px 15px;border-radius:var(--r3) var(--r3) var(--r3) var(--r1);background:var(--hover);white-space:pre-wrap;overflow-wrap:anywhere}
 .msg.me{align-self:flex-end;border-radius:var(--r3) var(--r3) var(--r1) var(--r3);background:light-dark(#00594c,#17594b);color:#fff}
 .msg.fixed{background:none;box-shadow:inset 0 0 0 1px var(--edge)}       /* approved text that code puts there */
 .msg small{display:block;margin-top:2px;font-size:var(--t1);color:var(--soft)}.msg .row{margin-top:var(--s3)}
+.msg.wide{width:min(100%,30rem);max-width:100%}.change{display:grid;gap:var(--s3);white-space:normal}.change p{margin:0}.change .facts{gap:var(--s1) var(--s4);font-size:inherit}.change .changed{font-weight:650}.change small{margin:0}      /* what there is now and what there will be */
+.msg.ended{border-radius:var(--r1);box-shadow:inset 0 0 0 1px var(--edge),inset 4px 0 var(--edge)}.msg.done{box-shadow:inset 0 0 0 1px var(--edge),inset 4px 0 var(--good)}.msg.failed{box-shadow:inset 0 0 0 1px var(--edge),inset 4px 0 var(--bad)}.msg.unknown{box-shadow:inset 0 0 0 1px var(--edge),inset 4px 0 var(--care)}
 .event{align-self:center;color:var(--soft);font-size:var(--t1);text-align:center}
 .write{display:grid;gap:var(--s2);padding:var(--s3) var(--gutter) var(--s4);border-top:1px solid var(--line)}
 .write form{display:flex;gap:var(--s2)}.write textarea{flex:1;height:46px;resize:none}
@@ -254,7 +256,7 @@ html:has(>.customer){background:var(--ground)}
 .customer>header{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s3);padding:var(--s2) var(--s4);background:var(--band);color:var(--on-band)}
 .customer>header h1{flex:1 1 auto;font-size:var(--t2);font-weight:400;letter-spacing:0;color:var(--on-band-soft)}.customer>header b{color:var(--on-band);font-weight:650}
 .customer>header .row{gap:var(--s2)}.customer>header button{background:none;border-color:#7fa89d;color:#fff}.customer>header button:hover{background:#ffffff1f}.customer>header :focus-visible{outline-color:#ffb3a5}
-.customer>main{flex:1 1 auto;min-height:9rem;display:flex;flex-direction:column;gap:var(--s3);padding:var(--s4);overflow-y:auto}.customer>main>*{flex:none}
+.customer>main{position:relative;flex:1 1 auto;min-height:9rem;display:flex;flex-direction:column;gap:var(--s3);padding:var(--s4);overflow-y:auto}.customer>main>*{flex:none}
 .customer .msg{max-width:min(88%,60ch);scroll-margin-top:var(--s3)}.simulated a{display:inline-flex;align-items:center;min-height:44px}.customer .msg.me{white-space:pre-wrap}
 .customer .under{display:grid;gap:var(--s1);margin-top:calc(-1*var(--s2))}.customer .under>.row{align-items:flex-start;gap:0 var(--s4)}.customer .under .fold[open]{flex:1 0 100%}.customer .under summary,.customer .under .plain{color:var(--main)}.customer .under .plain{padding-inline:0;font-weight:550}
 .customer .fold>.boxed+.boxed{margin-top:var(--s2)}.customer fieldset .check{display:flex}.customer .choice button{max-width:100%}

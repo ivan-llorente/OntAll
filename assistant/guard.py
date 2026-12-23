@@ -5,10 +5,13 @@ import re
 
 from strands.hooks import BeforeToolCallEvent, HookProvider
 
+from . import changes
 from .knowledge import as_json, check
-from .systems import Refused
+from .systems import STILL, Refused
 
 NUMBERS = {"amount", "number"}
+CHANGED = {"result": "denied", "rule": "changed", "say": "It has changed meanwhile, so nothing was done.", "department": None}
+OWN = ("still_checking", "changed")       # refusals that say nothing about the request, so they do not count as one more without a solution
 
 
 @dataclasses.dataclass
@@ -96,6 +99,8 @@ class Gate(HookProvider):
     def __init__(self, company, systems, session, actions, tell):
         self.company, self.systems, self.session, self.actions, self.tell = company, systems, session, actions, tell
         self.permits, self.notices, self.told, self.denied, self.done = {}, [], {}, False, False
+        self.results, self.just, self.asked = [], "", 0      # what code says of how each action ended, the last of them, and which of the questions about one action is being answered
+        self.words = lambda: changes.Words(company, "en" if session.agent else session.language)
 
     def register_hooks(self, registry, **kwargs):
         registry.add_callback(BeforeToolCallEvent, self.before)
@@ -117,37 +122,85 @@ class Gate(HookProvider):
         given = given if isinstance(given, dict) else {}
         target, parameters = str(given.get("target", "")), {p: finite(given.get(p)) for p in action["parameters"]}
         self.use_language(given.get("language"))
-        shown, confirmed = with_values(str(given.get("in_customer_words") or action["name"]), parameters), False
-        what = {"action": action["id"], "target": target, "parameters": parameters}
+        in_words, confirmed, seen, note, questions = str(given.get("in_customer_words") or action["name"]), False, None, "", 0
         while True:    # the state is read again every time: it may have changed while the customer was thinking
-            d = self.taken_over(action) or decide(self.company, self.systems.state(self.session, action, target), self.session, action, target, parameters, confirmed)
+            what, state = {"action": action["id"], "target": target, "parameters": parameters}, self.systems.state(self.session, action, target)
+            thing, words = state[action["target"]].get(target) or {}, self.words()
+            d = self.taken_over(action) or decide(self.company, state, self.session, action, target, parameters, confirmed)
+            if d["result"] not in ("denied", "to_a_person") and self.systems.not_known(action["id"], target, self.session.agent):
+                d = STILL
             decision = {**what, "result": d["result"], "rule": d["rule"], "to": d["department"]}
             if self.told.get(key) != decision:    # after a pause Strands calls this again from the top
                 self.tell("decision", **decision)
                 self.told[key] = decision
             if d["result"] == "allowed":
-                self.permits[event.tool_use["toolUseId"]] = (key, target, parameters)
+                self.permits[event.tool_use["toolUseId"]] = (key, target, parameters, seen)
                 return
             if d["result"] == "needs_verification":
                 # event.interrupt stops the agent here; when the application resumes it, it returns the answer.
-                answer = event.interrupt("verify", reason={**what, "kind": "verify", "text": self.text("verify") if not self.session.agent else "Has the customer proved who they are?"})
+                answer = event.interrupt("verify", reason={**what, "kind": "verify", "text": self.asks_identity(words, action, thing, parameters), "card": None})
                 if self.session.verification != "strong":
-                    return self.stop(event, d, f"The customer did not verify their identity. {self.said(answer)}")
+                    return self.not_wanted(event, d, words, action, thing, answer, "not_proved" if answer.get("failed") or answer.get("silent") else "not_wanted",
+                                           f"The customer did not verify their identity. {self.said(answer)}")
             elif d["result"] == "needs_confirmation":
-                answer = event.interrupt("confirm", reason={**what, "kind": "confirm", "text": self.text("confirm", action=shown) if not self.session.agent else f"Has the customer confirmed this? {shown}"})
-                if answer.get("confirmed") is not True:
-                    return self.stop(event, d, f"The customer did not confirm. {self.said(answer)}")
-                confirmed = True
+                questions += 1
+                now = thing.get(action.get("shows", {}).get("now"))
+                answer = event.interrupt("confirm" if questions == 1 else f"confirm-{questions}", reason=self.asks_yes(words, what, action, thing, parameters, in_words, note, now, questions))
+                note = ""
+                if "change" in answer:                                  # another value: it goes through the whole gate, and is asked again
+                    parameters = {**parameters, **answer["change"]}
+                elif questions < self.asked:                            # it was already asked again after this one, and only the last answer counts
+                    continue
+                elif answer.get("confirmed") is not True:
+                    return self.not_wanted(event, d, words, action, thing, answer, "not_wanted", f"The customer did not confirm. {self.said(answer)}")
+                elif answer.get("seen") != now:                         # what they said yes to is no longer how things are
+                    note = words.fixed("it_changed", now=words.now(action, thing)) if changes.known(self.company, action) else ""
+                else:
+                    confirmed, seen = True, now
             else:
                 break
         if d["result"] == "to_the_app":
             self.systems.to_sign(key, action, target, parameters)
+            if changes.known(self.company, action):
+                self.ended("to_sign", words.fixed("to_sign"), card={**self.card(words, action, target, thing, parameters), "go": "", "change": None})
+        if d is STILL:
+            self.ended("unknown", words.fixed("still_checking"))
         if d["department"]:
             reason = "policy" if d["rule"] in self.company.cards["policy"] else d["rule"] if d["rule"] == "not_in_market" else "reserved_action"
             attempt = {"action": action["id"], "result": d["result"], "rule": d["rule"]}
             self.hand_over(d["department"], reason, str(given.get("case_in_english") or ""), attempt, target, [d["say"]])
-        self.denied = self.denied or d["result"] == "denied" and not d["department"] and d["rule"] != "escalated"
+        self.denied = self.denied or d["result"] == "denied" and not d["department"] and d["rule"] not in ("escalated", *OWN)
         self.stop(event, d, d["say"])
+
+    def card(self, words, action, target, thing, parameters, note=""):
+        if not changes.known(self.company, action):
+            return None
+        return changes.card(words, action, target, thing, parameters, self.company.model["levels"][action["level"]]["verification"] == "strong", note)
+
+    def asks_identity(self, words, action, thing, parameters):
+        if self.session.agent:
+            return "Has the customer proved who they are?"
+        return changes.known(self.company, action) and words.fixed("app_notice", change=changes.summed(words, action, thing, parameters)) or self.text("verify")
+
+    def asks_yes(self, words, what, action, thing, parameters, in_words, note, now, number):
+        """The question with the card that code writes. Without one, the model words the action and code makes sure that its values are there."""
+        card = self.card(words, action, what["target"], thing, parameters, note)
+        shown = changes.summed(words, action, thing, parameters) if card else with_values(in_words, parameters)
+        text = f"Has the customer confirmed this? {shown}" if self.session.agent else self.text("confirm", action=shown)
+        return {**what, "kind": "confirm", "text": f"{note} {text}".strip(), "card": card, "seen": now, "number": number}
+
+    def not_wanted(self, event, d, words, action, thing, answer, text, say):
+        """Nothing is done. If they pressed a button, code says so. If they wrote something else, the model answers that."""
+        if not answer.get("said"):
+            text = words.fixed(text)
+            self.ended("none", text and " ".join(x for x in (text, changes.is_now(words, action, thing, thing.get(action.get("shows", {}).get("now")))) if x))
+        self.stop(event, d, say)
+
+    def ended(self, state, text, at=None, card=None):
+        """What code tells of an action. It goes before anything that the model writes."""
+        if text:
+            self.results.append({"state": state, "text": text, "at": at, "card": card})
+            self.just = text
 
     def taken_over(self, action):
         """Once a rule has passed the conversation to a person, the chat only does what that rule still allows."""
@@ -159,9 +212,13 @@ class Gate(HookProvider):
     def said(answer):
         return f"Instead they wrote: {answer['said']!r}. Answer that." if answer.get("said") else "Do not insist."
 
-    @staticmethod
-    def stop(event, d, say):
-        event.cancel_tool = as_json({"done": False, "decision": d["result"], "tell_the_customer": say, "passed_to": d["department"]})
+    def stop(self, event, d, say):
+        event.cancel_tool = as_json({"done": False, "decision": d["result"], "tell_the_customer": say, "passed_to": d["department"], **self.already()})
+
+    def already(self):
+        """For the model to know what they have just read."""
+        told, self.just = self.just, ""
+        return {"already_told": told} if told else {}
 
     def use_language(self, language):
         if not self.session.language_fixed and language in self.company.languages["languages"]:
@@ -171,18 +228,38 @@ class Gate(HookProvider):
         """The tool itself. Without the permit that `before` gives nothing runs, and the gate looks once more at the locked data."""
         if use_id not in self.permits:
             raise PermissionError("not allowed by the gate")
-        key, target, parameters = self.permits.pop(use_id)
+        key, target, parameters, seen = self.permits.pop(use_id)
+        words, field, asked = self.words(), action.get("shows", {}).get("now"), self.company.model["levels"][action["level"]]["confirmation"]
+        read = {}
+
+        def still_so(state):
+            """The gate again, and that what they said yes to is what there is."""
+            read.update(state[action["target"]].get(target) or {})
+            d = decide(self.company, state, self.session, action, target, parameters, True)
+            return CHANGED if d["result"] == "allowed" and asked and read.get(field) != seen else d
+
         try:
-            now = self.systems.run(key, self.session, action, target, parameters,
-                                   lambda state: decide(self.company, state, self.session, action, target, parameters, True))
+            r = self.systems.run(key, self.session, action, target, parameters, still_so, seen)
         except Refused as refused:
             d = refused.decision
             self.tell("decision", action=action["id"], target=target, parameters=parameters, result=d["result"], rule=d["rule"], to=d["department"])
-            return {"done": False, "decision": d["result"], "tell_the_customer": d["say"]}
-        self.done = True
-        self.tell("done", action=action["id"], target=target)
+            if d is STILL:
+                self.ended("unknown", words.fixed("still_checking"))
+            elif d is CHANGED:
+                self.ended("none", " ".join(x for x in (words.fixed("not_done"), changes.is_now(words, action, read, seen)) if x))
+            return {"done": False, "decision": d["result"], "tell_the_customer": d["say"], **(self.already() if d in (STILL, CHANGED) else {})}
+        self.tell(r["state"], action=action["id"], target=target)
+        self.done, self.denied = self.done or r["state"] == "done", self.denied or r["state"] == "failed"
+        if asked:
+            at = r["checked_at"] and changes.hour(self.company.folder, self.session.market, r["checked_at"])
+            self.ended(r["state"], changes.ended(words, action, r["state"], r["now"], parameters, seen), at)
+        if r["state"] == "unknown":
+            return {"done": False, "state": "unknown", "tell_the_customer": "It is not known whether it was done. Do not say that it was or that it was not.", **self.already()}
         hidden = self.company.hidden(self.session.assistant)
-        return {"done": True, "effect": action["effect"], "now": {k: v for k, v in now.items() if f"{action['target']}.{k}" not in hidden}}
+        now = {k: v for k, v in r["now"].items() if f"{action['target']}.{k}" not in hidden}
+        if r["state"] == "failed":
+            return {"done": False, "state": "failed", "tell_the_customer": "It could not be done.", "now": now, **self.already()}
+        return {"done": True, "effect": action["effect"], "now": now, **(self.already() if asked else {})}
 
     def hand_over(self, department, reason, summary, attempt=None, target=None, said=(), escalation=None):
         case = package(self.company, self.session, department, reason, summary, attempt, target, said, escalation)

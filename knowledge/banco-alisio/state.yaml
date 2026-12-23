@@ -12,10 +12,10 @@ customer:
 account:
   a-lucia: {owner: lucia, balance: 1240, held: 60, state: open}
 card:
-  c-lucia: {owner: lucia, daily_limit: 500, maximum_limit: 1500, spent_today: 0, state: active}
-  c-bruno: {owner: bruno, daily_limit: 1000, maximum_limit: 3000, spent_today: 0, state: active}
-  c-aoife: {owner: aoife, daily_limit: 400, maximum_limit: 1500, spent_today: 0, state: active}
-  c-paolo: {owner: paolo, daily_limit: 500, maximum_limit: 1500, spent_today: 0, state: active}
+  c-lucia: {owner: lucia, name: Costa ···4821, daily_limit: 500, maximum_limit: 1500, spent_today: 0, state: active}
+  c-bruno: {owner: bruno, name: Faro ···7350, daily_limit: 1000, maximum_limit: 3000, spent_today: 0, state: active}
+  c-aoife: {owner: aoife, name: Costa ···1196, daily_limit: 400, maximum_limit: 1500, spent_today: 0, state: active}
+  c-paolo: {owner: paolo, name: Costa ···6604, daily_limit: 500, maximum_limit: 1500, spent_today: 0, state: active}
 card-payment:
   y-lucia: {owner: lucia, shop: Mueblería Norte, amount: 600, decline_reason: declined-by-limit, state: declined}
 transfer:

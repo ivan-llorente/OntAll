@@ -218,7 +218,7 @@ def test_a_language_that_was_chosen_stays_until_it_is_let_go(page):
     assert r["language"] == "es" and "chose to be answered in Spanish" in page.model.seen[0]["system"] and "language of the customer's last message" not in page.model.seen[0]["system"]
     asks = [("change_limit", {**LIMIT[1], "language": "en"})]
     r = page.say("Raise it to 600", asks, language="es")
-    assert r["question"]["text"] == "Para hacerlo, primero tengo que verificar tu identidad en la app."
+    assert r["question"]["text"].startswith("Confirma en la app que eres tú. Hemos enviado un aviso a la app: Cambiar el límite diario: 500\u00a0€ → 600\u00a0€.")
     r = page.say("Thanks, and now?", "Thanks", "Of course", language=None)
     assert r["language"] == "en" and "chose to be answered" not in page.model.seen[0]["system"] and "language of the customer's last message" in page.model.seen[0]["system"]
     r = page.say("Eta orain?", "Bai", language="eu")
@@ -272,7 +272,7 @@ def test_saying_the_sources_before_the_answer_does_not_leave_the_customer_withou
 
 def test_a_confirmation_or_a_fixed_text_has_no_source(page):
     r = page.start().say("Sube el límite", opens("card-limits"), [LIMIT])
-    assert r["question"]["kind"] == "verify" and set(r["question"]) == {"kind", "text"} and r["reply"] == "" and not r["sources"] and not r["looked"]
+    assert r["question"]["kind"] == "verify" and set(r["question"]) == {"kind", "text", "card"} and r["question"]["card"] is None and r["reply"] == "" and not r["sources"] and not r["looked"]
     page.signals = ["life-at-risk"]
     r = page.say("no quiero vivir")
     assert "112" in r["first"][0] and not r["sources"] and not r["looked"] and not page.model.seen
@@ -297,7 +297,7 @@ def test_nothing_internal_reaches_the_customer(page):
             r = page.say(text, opens(topic), rests("Vale.", *everything, *([card] if card else [])))
             sent = json.dumps(r, ensure_ascii=False)
             assert not [s for s in secrets if s in sent] and "internal" not in sent and "fraud_alert" not in sent and "escalation" not in sent
-            assert set(r) == {"message", "language", "first", "reply", "notices", "question", "sources", "looked"}
+            assert set(r) == {"message", "language", "first", "results", "checking", "reply", "notices", "question", "sources", "looked"}
             assert all(set(p) == {"name", "text", "terms", "reviewed", "links"} and p["name"] not in names for p in r["sources"])
             count += len(r["sources"])
         event = db.all("select body from event where conversation = %s and body->>'kind' = 'sources'", page.id)
@@ -364,7 +364,7 @@ def test_what_the_page_cannot_do(page):
     page.do("answer", "No", yes="true")                                             # only a true yes counts
     assert page.app.systems(BANK).customer_things("lucia")["card"]["c-lucia"]["daily_limit"] == 500
     agent = server.start(page.app.systems(BANK), "lucia", agent="es-savings")
-    for name in ("message", "answer", "simpler", "person", "report"):
+    for name in ("message", "answer", "simpler", "news", "person", "report"):
         for id in (agent, "nothing", None, 3, {"a": 1}):
             assert page.call(name, id=id, text="x", yes=True, message=1, kind="not_true")[0] == 400, (name, id)
     for team in ("nothing", 3, ["cards"], {"a": 1}):
@@ -379,7 +379,7 @@ def test_what_the_page_cannot_do(page):
 def test_the_identity_and_the_confirmation_from_the_page(page):
     page.start().say("Sube el límite", [LIMIT])
     r = page.do("answer", yes=True)
-    assert r["question"] == {"kind": "confirm", "text": "Confírmalo, por favor: subir el límite a 600 €. ¿Lo hago?"}
+    assert set(r["question"]) == {"kind", "text", "card"} and set(r["question"]["card"]) == {"title", "rows", "note", "go", "change", "warning"}
     assert page.do("answer", "Hecho", yes=True)["reply"] == "Hecho"
     assert page.app.systems(BANK).customer_things("lucia")["card"]["c-lucia"]["daily_limit"] == 600
 

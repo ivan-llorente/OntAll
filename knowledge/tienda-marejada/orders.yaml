@@ -13,5 +13,5 @@ articles:
 procedures: []
 policies: []
 actions:
-  - {id: change-address, name: Change the address, target: order, parameters: {address: text}, conditions: [[order.state, "=", preparing]], policies: [], say_if_not: "The order has already left, so the address cannot change.", level: sensitive, effect: "order.address becomes the new one"}
-  - {id: cancel-order, name: Cancel an order, target: order, parameters: {}, conditions: [[order.state, "=", preparing]], policies: [], say_if_not: "The order has already left. You can return it when it arrives.", level: reversible, effect: "order.state becomes cancelled"}
+  - {id: change-address, name: Change the address, target: order, parameters: {address: text}, conditions: [[order.state, "=", preparing]], policies: [], say_if_not: "The order has already left, so the address cannot change.", level: sensitive, effect: "order.address becomes the new one", shows: {now: address, new: $address, change: address, lasts: until_changed}}
+  - {id: cancel-order, name: Cancel an order, target: order, parameters: {}, conditions: [[order.state, "=", preparing]], policies: [], say_if_not: "The order has already left. You can return it when it arrives.", level: reversible, effect: "order.state becomes cancelled", shows: {now: state, new: cancelled, lasts: for_good}}

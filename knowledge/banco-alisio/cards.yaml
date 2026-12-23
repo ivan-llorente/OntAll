@@ -1,6 +1,6 @@
 department: {id: cards, name: Cards, covers: "Debit and credit cards, limits and payments in shops", owner: Head of Cards, human_hours: "Every day, 8:00 to 22:00 local time"}
 concepts:
-  - {id: card, name: Card, definition: "Means to pay in shops and withdraw cash", data: [owner, daily_limit, maximum_limit, spent_today, expiry], states: [active, blocked, expired, cancelled], relations: [{verb: pays from, to: account}, {verb: makes, to: card-payment}]}
+  - {id: card, name: Card, definition: "Means to pay in shops and withdraw cash", data: [owner, name, daily_limit, maximum_limit, spent_today, expiry], states: [active, blocked, expired, cancelled], relations: [{verb: pays from, to: account}, {verb: makes, to: card-payment}]}
   - {id: card-payment, name: Card payment, definition: "Purchase or cash withdrawal made with a card", data: [owner, shop, amount, decline_reason], states: [authorised, charged, declined, disputed], relations: [{verb: is made with, to: card}]}
 products:
   - {id: costa, name: Costa, description: "Debit card included in every account", concept: card, terms: {fee: "0 €", maximum_daily_limit: "1,500 €", foreign_currency: "no fee up to 500 € a month"}}
@@ -19,6 +19,6 @@ policies:
   - {id: product-maximum, rule: "The daily limit does not go above the card's maximum", checks: [[parameter.new_limit, "<=", card.maximum_limit]], if_fails: "That amount is above the maximum limit of your card."}
 actions:
   - {id: see-card, name: See a card, target: card, parameters: {}, conditions: [], policies: [], level: read, effect: None}
-  - {id: block-card, name: Block a card, target: card, parameters: {}, conditions: [[card.state, "=", active]], policies: [], say_if_not: "This card is not active, so there is nothing to block.", level: reversible, effect: "card.state becomes blocked"}
-  - {id: unblock-card, name: Unblock a card, target: card, parameters: {}, conditions: [[card.state, "=", blocked]], policies: [no-fraud-alert], say_if_not: "This card is not blocked.", level: sensitive, effect: "card.state becomes active"}
-  - {id: change-limit, name: Change the daily limit, target: card, parameters: {new_limit: amount}, conditions: [[card.state, "=", active]], policies: [product-maximum, no-fraud-alert], say_if_not: "The limit can only change on an active card.", level: sensitive, effect: "card.daily_limit becomes new_limit", by_market: {IT: {level: signed}}}
+  - {id: block-card, name: Block a card, target: card, parameters: {}, conditions: [[card.state, "=", active]], policies: [], say_if_not: "This card is not active, so there is nothing to block.", level: reversible, effect: "card.state becomes blocked", shows: {thing: [name], now: state, new: blocked, lasts: until_changed}}
+  - {id: unblock-card, name: Unblock a card, target: card, parameters: {}, conditions: [[card.state, "=", blocked]], policies: [no-fraud-alert], say_if_not: "This card is not blocked.", level: sensitive, effect: "card.state becomes active", shows: {thing: [name], now: state, new: active, lasts: until_changed}}
+  - {id: change-limit, name: Change the daily limit, target: card, parameters: {new_limit: amount}, conditions: [[card.state, "=", active]], policies: [product-maximum, no-fraud-alert], say_if_not: "The limit can only change on an active card.", level: sensitive, effect: "card.daily_limit becomes new_limit", by_market: {IT: {level: signed}}, shows: {thing: [name], now: daily_limit, new: $new_limit, money: [daily_limit], change: new_limit, lasts: until_changed}}
