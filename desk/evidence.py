@@ -6,6 +6,7 @@ import re
 from assistant.loading import check
 
 from . import drafts, risk
+from .languages import KIND
 from .wording import FACT, OWN, called, label, the
 
 NONE, PIECE, SENTENCE = "none", "piece", "sentence"      # without a source, with one of the whole piece, with one that says that it proves that sentence
@@ -39,7 +40,7 @@ def _sources(sentence, card):
 
 
 def _fields(documents, kind):
-    return [f for f, wanted in drafts.fields_of(documents["model"], kind).items() if wanted in PROVED and f not in NOT_PROVED] if kind != "topic" else []
+    return [f for f, wanted in drafts.fields_of(documents["model"], kind).items() if wanted in PROVED and f not in NOT_PROVED] if kind not in ("topic", KIND) else []
 
 
 def _texts(documents, cards, kind, card, fields):

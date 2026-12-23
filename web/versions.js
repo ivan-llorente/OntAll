@@ -1,10 +1,11 @@
 // What has changed in a piece and whether it helped: /versions/<kind>/<id>, with ?from= and ?to= for the two that are compared.
 // Going back to a version makes a draft. Nothing is published from here.
-import { button, capital, link, many, marked, table, words } from "./parts.js";
+import { button, link, many, marked, sort, table } from "./parts.js";
 
 const HELPED = { better: ["Better", "tag good"], worse: ["Worse", "tag bad"], same: ["Same", "tag"], unknown: ["Not known yet", "tag"], start: ["Starting point", "tag"] };
 const COUNTRY = { changes: ["Changes", "tag wait"], added: ["It begins to exist here", "tag good"], gone: ["It stops existing here", "tag bad"], same: ["The same", "tag"], none: ["Does not exist here", "tag"] };
 const FIRST = 20;     // rows until somebody asks for all
+const written = path => { const [first, ...rest] = path.split("."), language = rest.pop(); return `/words/${first === "words" ? `concept/${encodeURIComponent(rest.join("."))}` : `text/${encodeURIComponent([first, ...rest].join("."))}`}#${language}`; };     // where a word or a fixed text is changed
 const day = at => new Date(at).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
 
 export async function show(box, { call, make, address, move, visit, options, say, alive }, kind, id) {
@@ -55,16 +56,16 @@ export async function show(box, { call, make, address, move, visit, options, say
     try {
       const got = await call("version_compare", { kind, card: id, from, to }); if (now !== turn || !first && !alive()) return;
       result.replaceChildren(...(got.changes.length ? got.changes.map(c => make("div", "stack tight", make("h3", "", c.name), make("div", "versus", make("div", "", make("h4", "", `Version ${from}`), marked(c.before, "del")), make("div", "", make("h4", "", `Version ${to}`), marked(c.after, "ins"))))) : [make("p", "", "They say the same.")]),
-        ...(kind === "topic" || kind === "department" ? [] : [make("h3", "", "By country"), make("dl", "facts", ...got.countries.flatMap(c => [make("dt", "", c.name), make("dd", "", make("span", COUNTRY[c.state][1], COUNTRY[c.state][0]))]))]));
+        ...(["topic", "department", "document"].includes(kind) ? [] : [make("h3", "", "By country"), make("dl", "facts", ...got.countries.flatMap(c => [make("dt", "", c.name), make("dd", "", make("span", COUNTRY[c.state][1], COUNTRY[c.state][0]))]))]));
       if (!first) say(`From version ${from} to version ${to}: ${many(got.changes.length, "change")}`);
     } catch (e) { if (now === turn) { result.replaceChildren(make("p", "notice bad", e.message), button("Try again", () => compare())); say(e.message); } }
   }
 
-  const trail = make("nav", "crumbs", link("Content", address("/content")), ...(data.removed ? [make("span", "", data.name)] : [link(data.name, address(`/content/${kind}/${encodeURIComponent(id)}`))])); trail.setAttribute("aria-label", "Where you are");
+  const trail = make("nav", "crumbs", kind === "document" ? link("Words and texts", address("/words")) : link("Content", address("/content")), ...(data.removed ? [make("span", "", data.name)] : [link(data.name, address(kind === "document" ? written(id) : `/content/${kind}/${encodeURIComponent(id)}`))])); trail.setAttribute("aria-label", "Where you are");
   paint();
-  box.append(make("div", "", trail, make("div", "head", make("div", "", make("h1", "", "What has changed and whether it helped"), make("p", "", data.name), make("p", "note", `${capital(words(kind))}. ${data.department}${data.removed ? ". Customers do not get it now" : ""}`)), link("All the publications", address("/history"), "button"))),
+  box.append(make("div", "", trail, make("div", "head", make("div", "", make("h1", "", "What has changed and whether it helped"), make("p", "", data.name), make("p", "note", `${sort(kind)}. ${data.department}${data.removed ? ". Customers do not get it now" : ""}`)), link("All the publications", address("/history"), "button"))),
     make("section", "panel", wrong, rows),
     make("section", "panel", make("h2", "", "From one version to another"), ...(all.length < 2 ? [make("p", "note", "There is only one version.")] : [make("div", "row filters", pick("from", "From"), pick("to", "To")), result])),
-    make("section", "panel", make("h2", "", "How we know whether it helped"), make("p", "", "The same phrases are repeated with both versions."), make("p", "note", "They show which topic opens, with the same model and the same program. A difference of one or two phrases, or a small part of them, counts as the same.")));
+    ...(kind === "document" && !id.startsWith("words.") ? [] : [make("section", "panel", make("h2", "", "How we know whether it helped"), make("p", "", "The same phrases are repeated with both versions."), make("p", "note", "They show which topic opens, with the same model and the same program. A difference of one or two phrases, or a small part of them, counts as the same."))]));
   if (all.length > 1) await compare(true);
 }

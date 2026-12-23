@@ -11,6 +11,7 @@ from assistant.loading import FOLDER, check
 from assistant.settings import setting
 
 from . import drafts
+from .languages import KIND, Texts
 from .people import listed
 from .wording import FACT, called, texts_in, the
 
@@ -236,10 +237,10 @@ def of_edit(kind, before, body, documents, vocabulary, unsourced="same sentence"
 def of_draft(db, draft, edits=None, losses=0):
     """The risk of a draft as it is now: {risk, why, calculated}. `losses`: what gets worse in its test."""
     release = drafts.active(db, draft["company"])
-    documents, _ = drafts._cards(db, release)
+    documents, cards = drafts._cards(db, release)
     edits, unsourced = drafts._edits(db, draft["id"]) if edits is None else edits, setting(db, draft["company"], "unsourced_figure")
     why = [{"level": level, "text": text, "kind": kind, "card": id, "name": called(kind, e["body"] or e["before"])}
-           for (kind, id), e in edits.items() for level, text in of_edit(kind, e["before"], e["body"], documents, _vocabulary(db, release), unsourced)]
+           for (kind, id), e in edits.items() for level, text in (Texts(documents, cards, draft["company"]).risk(e["body"]) if kind == KIND else of_edit(kind, e["before"], e["body"], documents, _vocabulary(db, release), unsourced))]
     if losses and highest([w["level"] for w in why]) == "low" and why:
         why.append({"level": "medium", "text": "the test shows that something gets worse"})
     calculated = highest([w["level"] for w in why])

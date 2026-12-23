@@ -67,6 +67,11 @@ class Company:
         """What the map says of a topic: all that the assistant knows of it before opening it."""
         return f"- `{key}`: {topic['name']}. {topic['covers']}. About: {', '.join(topic['_concepts'])}"
 
+    @staticmethod
+    def concept_line(key, concept, words):
+        """What the map says of a concept: what it is and how customers call it, in all the languages together."""
+        return f"- {key}: {concept['definition']}. {', '.join(sorted({w for group in words.values() for w in group}, key=str.lower))}."
+
     def map(self, market, assistant):
         """The table of contents that goes in the prompt: what exists and how customers call it, without the answers. Without a market, that of all of them."""
         topics, lines = self.group(market, assistant, "topic") if self.has_index(market, assistant) else {}, []
@@ -77,9 +82,8 @@ class Company:
         lines.append("\nWhat each thing is, and how customers call it")
         products = self.group(market, assistant, "product").values()
         for key, c in self.group(market, assistant, "concept").items():
-            words = sorted({w for group in self.languages["words"][key].values() for w in group}, key=str.lower)
             names = [p["name"] for p in products if p["concept"] == key]
-            lines.append(f"- {key}: {c['definition']}. {', '.join(words)}." + (f" Products: {', '.join(names)}." if names else ""))
+            lines.append(self.concept_line(key, c, self.languages["words"][key]) + (f" Products: {', '.join(names)}." if names else ""))
         gone = [] if market is None else [c["name"] for group in self.not_offered(market, assistant).values() for c in group]
         if gone:
             lines.append(f"\nNot offered in this market: {', '.join(gone)}")

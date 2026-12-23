@@ -1,10 +1,10 @@
 // The inbox: the proposals that wait for this person, in the order in which the server says that they should be looked at, those they sent,
 // and what they have to look at without signing. Nothing can be approved from here.
-import { and, button, capital, link, many, or, risk, table, when, words } from "./parts.js";
+import { and, button, link, many, or, risk, sort, table, when } from "./parts.js";
 
 const TABS = [["sign", "For me"], ["sent", "Sent by me"], ["back", "Sent back"], ["look", "To look at"]];
 const NONE = { sent: "Nothing of yours waits for a signature.", back: "Nobody has sent back or rejected anything of yours.", look: "Nothing new to look at." };
-const AS = { owner: "you are an owner of its department", market: "it changes in a country of yours", risk: "it is high risk" };
+const AS = { owner: "you are an owner of its department", market: "it changes in a country of yours", risk: "it is high risk", language_reviewer: "you review its language" };
 
 export async function show(box, desk) {
   const { call, make, address, move, visit, options, say, alive } = desk;
@@ -18,7 +18,7 @@ export async function show(box, desk) {
     select.onchange = async () => { const was = filters[name]; filters[name] = select.value; try { await load(); say(`${many(data[tab].length, "row")}.`); } catch (e) { filters[name] = select.value = was; wrong.textContent = e.message; } };
     return make("label", "field", label, select);
   };
-  const choices = name => name === "market" ? Object.entries(data.markets) : name === "risk" ? [["high", "High"], ["medium", "Medium"], ["low", "Low"]] : [...new Set([...data.kinds, ...(filters.kind ? [filters.kind] : [])])].map(k => [k, capital(words(k))]);
+  const choices = name => name === "market" ? Object.entries(data.markets) : name === "risk" ? [["high", "High"], ["medium", "Medium"], ["low", "Low"]] : [...new Set([...data.kinds, ...(filters.kind ? [filters.kind] : [])])].map(k => [k, sort(k)]);
 
   async function load() {
     const got = await call("inbox_list", Object.fromEntries(Object.entries(filters).filter(([, v]) => v)));
@@ -27,29 +27,30 @@ export async function show(box, desk) {
   }
 
   // ---- The proposals
-  const what = r => [link(r.title, address(`/reviews/${r.id}`)), make("span", "note", `${and(r.kinds.map(k => capital(words(k))))}. ${r.ai ? "Proposed by the AI at the request of" : "Proposed by"} ${r.by}`), ...(r.again ? [make("span", "tag wait", "The same text was rejected before")] : [])];
+  const what = r => [link(r.title, address(`/reviews/${r.id}`)), make("span", "note", `${and(r.kinds.map(k => sort(k)))}. ${r.ai ? "Proposed by the AI at the request of" : "Proposed by"} ${r.by}`), ...(r.again ? [make("span", "tag wait", "The same text was rejected before")] : [])];
   const due = r => [make("div", "", r.overdue ? make("span", "tag bad", r.due_says) : r.due_says), ...(r.tell.length ? [make("p", "note", `${and(r.tell)} has to be told. Only whoever can sign it decides.`)] : [])];
   const who = r => r.signers.length === 1 ? (r.signers[0].who.length ? or(r.signers[0].who) : "Nobody can now") : make("ol", "", ...r.signers.map(s => make("li", "", s.signed ? `Signed by ${s.signed}` : s.who.length ? or(s.who) : "Nobody can now")));
   const proposals = all => table(["Change", "Risk", "Why it is up here", "Who can sign", "Due"], all.map(r => [what(r), risk(r.risk), r.here, who(r), due(r)]), "inbox");
 
   // ---- What is not a signature
   function item(r) {
-    const said = make("p", "wrong"), why = make("textarea"), change = r.what === "change", key = change ? { what: "change", draft: r.draft } : { what: "report", kind: r.kind, card: r.card, market: r.market, fault: r.fault };
-    const send = button("Nothing to change", () => act(() => call("inbox_nothing", { ...key, reason: why.value }), async () => { await load(); say("Noted, with your reason."); focus(); })), ask = make("div", "stack boxed", make("label", "field", "Why there is nothing to change", why), make("div", "row", send, button("Cancel", () => { ask.hidden = true; no.focus(); }, "plain")));
-    const no = button("Nothing to change", () => { ask.hidden = false; why.focus(); }), draft = button("Create a draft", () => act(() => call("inbox_draft", key), d => visit(`/drafts/${d.id}`, { kind: d.kind, card: d.card })));
+    const said = make("p", "wrong"), why = make("textarea"), change = r.what === "change", asks = r.what === "question", key = change ? { what: "change", draft: r.draft } : asks ? { what: "question", question: r.question } : { what: "report", kind: r.kind, card: r.card, market: r.market, fault: r.fault };
+    const send = button(asks ? "Send the answer" : "Nothing to change", () => act(() => call("inbox_nothing", { ...key, reason: why.value }), async () => { await load(); say("Noted, with your reason."); focus(); })), ask = make("div", "stack boxed", make("label", "field", asks ? "What it means, for whoever reviews it" : "Why there is nothing to change", why), make("div", "row", send, button("Cancel", () => { ask.hidden = true; no.focus(); }, "plain")));
+    const no = button(asks ? "Answer it" : "Nothing to change", () => { ask.hidden = false; why.focus(); }), draft = button("Create a draft", () => act(() => call("inbox_draft", key), d => visit(`/drafts/${d.id}`, { kind: d.kind, card: d.card })));
     const all = [draft, no, send];
     ask.hidden = true; why.rows = 2; why.maxLength = 2000; said.setAttribute("role", "alert");
     async function act(work, then) {
       for (const b of all) b.disabled = true; said.textContent = "";
       try { await then(await work()); } catch (e) { for (const b of all) b.disabled = false; said.textContent = e.message; if (e.status === 409) said.append(" ", button("See how it is now", () => load().catch(x => { said.textContent = x.message; }))); }
     }
-    const name = change ? link(r.title, address(`/reviews/${r.draft}`)) : r.card && r.can_draft ? link(r.title, address(`/content/${r.kind}/${encodeURIComponent(r.card)}`, { market: r.market })) : r.title;
+    const name = change ? link(r.title, address(`/reviews/${r.draft}`)) : asks ? link(r.title, address(`/words/text/${encodeURIComponent(r.text)}`)) : r.card && r.can_draft ? link(r.title, address(`/content/${r.kind}/${encodeURIComponent(r.card)}`, { market: r.market })) : r.title;
     const about = change ? [make("p", "", `Already published with another person's signature, ${when(r.at)}. You are told because ${and(r.keys.map(k => AS[k]))}.`), make("p", "note", `“${r.reason}”`)]
+      : asks ? [make("p", "", `${r.by}, who reviews ${r.language}, does not understand the original: “${r.original}”`), make("p", "quote", r.note)]
       : [make("p", "", `${many(r.n, "report")} ${r.country ? `in ${r.country}` : "from somebody who did not say their country"}: “${r.says}”. The last one, ${when(r.at)}.`), ...r.notes.map(t => make("p", "quote", t)), ...(r.hidden && !r.notes.length ? [make("p", "note", `${many(r.hidden, "note")} in their own words, for whoever may read conversations.`)] : [])];
-    return make("li", "stack tight", make("div", "row found", make("h3", "", name), make("span", "tag other", change ? "Published change" : "Report"), ...(change ? [risk(r.risk)] : [])), ...about,
-      make("div", "row", ...(r.can_draft ? [draft] : change || r.card ? [] : [link("Write a new piece", address("/drafts/new"), "button")]), no), ask, said);
+    return make("li", "stack tight", make("div", "row found", make("h3", "", name), make("span", "tag other", change ? "Published change" : asks ? "Question" : "Report"), ...(change ? [risk(r.risk)] : [])), ...about,
+      make("div", "row", ...(r.can_draft ? [draft] : asks ? [link("Change the original", address(`/words/text/${encodeURIComponent(r.text)}`), "button")] : change || r.card ? [] : [link("Write a new piece", address("/drafts/new"), "button")]), no), ask, said);
   }
-  const back = r => [[link(r.title, address(`/drafts/${r.id}`)), make("span", "note", and(r.kinds.map(k => capital(words(k)))))], make("span", "tag bad", r.state === "returned" ? "Sent back" : "Rejected"), `“${r.reason ?? ""}”`, r.by, when(r.at)];
+  const back = r => [[link(r.title, address(`/drafts/${r.id}`)), make("span", "note", and(r.kinds.map(k => sort(k))))], make("span", "tag bad", r.state === "returned" ? "Sent back" : "Rejected"), `“${r.reason ?? ""}”`, r.by, when(r.at)];
 
   function focus() { (rows.querySelector("a, button") ?? tabs.querySelector("[aria-pressed=true]")).focus(); }
 

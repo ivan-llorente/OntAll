@@ -6,6 +6,7 @@ import sys
 import yaml
 from psycopg.errors import ForeignKeyViolation
 
+from . import texts
 from .db import as_jsonb
 
 FOLDER = pathlib.Path(__file__).resolve().parent.parent / "knowledge"
@@ -24,9 +25,14 @@ def read(company, name, missing=None):
     return missing if missing is not None and not path.exists() else check.read(path)
 
 
+def about(company):
+    """What settings.yaml says of a company."""
+    return check.read(FOLDER / "settings.yaml").get(company) or {}
+
+
 def teams(company):
     """The teams that the buttons of the customer's page call. See settings.yaml."""
-    return (check.read(FOLDER / "settings.yaml").get(company) or {}).get("chat") or {}
+    return about(company).get("chat") or {}
 
 
 def concepts_of(kind, card):
@@ -117,8 +123,9 @@ class Edited(ValueError):
     """What is published was changed in the console, and the files do not have it."""
 
 
-def undone(db, company, cards):
-    """The active release, and what people changed in it from the console that these cards do not have: [(kind, id, card or nothing, title of the draft)]."""
+def undone(db, company, cards, documents=None):
+    """The active release, and what people changed in it from the console that these cards do not have: [(kind, id, card or nothing, title of the draft)].
+    With `documents`, also the words and the fixed texts that they do not have."""
     row = active = db.one("select id, origin, parent from release where company = %s and active", company)
     came = []      # the releases from the console, up to the files that they began from
     while row and row["origin"] == "draft":
@@ -126,8 +133,9 @@ def undone(db, company, cards):
         row = db.one("select id, origin, parent from release where id = %s", row["parent"])
     if not came:
         return active, []
-    now, first = cards_of(db, active["id"])[1], cards_of(db, row["id"])[1] if row else None      # that first one may have been deleted
-    titles = {(r["kind"], r["card"]): r["title"] for r in db.all("select e.kind, e.card, d.title from draft d join draft_edit e on e.draft = d.id where d.release = any(%s) order by d.release", came)}
+    (papers, now), (old, first) = cards_of(db, active["id"]), cards_of(db, row["id"]) if row else (None, None)      # that first one may have been deleted
+    edits = db.all("select e.kind, e.card, e.body, d.title from draft d join draft_edit e on e.draft = d.id where d.release = any(%s) order by d.release", came)
+    titles = {(r["kind"], id): r["title"] for r in edits for id in (r["body"] or {} if r["kind"] == texts.KIND else [r["card"]])}
     def said(card):      # the date of the last review alone is not a change of the content
         return card and {k: v for k, v in card.items() if k != "reviewed"}
     found = []
@@ -136,6 +144,10 @@ def undone(db, company, cards):
             mine = said(now[kind].get(id))
             if (not first or mine != said(first[kind].get(id))) and mine != said(cards[kind].get(id)):
                 found.append((kind, id, mine, titles.get((kind, id))))
+    if documents:
+        there, began, files = (texts.flat(x["languages"]) if x else None for x in (papers, old, documents))
+        found += [(texts.KIND, address, said, titles.get((texts.KIND, address))) for address, said in there.items()
+                  if (began is None or said != began.get(address)) and address in files and said != files[address]]
     return active, found
 
 
@@ -145,7 +157,7 @@ def load(db, company, note="", replace=False):
     documents, cards = from_files(company)
     with db.tx() as c:
         take_turn(c, company)      # nobody publishes between looking and loading
-        active, lost = undone(db, company, cards)
+        active, lost = undone(db, company, cards, documents)
         if lost and not replace:
             raise Edited(f"{company}: the published content was edited in the console (release {active['id']}). Loading the files would undo {len(lost)} change{'s' if len(lost) != 1 else ''}:\n"
                          + "\n".join(f"  {kind} {id}{'' if card else ', which was removed'}{f': {title}' if title else ''}" for kind, id, card, title in lost)
@@ -161,14 +173,14 @@ def take_turn(c, company):
 
 
 def export(db, company, folder):
-    """Writes the published cards as files that load.py reads back to the same ones. Returns their names."""
+    """Writes the published cards, and languages.yaml, as files that load.py reads back to the same ones. Returns their names."""
     folder = pathlib.Path(folder)
     if folder.exists() and (not folder.is_dir() or any(folder.iterdir())):
         raise ValueError(f"{folder} is not an empty folder, so nothing was written")
     row = db.one("select id from release where company = %s and active", company)
     if not row:
         raise ValueError(f"{company} has nothing published")
-    cards, names = cards_of(db, row["id"])[1], []
+    (documents, cards), names = cards_of(db, row["id"]), []
     folder.mkdir(parents=True, exist_ok=True)
     for id, department in cards["department"].items():
         def tidy(card):
@@ -176,7 +188,18 @@ def export(db, company, folder):
         own = {check.PLURAL[kind]: [tidy(x) for x in cards[kind].values() if x["_dep"] == id] for kind in check.PLURAL}
         names.append(f"{id}.yaml")
         (folder / names[-1]).write_text(yaml.safe_dump({"department": tidy(department), **{k: v for k, v in own.items() if v}}, allow_unicode=True, sort_keys=False, width=160), encoding="utf-8")
-    return names
+    first = read(company, "languages", missing={}) if company in companies() else {}
+    (folder / "languages.yaml").write_text(yaml.safe_dump(_ordered(documents["languages"], first), allow_unicode=True, sort_keys=False, width=160), encoding="utf-8")
+    return [*names, "languages.yaml"]
+
+
+def _ordered(value, like):
+    """The same, with the order of the file that there was: the database does not keep that of a map."""
+    if isinstance(value, dict) and isinstance(like, dict):
+        return {k: _ordered(value[k], like.get(k)) for k in [*(k for k in like if k in value), *(k for k in value if k not in like)]}
+    if isinstance(value, list) and isinstance(like, list) and len(value) == len(like):
+        return [_ordered(a, b) for a, b in zip(value, like, strict=True)]
+    return value
 
 
 def activate(c, company, release, how=None):
@@ -187,12 +210,13 @@ def activate(c, company, release, how=None):
         raise ValueError(f"{company} has no release {release}")
     if row["active"]:
         return
-    c.execute("update release set active = false where company = %s and active", (company,))
+    before = c.execute("update release set active = false where company = %s and active returning id", (company,)).fetchone()
     c.execute("update release set active = true, activated = now() where id = %s", (release,))
     how = how or ("restored" if row["activated"] else "terminal")
     made = c.execute("insert into publication (company, release, how, draft, note) values (%s, %s, %s, %s, %s) returning id",
                      (company, release, how, row["draft"] if how == "draft" else None, row["note"])).fetchone()["id"]
     c.execute("select save_versions(%s)", (made,))
+    texts.published(c, company, made, release, before and before["id"], how, about(company))
 
 
 def delete(db, company, release):

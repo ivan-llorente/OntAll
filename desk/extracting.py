@@ -494,7 +494,7 @@ def apply(db, company, who, topic, passages, replies):
             cards[kind].setdefault(id, card)
         cards = {kind: {id: {**card, "id": id} for id, card in group.items()} for kind, group in cards.items()}
         work, pieces, described, wrote = Assembler(documents, cards, passages, topic, about), [], [], False
-        base = drafts._problems(documents, drafts._with(published, edits), edits)
+        base = drafts._problems(documents, drafts._with(published, edits), edits, company)
         for piece in [p for reply in replies for p in Pieces.model_validate(reply).pieces]:
             got = work.assemble(piece)
             if not got:
@@ -521,7 +521,7 @@ def apply(db, company, who, topic, passages, replies):
                 work.out(got["what"], None, "Somebody has already said no to this text, and there is no new source")
                 continue
             tried = {**edits, (kind, id): {"op": "put", "body": body, "before": edit["before"] if edit else before, "by": AI}}
-            wrong = [p for p in drafts._problems(documents, drafts._with(published, tried), tried) if p not in base]
+            wrong = [p for p in drafts._problems(documents, drafts._with(published, tried), tried, company) if p not in base]
             if wrong:
                 work.out(got["what"], None, f"It does not fit with the rest of the content: {wrong[0]['text']}")
                 continue

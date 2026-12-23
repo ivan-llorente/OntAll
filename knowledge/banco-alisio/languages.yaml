@@ -30,7 +30,6 @@ address: {en: neutral, de: Sie, fr: vous, it: tu, es: tú, ca: tu, gl: ti, eu: z
 
 # Said word for word, never improvised by the model. {action} and {department} are filled in by code.
 approved_texts:
-  native_review: {en: false, de: false, fr: false, it: false, es: false, ca: false, gl: false, eu: false, pt: false}
   confirm:
     en: "Please confirm: {action}. Shall I go ahead?"
     de: "Bitte bestätigen Sie: {action}. Soll ich das ausführen?"
@@ -94,7 +93,6 @@ markets:
 
 # The texts of the customer's page, /chat. The model never writes them. Which ones there must be, and their blanks, is in model.yaml.
 interface_texts:
-  native_review: {en: false, de: false, fr: false, it: false, es: false, ca: false, gl: false, eu: false, pt: false}
   language_name: {en: English, de: Deutsch, fr: Français, it: Italiano, es: Español, ca: Català, gl: Galego, eu: Euskara, pt: Português}
   # The notice that this is not a person. The law asks for it: do not shorten it.
   hello:
@@ -265,7 +263,6 @@ interface_texts:
 # "Theft or fraud" without signing in: what to do now, word for word. `options` are what may have happened, in the order in which they are shown. Only for a company with an `urgent` team in settings.yaml.
 # `call`, after too many warnings from one browser; `call_number`, when a service of that team has its `phone` in the cards. Drafted by an AI, not reviewed by native speakers.
 urgent:
-  native_review: {en: false, de: false, fr: false, it: false, es: false, ca: false, gl: false, eu: false, pt: false}
   happening:
     en: "If somebody is pressing you on the phone, hang up now."
     de: "Wenn Sie gerade jemand am Telefon unter Druck setzt, legen Sie jetzt auf."
@@ -359,7 +356,6 @@ urgent:
 # What code says when something is going to change, is changed or is not known to be: the card to confirm and the result. The model never writes it. The names of the
 # `fixed` ones, and their blanks, are in model.yaml. Each action says what it shows in `shows`. What customers never confirm by themselves is only in English. Drafted by an AI, not reviewed by native speakers.
 action_texts:
-  native_review: {en: false, de: false, fr: false, it: false, es: false, ca: false, gl: false, eu: false, pt: false}
   fixed:
     now: {en: "Now", de: "Jetzt", fr: "Actuellement", it: "Adesso", es: "Ahora", ca: "Ara", gl: "Agora", eu: "Orain", pt: "Agora"}
     new: {en: "New", de: "Neu", fr: "Nouveau", it: "Nuovo", es: "Nuevo", ca: "Nou", gl: "Novo", eu: "Berria", pt: "Novo"}

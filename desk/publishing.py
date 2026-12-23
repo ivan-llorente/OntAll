@@ -2,9 +2,9 @@
 Those who should know about the change and did not sign it are told."""
 import datetime
 
-from assistant import loading
+from assistant import loading, texts
 
-from . import drafts, people, risk
+from . import drafts, languages, people, signing
 from .content import text
 from .errors import Mistake
 
@@ -24,6 +24,7 @@ def publish(c, db, draft, request, who, signers):
     release = loading.insert_release(c, company, documents, cards, draft["title"][:200], "draft", base)
     c.execute("update release set draft = %s, draft_revision = %s where id = %s", (draft["id"], draft["revision"], release))
     loading.activate(c, company, release, "draft")
+    _reviewed(c, db, draft, edits, documents, release, signers)
     c.execute("update draft set state = 'published', release = %s, updated = now() where id = %s", (release, draft["id"]))
     drafts.end_request(c, draft["id"], who, "published")
     drafts._clear(c, draft["id"], release)      # those that were built to test it
@@ -33,14 +34,30 @@ def publish(c, db, draft, request, who, signers):
     return release
 
 
+def _reviewed(c, db, draft, edits, documents, release, signers):
+    """What is known from now on of each fixed text that was signed: whether somebody who reviews that language wrote it or signed it."""
+    e = edits.get((texts.KIND, texts.CARD))
+    staff = {p.id: p for p in people.staff(db, draft["company"])}
+    authors = [r["person"] for r in db.all("select person from draft_author where draft = %s order by person", draft["id"])]
+    now, original = texts.flat(documents["languages"]), documents["model"]["knowledge_language"]
+    made = c.execute("select max(id) as id from publication where company = %s and release = %s", (draft["company"], release)).fetchone()["id"]
+    for address in e["body"] if e else ():
+        text, language = texts.split(address)
+        if address in now and not address.startswith("words."):
+            def reviews(id, language=language):
+                return id in staff and people.may(staff[id], "sign_language", language=language)
+            reader = next((id for id in signers if reviews(id)), None) or (authors[0] if authors and all(map(reviews, authors)) else None)
+            texts.remember(c, draft["company"], "reviewed" if reader else "signed", text, language, now[address], now.get(f"{text}.{original}", now[address]), reader or signers[-1], draft["id"], made)
+
+
 def told(db, draft, edits, documents, cards, done):
     """Who has to know of a change: [(person, permissions, what is theirs in it)]. The owners of its departments, the reviewers of the countries where something
     changes and, if the risk is high, Risk. Not those in `done`: who signs it, nor who wrote it."""
     markets, found = documents["company"]["markets"], []
     done = {*done, *(r["person"] for r in db.all("select person from draft_author where draft = %s", draft["id"]))}
-    touched = [(kind, (e["body"] or e["before"])["_dep"], risk.affected(e["before"], e["body"], markets)) for (kind, _), e in edits.items()]
+    touched = signing._touched(edits, markets, languages.Texts(documents, cards, draft["company"]))
     for p in people.staff(db, draft["company"]):
-        theirs = {key: [(dep, m) for kind, dep, where in touched for m in (where if where or key == "market" else [None]) if people.may(p, f"sign_as_{key}", dep, m, kind)]
+        theirs = {key: [(dep, m) for kind, dep, where, _ in touched for m in (where if where or key == "market" else [None]) if people.may(p, f"sign_as_{key}", dep, m, kind)]
                   for key in ("owner", "market", *(["risk"] if draft["risk"] == "high" else []))}
         theirs = {key: at for key, at in theirs.items() if at}
         if theirs and p.id not in done:
