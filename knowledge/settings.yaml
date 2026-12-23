@@ -1,5 +1,6 @@
 # effects: what the simulated systems do when an action is allowed. "$x" is a parameter; {add: n} adds.
 # examples: messages that the web page suggests for each customer.
+# settings: optional, other starting values for the company, such as "trace.days: 30". The keys and their choices are in assistant/settings.py.
 banco-alisio:
   effects:
     return-direct-debit: {state: returned}

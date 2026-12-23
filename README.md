@@ -99,7 +99,7 @@ docker compose down                       # stop it; add -v to delete the data t
 
 The tables are made by the files in `migrations/`, plain SQL with a number, as in Flyway. [yoyo](https://ollycope.com/software/yoyo/latest/) runs the ones a database lacks, each in a transaction, and notes them in the database itself. `server.py`, `load.py` and `evaluate.py` do it when they start.
 
-To change something, add `0006.what-it-does.sql`, beginning with `-- depends: 0005.finding-content`. Never edit a file that has already run somewhere: it would not run again, and nothing would warn you. The contents, that is the cards, do not go here: they come in with `load.py`, as releases.
+To change something, add `0007.what-it-does.sql`, beginning with `-- depends: 0006.settings`. Never edit a file that has already run somewhere: it would not run again, and nothing would warn you. The contents, that is the cards, do not go here: they come in with `load.py`, as releases.
 
 ```bash
 python migrate.py --list                  # what this database has and what it lacks
@@ -119,10 +119,11 @@ About 390 actions per second, ten at a time. The texts are random words, so this
 
 | File | What it does |
 |---|---|
-| `knowledge/` | The cards: 510 articles of the bank, and the shop. `model.yaml` says what a card can be, `check.py` checks them and holds the gate, and `settings.yaml` says what the simulated systems do and the examples of the page. Only `load.py` reads the cards |
+| `knowledge/` | The cards: 510 articles of the bank, and the shop. `model.yaml` says what a card can be, `check.py` checks them and holds the gate, and `settings.yaml` says what the simulated systems do, the examples of the page and, under `settings:`, the starting values that a company changes. Only `load.py` reads the cards |
 | `migrations/` | The tables, with a comment on each, in the order in which they were added |
 | `migrate.py` | Runs the migrations that a database lacks, or lists them |
 | `assistant/loading.py` | From files to releases. The content ingesters will write here |
+| `assistant/settings.py` | What each company may decide, such as how many people sign or how long data are kept: the choices, the starting values and the one in force. Nothing uses them yet, and there is no screen to change them |
 | `assistant/knowledge.py` | Map, search and topics |
 | `assistant/guard.py` | The hook that decides, and the case for the human agent |
 | `assistant/noticing.py` | The call that points out signals in each message |
