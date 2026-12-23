@@ -12,6 +12,7 @@ import uuid
 
 import evaluate
 import experiments
+import items
 import wording
 from assistant import knowledge, loading, texts
 from assistant.agents import provider
@@ -138,15 +139,16 @@ def _neighbours(db, company, old, new, targets, markets):
     return found
 
 
-def _answers(old, new, edits, phrases, customers):
-    """One question for each changed article and each country where what it says changes. The one that a customer would ask, or its own."""
-    found = []
+def _answers(old, new, edits, phrases, customers, now):
+    """One question for each changed article and each country where what it says changes. The one that a customer would ask, or its own.
+    `now`: the article of each phrase with the draft. One that goes keeps those that it had."""
+    found, left = [], {id for g in new.rows.values() for id in g["article"]}
     for id in [id for kind, id in edits if kind == "article"]:
         for m, info in old.info["markets"].items():
             a, b = (r.rows[m]["article"].get(id) for r in (old, new))
             if m not in customers or [x and (x["answer"], x["questions"]) for x in (a, b)] in ([None, None], [a and (a["answer"], a["questions"])] * 2):
                 continue
-            own = [p for p in phrases if p["article"] == id and p["market"] == m and p["language"] == info["main"]]
+            own = [p for p in phrases if (now[p["id"]] if id in left else p["article"]) == id and p["market"] == m and p["language"] == info["main"]]
             asked = min(own, key=lambda p: (p["origin"] != "person", p["id"]), default=None)
             english = "en" if "en" in old.languages["languages"] else info["main"]       # the articles are written in English
             found.append({"article": id, "market": m, "department": (b or a)["_dep"], "asked": asked["text"] if asked else (b or a)["questions"][0], "language": asked["language"] if asked else english})
@@ -160,10 +162,12 @@ def to_ask(db, draft, all_, extra=()):
     edits = {k: e for v in all_ for k, e in v["edits"].items()}
     kept = [p for p in db.all("select * from phrase where company = %s and state = 'kept' order by id", company) if p["market"] in customers]
     markets = [m for m in old.info["markets"] if any(old.to_choose(m) != r.to_choose(m) for r in new)]
-    places = {p["id"]: [r.expected(p) for r in (old, *new)] for p in kept}
+    steps = items.steps(db, draft["id"])
+    now = {p["id"]: items.followed(steps, "phrases", p["id"], p["article"]) for p in kept}
+    places = {p["id"]: [old.expected(p), *(r.expected({**p, "article": now[p["id"]]}) for r in new)] for p in kept}
     targets = _touched(old, new, edits)
     changes = {p["id"] for p in kept if p["market"] in markets or len(set(places[p["id"]])) > 1}      # where nothing changes in what it has to choose with, it would choose the same
-    plan = {"old": old, "new": new, "targets": [], "near": {}, "found": [], "others": [], "places": places, "answers": _answers(old, new[-1], edits, kept, customers), "markets": markets}
+    plan = {"old": old, "new": new, "targets": [], "near": {}, "found": [], "others": [], "places": places, "answers": _answers(old, new[-1], edits, kept, customers, now), "markets": markets}
     if markets or any(set(places[id]) & set(targets) for id in changes):
         near = _neighbours(db, company, old, new, targets, markets)
         near |= {t: "added" for t in extra if t not in targets and t not in near}

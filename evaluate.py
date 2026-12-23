@@ -286,7 +286,8 @@ class Evaluation(Asking):
         model: the one to test. Without it, the one that the chat uses. repeat: whether to ask again what fails, as many times as the company's settings say."""
         super().__init__(db, Company(db, company, release_of(db, company, release)), model)
         self.parallel = parallel
-        self.todo, self.markets = [t for t in everything(db, company) if only in (None, t[0])], items.markets(company)
+        steps = items.steps_of(db, self.company.release)      # if it is of a draft that splits or joins articles, some tests are about another one
+        self.todo, self.markets = [(kind, {**x, "card": items.followed(steps, "items", x["id"], x["card"])} if steps and "card" in x and "id" in x else x, check) for kind, x, check in everything(db, company) if only in (None, kind)], items.markets(company)
         if again:
             failed = [r for r in experiments.report(db, again)["results"] if r["attempt"] == 1 and r["outcome"] in ("fail", "error")]
             known, old = {r["item"] for r in failed if r["item"]}, {(r["kind"], r["language"], r["asked"], r["about"]) for r in failed if not r["item"]}

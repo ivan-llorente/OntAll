@@ -73,7 +73,14 @@ def positions(db, company, edits, level, markets, staff, touched=(), authors=())
 def _touched(edits, markets, texts):
     """What each edit is about, to see who may sign it: (kind, department, the countries where it changes something, the language that somebody has to review, if any).
     `texts`: what says it of the words and the fixed texts, drafts.texts_of."""
-    return [x for (kind, _), e in edits.items() for x in (texts.touched(e["body"]) if kind == KIND else [(kind, (e["body"] or e["before"])["_dep"], risk.affected(e["before"], e["body"], markets), None)])]
+    def departments(kind, e):
+        """The one of the piece and, if an article changes topic, those of both topics: the owner of any of them may sign it, and the others are told."""
+        both, topics = [x for x in (e["before"], e["body"]) if x], texts.cards["topic"]
+        found = [both[-1]["_dep"]]
+        if kind == "article" and len(both) == 2 and both[0].get("topic") != both[1].get("topic"):
+            found += [t["_dep"] for x in both if (t := (edits.get(("topic", x["topic"])) or {}).get("body") or topics.get(x["topic"]))]
+        return dict.fromkeys(found)
+    return [x for (kind, _), e in edits.items() for x in (texts.touched(e["body"]) if kind == KIND else [(kind, dep, risk.affected(e["before"], e["body"], markets), None) for dep in departments(kind, e)])]
 
 
 def key_of(person, keys, touched):
@@ -146,8 +153,9 @@ def _now(db, draft):
     release, edits, staff = drafts.active(db, draft["company"]), drafts._edits(db, draft["id"]), people.staff(db, draft["company"])
     documents, published = drafts._cards(db, release)
     markets = documents["company"]["markets"]
-    texts = drafts.texts_of(db, draft["company"], release)
-    return {"edits": edits, "staff": staff, "documents": documents, "cards": drafts._with(published, edits), "markets": markets, "touched": _touched(edits, markets, texts), "texts": texts, "authors": _authors(db, draft["id"])}
+    texts, steps = drafts.texts_of(db, draft["company"], release), drafts.steps(db, draft["id"])
+    return {"edits": edits, "staff": staff, "documents": documents, "cards": drafts._with(published, edits), "markets": markets, "touched": _touched(edits, markets, texts), "texts": texts, "authors": _authors(db, draft["id"]), "steps": steps,
+            "together": {k: [edits[x]["before"] for x in keys if edits[x]["before"]] for _, keys in risk.groups(steps, edits) for k in keys}}
 
 
 def _plan(db, draft):
@@ -205,7 +213,7 @@ def get_risk(db, company, who, given):
 
 def _unproved(plan):
     """What will stop whoever signs from approving it, said to whoever writes before they send it."""
-    asked = evidence.question(plan["documents"], plan["cards"], plan["edits"]) if plan and plan["risk"] == "high" else None
+    asked = evidence.question(plan["documents"], plan["cards"], plan["edits"], plan["together"]) if plan and plan["risk"] == "high" else None
     return {"where": asked["where"], "text": asked["text"]} if asked and not asked["sources"] else None
 
 
@@ -396,7 +404,7 @@ def decide(db, company, who, given):
             # Whoever could sign in two places takes the one that leaves the rest possible
             others = {n: [p for p in able[n - 1] if p != who.id and p not in {s["person"] for s in valid.values()}] for n in range(1, len(needed) + 1) if n not in valid}
             place = next((n for n in free if _fits([x for k, x in others.items() if k != n])), free[0])
-            proof = _proof(given, evidence.question(now["documents"], now["cards"], now["edits"]) if draft["risk"] == "high" else None, decision)
+            proof = _proof(given, evidence.question(now["documents"], now["cards"], now["edits"], now["together"]) if draft["risk"] == "high" else None, decision)
             c.execute("""insert into signature (request, position, person, as_key, decision, reason, evidence, opened)
                          values (%s, %s, %s, %s, %s, %s, %s, (select at from review_opened where request = %s and person = %s))""",
                       (request["id"], place, who.id, able[place - 1][who.id], decision, reason, proof and as_jsonb(proof), request["id"], who.id))
@@ -486,7 +494,7 @@ def get(db, company, who, given):
     signers, can = _in_words(db, draft, request, who, now)
     pieces = [{"kind": kind, "id": id, "name": title(kind, e["body"] or e["before"]), "department": " and ".join(dict.fromkeys(cards["department"][x[1]]["name"] for x in _touched({(kind, id): e}, now["markets"], now["texts"]))),
                "state": "removed" if not e["body"] else "changed" if e["before"] else "new", "changes": _changes(documents, cards, kind, e), "countries": _where(e, now["markets"], now["staff"]),
-               "sources": drafts.check.sources(e["body"] or e["before"]), "proof": evidence.of_piece(documents, cards, kind, e), "asked": proposing.history(db, draft["id"], kind, id, e["body"])}
+               "sources": drafts.check.sources(e["body"] or e["before"]), "proof": evidence.of_piece(documents, cards, kind, e, now["together"].get((kind, id), ())), "asked": proposing.history(db, draft["id"], kind, id, e["body"])}
               for (kind, id), e in now["edits"].items()]
     decided = [] if can else [{"by": names.get(s["person"], s["person"]), "as": s["as_key"], "decision": s["decision"], "reason": s["reason"], "evidence": s["evidence"], "at": s["at"].isoformat()}
                               for s in db.all("select * from signature where request = %s order by id", request["id"])]
@@ -499,10 +507,11 @@ def get(db, company, who, given):
         test["accepted_by"] = names.get(test["accepted_by"], test["accepted_by"])
     return {"draft": {"id": draft["id"], "title": draft["title"], "state": draft["state"], "on": _on(draft), "revision": draft["revision"], "release": draft["release"], "authors": [names.get(a, a) for a in sorted(now["authors"])]},
             "risk": draft["risk"], "why": _named(draft["risk_why"], names), "request": _last(db, request, names), "pieces": pieces, "test": _tested(db, draft, now["edits"], test, documents), "signers": signers, "decided": decided, "origin": draft["origin"],
-            "question": evidence.question(documents, cards, now["edits"]) if can and draft["risk"] == "high" else None, "again": _again(db, company, now["edits"], draft["id"], names) if draft["state"] == "in_review" else [],
+            "question": evidence.question(documents, cards, now["edits"], now["together"]) if can and draft["risk"] == "high" else None, "again": _again(db, company, now["edits"], draft["id"], names) if draft["state"] == "in_review" else [],
             "will_tell": [{"name": p.name, "of": of} for p, _, of in publishing.told(db, draft, now["edits"], documents, cards, [who.id])] if can else [],
             "if_edited": _if_edited(db, draft, now, who, request, names) if can else [], "can": can, "author": who.id in now["authors"], "edit": draft["state"] == "in_review" and (
                 all(drafts.may_write(who, a, documents) for e in now["edits"].values() for a in e["body"]) if any(k == KIND for k, _ in now["edits"]) else any(people.may(who, "propose", d, m, k) for k, d, *_ in now["touched"] for m in (None, *now["markets"]))),
+            "steps": [{"says": x["body"]["says"], "by": names.get(x["by"], x["by"]), "lost": x["body"]["lost"], "unsure": len(x["body"]["unsure"])} for x in now["steps"]],
             "unreviewed": draft["state"] == "in_review" and _unreviewed(db, request, now),
             "versions": [{**v, **({"name": now["texts"].named(v["id"])} if v["kind"] == KIND else {})} for v in db.all("select kind, card as id, version from piece_version where draft = %s order by kind, card", draft["id"])],
             "told": sorted(names.get(t["person"], t["person"]) for t in told), "look": any(t["person"] == who.id and not t["seen"] for t in told),

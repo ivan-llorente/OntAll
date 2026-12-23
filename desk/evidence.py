@@ -48,9 +48,17 @@ def _texts(documents, cards, kind, card, fields):
     return [(f, s) for f in card if f in fields for s in risk.sentences(drafts._said(documents, cards, kind, f, card[f]))]
 
 
-def of_piece(documents, cards, kind, e):
+def _said_before(together, body, m, markets):
+    """The sentences that the customers of a place already got from any of the articles that were split or joined with this one. For the common text, in all the countries that get it."""
+    places = [m] if m else [x for x in body.get("markets", markets) if "answer" not in body.get("by_market", {}).get(x, {})]
+    each = [{s for card in together if (there := risk.in_market(card, x)) for s in risk.sentences(there["answer"])} for x in places]
+    return set.intersection(*each) if each else {s for card in together for s in risk.sentences(card["answer"])}
+
+
+def of_piece(documents, cards, kind, e, together=()):
     """Each sentence that the proposal says, by parts: the common text, and that of each country that changes its own.
-    [{"field", "name", "sentences": [{"n", "text", "new", "fact", "figure", "proof", "sources"}]}]. `new`: some customer did not get it before."""
+    [{"field", "name", "sentences": [{"n", "text", "new", "fact", "figure", "proof", "sources"}]}]. `new`: some customer did not get it before.
+    `together`: as they were, the articles that were split or joined with this one."""
     before, body, markets, found = e["before"], e["body"], documents["company"]["markets"], []
     fields = _fields(documents, kind)
     if not body or not fields:
@@ -60,13 +68,14 @@ def of_piece(documents, cards, kind, e):
     for f in [f for f in dict.fromkeys([*body, *changed]) if f in fields and f in body and (f in changed or begins or kind in risk.RULES)] + [f for f in changed if f.startswith(OWN)]:
         m = f.removeprefix(OWN) if f.startswith(OWN) else None
         now, was = (x.get("by_market", {}).get(m, {}) if m else {f: x[f]} if f in x else {} for x in (body, before or {}))
-        old = {s for _, s in _texts(documents, cards, kind, was, fields)}
+        known = _said_before(together, body, m, markets) if together else set()
+        old = {s for _, s in _texts(documents, cards, kind, was, fields)} | known
         moved, all_new, said = {x: bool(risk.changed_figures(was.get(x), now.get(x))) for x in fields}, bool(begins and (not m or m in begins)), []
         for n, (field, text) in enumerate(_texts(documents, cards, kind, now, now), 1):      # numbered as they are read, also when what a country has of its own begins with its questions
             if field not in fields:
                 continue
             own, whole = _sources(text, now if m else body)
-            new = all_new or text not in old
+            new = text not in known if all_new else text not in old
             said.append({"n": n, "text": text, "new": new, "fact": bool(FACT.search(text)), "figure": new and moved[field] and bool(risk.figures(text)),
                          "proof": SENTENCE if own else PIECE if whole else NONE, "sources": own + whole})
         if said:
@@ -74,12 +83,12 @@ def of_piece(documents, cards, kind, e):
     return found
 
 
-def question(documents, cards, edits):
+def question(documents, cards, edits, together=None):
     """The sentence that whoever signs a high risk change has to answer for, or nothing if the proposal says nothing new.
     First those that state a figure, a deadline or a requirement; among them, the one with the weakest proof and, if they are equal, one with a figure that changes."""
     markets, all_ = documents["company"]["markets"], []
     for (kind, id), e in edits.items():
-        parts = of_piece(documents, cards, kind, e)
+        parts = of_piece(documents, cards, kind, e, (together or {}).get((kind, id), ()))
         there = [(p, s) for p in parts for s in p["sentences"] if s["new"]] or [(p, s) for p in parts for s in p["sentences"] if kind in risk.RULES]      # a rule may change without changing its text
         all_ += [(not s["fact"], STRENGTH.index(s["proof"]), not s["figure"], len(all_) + n, (kind, id), p["field"], s) for n, (p, s) in enumerate(there)]
     if not all_:

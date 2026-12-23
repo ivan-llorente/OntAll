@@ -13,7 +13,7 @@ from assistant.settings import setting
 from . import drafts
 from .languages import KIND, Texts
 from .people import listed
-from .wording import FACT, called, texts_in, the
+from .wording import FACT, GAP, called, texts_in, the
 
 LEVELS = ["low", "medium", "high"]
 RULES = ("policy", "action", "escalation")
@@ -242,13 +242,69 @@ def of_edit(kind, before, body, documents, vocabulary, unsourced="same sentence"
     return sorted(result, key=lambda x: -LEVELS.index(x[0]))
 
 
+def groups(steps, edits):
+    """The articles that a draft has split or joined, together: what one says may come from another. [({"split", "join"}, [(kind, id)])]."""
+    found = []
+    for s in steps:
+        if s["kind"] in ("split", "join"):
+            keys, kinds = {(p["kind"], p["card"]) for p in s["body"]["pieces"]}, {s["kind"]}
+            for other in [g for g in found if g[1] & keys]:
+                found.remove(other)
+                kinds, keys = kinds | other[0], keys | other[1]
+            found.append((kinds, keys))
+    return [(kinds, there) for kinds, keys in found if len(there := [k for k in edits if k in keys]) > 1]
+
+
+def of_group(kinds, edits, documents, unsourced="same sentence"):
+    """The reasons of several articles that were split or joined, [(level, text)]. What counts is what all of them say in each country before and after: a sentence that only changes article is not a new one."""
+    markets, why, lacks, ever = documents["company"]["markets"], {}, [], {worth for e in edits.values() for t in _texts(e["before"]) for worth, _ in figures(t)}
+
+    def add(level, text, where=""):
+        why.setdefault((level, text), []).append(where)
+
+    def of(cards):
+        return [s for x in cards for s in sentences(GAP.sub(" ", x["answer"]))]
+    for kind in sorted(kinds):
+        add("medium", {"split": "it splits an article in two", "join": "it joins two articles"}[kind])
+    for m in markets:
+        was, now = ([x for e in edits.values() if (x := in_market(e[side], m))] for side in ("before", "body"))
+        if bool(was) != bool(now):
+            add("high", "it stops existing there" if was else "it begins to exist there", m)
+            continue
+        a, b = of(was), of(now)
+        x, y = ({worth: said for s in all_ for worth, said in figures(s)} for all_ in (a, b))
+        if x.keys() - y.keys():
+            add("high", f"it removes {listed([x[k] for k in x if k not in y])}", m)
+        if y.keys() - x.keys():
+            add("high", f"it adds {listed([y[k] for k in y if k not in x])}", m)
+        if {_flat(s) for s in a} != {_flat(s) for s in b}:
+            add("medium", "it changes the answer", m)
+        asked = {q.lower() for card in was for q in card["questions"]}
+        for q in dict.fromkeys(q for card in now for q in card["questions"] if q.lower() not in asked and any(q in (e["before"] or {}).get("questions", []) for e in edits.values())):
+            add("high", f"“{q}” had no answer there and now it has", m)
+        for e in edits.values():
+            lacks += [s for s in _unsourced("article", {"answer": " ".join(a)}, in_market(e["body"], m), unsourced, (e["body"] or {}).get("by_market", {}).get(m)) if s not in a or unsourced == "always"]
+    for e in edits.values():      # the common text, although every country has its own now
+        if fresh := {worth: said for worth, said in figures(GAP.sub(" ", (e["body"] or {}).get("answer", ""))) if worth not in ever}:
+            add("high", f"it adds {listed(list(fresh.values()))}")
+    result = [(level, text if "" in where else f"in {listed([markets[m]['name'] for m in where])}, {text}") for (level, text), where in why.items()]
+    if lacks := list(dict.fromkeys(lacks)):
+        base = highest([level for level, _ in result])
+        result.append((LEVELS[min(LEVELS.index(base) + 1, 2)], f"“{lacks[0]}” has no source" + (f", and {len(lacks) - 1} more" if len(lacks) > 1 else "")))
+    return sorted(result, key=lambda x: -LEVELS.index(x[0]))
+
+
 def of_draft(db, draft, edits=None, losses=0):
     """The risk of a draft as it is now: {risk, why, calculated}. `losses`: what gets worse in its test."""
     release = drafts.active(db, draft["company"])
     documents, cards = drafts._cards(db, release)
     edits, unsourced = drafts._edits(db, draft["id"]) if edits is None else edits, setting(db, draft["company"], "unsourced_figure")
-    why = [{"level": level, "text": text, "kind": kind, "card": id, "name": called(kind, e["body"] or e["before"])}
-           for (kind, id), e in edits.items() for level, text in (Texts(documents, cards, draft["company"]).risk(e["body"]) if kind == KIND else of_edit(kind, e["before"], e["body"], documents, _vocabulary(db, release), unsourced))]
+    why, grouped = [], set()
+    for kinds, keys in groups(drafts.steps(db, draft["id"]), edits):
+        (kind, id), grouped = next((k for k in keys if edits[k]["body"]), keys[0]), grouped | set(keys)
+        why += [{"level": level, "text": text, "kind": kind, "card": id, "name": called(kind, edits[kind, id]["body"] or edits[kind, id]["before"])} for level, text in of_group(kinds, {k: edits[k] for k in keys}, documents, unsourced)]
+    why += [{"level": level, "text": text, "kind": kind, "card": id, "name": called(kind, e["body"] or e["before"])}
+           for (kind, id), e in edits.items() if (kind, id) not in grouped for level, text in (Texts(documents, cards, draft["company"]).risk(e["body"]) if kind == KIND else of_edit(kind, e["before"], e["body"], documents, _vocabulary(db, release), unsourced))]
     if losses and highest([w["level"] for w in why]) == "low" and why:
         why.append({"level": "medium", "text": "the test shows that something gets worse"})
     calculated = highest([w["level"] for w in why])
