@@ -287,7 +287,9 @@ def test_who_there_is_to_pick(ask):
 
 def test_the_sections_change_with_the_person(ask, monkeypatch):
     seen = lambda person: [s["id"] for s in ask("me", person)[1]["sections"]]  # noqa: E731
-    assert seen("nuria") == seen("iker") == []        # none is built yet
+    assert seen("nuria") == seen("iker") == ["content"]        # the only one built
+    monkeypatch.setattr(api, "READY", set())
+    assert seen("nuria") == []
     monkeypatch.setattr(api, "READY", {"content", "cases", "access"})
     assert (seen("nuria"), seen("iker"), seen("carmen"), seen("claire")) == (["content"], ["content", "access"], ["content", "cases"], ["content", "access"])
     assert ask("screen", "nuria", screen="access") == (403, {"error": "You do not have permission to see this. Ask the access administrator."})

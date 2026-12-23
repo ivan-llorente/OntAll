@@ -3,7 +3,7 @@ Each function gets the database, the company, the person and what the page sent,
 import json
 import traceback
 
-from . import people
+from . import content, people
 from .errors import Changed, Mistake, NotAllowed
 
 # The sections of the console, in the order of the menu, and the permissions that open each one: any of them, in any place.
@@ -14,7 +14,7 @@ SECTIONS = {
     "history": ("History", ["read"]), "quality": ("Quality", ["sign_test", "sign_as_owner"]),
     "policies": ("Policies", ["read"]), "autonomy": ("Autonomy", ["read"]), "cases": ("Cases", ["handle_case"]),
     "access": ("Access", ["give_access", "export"]), "settings": ("Settings", ["read"])}
-READY = set()     # each one needs web/console/<section>.js
+READY = {"content"}     # each one needs web/console/<section>.js
 
 
 def companies(db):
@@ -73,7 +73,7 @@ def home(db, company, who, given):
                         "about": names.get(r["about_id"], r["about_id"]) if r["about_kind"] == "person" else f"{r['about_kind']} {r['about_id']}"} for r in rows]}
 
 
-CALLS = {"me": me, "screen": screen, "home": home}
+CALLS = {"me": me, "screen": screen, "home": home, **content.CALLS}
 WITHOUT_PERSON = {"companies", "sign_in"}     # to pick a company, and then who you are in it
 
 

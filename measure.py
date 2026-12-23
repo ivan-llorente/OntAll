@@ -13,6 +13,8 @@ from assistant.guard import Session
 from assistant.knowledge import Company
 from assistant.loading import clear, seed
 from assistant.systems import Systems
+from desk import content
+from desk.people import Person
 
 PER_TOPIC = 10
 COMPANY = "banco-alisio"
@@ -31,19 +33,27 @@ def fill(db, base, articles):
     with db.tx() as c:
         release = c.execute("insert into release (company, note) values ('measure', 'invented') returning id").fetchone()["id"]
         c.execute("insert into document select %s, name, body from document where release = %s", (release, base))
-        c.execute("insert into source_card select %s, kind, id, department, body, position from source_card where release = %s", (release, base))
+        c.execute("insert into source_card (release, kind, id, department, body, position) select %s, kind, id, department, body, position from source_card where release = %s", (release, base))
         c.execute("insert into card select %s, market, assistant, kind, id, department, topic, concepts, body, words from card where release = %s and market = 'ES'", (release, base))
+        written = []
         with c.cursor() as cur, cur.copy("copy card (release, market, assistant, kind, id, department, topic, concepts, body) from stdin") as copy:
             for t in range(articles // PER_TOPIC):
-                copy.write_row((release, "ES", "customer", "topic", f"t{t}", "accounts", None, ["account"], as_jsonb({"name": words(3), "covers": words(10)})))
+                topic = {"name": words(3), "covers": words(10)}
+                copy.write_row((release, "ES", "customer", "topic", f"t{t}", "accounts", None, ["account"], as_jsonb(topic)))
+                written.append(("topic", f"t{t}", {**topic, "concepts": ["account"]}, t))
                 for a in range(PER_TOPIC):
-                    copy.write_row((release, "ES", "customer", "article", f"t{t}-{a}", "accounts", f"t{t}", ["account"],
-                                    as_jsonb({"questions": [words(7)], "answer": words(25)})))
+                    article = {"questions": [words(7)], "answer": words(25)}
+                    copy.write_row((release, "ES", "customer", "article", f"t{t}-{a}", "accounts", f"t{t}", ["account"], as_jsonb(article)))
+                    written.append(("article", f"t{t}-{a}", {**article, "topic": f"t{t}", "concepts": ["account"], "reviewed": "2026-01-01"}, t * PER_TOPIC + a))
+        with c.cursor() as cur, cur.copy("copy source_card (release, kind, id, department, body, position) from stdin") as copy:     # as written, for the console
+            for kind, id, body, position in written:
+                copy.write_row((release, kind, id, "accounts", as_jsonb({"id": id, "_dep": "accounts", **body}), position))
         c.execute("""update card set words = setweight(to_tsvector('english', body->>'name'), 'A') || setweight(to_tsvector('english', body->>'covers'), 'B')
                      where release = %s and kind = 'topic' and words is null""", (release,))
     with db.pool.connection() as c:
         c.autocommit = True
         c.execute("vacuum analyze card")
+        c.execute("vacuum analyze source_card")
         c.autocommit = False
     return release, vocabulary
 
@@ -70,6 +80,11 @@ def main():
             print(f"{articles:,} articles in {topics:,} topics (loaded in {time.perf_counter() - began:.0f} s); prompt map {len(company.map('ES', 'customer')) / 1000:.0f} KB")
             print("  find topics  ", timed(lambda n: company.find_topics("ES", "customer", " ".join(rng.choices(vocabulary[:3000], k=5)))))
             print("  open a topic ", timed(lambda n: company.topic("ES", "customer", f"t{rng.randrange(topics)}")), flush=True)
+            reader = Person("measure", "reader", "Reader", True, None, None, ())      # what the console asks for
+            print("  console: list ", timed(lambda n: content.tree(company, reader, {"department": "accounts", "page": rng.randrange(max(1, topics // content.IN_TREE))}), 20))
+            print("  console: topic", timed(lambda n: content.topic(company, reader, {"topic": f"t{rng.randrange(topics)}", "market": "ES"}), 50))
+            print("  console: words", timed(lambda n: content.search(company, reader, {"words": " ".join(rng.choices(vocabulary[:300], k=2))}), 50))
+            print("  console: one very common word", timed(lambda n: content.search(company, reader, {"words": vocabulary[n]}), 5), flush=True)
         finally:
             db.run("delete from release where id = %s or (company = 'measure' and not active)", release)
     space = f"measure-{uuid.uuid4().hex}"
