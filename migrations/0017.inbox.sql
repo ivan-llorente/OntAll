@@ -1,4 +1,4 @@
--- depends: 0015.sources
+-- depends: 0016.who-has-not-signed-in
 
 -- The inbox and the review of a proposal: what proves it, how long somebody had it open, and what was decided about what customers report.
 create table review_opened (               -- the first time that each person who can sign a request had it in front of them

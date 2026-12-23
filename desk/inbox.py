@@ -115,7 +115,8 @@ def _to_change(who, edits, documents):
 def _theirs(who, card, kind, market):
     """A report is for the owner of the piece and for whoever reviews that country. If the reply used no piece, for the country."""
     dep = card and card["_dep"]
-    return people.may(who, "sign_as_market", dep, market, kind or None) or people.may(who, "sign_as_owner", dep, market, kind or None)
+    reviews = people.may(who, "sign_as_market", dep, market, kind or None) if market else people.somewhere(who, "sign_as_market")      # a visitor may not have said their country
+    return reviews or people.may(who, "sign_as_owner", dep, market, kind or None)
 
 
 def _reports(db, company, who):
@@ -127,14 +128,14 @@ def _reports(db, company, who):
     for r in rows:
         card = cards.get(r["piece"], {}).get(r["card"])
         if _theirs(who, card, r["piece"], r["market"]) or not card and r["piece"] and people.somewhere(who, "sign_as_owner"):      # its piece is no longer there: any owner can close it
-            groups.setdefault((r["piece"], r["card"], r["market"], r["kind"]), {})[r["id"]] = r
+            groups.setdefault((r["piece"], r["card"], r["market"] or "", r["kind"]), {})[r["id"]] = r
     for (kind, id, market, fault), all_ in groups.items():
         all_ = list(all_.values())
         card = cards.get(kind, {}).get(id)
         notes = [r["note"] for r in all_ if r["note"]]
         yield {"what": "report", "kind": kind, "card": id, "market": market, "fault": fault, "reports": [r["id"] for r in all_], "title": signing.title(kind, card) if card else "A piece that is no longer there" if id else "The reply used no piece",
-               "says": WRONG.get(fault, fault), "country": documents["company"]["markets"].get(market, {}).get("name", market), "n": len(all_), "at": all_[-1]["at"].isoformat(), "kinds": [kind] if kind else [], "markets": [market],
-               "notes": notes[-3:] if people.may(who, "see_conversation", card and card["_dep"], market) else [], "hidden": len(notes),      # they are a customer's own words
+               "says": WRONG.get(fault, fault), "country": documents["company"]["markets"].get(market, {}).get("name", market) or None, "n": len(all_), "at": all_[-1]["at"].isoformat(), "kinds": [kind] if kind else [], "markets": [market] if market else [],
+               "notes": notes[-3:] if people.may(who, "see_conversation", card and card["_dep"], market or None) else [], "hidden": len(notes),      # they are a customer's own words
                "can_draft": bool(card) and kind in drafts.EDITED and drafts.may_change(who, kind, card["_dep"], documents["company"]["markets"])}
 
 
@@ -175,11 +176,11 @@ def list_(db, company, who, given):
 
 def _group(db, company, who, given):
     """The reports that the page shows as one, as they are now."""
-    asked = [text(given, name) if given.get(name) != "" else "" for name in ("kind", "card", "market", "fault")]      # the first two are empty if the reply used no piece
+    asked = [text(given, name) if given.get(name) != "" else "" for name in ("kind", "card", "market", "fault")]      # empty if the reply used no piece, or if nobody knows the country
     found = next((g for g in _reports(db, company, who) if [g["kind"], g["card"], g["market"], g["fault"]] == asked), None)
     if found:
         return found
-    last = db.one("""select f.by from fault_decision f join fault_report r on r.id = f.report where r.company = %s and f.kind = %s and f.card = %s and r.market = %s and r.kind = %s order by f.at desc limit 1""", company, *asked)
+    last = db.one("""select f.by from fault_decision f join fault_report r on r.id = f.report where r.company = %s and f.kind = %s and f.card = %s and coalesce(r.market, '') = %s and r.kind = %s order by f.at desc limit 1""", company, *asked)
     if last:
         raise Changed(f"{'You have' if last['by'] == who.id else drafts._names(db, company).get(last['by'], 'Somebody') + ' has'} already decided on it.")
     raise Mistake("There is nothing for you to look at there.")

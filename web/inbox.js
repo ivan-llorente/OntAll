@@ -45,7 +45,7 @@ export async function show(box, desk) {
     }
     const name = change ? link(r.title, address(`/reviews/${r.draft}`)) : r.card && r.can_draft ? link(r.title, address(`/content/${r.kind}/${encodeURIComponent(r.card)}`, { market: r.market })) : r.title;
     const about = change ? [make("p", "", `Already published with another person's signature, ${when(r.at)}. You are told because ${and(r.keys.map(k => AS[k]))}.`), make("p", "note", `“${r.reason}”`)]
-      : [make("p", "", `${many(r.n, "report")} in ${r.country}: “${r.says}”. The last one, ${when(r.at)}.`), ...r.notes.map(t => make("p", "quote", t)), ...(r.hidden && !r.notes.length ? [make("p", "note", `${many(r.hidden, "note")} in their own words, for whoever may read conversations.`)] : [])];
+      : [make("p", "", `${many(r.n, "report")} ${r.country ? `in ${r.country}` : "from somebody who did not say their country"}: “${r.says}”. The last one, ${when(r.at)}.`), ...r.notes.map(t => make("p", "quote", t)), ...(r.hidden && !r.notes.length ? [make("p", "note", `${many(r.hidden, "note")} in their own words, for whoever may read conversations.`)] : [])];
     return make("li", "stack tight", make("div", "row found", make("h3", "", name), make("span", "tag other", change ? "Published change" : "Report"), ...(change ? [risk(r.risk)] : [])), ...about,
       make("div", "row", ...(r.can_draft ? [draft] : change || r.card ? [] : [link("Write a new piece", address("/drafts/new"), "button")]), no), ask, said);
   }

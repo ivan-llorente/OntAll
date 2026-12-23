@@ -330,6 +330,14 @@ def test_a_report_without_a_piece_goes_to_the_country(db, desk, reported):
     assert reports(desk, "elena") == [] and db.one("select state from fault_report where id = %s", id)["state"] == "closed"
 
 
+def test_a_report_of_a_visitor_without_a_country(db, desk, reported):
+    piece, none = reported(("article", "vela-price"), market=None), reported(market=None)
+    assert [r["reports"] for r in reports(desk, "marta")] == [[piece]] and [r["reports"] for r in reports(desk, "joana")] == [[piece], [none]] and reports(desk, "joana")[0]["country"] is None
+    desk("inbox_nothing", what="report", kind="article", card="vela-price", market="", fault="not_true", reason="It is right")
+    desk("inbox_nothing", "joana", what="report", kind="", card="", market="", fault="not_true", reason="Nobody sells that")
+    assert reports(desk, "joana") == []
+
+
 def test_a_published_change_can_be_answered_with_another_draft(db, desk):
     for who, name, more in (("elena", "inbox_nothing", {"reason": "It is right"}), ("julien", "inbox_draft", {})):
         draft = sent(desk, FEE, answer=f"You need 900 € a month, {who}.", source="Price list 2027")
