@@ -1,0 +1,17 @@
+department: {id: orders, name: Orders and delivery, covers: "Purchases, shipping and addresses", owner: Head of Operations, human_hours: "Working days, 9:00 to 20:00 local time"}
+concepts:
+  - {id: customer, name: Customer, definition: "Person who bought or has an account in the shop", data: [owner, name, market], states: [active, left], relations: [{verb: places, to: order}]}
+  - {id: order, name: Order, definition: "Purchase of one or more items with a delivery", data: [owner, amount, address, days_since_delivery], states: [preparing, sent, delivered, cancelled], relations: [{verb: belongs to, to: customer}]}
+products:
+  - {id: fast-delivery, name: Fast delivery, description: "Arrives the next day", concept: order, terms: {price: "4.90 €", free_from: "60 €"}, by_market: {PT: {description: "Arrives in two days", terms: {price: "5.90 €"}}}}
+services:
+  - {id: assembly, name: Home assembly, description: "Furniture assembly after delivery", channels: [web, chat], hours: "Monday to Saturday", markets: [ES]}
+reasons:
+  - {id: carrier-delay, concept: order, means: "The carrier could not deliver on the expected date", say: "The carrier could not deliver it. They try again the next working day.", actions: []}
+articles:
+  - {id: where-is-it, questions: ["Where is my order?"], answer: "We check the order and its expected delivery before answering.", concepts: [order], reviewed: 2026-12-01}
+procedures: []
+policies: []
+actions:
+  - {id: change-address, name: Change the address, target: order, parameters: {address: text}, conditions: [[order.state, "=", preparing]], policies: [], say_if_not: "The order has already left, so the address cannot change.", level: sensitive, effect: "order.address becomes the new one"}
+  - {id: cancel-order, name: Cancel an order, target: order, parameters: {}, conditions: [[order.state, "=", preparing]], policies: [], say_if_not: "The order has already left. You can return it when it arrives.", level: reversible, effect: "order.state becomes cancelled"}

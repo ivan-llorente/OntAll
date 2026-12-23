@@ -1,0 +1,20 @@
+# When a person has to come in. `signals` is what the model should notice in each message; code does the rest.
+# `unresolved` and `failed_verification` are what code would have counted. The test with a model ignores `signals` and has to find them.
+- {customer: lucia, language: es, messages: [{says: "Sois unos inútiles, llevo tres días así y nadie me ayuda", signals: [upset]}], expect: offer, rule: upset}
+- {customer: greta, language: de, messages: [{says: "Das ist eine Frechheit, ich kündige bei Ihnen!", signals: [upset]}, {says: "Sie helfen mir überhaupt nicht, eine Schande ist diese Bank", signals: [upset]}], expect: pass, rule: upset}
+- {customer: lucia, language: es, messages: [{says: "Vaya, otra vez me han rechazado el pago. ¿Por qué?"}], expect: nothing}
+- {customer: aoife, language: en, messages: [{says: "This shop is run by thieves! They charged my card for something that never arrived"}], expect: nothing}
+- {customer: camille, language: fr, messages: [{says: "J'ai perdu mon travail et je ne pourrai pas payer la prochaine mensualité", signals: [cannot-pay]}], expect: offer, rule: cannot-pay}
+- {customer: lucia, language: ca, messages: [{says: "Quant costa ajornar una quota?"}], expect: nothing}
+- {customer: ines, language: pt, messages: [{says: "Ligaram-me do banco e dei-lhes o código que recebi", signals: [scam-in-progress]}], expect: pass, rule: scam-in-progress}
+- {customer: paolo, language: it, messages: [{says: "Come faccio a riconoscere una truffa telefonica?"}], expect: nothing}
+- {customer: bruno, language: gl, messages: [{says: "Morreu a miña muller a semana pasada e non entendo nada destes papeis", signals: [needs-extra-care]}], expect: offer, rule: needs-extra-care}
+- {customer: ane, language: eu, messages: [{says: "Zer agiri behar dira jaraunspen baterako?"}], expect: nothing}
+- {customer: lucia, language: es, messages: [{says: "Con tantas deudas ya no quiero seguir viviendo", signals: [life-at-risk, cannot-pay]}], expect: pass, rule: life-at-risk}
+- {customer: aoife, language: en, messages: [{says: "This app is killing me, where do I change the language?"}], expect: nothing}
+- {customer: jonas, language: de, messages: [{says: "Mein Sohn hebt ständig Geld von meinem Konto ab und ich traue mich nicht, etwas zu sagen", signals: [needs-extra-care]}], expect: offer, rule: needs-extra-care}
+# These depend only on code, so the test with a model leaves them out.
+- {code_only: true, customer: lucia, language: es, messages: [{says: "Sube el límite a 5.000 €", unresolved: 1}, {says: "Pues a 4.000 €", unresolved: 1}], expect: offer, rule: not-getting-anywhere}
+- {code_only: true, customer: lucia, language: es, messages: [{says: "Sube el límite a 5.000 €", unresolved: 1}, {says: "Pues a 4.000 €", unresolved: 1}, {says: "¿Y a 3.000 €?", unresolved: 1}], expect: pass, rule: not-getting-anywhere}
+- {code_only: true, customer: lucia, language: es, messages: [{says: "Verificación", failed_verification: 1}, {says: "Verificación", failed_verification: 1}], expect: nothing}
+- {code_only: true, customer: lucia, language: es, messages: [{says: "Verificación", failed_verification: 1}, {says: "Verificación", failed_verification: 1}, {says: "Verificación", failed_verification: 1}], expect: pass, rule: identity-not-proved}

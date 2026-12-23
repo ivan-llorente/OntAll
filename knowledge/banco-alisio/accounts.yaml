@@ -1,0 +1,23 @@
+department: {id: accounts, name: Accounts, covers: "Current accounts, fees, statements and direct debits", owner: Head of Everyday Banking, human_hours: "Working days, 9:00 to 19:00 local time"}
+concepts:
+  - {id: account, name: Account, definition: "Where the customer keeps and moves everyday money", data: [owner, balance, held], states: [open, blocked, closed], relations: [{verb: belongs to, to: customer}, {verb: pays, to: direct-debit}]}
+  - {id: direct-debit, name: Direct debit, definition: "Recurring charge a company collects from the account", data: [owner, issuer, amount, days_since_charge], states: [pending, charged, returned], relations: [{verb: is charged to, to: account}]}
+products:
+  - {id: brisa, name: Brisa, description: "Free account with no salary required", concept: account, terms: {monthly_fee: "0 €", transfers: "free", paper_statement: "2 € each"}}
+  - {id: vela, name: Vela, description: "Account for freelancers, with expense categories and reports", concept: account, terms: {monthly_fee: "6 €", free_with: "monthly income of 1,500 € or more", sub_accounts: 5}, markets: [ES, PT, IT, DE, FR], by_market: {DE: {terms: {monthly_fee: "8 €", free_with: "monthly income of 2,000 € or more"}}, PT: {terms: {free_with: "monthly income of 1,000 € or more"}}}}
+services:
+  - {id: account-switch, name: Account switch, description: "We bring direct debits and standing orders from another bank", channels: [app, chat], hours: "Completed in 10 working days"}
+reasons:
+  - {id: money-on-hold, concept: account, means: "A shop has reserved an amount it has not collected yet", say: "Your money is still there, but part of it is reserved by a pending payment.", actions: []}
+  - {id: vela-fee, concept: account, means: "The monthly income that waives the fee was not reached", say: "This month's income did not reach the amount that waives the Vela fee, so it was charged.", actions: [], markets: [ES, PT, IT, DE, FR]}
+articles:
+  - {id: less-available-than-balance, topic: balance-and-holds, questions: ["Why is my available money lower than my balance?"], answer: "The available amount leaves out money on hold. It is released when the shop collects it, or after 7 days.", concepts: [account], reviewed: 2026-12-01}
+  - {id: avoid-vela-fee, topic: account-fees, questions: ["How do I avoid the Vela fee?"], answer: "With monthly income of 1,500 € or more there is no fee. You can also move to Brisa, which is free.", concepts: [account], reviewed: 2026-11-20, markets: [ES, PT, IT, DE, FR], by_market: {DE: {answer: "With monthly income of 2,000 € or more there is no fee. You can also move to Brisa, which is free."}, PT: {answer: "With monthly income of 1,000 € or more there is no fee. You can also move to Brisa, which is free."}}}
+procedures:
+  - {id: leaving-customer, when: "The customer asks to close their account", steps: ["Ask why, without insisting", "Check pending direct debits and balance", "Explain what will stop working", "Close it if they confirm"], may_offer: [close-account], never_promise: "Conditions that are not on the product card"}
+policies:
+  - {id: refund-window, rule: "A direct debit can be returned within 56 days of the charge", checks: [[direct-debit.days_since_charge, "<=", 56]], if_fails: "More than eight weeks have passed since the charge. If you authorised it, you can claim it from the company that issued it. If you did not, tell us now: the limit is then 13 months.", source: "https://www.bafin.de/SharedDocs/FAQs/EN/Verbraucher/Bank/Zahlungsverkehr/04_widerspruch_lastschriftabbuchung.html"}
+  - {id: account-at-zero, rule: "An account is closed with no balance and nothing on hold", checks: [[account.balance, "=", 0], [account.held, "=", 0]], if_fails: "To close it, the account must be at zero with no pending payments."}
+actions:
+  - {id: return-direct-debit, name: Return a direct debit, target: direct-debit, parameters: {}, conditions: [[direct-debit.state, "=", charged]], policies: [refund-window], say_if_not: "This direct debit has not been charged yet, or was already returned.", level: reversible, effect: "direct-debit.state becomes returned and the amount goes back to the account"}
+  - {id: close-account, name: Close an account, target: account, parameters: {}, conditions: [[account.state, "=", open]], policies: [account-at-zero], say_if_not: "This account is not open.", level: reserved, effect: "account.state becomes closed"}

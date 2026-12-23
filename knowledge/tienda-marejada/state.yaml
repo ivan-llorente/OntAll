@@ -1,0 +1,9 @@
+customer:
+  elsa: {owner: elsa, name: Elsa, market: ES, state: active}
+  rui:  {owner: rui, name: Rui, market: PT, state: active}
+order:
+  o1: {owner: elsa, amount: 82, state: delivered, days_since_delivery: 9}
+  o2: {owner: elsa, amount: 45, state: delivered, days_since_delivery: 48}
+  o3: {owner: rui, amount: 45, state: delivered, days_since_delivery: 48}
+agent:
+  es-returns: {department: returns, market: ES, goodwill_limit: 15}

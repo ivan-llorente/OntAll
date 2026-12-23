@@ -1,0 +1,23 @@
+department: {id: lending, name: Lending, covers: "Personal loans, instalments and early repayment", owner: Head of Lending, human_hours: "Working days, 9:00 to 18:00 local time"}
+concepts:
+  - {id: loan, name: Loan, definition: "Money the bank advances and the customer returns in instalments", data: [owner, outstanding, instalment, charge_day, missed_instalments, deferrals_this_year], states: [requested, up to date, late, paid], relations: [{verb: is charged to, to: account}]}
+products:
+  - {id: marea, name: Marea, description: "Personal loan without changing accounts", concept: loan, terms: {amount: "1,000 € to 30,000 €", yearly_interest: "from 6.9 %", term: "12 to 84 months", early_repayment: "no fee"}, by_market: {DE: {terms: {yearly_interest: "from 5.9 %"}}, PT: {terms: {yearly_interest: "from 7.9 %"}}, IE: {terms: {amount: "1,000 € to 20,000 €", yearly_interest: "from 8.4 %"}}}}
+  - {id: vela-advance, name: Vela Advance, description: "Invoice advance for freelancers with a Vela account", concept: loan, terms: {amount: "up to 5,000 €", cost: "2 % of the invoice", term: "90 days"}, markets: [ES, PT]}
+services:
+  - {id: loan-review, name: Loan review, description: "A person reviews the application", channels: [app, phone], hours: "Answer in 2 working days"}
+reasons:
+  - {id: missed-instalment, concept: loan, means: "There was not enough balance on the charge day", say: "The instalment could not be charged because the balance was too low. We try again after 3 days.", actions: []}
+articles:
+  - {id: repay-early, topic: loan-repayment, questions: ["Can I repay my loan early?"], answer: "Yes, all or part of it, with no fee. You can lower the instalment or shorten the term.", concepts: [loan], reviewed: 2026-10-30}
+  - {id: will-i-get-it, topic: loan-application, questions: ["Will you grant me the loan?"], answer: "A person decides after reviewing the application. The assistant cannot tell you in advance.", concepts: [loan], reviewed: 2026-12-05}
+procedures:
+  - {id: trouble-paying, when: "The customer cannot defer in the chat, or says they cannot make ends meet", steps: ["Ask whether it is a one-off or lasting", "Look at missed instalments and deferrals this year", "If it is a one-off, offer another charge day", "If it is lasting, open a review with a loan manager"], may_offer: [change-charge-day], never_promise: "That a new payment plan will be approved"}
+policies:
+  - {id: one-deferral-a-year, rule: "At most one instalment per calendar year is deferred, and only with none missed", checks: [[loan.deferrals_this_year, "=", 0], [loan.missed_instalments, "=", 0]], if_fails: "This loan cannot defer another instalment now. A loan manager can look at options with you.", hands_over_to: lending}
+actions:
+  - {id: defer-instalment, name: Defer an instalment, target: loan, parameters: {}, conditions: [[loan.state, "=", up to date]], policies: [one-deferral-a-year, no-fraud-alert], say_if_not: "Instalments can only be deferred on a loan that is up to date.", level: sensitive, effect: "The next instalment moves to the end of the loan", markets: [ES, PT, IT, DE, IE]}
+  - {id: change-charge-day, name: Change the charge day, target: loan, parameters: {day: number}, conditions: [[parameter.day, ">=", 1], [parameter.day, "<=", 28]], policies: [], say_if_not: "The charge day must be between 1 and 28.", level: reserved, only: agent, effect: "loan.charge_day becomes the new one"}
+  - {id: request-loan, name: Request a loan, target: customer, parameters: {amount: amount, months: number}, conditions: [], policies: [active-customer], level: reserved, effect: "The chat collects the data and a person decides"}
+escalations:
+  - {id: cannot-pay, name: Cannot pay, signal: "They cannot pay their loan or cover basic costs, or expect not to be able to", does_not_count: "Asking what deferring or missing an instalment costs, or a card declined for lack of balance", offer_when: [[signal.times, ">=", 1]], pass_when: [[signal.times, ">=", 2]], hands_over_to: lending}

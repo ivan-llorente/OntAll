@@ -1,0 +1,7 @@
+name: Tienda Marejada
+sector: online retail
+fictional: true
+summary: "Invented online shop for the home, in two markets. It tests that the common model does not depend on the bank."
+markets:
+  ES: {name: Spain,    languages: [es, en], human_languages: [es], main: es}
+  PT: {name: Portugal, languages: [pt, en], human_languages: [pt], main: pt}

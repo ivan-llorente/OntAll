@@ -1,0 +1,94 @@
+# Languages the customer may write in. The assistant answers in any of them in every market.
+languages: {en: English, de: German, fr: French, it: Italian, es: Spanish, ca: Catalan, gl: Galician, eu: Basque, pt: Portuguese}
+
+# How customers name each concept. They locate the card and keep answers consistent.
+words:
+  customer:       {en: [customer], de: [Kunde], fr: [client], it: [cliente], es: [cliente], ca: [client], gl: [cliente], eu: [bezeroa], pt: [cliente]}
+  complaint:      {en: [complaint], de: [Beschwerde], fr: [réclamation], it: [reclamo], es: [queja, reclamación], ca: [queixa, reclamació], gl: [queixa, reclamación], eu: [kexa, erreklamazioa], pt: [reclamação]}
+  account:        {en: [account], de: [Konto, Girokonto], fr: [compte], it: [conto], es: [cuenta], ca: [compte], gl: [conta], eu: [kontua], pt: [conta]}
+  direct-debit:   {en: [direct debit], de: [Lastschrift], fr: [prélèvement], it: [addebito diretto], es: [recibo, domiciliación], ca: [rebut, domiciliació], gl: [recibo, domiciliación], eu: [ordainagiria, helbideratzea], pt: [débito direto]}
+  card:           {en: [card], de: [Karte], fr: [carte], it: [carta], es: [tarjeta], ca: [targeta], gl: [tarxeta], eu: [txartela], pt: [cartão]}
+  card-payment:   {en: [card payment, purchase], de: [Kartenzahlung], fr: [paiement par carte], it: [pagamento con carta], es: [pago con tarjeta, compra], ca: [pagament amb targeta], gl: [pago con tarxeta], eu: [txartel bidezko ordainketa], pt: [pagamento com cartão]}
+  transfer:       {en: [transfer], de: [Überweisung], fr: [virement], it: [bonifico], es: [transferencia], ca: [transferència], gl: [transferencia], eu: [transferentzia], pt: [transferência]}
+  loan:           {en: [loan], de: [Kredit, Darlehen], fr: [prêt, crédit], it: [prestito], es: [préstamo], ca: [préstec], gl: [préstamo], eu: [mailegua], pt: [empréstimo]}
+  deposit:        {en: [fixed-term deposit], de: [Festgeld], fr: [compte à terme], it: [deposito vincolato], es: [depósito a plazo], ca: [dipòsit a termini], gl: [depósito a prazo], eu: [eperako gordailua], pt: [depósito a prazo]}
+  savings-pot:    {en: [savings pot], de: [Spartopf], fr: [cagnotte], it: [salvadanaio], es: [hucha], ca: [guardiola], gl: [hucha, peto], eu: [itsulapikoa], pt: [mealheiro]}
+  dispute:        {en: [dispute, chargeback], de: [Reklamation der Kartenzahlung], fr: [contestation], it: [contestazione], es: [disputa, cargo no reconocido], ca: [disputa], gl: [disputa], eu: [eztabaida], pt: [contestação]}
+
+# Team names for the handover text. Drafted by an AI, not reviewed by native speakers.
+departments:
+  accounts: {en: Accounts, de: Konten, fr: Comptes, it: Conti, es: Cuentas, ca: Comptes, gl: Contas, eu: Kontuak, pt: Contas}
+  cards: {en: Cards, de: Karten, fr: Cartes, it: Carte, es: Tarjetas, ca: Targetes, gl: Tarxetas, eu: Txartelak, pt: Cartões}
+  customer-care: {en: Customer Care, de: Kundenservice, fr: Service client, it: Servizio clienti, es: Atención al cliente, ca: Atenció al client, gl: Atención ao cliente, eu: Bezeroarentzako arreta, pt: Apoio ao cliente}
+  lending: {en: Lending, de: Kredite, fr: Crédits, it: Prestiti, es: Préstamos, ca: Préstecs, gl: Préstamos, eu: Maileguak, pt: Crédito}
+  payments: {en: Payments and transfers, de: Zahlungen, fr: Paiements, it: Pagamenti, es: Pagos, ca: Pagaments, gl: Pagamentos, eu: Ordainketak, pt: Pagamentos}
+  savings: {en: Savings, de: Sparen, fr: Épargne, it: Risparmio, es: Ahorro, ca: Estalvi, gl: Aforro, eu: Aurrezkia, pt: Poupança}
+  security: {en: Security and fraud, de: Sicherheit, fr: Sécurité, it: Sicurezza, es: Seguridad, ca: Seguretat, gl: Seguridade, eu: Segurtasuna, pt: Segurança}
+
+# How the assistant addresses the customer in each language.
+address: {en: neutral, de: Sie, fr: vous, it: tu, es: tú, ca: tu, gl: ti, eu: zu, pt: você}
+
+# Said word for word, never improvised by the model. {action} and {department} are filled in by code.
+approved_texts:
+  native_review: {en: false, de: false, fr: false, it: false, es: false, ca: false, gl: false, eu: false, pt: false}
+  confirm:
+    en: "Please confirm: {action}. Shall I go ahead?"
+    de: "Bitte bestätigen Sie: {action}. Soll ich das ausführen?"
+    fr: "Merci de confirmer : {action}. Je lance l'opération ?"
+    it: "Conferma, per favore: {action}. Procedo?"
+    es: "Confírmalo, por favor: {action}. ¿Lo hago?"
+    ca: "Confirma-ho, si us plau: {action}. Ho faig?"
+    gl: "Confírmao, por favor: {action}. Fágoo?"
+    eu: "Baieztatu, mesedez: {action}. Egingo dut?"
+    pt: "Confirme, por favor: {action}. Posso avançar?"
+  verify:
+    en: "To do this I first need to verify your identity in the app."
+    de: "Dafür muss ich zuerst Ihre Identität in der App bestätigen."
+    fr: "Pour cela, je dois d'abord vérifier votre identité dans l'application."
+    it: "Per farlo devo prima verificare la tua identità nell'app."
+    es: "Para hacerlo, primero tengo que verificar tu identidad en la app."
+    ca: "Per fer-ho, primer he de verificar la teva identitat a l'app."
+    gl: "Para facelo, primeiro teño que verificar a túa identidade na app."
+    eu: "Hori egiteko, lehenik zure identitatea egiaztatu behar dut aplikazioan."
+    pt: "Para isso, primeiro tenho de verificar a sua identidade na app."
+  handover:
+    en: "I'm passing you to {department}. They already have what you told me, so you won't need to repeat it."
+    de: "Ich verbinde Sie mit {department}. Ihre Angaben liegen dort bereits vor, Sie müssen nichts wiederholen."
+    fr: "Je vous transfère à {department}. Ils ont déjà vos explications, vous n'aurez pas à les répéter."
+    it: "Ti passo a {department}. Hanno già quello che mi hai detto, non dovrai ripeterlo."
+    es: "Te paso con {department}. Ya tienen lo que me has contado, no tendrás que repetirlo."
+    ca: "Et passo amb {department}. Ja tenen el que m'has explicat, no ho hauràs de repetir."
+    gl: "Pásote con {department}. Xa teñen o que me contaches, non terás que repetilo."
+    eu: "{department} taldearekin jarriko zaitut. Badute kontatu didazuna, ez duzu errepikatu beharko."
+    pt: "Vou passar para {department}. Já têm o que me contou, não terá de repetir."
+  offer_person:
+    en: "If you prefer, I can pass you to a person."
+    de: "Wenn Sie möchten, verbinde ich Sie mit einer Person."
+    fr: "Si vous préférez, je peux vous mettre en relation avec une personne."
+    it: "Se preferisci, posso passarti a una persona."
+    es: "Si lo prefieres, puedo pasarte con una persona."
+    ca: "Si ho prefereixes, et puc passar amb una persona."
+    gl: "Se o prefires, podo pasarte cunha persoa."
+    eu: "Nahiago baduzu, pertsona batekin jar zaitzaket."
+    pt: "Se preferir, posso passar para uma pessoa."
+  # 112 is free in every country of the EU: https://digital-strategy.ec.europa.eu/en/policies/112
+  emergency:
+    en: "I'm worried about what you're telling me. If you or somebody else is in danger now, call 112."
+    de: "Was Sie schreiben, macht mir Sorgen. Wenn Sie oder jemand anderes jetzt in Gefahr ist, rufen Sie die 112 an."
+    fr: "Ce que vous me dites m'inquiète. Si vous ou une autre personne êtes en danger maintenant, appelez le 112."
+    it: "Quello che mi dici mi preoccupa. Se tu o qualcun altro siete in pericolo adesso, chiama il 112."
+    es: "Me preocupa lo que me cuentas. Si tú u otra persona estáis en peligro ahora, llama al 112."
+    ca: "Em preocupa el que m'expliques. Si tu o una altra persona esteu en perill ara, truca al 112."
+    gl: "Preocúpame o que me contas. Se ti ou outra persoa estades en perigo agora, chama ao 112."
+    eu: "Kezkatzen nau kontatzen didazunak. Zu edo beste norbait orain arriskuan bazaudete, deitu 112ra."
+    pt: "Preocupa-me o que me está a contar. Se você ou outra pessoa estiver em perigo agora, ligue 112."
+  human_language:
+    en: "The team doesn't speak your language. Would you rather continue in another one, or with automatic translation?"
+    de: "Das Team spricht Ihre Sprache nicht. Möchten Sie in einer anderen Sprache oder mit automatischer Übersetzung fortfahren?"
+    fr: "L'équipe ne parle pas votre langue. Préférez-vous continuer dans une autre langue ou avec une traduction automatique ?"
+    it: "Il team non parla la tua lingua. Preferisci continuare in un'altra lingua o con la traduzione automatica?"
+    es: "El equipo no habla tu idioma. ¿Prefieres seguir en otro o con traducción automática?"
+    ca: "L'equip no parla el teu idioma. Prefereixes continuar en un altre o amb traducció automàtica?"
+    gl: "O equipo non fala o teu idioma. Prefires seguir noutro ou con tradución automática?"
+    eu: "Taldeak ez du zure hizkuntza hitz egiten. Beste batean jarraitu nahi duzu, ala itzulpen automatikoarekin?"
+    pt: "A equipa não fala a sua língua. Prefere continuar noutra ou com tradução automática?"

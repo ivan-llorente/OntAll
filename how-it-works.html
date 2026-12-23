@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the assistant works</title>
+<meta name="claude:search" content="Explainer of a customer service assistant built as a proof of concept with an invented bank. Follow one request step by step for three customers and see which steps the AI model does and which ones code decides. Then questions and answers on finding content, ontology, tools, identity checks, handover to a person, cost and limits. Dark green and white page.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#071f1b);--ink:light-dark(#10231f,#eaf3ee);--soft:light-dark(#50645f,#a9beb7);--line:light-dark(#cfdcd6,#24463f);--pale:light-dark(#edf3ef,#12342e);--band:#00463c;--lime:#e6f5c8;--on-lime:#00332b;--warn:light-dark(#8a4b00,#f0b264)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ol,ul{margin:0}h1{font-size:clamp(32px,5vw,50px);line-height:1.05;letter-spacing:-.02em;max-width:18ch}
+h2{font-size:clamp(23px,3vw,30px);line-height:1.15;letter-spacing:-.01em}h3{font-size:17px}
+p,li{max-width:68ch}ul,ol{padding-left:1.3em;display:grid;gap:7px}
+.band{padding:clamp(26px,4vw,54px) max(5vw,16px)}.band>*{max-width:1180px;margin-inline:auto}
+#top{background:var(--band);color:#fff}#top>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:28px 48px;align-items:start}
+#intro{display:grid;gap:18px}#intro p{font-size:18px}
+#demo{background:var(--bg);color:var(--ink);border-radius:14px;padding:20px;display:grid;gap:14px}
+#who{display:flex;flex-wrap:wrap;gap:8px}#who button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:8px;padding:6px 13px;min-height:46px;text-align:left;line-height:1.25;cursor:pointer}
+#who small{display:block;font-size:13px;color:var(--soft)}#who button[aria-pressed=true]{background:var(--lime);border-color:var(--lime);color:var(--on-lime)}#who button[aria-pressed=true] small{color:inherit}
+:focus-visible{outline:3px solid #ff6f59;outline-offset:2px}
+.says{justify-self:end;background:var(--band);color:#fff;border-radius:14px;padding:9px 14px}
+#steps{list-style:none;padding:0;gap:0}#steps li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.4;max-width:none}
+.by{font-size:13px;font-weight:700;border-radius:6px;text-align:center;align-self:start;padding:2px 0}.model{background:var(--pale)}.code{background:var(--lime);color:var(--on-lime)}
+#end{font-weight:700}
+nav{display:flex;gap:6px 20px;flex-wrap:wrap;font-size:15px}a{color:inherit;text-underline-offset:3px}
+section.band{border-bottom:1px solid var(--line)}section>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px 48px}
+section>div>div{display:grid;gap:16px;align-content:start}.tint{background:var(--pale)}.tint pre,.tint .path b{background:var(--bg)}
+.ask{color:var(--soft)}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:9px 16px 9px 0;border-top:1px solid var(--line)}thead th{border:0;font-size:14px;color:var(--soft);font-weight:600}
+pre{margin:0;background:var(--pale);border-radius:10px;padding:14px;font-size:14px;line-height:1.5;overflow-x:auto}code{overflow-wrap:anywhere}
+.path{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 34px}.path>div{position:relative}.path b{display:block;background:var(--pale);border-radius:10px;padding:11px 14px}
+.path>div:not(:last-child)::after{content:"→";position:absolute;right:-26px;top:9px;color:var(--soft)}.path small{display:block;font-size:14px;color:var(--soft);padding:7px 14px 0}
+.bars{display:grid;gap:9px;font-size:15px}.bars div{display:grid;gap:3px}.bars i{display:block;height:14px;border-radius:4px;background:light-dark(#00695a,#8fd9b6)}
+.note{color:var(--soft);font-size:14.5px}
+@media(max-width:900px){#top>div,section>div{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.path{grid-template-columns:minmax(0,1fr)}.path>div:not(:last-child)::after{content:""}#demo{padding:16px 14px}thead{display:none}tr{display:grid;padding:10px 0;border-top:1px solid var(--line)}th,td{border:0;padding:2px 0}td::before{content:attr(data-l) ": ";color:var(--soft)}}
+</style>
+</head>
+<body>
+<header class="band" id="top"><div>
+  <div id="intro">
+    <h1>The model talks. Code decides.</h1>
+    <p>This is a customer service assistant that answers in nine languages and also gets things done, such as raising a card limit. An AI model understands the customer and writes. What is allowed, for whom and in which country is decided by ordinary code that reads the company's rules.</p>
+    <p>Pick a customer. The three send the same message, and code reaches three different endings.</p>
+    <p style="font-size:14.5px">It is a proof of concept with an invented bank, Banco Alisio, in six countries. The customers, their data and the bank's systems are invented too.</p>
+  </div>
+  <div id="demo">
+    <div id="who" role="group" aria-label="Customer"></div>
+    <div class="says">“Raise my card limit to 1,200 €”</div>
+    <ol id="steps" aria-live="polite"></ol>
+  </div>
+</div></header>
+
+<div class="band" style="padding-block:18px"><nav aria-label="Questions">
+  <a href="#layers">What it is made of</a><a href="#find">Finding the answer</a><a href="#rag">Why not RAG</a><a href="#act">Getting things done</a><a href="#identity">Identity</a><a href="#person">Calling a person</a><a href="#countries">Countries and languages</a><a href="#wrong">When the model is wrong</a><a href="#cost">Models and cost</a><a href="#state">What we know so far</a>
+</nav></div>
+
+<section class="band tint" id="layers"><div>
+  <div><h2>Six layers, tied together by a small ontology</h2><p class="ask">What does it know, and what is the ontology for?</p></div>
+  <div>
+    <p>The ontology is the list of things the company deals with, such as account, card or loan, and how they relate. Every product, article, reason, rule and action says which of those things it is about. That is how code can start from a topic and gather everything that belongs with it.</p>
+    <table><thead><tr><th>Layer</th><th>In the example above</th><th>Who uses it</th></tr></thead><tbody>
+      <tr><td><b>Ontology</b></td><td>“Card limits” is about cards, so it brings card products, rules and actions</td><td>Code</td></tr>
+      <tr><td><b>Knowledge</b></td><td>The articles about limits, as they are in that country</td><td>Model</td></tr>
+      <tr><td><b>Customer data</b></td><td>Their card and its current limit, read at that moment</td><td>Both</td></tr>
+      <tr><td><b>Actions</b></td><td>“Change the daily limit”, which needs an amount</td><td>Model asks, code runs</td></tr>
+      <tr><td><b>Policies</b></td><td>Not above the card's maximum, and no open fraud alert</td><td>Code</td></tr>
+      <tr><td><b>Conversation</b></td><td>Language, identity check, confirmation, failed attempts</td><td>Both</td></tr>
+    </tbody></table>
+    <p>All of it is written in small structured files we call cards. It is a light ontology: code follows direct links, from a topic to its things and from there to their cards. It does not reason over long chains of relations.</p>
+  </div>
+</div></section>
+
+<section class="band" id="find"><div>
+  <div><h2>It looks things up like in a manual: contents first, then the chapter</h2><p class="ask">How does it find the answer? How does it know which topic to open?</p></div>
+  <div>
+    <p>A customer in Spain asks what it costs to pay in dollars with their Costa card.</p>
+    <div class="path">
+      <div><b>The model reads the map</b><small>55 topics in Spain, one line each, without the answers. It picks “Travelling and other currencies”.</small></div>
+      <div><b>Code gathers the topic</b><small>8 articles and, following the links, 2 products, 5 actions, 2 rules and 2 reasons for a declined payment. Only what applies in Spain.</small></div>
+      <div><b>The model answers</b><small>Free for the first 500 € each month, then 1 %. In the customer's language.</small></div>
+    </div>
+    <p>The model chooses by reading. There are no keywords and no similarity scores. This is the line it saw:</p>
+    <pre>card-abroad: Travelling and other currencies. Currency cost, exchange rate, insurance. About: card, card-payment</pre>
+    <ul>
+      <li>It opens one topic, or two if both are likely. If the answer is not there, it tries another.</li>
+      <li>If it is nowhere, it must say so and pass the question to a person.</li>
+      <li>The weak point is the choice: with the wrong topic open, the answer is out of sight. So each topic needs a clear description that overlaps little with the others. That is the first thing to fix when it misses.</li>
+      <li>With more than 150 topics, the map no longer fits. Then the model first searches the names and questions of the topics by words, and opens whole topics as before.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band tint" id="rag"><div>
+  <div><h2>It is not RAG, because an answer needs more than a similar text</h2><p class="ask">Why not cut the documents into pieces and search them?</p></div>
+  <div>
+    <p>RAG (retrieval-augmented generation) usually finds the pieces of text most similar to the question and gives them to the model. That works well for many uses. Here three things pushed us elsewhere:</p>
+    <ul>
+      <li><b>Similar texts can be wrong ones.</b> The tax on savings is explained in almost the same words in six countries, with six different figures. Here the country is filtered by code, before the model reads anything.</li>
+      <li><b>Answers come with rules.</b> Opening a topic also brings what can be done about it and under which conditions.</li>
+      <li><b>Mistakes can be traced.</b> Every reply shows which topics were opened, so you can tell a bad choice from a bad article.</li>
+    </ul>
+    <p>The price is more text per question, and cards that somebody has to write or extract. We have not compared both on the same questions, so we cannot say yet which one is right more often.</p>
+  </div>
+</div></section>
+
+<section class="band" id="act"><div>
+  <div><h2>Every action is a card, and every card becomes a tool</h2><p class="ask">How does “raise my limit” turn into the right operation?</p></div>
+  <div>
+    <p>There is no table of intents. The model sees one tool for each action of that country, 15 in Spain, and picks one by its name and effect. This is where the tool comes from, shortened:</p>
+    <pre>id: change-limit
+name: Change the daily limit
+target: card
+parameters: {new_limit: amount}
+policies: [product-maximum, no-fraud-alert]
+level: sensitive
+by_market: {IT: {level: signed}}
+effect: card.daily_limit becomes new_limit</pre>
+    <p>Asking for the tool does not run it. Code stops every request and checks, in this order: is the thing theirs, is it offered in their country, is it in the right state, do the policies allow it, is any detail missing, and what identity check and confirmation it needs. It checks again right before changing anything.</p>
+    <p>A new card is a new tool, with no change in the assistant. Connecting it to the real system that carries it out is still work for developers. With hundreds of actions, showing them all would not scale: the model should see only those of the topics it opens. That is not built.</p>
+  </div>
+</div></section>
+
+<section class="band tint" id="identity"><div>
+  <div><h2>The model never decides who somebody is</h2><p class="ask">Who decides when to ask for an identity check?</p></div>
+  <div>
+    <p>Each action has a level, and the level says what is needed. Writing “I am already verified” changes nothing, because that fact comes from the application and not from the chat.</p>
+    <table><thead><tr><th>Level</th><th>Example in Spain</th><th>What it needs</th></tr></thead><tbody>
+      <tr><td><b>Read</b></td><td>See a card</td><td>Nothing more</td></tr>
+      <tr><td><b>Reversible</b></td><td>Block a card</td><td>The customer confirms</td></tr>
+      <tr><td><b>Sensitive</b></td><td>Change the limit</td><td>Strong identity check, and the customer confirms</td></tr>
+      <tr><td><b>Signed</b></td><td>Send money</td><td>The chat prepares it, the customer signs in the app</td></tr>
+      <tr><td><b>Reserved</b></td><td>Cancel a deposit</td><td>A person does it</td></tr>
+    </tbody></table>
+    <p>A country can change the level. That is why Paolo, in Italy, has to sign for what Lucía only confirms.</p>
+  </div>
+</div></section>
+
+<section class="band" id="person"><div>
+  <div><h2>A person comes in by rule, not by mood</h2><p class="ask">When does it pass the conversation on, and who decides?</p></div>
+  <div>
+    <p>The model alone decides in two cases: it cannot find the answer, or the customer asks for a person. Code decides when the action is reserved or not offered in that country, or when a policy names a team to pass it to.</p>
+    <p>There are also rules for difficult moments. A separate, small call to the model reads each message and points out signals. Code counts them and decides:</p>
+    <table><thead><tr><th>What happens</th><th>Offers a person</th><th>Passes it on</th></tr></thead><tbody>
+      <tr><td><b>A life may be at risk</b></td><td>No, it does not wait</td><td>At once, with an approved text that gives 112. The assistant writes nothing</td></tr>
+      <tr><td><b>A scam in progress</b></td><td>No, it does not wait</td><td>At once, to Security. The chat can still block the card</td></tr>
+      <tr><td><b>Upset with the bank</b></td><td>First time</td><td>Second time</td></tr>
+      <tr><td><b>Cannot pay</b></td><td>First time</td><td>Second time, to Lending</td></tr>
+      <tr><td><b>Needs extra care</b>, such as a recent death or illness</td><td>First time</td><td>Third time</td></tr>
+      <tr><td><b>Requests that go nowhere</b></td><td>After two</td><td>After three</td></tr>
+      <tr><td><b>Failed identity checks</b></td><td>No</td><td>After three, to Security</td></tr>
+    </tbody></table>
+    <p>The person receives a case with what was asked, what was tried, what the customer was told and which guides apply. A second assistant, with access to internal guides, helps them solve it.</p>
+    <p class="note">The thresholds are a first proposal. People who work with vulnerable customers and fraud have not reviewed them.</p>
+  </div>
+</div></section>
+
+<section class="band tint" id="countries"><div>
+  <div><h2>The contract sets the answer, the language only the words</h2><p class="ask">What if somebody in Spain writes in German?</p></div>
+  <div>
+    <p>They get the Spanish answer in German. The country comes from the customer's contract, and code filters the cards by it. Knowledge is written once, in English, with the differences of each country noted in the same card. The model writes the reply in the language of the customer: English, German, French, Italian, Spanish, Catalan, Galician, Basque or Portuguese.</p>
+    <p>Sensitive messages, such as the emergency one or the confirmation, are fixed texts in the nine languages. An AI drafted them, and native speakers still have to review them.</p>
+  </div>
+</div></section>
+
+<section class="band" id="wrong"><div>
+  <div><h2>A wrong model cannot force an action, but it can write a wrong sentence</h2><p class="ask">What happens when the AI makes a mistake?</p></div>
+  <div>
+    <h3>Code prevents these, whatever the model says</h3>
+    <ul>
+      <li>Acting on something that belongs to another customer. The database itself hides the other customers from the conversation.</li>
+      <li>Going over a limit, skipping an identity check or a confirmation.</li>
+      <li>Running the same action twice.</li>
+      <li>Giving away internal content. Bruno is not told about the fraud alert, because the assistant never sees it.</li>
+    </ul>
+    <h3>Code does not prevent these</h3>
+    <ul>
+      <li>Opening the wrong topic, or wording an answer badly.</li>
+      <li>Leaving out a detail, such as a deadline.</li>
+      <li>Missing a signal in what the customer writes.</li>
+    </ul>
+    <p>That second list is why the tests with the real model exist.</p>
+  </div>
+</div></section>
+
+<section class="band tint" id="cost"><div>
+  <div><h2>It reads more than a simple RAG, but most of it is repeated and cheap</h2><p class="ask">Which model does it need, and what does a question cost?</p></div>
+  <div>
+    <p>A simple question takes about three calls: one looks for signals, one picks the topic and one answers. Text that the model reads for it:</p>
+    <div class="bars"><div>Simple RAG, one call: about 3,500 tokens<i style="width:20%"></i></div><div>This assistant, three calls: about 17,500 tokens<i style="width:100%"></i></div></div>
+    <p>Most of it is the same in every conversation of a country: the rules, the map and the tools. Providers store that part and charge much less for it when it repeats, 95 % less with Claude Sonnet 5.6. We expect about one cent of a dollar per question with that model when the stored part is reused, and up to four cents when it is not. Claude Haiku 5.5 costs about a twentieth of that.</p>
+    <p>A smaller model may be enough, because it gets few articles and does not decide the rules. We doubt it most in Basque and Galician, with nearly identical articles, and at admitting that something is not there. The model is one setting, so the same tests can compare them.</p>
+    <p class="note">Estimates from the length of the texts and the prices of 23 December 2026, not measurements. The Tests tab of the installed version shows what each run used.</p>
+  </div>
+</div></section>
+
+<section class="band" id="state"><div>
+  <div><h2>The rules are tested. The model is only beginning to be</h2><p class="ask">Does it work? What is missing?</p></div>
+  <div>
+    <h3>On 23 December 2026</h3>
+    <ul>
+      <li><b>Checked without a model:</b> More than 150 automatic tests cover the rules, identity checks, handovers and the database.</li>
+      <li><b>First look with a real model:</b> of the first 38 questions, 36 came out as expected. One was marked as answered in the wrong language and another as missing a deadline.</li>
+      <li><b>Not measured yet:</b> requests to act, calling a person, how natural the nine languages sound, and how much each layer adds.</li>
+    </ul>
+    <h3>What is not here</h3>
+    <ul>
+      <li>Loading messy documents. The cards are already structured. Turning manuals, emails or web pages into cards is the next phase.</li>
+      <li>Real sign-in and real company systems. Both are imitated.</li>
+      <li>What a public service needs: users, encryption, backups and how long data is kept.</li>
+    </ul>
+    <p>Nothing in the assistant is specific to banks. A small invented shop runs on the same code with its own cards.</p>
+    <p class="note">Built with Strands Agents, PostgreSQL and a model from Anthropic or OpenAI.</p>
+  </div>
+</div></section>
+
+<script>{
+const start = [["model", "Looks for warning signs in the message, such as anger or a scam. There are none"], ["model", "Reads the customer's card and opens the topic “Card limits”"], ["model", "Asks for the action “Change the daily limit” with 1,200 €"]];
+const people = [
+  { name: "Lucía", place: "Spain, limit 500 €", steps: [["code", "The card is Lucía's, 1,200 € is under its 1,500 € maximum and there is no fraud alert"], ["code", "In Spain this action is sensitive. It asks for the identity check in the app and then for a confirmation"], ["code", "Checks everything again and changes the limit"]], end: ["model", "Tells Lucía that the limit is now 1,200 €"] },
+  { name: "Paolo", place: "Italy, limit 500 €", steps: [["code", "The card is Paolo's, 1,200 € is under its 1,500 € maximum and there is no fraud alert"], ["code", "In Italy this action has to be signed. It prepares it and changes nothing"]], end: ["model", "Tells Paolo that it is ready to sign in the app"] },
+  { name: "Bruno", place: "Spain, limit 1,000 €, fraud alert", steps: [["code", "The card is Bruno's, but there is an open fraud alert. It stops the action"], ["code", "Writes the case and passes it to Security. The model is not told about the alert"]], end: ["model", "Tells Bruno that it cannot be done now for security reasons, and that a team will help"] }];
+const $ = id => document.getElementById(id), make = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
+function show(n) {
+  $("who").replaceChildren(...people.map((p, i) => { const b = make("button", "", p.name); b.append(make("small", "", p.place)); b.setAttribute("aria-pressed", i === n); b.onclick = () => { show(i); $("who").children[i].focus(); }; return b; }));
+  $("steps").replaceChildren(...[...start, ...people[n].steps, people[n].end].map(([by, text], i, all) => { const li = make("li", "", ""), t = make("span", "", text); if (i === all.length - 1) t.id = "end"; li.append(make("span", "by " + by, by === "code" ? "Code" : "Model"), t); return li; }));
+}
+show(0);
+for (const t of document.querySelectorAll("table")) for (const r of t.tBodies[0].rows) [...r.cells].forEach((c, i) => { c.dataset.l = t.tHead.rows[0].cells[i].textContent; });
+}</script>
+</body>
+</html>

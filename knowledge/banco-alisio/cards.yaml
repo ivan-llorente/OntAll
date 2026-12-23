@@ -1,0 +1,24 @@
+department: {id: cards, name: Cards, covers: "Debit and credit cards, limits and payments in shops", owner: Head of Cards, human_hours: "Every day, 8:00 to 22:00 local time"}
+concepts:
+  - {id: card, name: Card, definition: "Means to pay in shops and withdraw cash", data: [owner, daily_limit, maximum_limit, spent_today, expiry], states: [active, blocked, expired, cancelled], relations: [{verb: pays from, to: account}, {verb: makes, to: card-payment}]}
+  - {id: card-payment, name: Card payment, definition: "Purchase or cash withdrawal made with a card", data: [owner, shop, amount, decline_reason], states: [authorised, charged, declined, disputed], relations: [{verb: is made with, to: card}]}
+products:
+  - {id: costa, name: Costa, description: "Debit card included in every account", concept: card, terms: {fee: "0 €", maximum_daily_limit: "1,500 €", foreign_currency: "no fee up to 500 € a month"}}
+  - {id: faro, name: Faro, description: "Credit card, paid at month end or in instalments", concept: card, terms: {fee: "40 € a year", maximum_daily_limit: "3,000 €", travel_insurance: included}, markets: [ES, PT, IT, FR, DE], by_market: {DE: {description: "Credit card, always paid in full at month end", terms: {fee: "50 € a year"}}}}
+services:
+  - {id: replacement, name: Card replacement, description: "New card by post and a virtual one straight away", channels: [app, chat], hours: "Delivered in 5 working days", by_market: {IE: {hours: "Delivered in 7 working days"}}}
+reasons:
+  - {id: declined-by-limit, concept: card-payment, means: "The amount was above what was left of the daily limit", say: "The payment was above your daily limit. It renews at midnight, or you can raise it.", actions: [change-limit]}
+  - {id: declined-by-block, concept: card-payment, means: "The card was blocked", say: "The card was blocked when you tried to pay.", actions: [unblock-card]}
+articles:
+  - {id: declined-payment, topic: declined-payments, questions: ["Why was my payment declined?"], answer: "Usually because of the daily limit, a block or a lack of balance. We check that payment before answering.", concepts: [card-payment, card], reviewed: 2026-12-10}
+  - {id: lost-card, topic: lost-stolen, questions: ["I lost my card"], answer: "Block it now; if it turns up, it can be unblocked. If not, we order a new one and you get a virtual card straight away.", concepts: [card], reviewed: 2026-12-10}
+procedures:
+  - {id: repeated-decline, when: "A payment is declined again after raising the limit", steps: ["Read the reason of the last decline", "Check the balance and whether the card is blocked", "Ask them to try the virtual card", "If it continues, tell the technical team"], may_offer: [change-limit, unblock-card], never_promise: "That the shop will hold the order"}
+policies:
+  - {id: product-maximum, rule: "The daily limit does not go above the card's maximum", checks: [[parameter.new_limit, "<=", card.maximum_limit]], if_fails: "That amount is above the maximum limit of your card."}
+actions:
+  - {id: see-card, name: See a card, target: card, parameters: {}, conditions: [], policies: [], level: read, effect: None}
+  - {id: block-card, name: Block a card, target: card, parameters: {}, conditions: [[card.state, "=", active]], policies: [], say_if_not: "This card is not active, so there is nothing to block.", level: reversible, effect: "card.state becomes blocked"}
+  - {id: unblock-card, name: Unblock a card, target: card, parameters: {}, conditions: [[card.state, "=", blocked]], policies: [no-fraud-alert], say_if_not: "This card is not blocked.", level: sensitive, effect: "card.state becomes active"}
+  - {id: change-limit, name: Change the daily limit, target: card, parameters: {new_limit: amount}, conditions: [[card.state, "=", active]], policies: [product-maximum, no-fraud-alert], say_if_not: "The limit can only change on an active card.", level: sensitive, effect: "card.daily_limit becomes new_limit", by_market: {IT: {level: signed}}}

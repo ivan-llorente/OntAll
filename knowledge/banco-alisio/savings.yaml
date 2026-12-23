@@ -1,0 +1,33 @@
+department: {id: savings, name: Savings, covers: "Fixed-term deposits and savings pots", owner: Head of Savings, human_hours: "Working days, 9:00 to 18:00 local time"}
+concepts:
+  - {id: deposit, name: Fixed-term deposit, definition: "Money set aside for a term in exchange for interest", data: [owner, amount, interest, maturity, auto_renewal], states: [open, matured, cancelled], relations: [{verb: is funded from, to: account}]}
+  - {id: savings-pot, name: Savings pot, definition: "Part of the account set aside for a goal", data: [owner, balance, goal], states: [open, closed], relations: [{verb: belongs to, to: account}]}
+products:
+  - {id: ancla, name: Ancla, description: "12-month deposit", concept: deposit, terms: {yearly_interest: "2.4 %", minimum_amount: "500 €", cancel_early: "interest is lost"}, by_market: {DE: {terms: {yearly_interest: "2.6 %"}}, FR: {terms: {yearly_interest: "2.5 %"}}, IE: {terms: {yearly_interest: "2.1 %", minimum_amount: "1,000 €"}}}}
+  - {id: gota, name: Gota, description: "Savings by rounding up purchases", concept: savings-pot, terms: {yearly_interest: "1.1 %", take_money_out: "whenever you want"}}
+services:
+  - {id: maturity-notice, name: Maturity notice, description: "Reminder before a deposit matures", channels: [app, email], hours: "15 days before"}
+reasons:
+  - {id: no-interest, concept: deposit, means: "It was cancelled before maturity", say: "Cancelling it early means losing the interest, not the money.", actions: []}
+articles:
+  - {id: deposit-or-pot, topic: savings-safety, questions: ["What is the difference between the deposit and the pot?"], answer: "The deposit pays more and asks you to leave the money for 12 months. You can take money out of the pot whenever you want.", concepts: [deposit, savings-pot], reviewed: 2026-11-15}
+  - id: tax-on-interest
+    topic: savings-tax
+    questions: ["How much tax do I pay on my deposit's interest?"]
+    answer: "The tax depends on the country where you are a tax resident."
+    concepts: [deposit]
+    reviewed: 2026-12-23
+    needs_market_answer: true
+    by_market:
+      ES: {answer: "Interest is taxed on the savings scale, from 19 % to 30 %. The bank withholds part on account and you settle the rest in your yearly return.", source: "https://pickthebank.eu/blog/deposit-interest-tax-eu-countries-2026/"}
+      DE: {answer: "The bank withholds 26.375 %, plus church tax if it applies. The first 1,000 € of savings income per person are exempt.", source: "https://pickthebank.eu/blog/deposit-interest-tax-eu-countries-2026/"}
+      FR: {answer: "A flat 31.4 % applies by default in 2026: 12.8 % income tax and 18.6 % social contributions. You can choose the progressive scale instead.", source: "https://www.service-public.gouv.fr/particuliers/vosdroits/F34913/1_6"}
+      IT: {answer: "The bank withholds 26 % and you do not have to do anything else.", source: "https://pickthebank.eu/blog/deposit-interest-tax-eu-countries-2026/"}
+      PT: {answer: "The bank withholds 28 %. You can choose to add the interest to your other income instead.", source: "https://pickthebank.eu/blog/deposit-interest-tax-eu-countries-2026/"}
+      IE: {answer: "The bank withholds 33 % (DIRT). People over 65 or permanently incapacitated may be exempt.", source: "https://pickthebank.eu/blog/deposit-interest-tax-eu-countries-2026/"}
+procedures:
+  - {id: needs-the-money, when: "The customer wants to cancel a deposit before maturity", steps: ["Say how much interest they lose", "Compare with the maturity date", "Cancel it if they confirm"], may_offer: [cancel-deposit, stop-renewal], never_promise: "That the interest will be kept"}
+policies: []
+actions:
+  - {id: stop-renewal, name: Stop the automatic renewal, target: deposit, parameters: {}, conditions: [[deposit.state, "=", open], [deposit.auto_renewal, "=", true]], policies: [], say_if_not: "This deposit has no automatic renewal, or is no longer open.", level: reversible, effect: "deposit.auto_renewal becomes false"}
+  - {id: cancel-deposit, name: Cancel a deposit, target: deposit, parameters: {}, conditions: [[deposit.state, "=", open]], policies: [], say_if_not: "This deposit is no longer open.", level: reserved, effect: "deposit.state becomes cancelled and the interest is lost"}

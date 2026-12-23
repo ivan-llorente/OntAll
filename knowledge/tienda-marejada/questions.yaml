@@ -1,0 +1,2 @@
+- {market: ES, language: es, asks: "¿Cuándo me devolvéis el dinero?", card: when-refunded, must: ["5 working days"], must_not: []}
+- {market: PT, language: pt, asks: "Fazem montagem em casa?", card: assembly, not_offered: true}

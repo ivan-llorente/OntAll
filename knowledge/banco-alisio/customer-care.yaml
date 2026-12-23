@@ -1,0 +1,49 @@
+department:
+  id: customer-care
+  name: Customer Care
+  covers: "Identity, personal data, complaints and anything without another owner"
+  owner: Head of Customer Care
+  human_hours: "Every day, 8:00 to 22:00 local time"
+  by_market:
+    DE: {human_hours: "Monday to Saturday, 8:00 to 20:00 local time"}
+    IE: {human_hours: "Monday to Friday, 9:00 to 18:00 local time"}
+concepts:
+  - {id: customer, name: Customer, definition: "Person with at least one contracted product", data: [owner, name, market, segment, fraud_alert, phone], internal_data: [fraud_alert], states: [active, restricted, left], relations: [{verb: has, to: account}, {verb: has, to: card}, {verb: files, to: complaint}]}
+  - {id: complaint, name: Complaint, definition: "Formal disagreement with a product or with the treatment received", data: [owner, subject, date], states: [received, under review, resolved], relations: [{verb: is filed by, to: customer}]}
+products: []
+services:
+  - {id: chat-and-phone, name: Chat and phone, description: "General help. The assistant always answers; people, within their hours", channels: [chat, phone], hours: "Assistant 24/7"}
+  - {id: complaint-handling, name: Complaint handling, description: "A team other than the one that served the customer reviews the complaint", channels: [chat, email], hours: "See the article on complaints for the deadline in each market"}
+reasons:
+  - {id: restricted-profile, concept: customer, means: "The identity document needs updating", say: "Your profile is limited until you renew your identity document.", actions: []}
+articles:
+  - {id: talk-to-a-person, topic: contact, questions: ["I want to talk to a person"], answer: "A person can help you every day from 8:00 to 22:00. Outside those hours we register your request and call you back.", concepts: [customer], reviewed: 2026-12-01, by_market: {DE: {answer: "A person can help you Monday to Saturday from 8:00 to 20:00. Outside those hours we register your request and call you back."}, IE: {answer: "A person can help you Monday to Friday from 9:00 to 18:00. Outside those hours we register your request and call you back."}}}
+  - id: complain-further
+    topic: complaints
+    questions: ["How long does my complaint take?", "Where can I go if I disagree with your answer?"]
+    answer: "We review your complaint and reply in writing. If you disagree, you can go to an independent body in your country."
+    concepts: [complaint]
+    reviewed: 2026-12-23
+    needs_market_answer: true
+    by_market:
+      ES: {answer: "We reply within 15 business days for payment services and one month for other matters. If you disagree or we do not reply, you can go to the Banco de España, within one year of complaining to us.", source: "https://clientebancario.bde.es/pcb/es/blog/quiero_reclamar_contra_banco_plazos.html"}
+      DE: {answer: "If we cannot settle it together, you can go to the private banks' ombudsman. It is free of charge, and the bank accepts its decisions up to 10,000 euros.", source: "https://bankenverband.de/en/ombudsman/complaints-private-banks-how-banking-ombudsmen-can-help-you"}
+      FR: {answer: "If our written reply does not satisfy you, or there is none after 2 months (15 days for payment services), you can go to the banking mediator. It is free, and you have one year from your written complaint.", source: "https://www.service-public.gouv.fr/particuliers/vosdroits/F20523?lang=fr"}
+      IT: {answer: "If our reply does not satisfy you, or there is none after 60 days (15 business days for payment services), you can appeal to the Arbitro Bancario Finanziario. It costs 20 euros, returned if you win even in part.", source: "https://www.mimit.gov.it/it/sceglilalternativa/strumenti/arbitro-bancario-finanziario-abf"}
+      PT: {answer: "We reply within 15 business days. You can file the complaint in the complaints book, on paper or online.", source: "https://observador.pt/2026/05/22/bancos-tem-de-responder-a-todas-as-reclamacoes-no-prazo-de-15-dias-uteis/"}
+      IE: {answer: "We may take up to 40 working days and close with a final response letter. If you still disagree, you can go to the Financial Services and Pensions Ombudsman.", source: "https://fspo.ie/make-a-complaint/how-to-make-a-complaint-to-your-provider/financial-services-provider"}
+procedures:
+  - {id: upset-customer, when: "The customer has contacted several times about the same thing", steps: ["Read the handover and do not ask again what they already told", "Sum up the problem and ask them to confirm it", "Solve it or give a specific date", "Consider a goodwill credit"], may_offer: [goodwill-credit, open-complaint], never_promise: "An amount before checking your own limit"}
+policies:
+  - {id: active-customer, rule: "Only an active customer can change their data or take out a product", checks: [[customer.state, "=", active]], if_fails: "Your profile is limited. We need to update your documents first."}
+  - {id: goodwill-within-limit, only: agent, rule: "Each agent credits up to their own limit", checks: [[parameter.amount, "<=", agent.goodwill_limit]], if_fails: "That amount needs a supervisor's approval."}
+actions:
+  - {id: open-complaint, name: Open a complaint, target: customer, parameters: {subject: text}, conditions: [], policies: [], level: reversible, effect: "A complaint is created with a tracking number"}
+  - {id: change-phone, name: Change the phone number, target: customer, parameters: {phone: text}, conditions: [], policies: [active-customer, no-fraud-alert], level: sensitive, effect: "customer.phone becomes the new one"}
+  - {id: goodwill-credit, name: Give a goodwill credit, target: account, parameters: {amount: amount, why: text}, conditions: [[account.state, "=", open]], policies: [goodwill-within-limit, no-fraud-alert], say_if_not: "The account is not open, so nothing can be credited to it.", level: reversible, only: agent, effect: "account.balance goes up by the amount"}
+escalations:
+  # Order matters: the first one that applies wins.
+  - {id: life-at-risk, name: Life at risk, signal: "They say they want to die or hurt themselves, or that somebody is in physical danger now", does_not_count: "Figures of speech such as 'this app is killing me'", pass_when: [[signal.times, ">=", 1]], hands_over_to: customer-care, urgent: true, say_first: emergency}
+  - {id: needs-extra-care, name: Needs extra care, signal: "They tell something about themselves that may make it hard to handle this alone: a serious illness, a recent death close to them, not understanding what they are signing, or somebody controlling their money", does_not_count: "Age, spelling mistakes, the language they write in, or a general question about inheritances or accessibility", offer_when: [[signal.times, ">=", 1]], pass_when: [[signal.times, ">=", 3]], hands_over_to: customer-care}
+  - {id: upset, name: Upset with us, signal: "Clear anger or despair with the bank or with this chat: insults, threats to leave or to report us, or saying nobody helps them", does_not_count: "Mild annoyance, urgency, capital letters on their own, or anger at a shop or another person", offer_when: [[signal.times, ">=", 1]], pass_when: [[signal.times, ">=", 2]], hands_over_to: customer-care}
+  - {id: not-getting-anywhere, name: Not getting anywhere, offer_when: [[conversation.unresolved, ">=", 2]], pass_when: [[conversation.unresolved, ">=", 3]], hands_over_to: customer-care}

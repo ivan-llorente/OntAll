@@ -1,0 +1,77 @@
+# Customer care answers of this department, grouped by topic. Drafted by an AI for a fictional bank.
+department: savings
+topics:
+  - {id: ancla-basics, name: "The Ancla deposit", covers: "Interest, amounts, term, opening", concepts: [deposit]}
+  - {id: ancla-maturity, name: "When a deposit ends", covers: "Maturity, renewal, notices", concepts: [deposit]}
+  - {id: ancla-cancel, name: "Cancelling a deposit early", covers: "Lost interest, times, part of the money", concepts: [deposit]}
+  - {id: gota-basics, name: "The Gota pot", covers: "Rounding up, interest, goals", concepts: [savings-pot, account]}
+  - {id: savings-tax, name: "Tax on savings", covers: "What is withheld, certificates, tax residence", concepts: [deposit, savings-pot]}
+  - {id: savings-safety, name: "Safety and other savings", covers: "Guarantee, investing, comparing", concepts: [deposit, savings-pot, account]}
+articles:
+  # ancla-basics
+  - {id: ancla-rate, topic: ancla-basics, questions: ["How much does the Ancla deposit pay?"], answer: "2.4 % a year.", concepts: [deposit], reviewed: 2026-12-23, by_market: {DE: {answer: "2.6 % a year."}, FR: {answer: "2.5 % a year."}, IE: {answer: "2.1 % a year."}}}
+  - {id: ancla-minimum, topic: ancla-basics, questions: ["What is the minimum for a deposit?"], answer: "500 €.", concepts: [deposit], reviewed: 2026-12-23, by_market: {IE: {answer: "1,000 €."}}}
+  - {id: ancla-maximum, topic: ancla-basics, questions: ["What is the maximum I can put in a deposit?"], answer: "100,000 € across all your deposits.", concepts: [deposit], reviewed: 2026-12-23}
+  - {id: ancla-open, topic: ancla-basics, questions: ["How do I open a deposit?"], answer: "In the app under Savings. Choose the amount and sign. It starts the same day.", concepts: [deposit], reviewed: 2026-12-23}
+  - {id: ancla-term, topic: ancla-basics, questions: ["Can I choose the term of the deposit?"], answer: "No. Ancla always lasts 12 months.", concepts: [deposit], reviewed: 2026-12-23}
+  - {id: ancla-several, topic: ancla-basics, questions: ["Can I have several deposits?"], answer: "Yes, each with its own date.", concepts: [deposit], reviewed: 2026-12-23}
+  - {id: ancla-add, topic: ancla-basics, questions: ["Can I add money to a deposit I already have?"], answer: "No. Open another one with the new amount.", concepts: [deposit], reviewed: 2026-12-23}
+  - {id: ancla-interest-paid, topic: ancla-basics, questions: ["When do I get the interest on my deposit?"], answer: "All together on the day it matures, in your account.", concepts: [deposit], reviewed: 2026-12-23}
+  - {id: ancla-rate-change, topic: ancla-basics, questions: ["Can the interest of my deposit change?"], answer: "No. The rate on the day you open it stays until it matures.", concepts: [deposit], reviewed: 2026-12-23}
+  - {id: ancla-example, topic: ancla-basics, questions: ["How much would I earn with 1,000 €?"], answer: "24 € in 12 months at 2.4 %, before tax.", concepts: [deposit], reviewed: 2026-12-23, by_market: {DE: {answer: "26 € in 12 months at 2.6 %, before tax."}, FR: {answer: "25 € in 12 months at 2.5 %, before tax."}, IE: {answer: "21 € in 12 months at 2.1 %, before tax."}}}
+  - {id: ancla-joint, topic: ancla-basics, questions: ["Can we open a deposit from a joint account?"], answer: "Yes. It belongs to both holders in equal parts.", concepts: [deposit], reviewed: 2026-12-23}
+  - {id: ancla-other-bank, topic: ancla-basics, questions: ["Can I open a deposit with money from another bank?"], answer: "First transfer it to your account here. Then open the deposit.", concepts: [deposit], reviewed: 2026-12-23}
+  - {id: ancla-non-resident, topic: ancla-basics, questions: ["Can I open a deposit if I pay taxes in another country?"], answer: "Yes. The tax depends on the country where you are a tax resident.", concepts: [deposit], reviewed: 2026-12-23}
+  # ancla-maturity
+  - {id: maturity-what, topic: ancla-maturity, questions: ["What happens when my deposit matures?"], answer: "The money and the interest go to your account, unless automatic renewal is on.", concepts: [deposit], reviewed: 2026-12-23}
+  - {id: maturity-notice-when, topic: ancla-maturity, questions: ["Will you tell me before my deposit matures?"], answer: "Yes, 15 days before, in the app and by email.", concepts: [deposit], reviewed: 2026-12-23}
+  - {id: maturity-renewal-on, topic: ancla-maturity, questions: ["How does automatic renewal work?"], answer: "On the day it matures, the amount goes into a new 12-month deposit at the rate of that day. The interest goes to your account.", concepts: [deposit], reviewed: 2026-12-23}
+  - {id: maturity-renewal-off, topic: ancla-maturity, questions: ["How do I turn off automatic renewal?"], answer: "Here or in the app, until the day before it matures.", concepts: [deposit], reviewed: 2026-12-23}
+  - {id: maturity-renewed-by-mistake, topic: ancla-maturity, questions: ["My deposit was renewed and I did not want it"], answer: "You have 14 days from the renewal to undo it without losing anything. Ask a person on the savings team.", concepts: [deposit], reviewed: 2026-12-23}
+  - {id: maturity-date, topic: ancla-maturity, questions: ["When does my deposit end?"], answer: "The app shows the date under Savings.", concepts: [deposit], reviewed: 2026-12-23}
+  - {id: maturity-weekend, topic: ancla-maturity, questions: ["My deposit matures on a Sunday"], answer: "The money reaches your account on the next working day, with interest for the extra days.", concepts: [deposit], reviewed: 2026-12-23}
+  - {id: maturity-new-rate, topic: ancla-maturity, questions: ["What rate will I get if I renew?"], answer: "The one in force on the day it matures. We include it in the notice, 15 days before, and tell you if it changes.", concepts: [deposit], reviewed: 2026-12-23}
+  # ancla-cancel
+  - {id: cancel-cost, topic: ancla-cancel, questions: ["What do I lose if I cancel my deposit early?"], answer: "The interest. You get back all the money you put in.", concepts: [deposit], reviewed: 2026-12-23}
+  - {id: cancel-part, topic: ancla-cancel, questions: ["Can I take out only part of my deposit?"], answer: "No, it is cancelled in full. You can then open another one with the rest.", concepts: [deposit], reviewed: 2026-12-23}
+  - {id: cancel-time, topic: ancla-cancel, questions: ["How long does it take to get my money from a deposit?"], answer: "Once a person on the savings team has cancelled it with you, it is in your account the same day.", concepts: [deposit], reviewed: 2026-12-23}
+  - {id: cancel-first-days, topic: ancla-cancel, questions: ["I have just opened a deposit and changed my mind"], answer: "You have 14 days to withdraw. You get your money back, without interest.", concepts: [deposit], reviewed: 2026-12-23}
+  - {id: cancel-days-left, topic: ancla-cancel, questions: ["There are only a few days left until my deposit ends"], answer: "It is usually better to wait: if you cancel, you lose the interest of the whole year.", concepts: [deposit], reviewed: 2026-12-23}
+  - {id: cancel-emergency, topic: ancla-cancel, questions: ["Can I cancel the deposit outside working hours?"], answer: "We register your request here at any time. A person cancels it on the next working day, from 9:00 to 18:00.", concepts: [deposit], reviewed: 2026-12-23}
+  # gota-basics
+  - {id: gota-what, topic: gota-basics, questions: ["What is Gota?"], answer: "A pot that saves the change: we round up each card payment and put the difference aside.", concepts: [savings-pot, account], reviewed: 2026-12-23}
+  - {id: gota-rate, topic: gota-basics, questions: ["How much interest does Gota pay?"], answer: "1.1 % a year on what is in the pot.", concepts: [savings-pot, account], reviewed: 2026-12-23}
+  - {id: gota-interest-when, topic: gota-basics, questions: ["When does Gota pay the interest?"], answer: "On the 1st of each month, inside the pot.", concepts: [savings-pot, account], reviewed: 2026-12-23}
+  - {id: gota-open, topic: gota-basics, questions: ["How do I open a Gota pot?"], answer: "In the app under Savings, New pot. Give it a name and, if you want, a goal.", concepts: [savings-pot, account], reviewed: 2026-12-23}
+  - {id: gota-roundup, topic: gota-basics, questions: ["How does the rounding up work?"], answer: "If you pay 3.40 €, 0.60 € go to the pot. Payments of an exact amount do not add anything.", concepts: [savings-pot, account], reviewed: 2026-12-23}
+  - {id: gota-multiply, topic: gota-basics, questions: ["Can I save more than the change?"], answer: "Yes. You can multiply the change by 2 or by 5.", concepts: [savings-pot, account], reviewed: 2026-12-23}
+  - {id: gota-add-money, topic: gota-basics, questions: ["Can I put money into Gota myself?"], answer: "Yes, whenever you want, or every month on a date you choose.", concepts: [savings-pot, account], reviewed: 2026-12-23}
+  - {id: gota-take-out, topic: gota-basics, questions: ["How do I take money out of Gota?"], answer: "In the app, open the pot and choose Take out. It is in your account straight away.", concepts: [savings-pot, account], reviewed: 2026-12-23}
+  - {id: gota-minimum, topic: gota-basics, questions: ["Is there a minimum for Gota?"], answer: "No.", concepts: [savings-pot, account], reviewed: 2026-12-23}
+  - {id: gota-maximum, topic: gota-basics, questions: ["Is there a maximum for Gota?"], answer: "Interest is paid on up to 20,000 € across all your pots. You can save more, but without interest.", concepts: [savings-pot, account], reviewed: 2026-12-23}
+  - {id: gota-several, topic: gota-basics, questions: ["How many pots can I have?"], answer: "Up to ten.", concepts: [savings-pot, account], reviewed: 2026-12-23}
+  - {id: gota-pause, topic: gota-basics, questions: ["Can I stop the rounding up for a while?"], answer: "Yes. Open the pot and turn off Round up. The money you have stays there.", concepts: [savings-pot, account], reviewed: 2026-12-23}
+  - {id: gota-close, topic: gota-basics, questions: ["How do I close a pot?"], answer: "Take out the money and choose Close pot. The interest of that month is paid when you close it.", concepts: [savings-pot, account], reviewed: 2026-12-23}
+  - {id: gota-no-balance, topic: gota-basics, questions: ["What happens if I have no money for the rounding up?"], answer: "We skip it. It never leaves your account below zero.", concepts: [savings-pot, account], reviewed: 2026-12-23}
+  - {id: gota-with-faro, topic: gota-basics, questions: ["Does rounding up work with Faro?"], answer: "No, only with Costa payments.", concepts: [savings-pot, account], reviewed: 2026-12-23, markets: [ES, PT, IT, FR, DE]}
+  - {id: gota-shared, topic: gota-basics, questions: ["Can I share a pot with somebody?"], answer: "Only from a joint account. Both holders can add and take out money.", concepts: [savings-pot, account], reviewed: 2026-12-23}
+  - {id: gota-goal-date, topic: gota-basics, questions: ["What happens when I reach my goal?"], answer: "We tell you. The pot keeps working until you change it or close it.", concepts: [savings-pot, account], reviewed: 2026-12-23}
+  - {id: gota-or-subaccounts, topic: gota-basics, questions: ["Is a pot the same as a Vela sub-account?"], answer: "No. A pot pays interest; a sub-account separates money for your business and pays none.", concepts: [savings-pot, account], reviewed: 2026-12-23, markets: [ES, PT, IT, DE, FR]}
+  # savings-tax
+  - {id: tax-gota, topic: savings-tax, questions: ["Do I pay tax on the interest from Gota?"], answer: "Yes, the same as on the interest from a deposit in your country.", concepts: [deposit, savings-pot], reviewed: 2026-12-23}
+  - {id: tax-when-withheld, topic: savings-tax, questions: ["When do you withhold the tax?"], answer: "On the day we pay the interest.", concepts: [deposit, savings-pot], reviewed: 2026-12-23}
+  - {id: tax-document, topic: savings-tax, questions: ["Which document do I need for my tax return?"], answer: "The yearly tax certificate, in the app from 31 January.", concepts: [deposit, savings-pot], reviewed: 2026-12-23}
+  - {id: tax-wrong-country, topic: savings-tax, questions: ["You are withholding the tax of the wrong country"], answer: "Check your tax residence in the app under Profile. If it is wrong, change it; it applies from the next interest payment.", concepts: [deposit, savings-pot], reviewed: 2026-12-23}
+  - {id: tax-exemption-order, topic: savings-tax, questions: ["How do I use my tax-free allowance in Germany?"], answer: "Set up an exemption order in the app under Savings, Taxes. You can split it between banks.", concepts: [deposit, savings-pot], reviewed: 2026-12-23, markets: [DE]}
+  - {id: tax-over-65, topic: savings-tax, questions: ["I am over 65. Do I pay DIRT?"], answer: "You may be exempt. Ask in the chat and a person tells you which form you need.", concepts: [deposit, savings-pot], reviewed: 2026-12-23, markets: [IE]}
+  - {id: tax-joint, topic: savings-tax, questions: ["How is the tax split on a joint account?"], answer: "Each holder is taxed on half of the interest.", concepts: [deposit, savings-pot], reviewed: 2026-12-23}
+  # savings-safety
+  - {id: guarantee, topic: savings-safety, questions: ["What happens to my money if the bank fails?"], answer: "Under EU rules, deposits are guaranteed up to 100,000 € per depositor.", concepts: [deposit, savings-pot, account], reviewed: 2026-12-23, source: "https://www.ecb.europa.eu/ecb-and-you/explainers/tell-me-more/html/deposit_guarantee.en.html"}
+  - {id: invest, topic: savings-safety, questions: ["Can I invest in funds or shares with you?"], answer: "No. We only offer deposits and savings pots.", concepts: [deposit, savings-pot, account], reviewed: 2026-12-23}
+  - {id: pension-plan, topic: savings-safety, questions: ["Do you have pension plans?"], answer: "No.", concepts: [deposit, savings-pot, account], reviewed: 2026-12-23}
+  - {id: crypto, topic: savings-safety, questions: ["Can I buy cryptocurrency with you?"], answer: "No, we do not sell it. You can send transfers to a platform if you use one, and we may check them first.", concepts: [deposit, savings-pot, account], reviewed: 2026-12-23}
+  - {id: where-to-save, topic: savings-safety, questions: ["Where should I put my savings?"], answer: "If you will not need the money for a year, Ancla pays more. If you may need it, use Gota. I cannot advise you on products from other banks.", concepts: [deposit, savings-pot, account], reviewed: 2026-12-23}
+  - {id: savings-children, topic: savings-safety, questions: ["Can I open a savings account for my child?"], answer: "Not in their name. You can open a pot of your own with that goal.", concepts: [deposit, savings-pot, account], reviewed: 2026-12-23}
+  - {id: savings-risk, topic: savings-safety, questions: ["Can I lose money with Ancla or Gota?"], answer: "No. With Ancla you only lose the interest if you cancel early, and with Gota you lose nothing by taking money out.", concepts: [deposit, savings-pot, account], reviewed: 2026-12-23}
+  - {id: savings-notice-rate, topic: savings-safety, questions: ["Will you tell me if Gota's interest changes?"], answer: "Yes, two months before if it goes down. If it goes up, it applies straight away.", concepts: [deposit, savings-pot, account], reviewed: 2026-12-23}
+  - {id: savings-only, topic: savings-safety, questions: ["Can I have a deposit without an account?"], answer: "No. The money goes in and out through your account. Brisa is free.", concepts: [deposit, savings-pot, account], reviewed: 2026-12-23}

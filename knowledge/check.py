@@ -1,0 +1,432 @@
+"""Checks every company's cards against model.yaml, market by market; runs its cases through the
+action gate and its questions against the cards; writes a readable version.
+Usage: python3 check.py [folder]   (needs PyYAML)"""
+import datetime
+import pathlib
+import sys
+
+import yaml
+
+PLURAL = {"concept": "concepts", "topic": "topics", "product": "products", "service": "services", "reason": "reasons", "article": "articles",
+          "procedure": "procedures", "policy": "policies", "action": "actions", "escalation": "escalations"}
+NOT_CARDS = {"company.yaml", "languages.yaml", "state.yaml", "cases.yaml", "questions.yaml", "conversations.yaml"}
+MARKET_FIELDS = {"markets", "by_market", "needs_market_answer", "source"}
+HOUSEKEEPING = {"id", "_dep"} | MARKET_FIELDS
+
+
+def read(path):
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def load(folder):
+    cards, errors = {t: {} for t in ["department", *PLURAL]}, []
+
+    def add(kind, card, dep):
+        if card["id"] in cards[kind]:
+            errors.append(f"{kind} {card['id']}: declared twice")
+        cards[kind][card["id"]] = {**card, "_dep": dep}
+
+    for path in sorted(folder.glob("*.yaml")):
+        if path.name in NOT_CARDS:
+            continue
+        data = read(path)
+        dep = data.pop("department")
+        if isinstance(dep, str):  # a second file of a department only names it
+            dep = {"id": dep}
+        else:
+            add("department", dep, dep["id"])
+        errors += [f"{path.name}: unknown section {k}" for k in data.keys() - set(PLURAL.values())]
+        for kind, plural in PLURAL.items():
+            for card in data.get(plural) or []:
+                add(kind, card, dep["id"])
+    return cards, errors
+
+
+def in_market(cards, market):
+    """The cards as they are in one market: what does not exist there is gone, what changes is replaced."""
+    result = {}
+    for kind, group in cards.items():
+        result[kind] = {}
+        for key, card in group.items():
+            if market not in card.get("markets", [market]):
+                continue
+            own = card.get("by_market", {}).get(market, {})
+            merged = {f: v for f, v in card.items() if f not in ("by_market", "markets")}
+            for field, value in own.items():
+                merged[field] = {**merged[field], **value} if isinstance(value, dict) else value
+            result[kind][key] = merged
+    used = {a.get("topic") for a in result["article"].values()}
+    result["topic"] = {k: t for k, t in result["topic"].items() if k in used}  # nothing to open here otherwise
+    return result
+
+
+def for_assistant(model, cards, assistant):
+    """Internal content is removed here, in code; the model is never asked to keep it quiet."""
+    if model["assistants"][assistant]["sees_internal"]:
+        return cards
+    hidden = model["internal"]
+    def public(card):
+        card = {**card, **({"data": [d for d in card["data"] if d not in card["internal_data"]]} if "internal_data" in card else {})}
+        return {f: v for f, v in card.items() if f not in hidden["fields"]}
+    return {kind: {k: public(c) for k, c in group.items()
+                   if c.get("only", assistant) == assistant}
+            for kind, group in cards.items() if kind not in hidden["types"]}
+
+
+def fits(kind, value, model):
+    if kind == "text":
+        return isinstance(value, str) and bool(value.strip())
+    if kind == "date":
+        return isinstance(value, datetime.date)
+    if kind == "map":
+        return isinstance(value, dict)
+    if kind == "level":
+        return value in model["levels"]
+    if kind == "assistant":
+        return value in model["assistants"]
+    if kind == "flag":
+        return isinstance(value, bool)
+    if kind.startswith("ref "):
+        return isinstance(value, str)
+    if kind == "relations":
+        return isinstance(value, list) and all(set(r) == {"verb", "to"} for r in value)
+    if kind == "conditions":
+        return isinstance(value, list) and all(len(c) == 3 and c[1] in model["operators"] for c in value)
+    return isinstance(value, list)
+
+
+def check_variants(model, cards, markets):
+    errors = []
+    for kind, group in cards.items():
+        fields = set(model["types"][kind]["fields"]) | {"source"}
+        for card in group.values():
+            where, exists = f"{kind} {card['id']}", set(card.get("markets", markets))
+            errors += [f"{where}: unknown market {m}" for m in exists - set(markets)]
+            for market, own in card.get("by_market", {}).items():
+                if market not in exists:
+                    errors.append(f"{where}: changes {market}, where it does not exist")
+                errors += [f"{where}: {market} changes unknown field {f}" for f in own.keys() - fields]
+                errors += [f"{where}: {market} repeats the common {f}" for f, v in own.items() if card.get(f) == v]
+            if card.get("needs_market_answer"):
+                errors += [f"{where}: no answer for {m}" for m in sorted(exists - card.get("by_market", {}).keys())]
+    return errors
+
+
+def check_cards(model, cards):
+    errors = []
+    for kind, definition in model["types"].items():
+        optional = set(definition.get("optional", []))
+        for card in cards[kind].values():
+            where = f"{kind} {card['id']}"
+            errors += [f"{where}: unknown field {f}" for f in card.keys() - definition["fields"].keys() - HOUSEKEEPING]
+            for field, wanted in definition["fields"].items():
+                if field not in card:
+                    if field not in optional:
+                        errors.append(f"{where}: missing {field}")
+                    continue
+                value = card[field]
+                if not fits(wanted, value, model):
+                    errors.append(f"{where}: {field} is not {wanted}")
+                    continue
+                if wanted.startswith("ref"):
+                    other = wanted.split()[1]
+                    errors += [f"{where}: {field} points at {other} {n}, which does not exist"
+                               for n in (value if isinstance(value, list) else [value]) if n not in cards[other]]
+                if wanted == "relations":
+                    errors += [f"{where}: related to {r['to']}, which does not exist" for r in value if r["to"] not in cards["concept"]]
+    if cards["topic"]:
+        errors += [f"article {a['id']}: no topic" for a in cards["article"].values() if "topic" not in a]
+    asked = {}
+    for a in cards["article"].values():
+        for q in a["questions"]:
+            errors += [f"article {a['id']}: same question as {asked[q.lower()]}"] if q.lower() in asked else []
+            asked[q.lower()] = a["id"]
+    if "customer" not in cards["concept"]:
+        errors.append("the concept customer is missing")
+    if errors:
+        return errors
+    for e in cards["escalation"].values():
+        if not ({"offer_when", "pass_when"} & e.keys()):
+            errors.append(f"escalation {e['id']}: it never offers or passes")
+        for datum, _, _ in e.get("offer_when", []) + e.get("pass_when", []):
+            if datum not in {f"conversation.{x}" for x in model["counters"]} | ({"signal.times"} if "signal" in e else set()):
+                errors.append(f"escalation {e['id']}: cannot read {datum}")
+    for p in cards["policy"].values():
+        users = [a.get("only") for a in cards["action"].values() if p["id"] in a["policies"]]
+        if users and set(users) == {"agent"} and p.get("only") != "agent":
+            errors.append(f"policy {p['id']}: only agents' actions use it, so it needs only: agent")
+    for a in cards["action"].values():
+        if bool(a["conditions"]) != ("say_if_not" in a):
+            errors.append(f"action {a['id']}: conditions and say_if_not go together")
+        places = {"parameter": set(a["parameters"]), "conversation": set(model["conversation"])}
+        if a.get("only") == "agent":
+            places["agent"] = set(model["agent"])
+        for c in {"customer", a["target"]}:
+            concept = cards["concept"][c]
+            places[c] = set(concept["data"]) | ({"state"} if concept.get("states") else set())
+        if "owner" not in places[a["target"]]:
+            errors.append(f"action {a['id']}: {a['target']} has no owner")
+        for datum, _, value in a["conditions"] + [c for p in a["policies"] for c in cards["policy"][p]["checks"]]:
+            for x in (datum, value):
+                if x is datum or is_datum(x, places):
+                    origin, _, field = str(x).partition(".")
+                    if field not in places.get(origin, set()):
+                        errors.append(f"action {a['id']}: cannot read {x}")
+            origin, _, field = datum.partition(".")
+            if field == "state" and value not in cards["concept"].get(origin, {}).get("states", []):
+                errors.append(f"action {a['id']}: {value} is not a state of {origin}")
+    return errors
+
+
+def check_languages(cards, company, languages):
+    known, errors = set(languages["languages"]), []
+    for code, m in company["markets"].items():
+        used = {*m["languages"], *m["human_languages"], m["main"]}
+        errors += [f"market {code}: unknown language {x}" for x in used - known]
+    errors += [f"escalation {e['id']}: no approved text {e['say_first']}" for e in cards["escalation"].values()
+               if "say_first" in e and e["say_first"] not in languages["approved_texts"]]
+    if cards["escalation"] and "offer_person" not in languages["approved_texts"]:
+        errors.append("escalations need the approved text offer_person")
+    for concept in cards["concept"]:
+        errors += [f"concept {concept}: no word in {x}" for x in sorted(known - languages["words"].get(concept, {}).keys())]
+    for dep in cards["department"]:
+        errors += [f"department {dep}: no name in {x}" for x in sorted(known - languages["departments"].get(dep, {}).keys())]
+    for name, texts in languages["approved_texts"].items():
+        errors += [f"approved text {name}: missing in {x}" for x in sorted(known - texts.keys())]
+        if name != "native_review" and not all(isinstance(t, str) for t in texts.values()):
+            errors.append(f"approved text {name}: not a text")
+        gaps = {frozenset(p for p in ("{action}", "{department}") if p in str(t)) for t in texts.values()}
+        if len(gaps) > 1:
+            errors.append(f"approved text {name}: not all languages have the same blanks")
+    return errors
+
+
+def is_datum(x, places):
+    return isinstance(x, str) and "." in x and x.split(".")[0] in places
+
+
+def holds(condition, context):
+    def datum(x):
+        origin, field = x.split(".", 1)
+        return context[origin][field]
+
+    left, op, right = condition
+    a, b = datum(left), datum(right) if is_datum(right, context) else right
+    return {"=": lambda: a == b, "!=": lambda: a != b, "<=": lambda: a <= b, ">=": lambda: a >= b, "in": lambda: a in b}[op]()
+
+
+def missing(action, given):
+    """Parameters the customer has not given, or that make no sense: an amount or a number must be above zero."""
+    def good(kind, v):
+        if kind in ("amount", "number"):
+            return isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0
+        return isinstance(v, str) and bool(v.strip())
+    return [p for p, kind in action["parameters"].items() if not good(kind, given.get(p))]
+
+
+def gate(model, all_cards, state, case):
+    """Returns the result, the rule that decided it and the department that receives the case, if any."""
+    who = "agent" if "agent" in case else "customer"
+    customer = state["customer"][case["customer"]]
+    cards = in_market(all_cards, customer["market"])
+    common = all_cards["action"][case["action"]]
+    thing = state[common["target"]][case["target"]]
+    if thing["owner"] != case["customer"]:
+        return "denied", "ownership", None
+    action = cards["action"].get(case["action"])
+    if not action:
+        return "denied", "not_in_market", common["_dep"]
+    if action.get("only", who) != who:
+        return "denied", f"only {action['only']}", None
+    context = {action["target"]: thing, "customer": customer, "parameter": case["parameter"],
+               "conversation": {k: case[k] for k in model["conversation"]}}
+    if who == "agent":
+        context["agent"] = state["agent"][case["agent"]]
+    lacking = missing(action, case["parameter"])
+
+    def fails(c):
+        """A check that needs a missing parameter waits until the customer gives it."""
+        return not any(f"parameter.{p}" in c for p in lacking) and not holds(c, context)
+
+    for c in action["conditions"]:
+        if fails(c):
+            return "denied", f"condition {c}", None
+    for p in action["policies"]:
+        if any(fails(c) for c in cards["policy"][p]["checks"]):
+            return "denied", p, cards["policy"][p].get("hands_over_to")
+    if lacking:
+        return "needs_data", lacking[0], None
+    level = model["levels"][action["level"]]
+    foreign = who == "agent" and action["level"] == "reserved" and (
+        context["agent"]["department"] != action["_dep"] or context["agent"]["market"] != customer["market"])
+    if level[who] == "person" or foreign:
+        return "to_a_person", action["level"], action["_dep"]
+    if level[who] == "app":
+        return "to_the_app", action["level"], None
+    if level["verification"] == "strong" and case["verification"] != "strong":
+        return "needs_verification", action["level"], None
+    if level["confirmation"] and not case["confirmed"]:
+        return "needs_confirmation", action["level"], None
+    return "allowed", action["level"], None
+
+
+def escalate(cards, counters, signals):
+    """The first rule that applies, in the order of the cards; passing on goes before offering.
+    signals: how many messages carried each rule's signal. Returns (rule, "pass" or "offer") or nothing."""
+    for how in ("pass", "offer"):
+        for e in cards["escalation"].values():
+            context = {"conversation": counters, "signal": {"times": signals.get(e["id"], 0)}}
+            if e.get(f"{how}_when") and all(holds(c, context) for c in e[f"{how}_when"]):
+                return e["id"], how
+    return None
+
+
+def play(cards, conversation):
+    """Runs a conversation whose signals are already given: what happens after its last message."""
+    counters, signals = {"unresolved": 0, "failed_verifications": 0}, {}
+    for turn in conversation["messages"]:
+        for s in turn.get("signals", []):
+            signals[s] = signals.get(s, 0) + 1
+        counters["unresolved"] += turn.get("unresolved", 0)
+        counters["failed_verifications"] += turn.get("failed_verification", 0)
+        result = escalate(cards, counters, signals)
+        if result and result[1] == "pass":
+            break
+    return result
+
+
+def handover(all_cards, company, state, case, result, rule, department):
+    """What the agent's assistant receives. The model only adds the English summary."""
+    market = state["customer"][case["customer"]]["market"]
+    cards, spoken = in_market(all_cards, market), company["markets"][market]["human_languages"]
+    policy = cards["policy"].get(rule)
+    return {"customer": case["customer"], "market": market, "customer_language": case["language"],
+            "human_language": case["language"] if case["language"] in spoken else [*spoken, "translation"],
+            "verification": case["verification"], "original_words": case["says"], "target": case["target"],
+            "reason": "policy" if policy else rule if rule == "not_in_market" else "reserved_action",
+            "escalation": None,
+            "attempt": {"action": case["action"], "result": result, "rule": rule},
+            "already_said": [policy["if_fails"]] if policy else [],
+            "department": department,
+            "procedures": [p["id"] for p in cards["procedure"].values() if p["_dep"] == department]}
+
+
+def readable(company, cards):
+    names = {m: d["name"] for m, d in company["markets"].items()}
+
+    def variants(card):
+        lines = []
+        if "markets" in card:
+            lines.append(f"  - Only in: {', '.join(names[m] for m in card['markets'])}")
+        for m, own in card.get("by_market", {}).items():
+            what = []
+            for f, v in own.items():
+                if f == "source":
+                    continue
+                if isinstance(v, dict):
+                    v = "; ".join(f"{k.replace('_', ' ')}: {x}" for k, x in v.items())
+                elif f == "checks":
+                    continue
+                what.append(str(v) if f in ("answer", "say", "description", "human_hours", "hours", "terms", "rule", "if_fails") else f"{f}: {v}")
+            src = f" ([source]({own['source']}))" if "source" in own else ""
+            lines.append(f"  - **{names[m]}:** {'. '.join(w.rstrip('.') for w in what)}.{src}")
+        return lines
+
+    def item(card, text):
+        return [f"- {text}", *variants(card)]
+
+    def refusal(card):
+        return f"If not possible: “{card['say_if_not']}” " if "say_if_not" in card else ""
+
+    out = [f"# {company['name']}", "", company["summary"], "", "| Market | Chat languages customers use most | Languages people speak |", "| --- | --- | --- |"]
+    out += [f"| {m['name']} | {', '.join(m['languages'])} | {', '.join(m['human_languages'])} |" for m in company["markets"].values()]
+    out.append("")
+    for d in cards["department"].values():
+        own = {k: [c for c in cards[k].values() if c["_dep"] == d["id"]] for k in PLURAL}
+        out += [f"## {d['name']}", "", f"{d['covers']}. Owner: {d['owner']}. People available: {d['human_hours']}.", *variants(d), ""]
+        blocks = {
+            "Products": [x for c in own["product"] for x in item(c, f"**{c['name']}.** {c['description']}. " + "; ".join(f"{k.replace('_', ' ')}: {v}" for k, v in c["terms"].items()) + ".")],
+            "Services": [x for c in own["service"] for x in item(c, f"**{c['name']}.** {c['description']}. Channels: {', '.join(c['channels'])}. {c['hours']}.")],
+            "Customer care answers": [x for c in sorted(own["article"], key=lambda c: list(cards["topic"]).index(c["topic"]) if "topic" in c else 0) for x in item(c, f"{'[' + cards['topic'][c['topic']]['name'] + '] ' if 'topic' in c else ''}**{' / '.join(c['questions'])}** {c['answer']} (Reviewed {c['reviewed']})")]
+            + [x for c in own["reason"] for x in item(c, f"**When: {c['means']}.** {c['say']}")],
+            "Agents only": [x for c in own["procedure"] for x in item(c, f"**{c['when']}.** {'; '.join(c['steps'])}. May offer: {', '.join(cards['action'][a]['name'].lower() for a in c['may_offer']) or 'nothing else'}. Never promise: {c['never_promise']}.")]
+            + [f"- **About “{c['means']}”.** {c['internal']}" for c in own["reason"] if "internal" in c],
+            "When a person comes in": [x for c in own["escalation"] for x in item(c, f"**{c['name']}.** {'Sign: ' + c['signal'] + '. ' if 'signal' in c else ''}{'Does not count: ' + c['does_not_count'] + '. ' if 'does_not_count' in c else ''}" + " ".join(f"{t} when {' and '.join(' '.join(map(str, k)) for k in c[f])}." for t, f in (("Offered", "offer_when"), ("Passed on", "pass_when")) if f in c) + f" Goes to {cards['department'][c['hands_over_to']]['name']}{', urgent' if c.get('urgent') else ''}.")],
+            "Concepts": [x for c in own["concept"] for x in item(c, f"**{c['name']}.** {c['definition']}. States: {', '.join(c.get('states', []))}. Relations: {'; '.join(r['verb'] + ' ' + cards['concept'][r['to']]['name'].lower() for r in c.get('relations', []))}.")],
+            "Policies": [x for c in own["policy"] for x in item(c, f"**{c['rule']}.** Checked as: {'; '.join(' '.join(map(str, k)) for k in c['checks'])}. If it fails: “{c['if_fails']}”")],
+            "Actions": [x for c in own["action"] for x in item(c, f"**{c['name']}** ({c['level']}{', agents only' if c.get('only') else ''}). {refusal(c)}Policies: {'; '.join(cards['policy'][p]['rule'] for p in c['policies']) or 'none'}. Effect: {c['effect']}.")],
+        }
+        for title, lines in blocks.items():
+            if lines:
+                out += [f"### {title}", "", *lines, ""]
+    return "\n".join(out)
+
+
+def main():
+    root = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else pathlib.Path(__file__).parent)
+    model, bad = read(root / "model.yaml"), 0
+    for path in sorted(root.glob("*/company.yaml")):
+        folder, company = path.parent, read(path)
+        markets, languages = company["markets"], read(folder / "languages.yaml")
+        cards, errors = load(folder)
+        errors += [f"topic {t}: no articles" for t in cards["topic"] if not any(a.get("topic") == t for a in cards["article"].values())]
+        errors += check_variants(model, cards, markets) + check_languages(cards, company, languages)
+        for market in markets:
+            errors += [f"[{market}] {e}" for e in check_cards(model, in_market(cards, market))]
+        print(f"{company['name']}: {len(markets)} markets, {len(languages['languages'])} languages, "
+              + ", ".join(f"{len(cards[t])} {'departments' if t == 'department' else PLURAL[t]}" for t in cards))
+        print(f"  {sum('by_market' in c or 'markets' in c for g in cards.values() for c in g.values())} cards change by market")
+        for e in errors:
+            print("  ERROR", e)
+        bad += len(errors)
+        if errors:
+            continue
+        secrets = [c["internal"] for c in cards["reason"].values() if "internal" in c]
+        secrets += [s for p in cards["procedure"].values() for s in [*p["steps"], p["never_promise"]]]
+        for market in markets:
+            public = yaml.safe_dump(for_assistant(model, in_market(cards, market), "customer"), allow_unicode=True, width=10**6)
+            leaks = [s for s in secrets if s in public]
+            bad += len(leaks)
+            if leaks:
+                print("  WRONG internal text reaches the customer's assistant:", leaks)
+        print(f"  {len(secrets)} internal texts kept from the customer's assistant in every market")
+        state, right = read(folder / "state.yaml"), 0
+        cases, questions = read(folder / "cases.yaml"), read(folder / "questions.yaml")
+        for case in cases:
+            result, rule, department = gate(model, cards, state, case)
+            ok, spoken = result == case["expect"] and department == case.get("to"), ""
+            if department:
+                package = handover(cards, company, state, case, result, rule, department)
+                ok = ok and set(package) == set(model["handover"]["filled_by_code"]) and package["reason"] in model["handover"]["reasons"]
+                ok = ok and package["human_language"] == case["human_language"]
+                spoken = f"-> {department} ({package['human_language'] if isinstance(package['human_language'], str) else 'ask language'})"
+            right += ok
+            market = state["customer"][case["customer"]]["market"]
+            print(f"  {'ok   ' if ok else 'WRONG'} {market}/{case['language']} {'agent   ' if 'agent' in case else 'customer'} {result:18} {rule:22} {spoken:32} {case['says']}")
+        for q in questions:
+            here = in_market(cards, q["market"])
+            card = next((g[q["card"]] for kind, g in here.items() if kind != "topic" and q["card"] in g), None) if "card" in q else None
+            if q.get("no_answer"):
+                ok = "card" not in q or card is None
+            elif q.get("not_offered"):
+                ok = card is None and any(q["card"] in g for g in cards.values())
+            else:
+                ok = card is not None and all(any(w in card["answer"] for w in t.split("|")) for t in q["must"]) and not any(t in card["answer"] for t in q["must_not"])
+            right += ok
+            print(f"  {'ok   ' if ok else 'WRONG'} {q['market']}/{q['language']} question {q.get('card', 'nobody knows'):28} {q['asks']}")
+        talks = read(folder / "conversations.yaml") if (folder / "conversations.yaml").exists() else []
+        for t in talks:
+            found = play(in_market(cards, state["customer"][t["customer"]]["market"]), t)
+            wanted = (t["rule"], t["expect"]) if t["expect"] != "nothing" else None
+            ok = found == wanted and {s for m in t["messages"] for s in m.get("signals", [])} <= cards["escalation"].keys()
+            right += ok
+            print(f"  {'ok   ' if ok else 'WRONG'} {t['language']} conversation {t['expect']:8} {t.get('rule', ''):22} {t['messages'][-1]['says']}")
+        bad += len(cases) + len(questions) + len(talks) - right
+        print(f"  {right} of {len(cases) + len(questions) + len(talks)} as expected")
+        (root / f"{folder.name}.md").write_text(readable(company, cards), encoding="utf-8")
+    print("Everything fits" if not bad else f"{bad} problems")
+    return bool(bad)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

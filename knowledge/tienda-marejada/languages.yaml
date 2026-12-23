@@ -1,0 +1,15 @@
+languages: {en: English, es: Spanish, pt: Portuguese}
+words:
+  customer: {en: [customer], es: [cliente], pt: [cliente]}
+  order:    {en: [order, parcel], es: [pedido, paquete], pt: [encomenda]}
+  return:   {en: [return, refund], es: [devolución, reembolso], pt: [devolução, reembolso]}
+# Team names for the handover text. Drafted by an AI, not reviewed by native speakers.
+departments:
+  orders: {en: Orders, es: Pedidos, pt: Encomendas}
+  returns: {en: Returns, es: Devoluciones, pt: Devoluções}
+
+approved_texts:
+  native_review: {en: false, es: false, pt: false}
+  confirm: {en: "Please confirm: {action}. Shall I go ahead?", es: "Confírmalo, por favor: {action}. ¿Lo hago?", pt: "Confirme, por favor: {action}. Posso avançar?"}
+  handover: {en: "I'm passing you to {department}. They already have what you told me.", es: "Te paso con {department}. Ya tienen lo que me has contado.", pt: "Vou passar para {department}. Já têm o que me contou."}
+  human_language: {en: "The team doesn't speak your language. Another language, or automatic translation?", es: "El equipo no habla tu idioma. ¿Otro idioma o traducción automática?", pt: "A equipa não fala a sua língua. Outra língua ou tradução automática?"}

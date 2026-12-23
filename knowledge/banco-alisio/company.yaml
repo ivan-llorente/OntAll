@@ -1,0 +1,11 @@
+name: Banco Alisio
+sector: banking
+fictional: true
+summary: "Invented digital bank for individuals and freelancers in six European markets. Products, prices and conditions are made up; cards with a source describe real rules of each country."
+markets:
+  ES: {name: Spain,    languages: [es, ca, gl, eu, en], human_languages: [es, ca, en], main: es}
+  DE: {name: Germany,  languages: [de, en],             human_languages: [de, en],     main: de}
+  FR: {name: France,   languages: [fr, en],             human_languages: [fr, en],     main: fr}
+  IT: {name: Italy,    languages: [it, en],             human_languages: [it, en],     main: it}
+  PT: {name: Portugal, languages: [pt, en],             human_languages: [pt, en],     main: pt}
+  IE: {name: Ireland,  languages: [en],                 human_languages: [en],         main: en}

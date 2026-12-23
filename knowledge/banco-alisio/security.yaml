@@ -1,0 +1,21 @@
+department: {id: security, name: Security and fraud, covers: "Fraud alerts, unrecognised charges and scams", owner: Head of Security, human_hours: "24 hours"}
+concepts:
+  - {id: dispute, name: Dispute, definition: "Claim about a charge the customer does not recognise or that went wrong", data: [owner, amount, date], states: [open, under review, accepted, rejected], relations: [{verb: disputes, to: card-payment}]}
+products: []
+services:
+  - {id: fraud-line, name: Fraud line, description: "Urgent help from a person", channels: [phone, chat], hours: "24 hours"}
+reasons:
+  - {id: alert-open, concept: customer, means: "There is an open fraud alert", say: "For security reasons I cannot make this change now. I am passing you to the team that can help.", internal: "Do not reveal what triggered the alert: the person writing may not be the account holder.", actions: []}
+articles:
+  - {id: not-my-charge, topic: unknown-charges, questions: ["I do not recognise this charge"], answer: "Block the card and open a dispute. Sometimes the company name differs from the shop's; we check it with you first.", concepts: [dispute, card-payment], reviewed: 2026-12-12}
+  - {id: asked-for-a-code, topic: scams, questions: ["Someone called asking me for a code"], answer: "The bank never asks for codes or passwords. Do not share it, and talk to the fraud line now.", concepts: [customer], reviewed: 2026-12-12}
+procedures:
+  - {id: review-alert, when: "A customer with a fraud alert asks for a sensitive change", steps: ["Verify identity through a channel other than the one they used", "Go over the last three transactions with the customer", "Close the alert only if they recognise all of them", "Then repeat the original request"], may_offer: [close-alert, block-card], never_promise: "A date for lifting the alert"}
+policies:
+  - {id: no-fraud-alert, rule: "Nothing sensitive changes while a fraud alert is open", checks: [[customer.fraud_alert, "=", false]], if_fails: "For security reasons I cannot make this change now. I am passing you to the team that can help.", hands_over_to: security}
+actions:
+  - {id: open-dispute, name: Open a dispute, target: card-payment, parameters: {story: text}, conditions: [[card-payment.state, "=", charged]], policies: [], say_if_not: "A payment can be disputed once it has been charged.", level: reversible, effect: "card-payment.state becomes disputed and the dispute is created"}
+  - {id: close-alert, name: Close a fraud alert, target: customer, parameters: {explanation: text}, conditions: [[customer.fraud_alert, "=", true]], policies: [], say_if_not: "There is no open alert.", level: reserved, only: agent, effect: "customer.fraud_alert becomes false"}
+escalations:
+  - {id: scam-in-progress, name: Scam in progress, signal: "Somebody is deceiving or pressing them now or has just done it: they gave a code or password, are being told to move money, or have sent money to a scammer", does_not_count: "General questions about scams, or a suspicious message they have not acted on", pass_when: [[signal.times, ">=", 1]], hands_over_to: security, urgent: true, still_allows: [block-card]}
+  - {id: identity-not-proved, name: Identity not proved, pass_when: [[conversation.failed_verifications, ">=", 3]], hands_over_to: security}

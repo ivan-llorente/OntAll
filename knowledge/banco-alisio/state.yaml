@@ -1,0 +1,38 @@
+# Invented customers and agents. Not ontology: this imitates what the live services would return.
+customer:
+  lucia:  {owner: lucia,  name: Lucía,  market: ES, state: active, fraud_alert: false}
+  bruno:  {owner: bruno,  name: Bruno,  market: ES, state: active, fraud_alert: true}
+  ane:    {owner: ane,    name: Ane,    market: ES, state: active, fraud_alert: false}
+  jonas:  {owner: jonas,  name: Jonas,  market: ES, state: active, fraud_alert: false}
+  greta:  {owner: greta,  name: Greta,  market: DE, state: active, fraud_alert: false}
+  camille: {owner: camille, name: Camille, market: FR, state: active, fraud_alert: false}
+  paolo:  {owner: paolo,  name: Paolo,  market: IT, state: active, fraud_alert: false}
+  ines:   {owner: ines,   name: Inês,   market: PT, state: active, fraud_alert: false}
+  aoife:  {owner: aoife,  name: Aoife,  market: IE, state: active, fraud_alert: false}
+account:
+  a-lucia: {owner: lucia, balance: 1240, held: 60, state: open}
+card:
+  c-lucia: {owner: lucia, daily_limit: 500, maximum_limit: 1500, spent_today: 0, state: active}
+  c-bruno: {owner: bruno, daily_limit: 1000, maximum_limit: 3000, spent_today: 0, state: active}
+  c-aoife: {owner: aoife, daily_limit: 400, maximum_limit: 1500, spent_today: 0, state: active}
+  c-paolo: {owner: paolo, daily_limit: 500, maximum_limit: 1500, spent_today: 0, state: active}
+card-payment:
+  y-lucia: {owner: lucia, shop: Mueblería Norte, amount: 600, decline_reason: declined-by-limit, state: declined}
+transfer:
+  t-ines: {owner: ines, amount: 150, recipient: Rui, kind: standard, state: scheduled}
+loan:
+  l-lucia: {owner: lucia, missed_instalments: 0, deferrals_this_year: 1, state: up to date}
+  l-camille: {owner: camille, missed_instalments: 0, deferrals_this_year: 0, state: up to date}
+  l-greta: {owner: greta, missed_instalments: 0, deferrals_this_year: 0, state: up to date}
+direct-debit:
+  d-ines: {owner: ines, issuer: Ginásio Norte, amount: 39, days_since_charge: 12, state: charged}
+deposit:
+  p-greta: {owner: greta, amount: 5000, interest: 2.6, auto_renewal: true, state: open}
+  p-ane: {owner: ane, amount: 2000, interest: 2.4, auto_renewal: true, state: open}
+  p-jonas: {owner: jonas, amount: 3000, interest: 2.4, auto_renewal: true, state: open}
+agent:
+  es-savings: {department: savings, market: ES, goodwill_limit: 20}
+  de-savings: {department: savings, market: DE, goodwill_limit: 20}
+  es-cards: {department: cards, market: ES, goodwill_limit: 20}
+  es-security: {department: security, market: ES, goodwill_limit: 0}
+  es-care: {department: customer-care, market: ES, goodwill_limit: 30}

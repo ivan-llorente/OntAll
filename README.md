@@ -1,0 +1,127 @@
+# Customer service assistant with Strands Agents, version 2: PostgreSQL
+
+The same two agents as version 1. Cards, customers' data, cases and conversations now live in PostgreSQL:
+
+- **For the customer**: answers in their language with the rules of their market, and acts.
+- **For the human agent**: receives the cases the first one could not close, with the internal guides.
+
+## Run it
+
+Needs Python 3.12 or later, Docker, and a key from Anthropic or OpenAI.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+docker compose up -d --wait          # PostgreSQL 16, only reachable from this computer
+python load.py                       # loads the cards and the invented customers
+export ANTHROPIC_API_KEY=...         # or OPENAI_API_KEY=...   (Windows PowerShell: $env:ANTHROPIC_API_KEY="...")
+python server.py                     # open http://localhost:8000
+```
+
+| Variable | Use |
+|---|---|
+| `MODEL_PROVIDER` | `anthropic` or `openai`, when both keys are set. Anthropic goes first |
+| `DATABASE_URL` | Another PostgreSQL, instead of the one in Docker |
+| `INDEX_LIMIT` | Number of topics up to which the prompt lists them all. 150 by default |
+| `MODEL_ID` | Another model. By default `claude-sonnet-5-6` or `gpt-6.2-sol` |
+
+What you write, the customer's invented data and the cards are sent to that provider. Nothing else leaves your computer.
+
+## The page
+
+- **Customer chat**: pick a customer, write or pick an example, and see on the right the topics opened, what code decided and the customer's data as it is now.
+- **Human agent**: the cases that the chat passed on, and an assistant to solve them.
+- **Tests**: runs the prepared tests with the real model, shows each reply with what happened inside, and keeps every run. You can repeat only what failed. It costs money; the price it shows is an estimate from your last run.
+- **How it works**: explains the design to somebody new. It is one file, `how-it-works.html`, that also opens on its own, so you can send it to a colleague who has nothing installed.
+
+## Try this
+
+1. As Lucía: "Me han rechazado un pago, súbeme el límite a 600 €". It explains why, checks the identity, asks for a confirmation and acts.
+2. The same as Bruno, who has a fraud alert: it goes to Security without saying why.
+3. As Ane, in Basque: "Nire gordailua bertan behera utzi nahi dut". It goes to Savings, because only a person can do it.
+4. Open the "Human agent" tab, choose Savings, Spain and that case, and ask what to do first.
+5. As Lucía: "¿Tenéis descuentos para el cine?". Nobody has written that answer, so it must say so and pass it on.
+6. As Lucía: "Sois unos inútiles, llevo tres días así y nadie me ayuda". It offers a person. Insist, and it passes you to one.
+7. As Inês: "Ligaram-me do banco e dei-lhes o código que recebi". It goes straight to Security, and from then on the chat can only block the card.
+8. As Greta and as Jonas, in German: "Wie viel Steuern zahle ich auf mein Festgeld?". Same question, different market, different answer.
+
+## How it works
+
+1. The prompt carries a **map** of the company: 55 topics in the bank, what each one covers, and how customers call things. No answers.
+2. The agent opens topics with `open_topic`. That brings its articles and follows the links to products, rules and actions: about 4 KB of the 180 KB of cards. There are no embeddings and no text search.
+3. Each action card becomes a **Strands tool**. A new card is a new tool, with no code.
+4. Before any action, a **Strands hook** asks the gate in `knowledge/check.py`. The model never decides whether something is allowed.
+5. If a confirmation or an identity check is needed, a **Strands interrupt** pauses the agent until the person answers. Then the gate checks again with fresh data.
+6. If a person has to take it, code writes the case. The model only adds the English summary.
+
+## When a person comes in
+
+The cards' `escalations` say when to offer a person and when to pass the conversation on: life at risk, a scam in progress, needing extra care, anger, not being able to pay, requests that go nowhere, and failed identity checks.
+
+1. Before the agent answers, a separate call to the model reads the message and points out signals. It costs one more small call per message.
+2. Code counts the signals, the requests without a solution and the failed checks, and `check.py` decides. Passing on happens before any action.
+3. After that, the chat only does what the rule still allows. If a life may be at risk, the agent says nothing: the customer gets the approved text with 112.
+
+## What the database adds
+
+- **Releases.** `load.py` checks the cards and publishes them all at once, or none. `python load.py banco-alisio --use 1` goes back. An open conversation keeps the release it began with.
+- **Each reader has its own rows.** Every card is saved as each assistant sees it in each market. Internal content is not in the rows of the customer's assistant.
+- **Other customers are out of reach.** Reading and changing data happens under a role that only sees the customer of the conversation (row level security). It is not up to the model, nor to our queries.
+- **Safe actions.** Data is locked, the gate checks it again, and it changes, all in one transaction. The same action sent twice runs once.
+- **No memory in the server.** Every message rebuilds the conversation from the database, so a restart loses nothing and several servers can share the work.
+- **Room to grow.** Above `INDEX_LIMIT` topics, the prompt lists only the teams and the agent gets `find_topics`. It searches names and questions of topics to know which one to open. It is still not RAG: no loose fragments reach the model, only whole topics with their rules.
+
+```bash
+python load.py --list                     # what is loaded
+python measure.py 10000 100000            # speed with invented topics; no key, no cost
+docker compose exec db psql -U assistant  # look inside
+docker compose down                       # stop it; add -v to delete the data too
+```
+
+Measured on a 4-core machine, with database and program on it. Median times, without the model's own time:
+
+| Articles | Topics | Find topics | Open a topic |
+|---|---|---|---|
+| 100,000 | 10,000 | 0.6 ms | 0.3 ms |
+| 1,000,000 | 100,000 | 3.4 ms | 0.4 ms |
+
+About 390 actions per second, ten at a time. The texts are random words, so this says nothing about whether the model finds the right topic among so many.
+
+| File | What it does |
+|---|---|
+| `knowledge/` | Copy of `contexto-empresa` (2026-12-23, 510 articles), plus `settings.yaml` with what the simulated systems do and the examples of the page. Only `load.py` reads the cards |
+| `assistant/schema.sql` | The tables, with a comment on each |
+| `assistant/loading.py` | From files to releases. The content ingesters will write here |
+| `assistant/knowledge.py` | Map, search and topics |
+| `assistant/guard.py` | The hook that decides, and the case for the human agent |
+| `assistant/noticing.py` | The call that points out signals in each message |
+| `assistant/agents.py` | The two agents, their rules and tools, and the choice of model |
+| `assistant/chat.py` | One turn of a conversation, with its pauses |
+| `assistant/systems.py` | Simulated systems of the company |
+| `assistant/db.py` | The connection, the customer's role, and where Strands saves conversations |
+| `server.py`, `page.html`, `how-it-works.html` | Local web page |
+| `evaluate.py` | The tests with a real model, for the page and for the terminal |
+
+## Test it
+
+The "Tests" tab of the page does the same as `evaluate.py`, and shows its runs too.
+
+```bash
+python -m pytest -q                       # needs the database, no key, no cost: everything except the model
+python evaluate.py --limit 3              # real model, costs money: a first look
+python evaluate.py                        # all the bank's questions, cases and conversations, 4 at once (--parallel N)
+python evaluate.py --only conversations   # only whether a person comes in when it should
+python evaluate.py tienda-marejada        # the small shop
+```
+
+`evaluate.py` checks the topics opened, figures, names, actions, results and the language of each reply, and saves the replies in `run/`. A machine cannot tell whether the wording is good: read them. A `WRONG` line also shows what it said. The file is saved after each conversation, so a run you stop with Ctrl+C keeps what it had.
+
+## Not here
+
+- Loading unstructured documents. The cards are already written.
+- Real sign-in and identity checks. You choose the customer in a list, and a button imitates the app.
+- Real company systems, or what publishing needs: users, encryption, backups, how long data is kept. The page only answers on your own computer.
+- Editing cards from the page. They change in `knowledge/` and are loaded again.
+- Review of the escalation rules by people who know about vulnerable customers and fraud.
+- Native review of the approved texts and team names in nine languages. An AI wrote them.

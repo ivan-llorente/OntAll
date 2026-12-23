@@ -1,0 +1,9 @@
+# Only for your computer: the port is not open to the network and the password is public.
+services:
+  db:
+    image: postgres:16
+    environment: {POSTGRES_USER: assistant, POSTGRES_PASSWORD: assistant, POSTGRES_DB: assistant}
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: ["data:/var/lib/postgresql/data"]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U assistant -h 127.0.0.1"], interval: 2s, retries: 30}
+volumes: {data: {}}

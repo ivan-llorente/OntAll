@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customer service assistant</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#071f1b);--ink:light-dark(#10231f,#eaf3ee);--soft:light-dark(#50645f,#a9beb7);--line:light-dark(#cfdcd6,#24463f);--band:#00463c;--lime:#e6f5c8;--on-lime:#00332b;--mine:light-dark(#00463c,#0c6a5b);--bot:light-dark(#edf3ef,#12342e);--warn:light-dark(#8a4b00,#f0b264);--bad:light-dark(#b3321f,#ff8f7c);--ok:light-dark(#00695a,#8fd9b6)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+h1{font-size:22px;line-height:1.2;margin:0}h2{font-size:17px;margin:0}p{margin:0;max-width:72ch}
+header{background:var(--band);color:#fff;padding:14px max(2vw,16px) 0;display:grid;gap:12px}
+.bar,.row,#who,#ideas{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar{gap:8px 18px}#model{margin-left:auto;font-size:13px}
+select,button,textarea{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:8px;padding:7px 13px;max-width:100%}
+select{background:var(--bg);color:var(--ink)}label{display:flex;gap:8px;align-items:center;font-size:14px}
+button{cursor:pointer;min-height:38px}button.main{background:var(--band);border-color:var(--band);color:#fff}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #ff6f59;outline-offset:2px}
+nav{display:flex;gap:4px}nav button{border:0;border-radius:8px 8px 0 0;color:#fff;padding:9px 16px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink);font-weight:600}
+.view{flex:1;min-height:0;display:flex;flex-direction:column}
+iframe{border:0;width:100%}.pick{padding:12px max(2vw,16px);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+#who{flex:1 1 320px}#who button{text-align:left;line-height:1.2;padding:6px 12px}#who small{display:block;font-size:12.5px;color:var(--soft)}
+#who button[aria-pressed=true]{background:var(--lime);border-color:var(--lime);color:var(--on-lime)}#who button[aria-pressed=true] small{color:inherit}
+.two{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr)}
+.two>section{min-height:0;display:flex;flex-direction:column}
+#side{border-left:1px solid var(--line);overflow:auto;padding:14px 18px;gap:12px}
+#talk{flex:1;overflow:auto;padding:16px max(2vw,16px);display:flex;flex-direction:column;gap:10px}
+.m{max-width:82%;padding:9px 14px;border-radius:14px;background:var(--bot);white-space:pre-wrap;overflow-wrap:anywhere;align-self:flex-start}
+.m.me{align-self:flex-end;background:var(--mine);color:#fff}.m.error{color:var(--bad)}.m small{display:block;color:var(--soft);margin-top:4px}
+.m .row{margin-top:9px}.m .row button{background:var(--bg)}.m .row button.main{background:var(--band)}
+#foot{border-top:1px solid var(--line);padding:12px max(2vw,16px);display:grid;gap:10px}
+#ideas button{font-size:13.5px;text-align:left;min-height:0;padding:5px 11px}
+form{display:flex;gap:10px}textarea{flex:1;resize:none;height:46px;background:var(--bg)}
+.empty,.note{color:var(--soft)}.empty{margin:auto;text-align:center;max-width:44ch}.note{font-size:14px}
+.trace{display:grid;gap:9px}.e{border-bottom:1px solid var(--line);padding-bottom:8px;font-size:13.5px;overflow-wrap:anywhere}
+.e b{display:block}.e span{color:var(--soft)}
+.good b,b.good{color:var(--ok)}.bad b,b.bad{color:var(--bad)}.wait b{color:var(--warn)}
+summary{cursor:pointer;font-weight:600;font-size:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0;padding:10px;border-radius:8px;background:var(--bot);font-size:12px;line-height:1.45}
+#tests{overflow:auto}#tests>div{padding:22px max(2vw,16px) 40px;max-width:1250px;width:100%;margin:0 auto;display:grid;gap:16px}
+#score{font-size:32px;font-weight:700;line-height:1.1}progress{width:100%;accent-color:var(--ok)}
+.r{display:grid;grid-template-columns:90px minmax(0,1fr) minmax(0,1.6fr);gap:4px 18px;padding:12px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.r details{grid-column:2/-1}.r .trace{margin-top:8px}.r .said{white-space:pre-wrap}
+@media(max-width:820px){iframe{min-height:85dvh}body{height:auto;min-height:100dvh}.two,.r{grid-template-columns:minmax(0,1fr)}.r details{grid-column:auto}#side{border-left:0;border-top:1px solid var(--line)}#talk{min-height:45dvh}#model{margin-left:0}}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar"><h1 id="title">Customer service assistant</h1><label id="l-company" hidden>Company<select id="company"></select></label><div id="model"></div></div>
+  <nav role="tablist" aria-label="View">
+    <button role="tab" id="tab-customer">Customer chat</button><button role="tab" id="tab-agent">Human agent</button><button role="tab" id="tab-tests">Tests</button><button role="tab" id="tab-how">How it works</button>
+  </nav>
+</header>
+
+<div class="view" id="chats" role="tabpanel">
+  <div class="pick">
+    <div id="who" role="group" aria-label="Customer"></div>
+    <label class="for-agent">Agent<select id="agent"></select></label>
+    <label class="for-agent">Case from the chat<select id="case"></select></label>
+    <button id="again">New conversation</button><button id="reset">Reset data</button>
+  </div>
+  <div class="two">
+    <section>
+      <div id="talk" aria-live="polite"></div>
+      <div id="foot"><div id="ideas"></div>
+        <form id="form"><textarea id="text" aria-label="Message" placeholder="Write a message"></textarea><button class="main" id="send">Send</button></form></div>
+    </section>
+    <section id="side">
+      <h2>What happened inside</h2><div class="note" id="identity"></div>
+      <div id="trace" class="trace"></div>
+      <details id="package" open><summary>What the agent receives</summary><pre id="case-text"></pre></details>
+      <details id="own" open><summary>What the chat can see of this customer now</summary><pre id="own-text"></pre></details>
+    </section>
+  </div>
+</div>
+
+<div class="view" id="tests" role="tabpanel" hidden><div>
+  <h2>Tests with the real model</h2>
+  <p>They run the prepared questions, requests and conversations, and check them with fixed rules: the right topic, the figure for that market and not another's, the action that should come out, and the language. They do not judge whether the text sounds natural, so read the replies.</p>
+  <p class="note" id="price"></p>
+  <div class="row" id="sets"></div>
+  <div class="row"><label>Results<select id="runs"></select></label><button id="failed" hidden></button><label id="l-only" hidden><input type="checkbox" id="only"> Only what failed</label><button id="save" hidden>Download results</button></div>
+  <div id="score" role="status"></div><progress id="progress" hidden aria-label="Tests done"></progress><p class="note" id="about"></p>
+  <div id="rows"></div>
+</div></div>
+
+<iframe class="view" id="how" title="How it works" hidden></iframe>
+
+<script>
+const $ = id => document.getElementById(id);
+let info, cases = {}, view = "customer", customer, chat = null, busy = false, report = null, opened = 0;
+const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const words = x => String(x).replaceAll("_", " ").replaceAll("-", " ");
+const company = () => info.companies[$("company").value];
+const dollars = n => n < 0.01 ? "less than $0.01" : `$${n.toFixed(2)}`;
+async function api(name, body = {}) {
+  const r = await fetch("/api/" + name, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ company: $("company").value, ...body }) }).catch(() => { throw new Error("The server does not answer. Is server.py running?"); });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error);
+  return data;
+}
+const options = (select, all) => { const was = select.value; select.replaceChildren(...all.map(([v, t]) => { const o = make("option", "", t); o.value = v; return o; })); if (all.some(([v]) => v === was)) select.value = was; };
+
+// ---- What happened inside: the same list for the chat and for the tests
+function event(e) {
+  const thing = e.action && `${words(e.action)} on ${e.target}` + (Object.keys(e.parameters || {}).length ? `, ${Object.entries(e.parameters).map(([k, v]) => `${words(k)}: ${v}`).join(", ")}` : "");
+  const [cls, title, text] = {
+    topic: ["", `Opened topic: ${words(e.topic)}`, (e.cards || []).join(", ")],
+    search: ["", `Looked for topics: ${e.words}`, (e.topics || []).join(", ")],
+    data: ["", "Read the customer's data", (e.read || []).join(", ")],
+    decision: [/^(needs|to)_/.test(e.result) ? "wait" : e.result === "allowed" ? "good" : "bad", `Code decided: ${words(e.result)}`, `${thing}. Rule: ${words(e.rule)}${e.to ? `. Goes to ${words(e.to)}` : ""}`],
+    done: ["good", "Action done", thing],
+    handover: ["wait", `Passed to ${words(e.to)}`, `Reason: ${words(e.reason)}. Case ${e.case}`],
+    signals: ["wait", `The model noticed: ${(e.signals || []).map(words).join(", ")}`, "It only points it out. Code decides what follows"],
+    escalation: ["wait", e.how === "pass" ? "Rule passes it to a person" : "Rule offers a person", `${words(e.rule)}. Team: ${words(e.to)}`],
+    not_verified: ["bad", "Identity check failed", "Simulated"],
+    error: ["bad", "The model failed", e.error],
+    verified: ["good", "Identity verified", "Simulated: a real channel gets it from the app"],
+  }[e.kind] || ["", words(e.kind), ""];
+  const box = make("div", "e " + cls); box.append(make("b", "", title), make("span", "", text)); return box;
+}
+
+// ---- Chat
+const add = el => { $("talk").querySelector(".empty")?.remove(); $("talk").append(el); $("talk").scrollTop = $("talk").scrollHeight; };
+const approved = text => { const m = make("div", "m", text); m.append(make("small", "", "Approved text, added by code")); add(m); };
+function paint() {
+  const human = view === "agent", ready = human ? !!$("case").value : !!customer;
+  $("send").disabled = $("text").disabled = busy || !ready;
+  for (const id of ["again", "reset", "agent", "case", "company"]) $(id).disabled = busy;
+  for (const b of document.querySelectorAll("nav button, .m .row button")) b.disabled = busy;
+  $("who").replaceChildren(...Object.entries(company().customers).map(([k, x]) => { const b = make("button", "", x.name); b.append(make("small", "", x.market)); b.setAttribute("aria-pressed", k === customer); b.disabled = busy; b.onclick = () => { customer = k; fresh(); }; return b; }));
+  const ideas = human ? (ready ? ["What should I do first?", "Write the reply for the customer"] : []) : company().examples[customer] || [];
+  $("ideas").replaceChildren(...ideas.map(t => { const b = make("button", "", t); b.disabled = busy; b.onclick = () => say(t); return b; }));
+}
+function fresh(text) {
+  chat = null; const human = view === "agent", c = company().customers[customer];
+  $("identity").textContent = "";
+  $("talk").replaceChildren(make("p", "empty", text || (human ? ($("case").value ? "Ask about the case, or pick an example." : "There are no cases yet. First let the customer's chat pass one to a person, for example by asking to cancel a deposit.") : `You are ${c.name}, a customer from ${c.market}. Write in any language of the company, or pick an example.`)));
+  $("trace").replaceChildren(make("p", "note", "Topics opened, decisions of the code and actions will appear here."));
+  $("package").hidden = !human || !$("case").value; $("case-text").textContent = $("case").value ? JSON.stringify(cases[$("case").value], null, 1) : "";
+  $("own").hidden = human; paint(); look();
+}
+async function look() {
+  const who = customer; if (view !== "customer") return;
+  try { const data = await api("customer", { customer: who }); if (who === customer) $("own-text").textContent = JSON.stringify(data, null, 1); } catch { $("own-text").textContent = ""; }
+}
+async function loadCases() {
+  cases = await api("cases");
+  options($("case"), Object.entries(cases).map(([k, c]) => [k, `${c.escalation?.urgent ? "URGENT · " : ""}${words(c.department)} · ${c.customer} · ${c.original_words.slice(0, 40)}`]));
+}
+function show(r) {
+  r.first.forEach(approved);
+  if (r.reply) add(make("div", "m", r.reply));
+  r.notices.forEach(approved);
+  if (r.question) {
+    const q = r.question, verify = q.kind === "verify", human = view === "agent", m = make("div", "m", q.text || (verify ? "Identity check needed." : "Please confirm."));
+    m.append(make("small", "", [words(q.action), q.target, ...Object.entries(q.parameters).map(([k, v]) => `${words(k)}: ${v}`)].join(" · ")));
+    const row = make("div", "row");
+    const yes = make("button", "main", human ? (verify ? "Customer verified" : "Customer confirms") : verify ? "Verify in the app (simulated)" : "Confirm");
+    const no = make("button", "", human ? "Not yet" : verify ? "Not now" : "Cancel");
+    const fail = make("button", "", human ? "Verification failed" : "Fail the check (simulated)");
+    for (const [b, body] of [[yes, { yes: true }], [fail, { yes: false, failed: true }], [no, { yes: false }]]) b.onclick = () => { row.remove(); go("answer", body); };
+    row.append(yes, ...(verify ? [fail] : []), no); m.append(row); add(m);
+  }
+  if (r.trace.length) { $("trace").querySelector(".note")?.remove(); $("trace").append(...r.trace.map(event)); }
+  $("identity").textContent = `Identity check: ${r.verification}`;
+}
+async function go(name, body) {
+  busy = true; paint(); const wait = make("div", "m", "…"); add(wait);
+  try {
+    chat ??= (await api("start", view === "agent" ? { agent: $("agent").value, case: $("case").value } : { customer })).id;
+    const r = await api(name, { id: chat, ...body }); wait.remove(); show(r);
+    if (view === "customer") await loadCases();
+  } catch (e) { wait.remove(); add(make("div", "m error", e.message)); }
+  busy = false; paint(); await look(); $("text").focus();
+}
+function say(text) {
+  text = text.trim(); if (!text || busy) return;
+  document.querySelectorAll(".m .row").forEach(r => r.remove()); add(make("div", "m me", text)); $("text").value = ""; go("message", { text });
+}
+
+// ---- Tests
+const SETS = { questions: "Questions", cases: "Requests to act", conversations: "When a person comes in" };
+async function loadTests(name) {
+  const { runs, running } = await api("tests"), sets = company().tests, all = Object.values(sets).reduce((a, b) => a + b, 0);
+  options($("runs"), runs.length ? runs.map(r => [r.name, `${r.name.replace(/evaluation-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d).*/, "$1-$2-$3 $4:$5")} · ${r.good} of ${r.done} · ${r.model}`]) : [["", "None yet"]]);
+  if (name || running) { if (!runs.some(r => r.name === (name || running))) $("runs").prepend(Object.assign(make("option", "", "Running now"), { value: name || running })); $("runs").value = name || running; }
+  const known = runs.find(r => r.model === info.model.model && r.cost && r.done), each = known && known.cost / known.done;
+  const price = n => each ? `, about ${dollars(each * n)}` : "";
+  $("price").textContent = !info.model.ready ? `${info.model.key} is not set, so the tests cannot run. Stop the server, set it and start again.` : `They call ${info.model.model} with your key and cost money${each ? `: about ${dollars(each * all)} for all of them, going by the last run with this model` : ". Begin with the short one: afterwards this page estimates the price of the others if it knows the model's rates"}. They use data of their own, so your chats stay as they are.`;
+  const button = (text, body, main) => { const b = make("button", main ? "main" : "", text); b.disabled = !!running || !info.model.ready || !all; b.onclick = () => begin(body); return b; };
+  $("sets").replaceChildren(button(`Short test (${Math.min(8, all)}${price(Math.min(8, all))})`, { limit: 8 }, true), ...Object.entries(sets).map(([k, n]) => button(`${SETS[k]} (${n}${price(n)})`, { only: k })), button(`Everything (${all}${price(all)})`, {}));
+  if (running) { const stop = make("button", "", "Stop"); stop.onclick = async () => { stop.disabled = true; stop.textContent = "Stopping…"; await api("test_stop"); }; $("sets").append(stop); }
+  await loadReport();
+}
+async function begin(body) {
+  for (const b of document.querySelectorAll("#sets button, #failed")) b.disabled = true;
+  try { await loadTests((await api("test_run", body)).name); } catch (e) { $("score").textContent = ""; $("about").textContent = e.message; }
+}
+async function loadReport() {
+  const turn = ++opened, name = $("runs").value, r = name ? await api("test_report", { name }) : null;
+  if (turn !== opened) return;      // another one was asked for meanwhile
+  report = r; paintReport();
+  if (r?.running) setTimeout(() => { if (turn === opened && view === "tests") loadReport().catch(e => { $("about").textContent = e.message; }); }, 1500);
+  else if ($("sets").querySelector("button:last-child")?.textContent.startsWith("Stop")) await loadTests(name);
+}
+function paintReport() {
+  const r = report, bad = r ? r.results.filter(x => x.problems.length).length : 0, n = r ? r.results.length : 0;
+  $("score").textContent = !r ? "" : n ? `${n - bad} of ${n} as expected` : r.running ? "Starting…" : "No results";
+  $("progress").hidden = !r?.running; if (r?.running) { $("progress").max = r.planned; $("progress").value = n; }
+  $("about").textContent = !r ? "" : [r.running ? `${n} of ${r.planned} done` : n < r.planned ? `Stopped after ${n} of ${r.planned}` : "", r.model, r.used?.calls ? `${r.used.calls} calls to the model` : "", r.cost ? `about ${dollars(r.cost)}` : ""].filter(Boolean).join(" · ");
+  $("save").hidden = !n || r.running; $("l-only").hidden = !bad;
+  $("failed").hidden = !bad || r.running; $("failed").disabled = !info.model.ready; $("failed").textContent = `Run only what failed (${bad})`;
+  const shown = r ? r.results.filter(x => x.problems.length || !($("only").checked && bad)) : [], open = new Set([...document.querySelectorAll(".r details[open]")].map(d => d.dataset.key));
+  $("rows").replaceChildren(...shown.map(x => {
+    const row = make("div", "r"), left = make("div"), right = make("div"), more = make("details"), list = make("div", "trace");
+    left.append(make("b", x.problems.length ? "bad" : "good", x.problems.length ? "Wrong" : "Right"), make("div", "note", x.language));
+    right.append(make("div", "said", x.reply || "(no text)"), ...(x.problems.length ? [make("b", "bad", x.problems.join("; "))] : []));
+    list.append(...x.trace.map(event)); more.append(make("summary", "", "What happened inside"), list); more.dataset.key = r.results.indexOf(x); more.open = open.has(more.dataset.key);
+    row.append(left, make("div", "", x.asked), right, ...(x.trace.length ? [more] : [])); return row;
+  }));
+}
+$("runs").onchange = () => { $("rows").replaceChildren(); loadReport().catch(e => { $("about").textContent = e.message; }); };
+$("only").onchange = paintReport;
+$("failed").onclick = () => begin({ again: $("runs").value });
+$("save").onclick = () => { const a = make("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(report, null, 1)], { type: "application/json" })); a.download = $("runs").value; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+
+// ---- Page
+async function open(next) {
+  view = next; opened++;
+  for (const k of ["customer", "agent", "tests", "how"]) $("tab-" + k).setAttribute("aria-selected", k === view);
+  $("chats").hidden = view === "tests" || view === "how"; $("how").hidden = view !== "how"; $("tests").hidden = view !== "tests"; $("who").hidden = view !== "customer";
+  document.querySelectorAll(".for-agent").forEach(e => e.hidden = view !== "agent");
+  if (view === "how") return void ($("how").src ||= "/how-it-works");
+  try { if (view === "tests") await loadTests(); else { await loadCases(); fresh(); } }
+  catch (e) { if (view === "tests") $("about").textContent = e.message; else fresh(e.message); }
+}
+async function choose() {
+  const c = company(); customer = Object.keys(c.customers)[0]; $("title").textContent = `${c.name}: customer service`;
+  options($("agent"), Object.entries(c.agents).map(([k, x]) => [k, `${x.team}, ${x.market}`])); await open(view);
+}
+for (const k of ["customer", "agent", "tests", "how"]) $("tab-" + k).onclick = () => open(k);
+$("company").onchange = choose; $("agent").onchange = $("case").onchange = $("again").onclick = () => fresh();
+$("reset").onclick = async () => { await api("reset"); await loadCases(); fresh("Customers' data is back to the beginning and the cases are gone."); };
+$("form").onsubmit = e => { e.preventDefault(); say($("text").value); };
+$("text").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); } };
+(async () => {
+  try { info = await api("info"); } catch (e) { $("talk").append(make("p", "empty", e.message)); return document.querySelectorAll("button, select, textarea").forEach(b => b.disabled = true); }
+  const m = info.model; $("model").textContent = m.ready ? `${m.provider} · ${m.model}` : `${m.key} is not set: nobody will answer`;
+  options($("company"), Object.entries(info.companies).map(([k, c]) => [k, c.name])); $("l-company").hidden = Object.keys(info.companies).length < 2; await choose();
+})();
+</script>
+</body>
+</html>

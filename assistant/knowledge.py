@@ -1,0 +1,132 @@
+"""Serves the cards from the database by topic: the model gets a map and opens only what it needs."""
+import json
+import os
+import threading
+
+from .loading import check
+
+INDEX_LIMIT = int(os.environ.get("INDEX_LIMIT", 150))   # above this many topics, the prompt carries the teams and the model looks topics up
+
+
+class Company:
+    """One release of one company. It never changes, so what is read once can be kept in memory."""
+
+    def __init__(self, db, folder, release=None):
+        row = {"id": release} if release else db.one("select id from release where company = %s and active", folder)
+        if not row:
+            raise ValueError(f"{folder} is not loaded. Run: python load.py")
+        self.db, self.folder, self.release, self.kept, self.lock = db, folder, row["id"], {}, threading.Lock()
+        documents = {r["name"]: r["body"] for r in db.all("select name, body from document where release = %s", self.release)}
+        self.model, self.info, self.languages, self.effects = (documents[k] for k in ("model", "company", "languages", "effects"))
+        self.cards = {kind: {} for kind in [*self.model["types"], "escalation"]}      # what code decides with: actions, policies and escalations, with all their markets
+        for r in db.all("select kind, id, body from source_card where release = %s and kind in ('action', 'policy', 'department', 'concept', 'escalation') order by kind, position", self.release):
+            self.cards[r["kind"]][r["id"]] = r["body"]
+
+    def group(self, market, assistant, kind):
+        """All the cards of one kind. For the kinds that stay small; articles are only read by topic."""
+        key = (market, assistant, kind)
+        if key not in self.kept:
+            rows = self.db.all("select id, department, concepts, body from card where release = %s and market = %s and assistant = %s and kind = %s order by id",
+                               self.release, *key)
+            with self.lock:
+                self.kept[key] = {r["id"]: {**r["body"], "_dep": r["department"], "_concepts": r["concepts"]} for r in rows}
+        return self.kept[key]
+
+    def has_index(self, market, assistant):
+        key = (market, assistant, "how many")
+        if key not in self.kept:
+            self.kept[key] = self.db.one("select count(*) as n from card where release = %s and market = %s and assistant = %s and kind = 'topic'",
+                                         self.release, market, assistant)["n"]
+        return self.kept[key] <= INDEX_LIMIT
+
+    def not_offered(self, market, assistant):
+        def gone(c):
+            return market not in c.get("markets", [market]) and c.get("only", assistant) == assistant
+        products = self.db.all("select body from source_card where release = %s and kind = 'product' and body ? 'markets' order by id", self.release)
+        return {"product": [r["body"] for r in products if gone(r["body"])], "action": [a for a in self.cards["action"].values() if gone(a)]}
+
+    def hidden(self, assistant):
+        """Data that code reads and this assistant must not see."""
+        if self.model["assistants"][assistant]["sees_internal"]:
+            return set()
+        return {f"{k}.{d}" for k, c in self.cards["concept"].items() for d in c.get("internal_data", [])}
+
+    def department(self, dep, language):
+        return self.languages.get("departments", {}).get(dep, {}).get(language) or self.cards["department"][dep]["name"]
+
+    def map(self, market, assistant):
+        """The table of contents that goes in the prompt: what exists and how customers call it, without the answers."""
+        topics, lines = self.group(market, assistant, "topic") if self.has_index(market, assistant) else {}, []
+        lines.append("Topics" if topics else "Teams. There are too many topics to list: use find_topics")
+        for dep, d in self.group(market, assistant, "department").items():
+            lines.append(f"{d['name']} ({dep}): {d['covers']}")
+            lines += [f"- `{k}`: {t['name']}. {t['covers']}. About: {', '.join(t['_concepts'])}" for k, t in topics.items() if t["_dep"] == dep]
+        lines.append("\nWhat each thing is, and how customers call it")
+        products = self.group(market, assistant, "product").values()
+        for key, c in self.group(market, assistant, "concept").items():
+            words = sorted({w for group in self.languages["words"][key].values() for w in group}, key=str.lower)
+            names = [p["name"] for p in products if p["concept"] == key]
+            lines.append(f"- {key}: {c['definition']}. {', '.join(words)}." + (f" Products: {', '.join(names)}." if names else ""))
+        gone = [c["name"] for group in self.not_offered(market, assistant).values() for c in group]
+        if gone:
+            lines.append(f"\nNot offered in this market: {', '.join(gone)}")
+        return "\n".join(lines)
+
+    def find_topics(self, market, assistant, words, limit=8):
+        """Looks words up in the names, scope and questions of the topics. It finds where to look, never the answer."""
+        return self.db.all("""
+            with q as (select to_tsquery('simple', string_agg(quote_literal(w), ' | ')) as q from unnest(tsvector_to_array(to_tsvector('english', %s))) w)
+            select id as topic, body->>'name' as name, body->>'covers' as covers, department from card, q
+            where release = %s and market = %s and assistant = %s and kind = 'topic' and words @@ q.q
+            order by ts_rank(words, q.q) desc, id limit %s""", words, self.release, market, assistant, limit)
+
+    def topic(self, market, assistant, key):
+        """The answers of one topic and the cards tied to its concepts. This is a walk through links, not a text search."""
+        who = (self.release, market, assistant)
+        rows = self.db.all("""select kind, id, department, concepts, body from card
+            where release = %s and market = %s and assistant = %s and (kind = 'topic' and id = %s or kind = 'article' and topic = %s) order by id""", *who, key, key)
+        topic = next((r for r in rows if r["kind"] == "topic"), None)
+        if not topic:
+            return None
+        dep, concepts = topic["department"], set(topic["concepts"])
+
+        def tied(kind, belongs):
+            return {k: {f: v for f, v in c.items() if f[0] != "_"} for k, c in self.group(market, assistant, kind).items() if belongs(k, c)}
+
+        def by_concept(_, c):
+            return concepts & set(c["_concepts"])
+
+        actions = tied("action", by_concept)
+        rules = {p for a in actions.values() for p in a["policies"]}
+        found = {
+            "articles": {r["id"]: {"questions": r["body"]["questions"], "answer": r["body"]["answer"]} for r in rows if r["kind"] == "article"},
+            "concepts": tied("concept", by_concept),
+            "products": tied("product", by_concept),
+            "reasons": tied("reason", by_concept),
+            "actions": {k: {"name": a["name"], "effect": a["effect"], "rules": a["policies"]} for k, a in actions.items()},
+            "policies": tied("policy", lambda k, _: k in rules),
+            "services": tied("service", lambda _, c: c["_dep"] == dep),
+            "department": tied("department", lambda k, _: k == dep),
+            "procedures": tied("procedure", lambda _, c: c["_dep"] == dep),     # the customer's assistant has none
+        }
+        return {k: v for k, v in found.items() if v}
+
+    def customer_data(self, things, market, assistant):
+        """The customer's own things. A reason code comes with the card that explains it."""
+        concepts, reasons, hidden, result = self.group(market, assistant, "concept"), self.group(market, assistant, "reason"), self.hidden(assistant), {}
+        for kind, group in things.items():
+            if kind in concepts:
+                for key, thing in group.items():
+                    own = {f: v for f, v in thing.items() if f != "owner" and f"{kind}.{f}" not in hidden}
+                    for value in list(own.values()):
+                        if isinstance(value, str) and value in reasons:
+                            own["explanation"] = reasons[value]["say"]
+                    result.setdefault(kind, {})[key] = own
+        return result
+
+
+def as_json(value):
+    return json.dumps(value, ensure_ascii=False, default=str)
+
+
+__all__ = ["Company", "as_json", "check"]

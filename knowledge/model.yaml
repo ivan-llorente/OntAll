@@ -1,0 +1,108 @@
+# Common model. Valid for any company: nothing specific to a sector, a market or a language belongs here.
+version: 3
+
+# Two assistants read the same cards. The customer's one never receives internal content.
+assistants:
+  customer: {helps: whoever contacts the company, sees_internal: false}
+  agent:    {helps: the person who takes what the chat could not close, sees_internal: true}
+internal:
+  types: [procedure, escalation]
+  fields: [internal, internal_data]
+
+# Knowledge is written once, in one language. The model answers in the customer's language.
+knowledge_language: en
+
+# The market decides WHAT is answered; the language only decides HOW it is worded.
+# The market comes from the customer's contract, never from the language or the place they write from.
+market_fields:              # any card may carry these
+  markets: where the card exists; without it, everywhere
+  by_market: fields that change in a market; they replace the common ones, and maps are merged
+  needs_market_answer: true when the common text is not enough and every market must have its own
+  source: page a real fact was taken from
+
+types:
+  department:
+    layer: ontology
+    fields: {name: text, covers: text, owner: text, human_hours: text}
+  concept:
+    layer: ontology
+    fields: {name: text, definition: text, data: list, internal_data: list, states: list, relations: relations}
+    optional: [internal_data, states, relations]   # internal_data: code reads it, the customer's assistant never sees it
+  topic:                     # groups articles, so that an assistant opens only what it needs
+    layer: ontology
+    fields: {name: text, covers: text, concepts: refs concept}
+  product:
+    layer: knowledge
+    fields: {name: text, description: text, concept: ref concept, terms: map}
+  service:
+    layer: knowledge
+    fields: {name: text, description: text, channels: list, hours: text}
+  reason:                    # why something happened, how to tell it, what can be done next
+    layer: knowledge
+    fields: {concept: ref concept, means: text, say: text, internal: text, actions: refs action}
+    optional: [internal]
+  article:                   # a customer service answer
+    layer: knowledge
+    fields: {topic: ref topic, questions: list, answer: text, concepts: refs concept, reviewed: date}
+    optional: [topic]        # compulsory in a company that has topics
+  procedure:                 # internal guide for the person handling the case
+    layer: knowledge
+    fields: {when: text, steps: list, may_offer: refs action, never_promise: text}
+  policy:                    # rule checked in code before an action
+    layer: policies
+    fields: {rule: text, checks: conditions, if_fails: text, hands_over_to: ref department, only: assistant}
+    optional: [hands_over_to, only]   # without it a denial is explained and does not reach a person
+  action:
+    layer: actions
+    fields: {name: text, target: ref concept, parameters: map, conditions: conditions, policies: refs policy, say_if_not: text, level: level, effect: text, only: assistant}
+    optional: [only, say_if_not]   # say_if_not is compulsory when there are conditions
+  escalation:                # when a person has to come in even if the chat could go on
+    layer: policies
+    fields: {name: text, signal: text, does_not_count: text, offer_when: conditions, pass_when: conditions, hands_over_to: ref department, urgent: flag, say_first: text, still_allows: refs action}
+    optional: [signal, does_not_count, offer_when, pass_when, urgent, say_first, still_allows]
+
+# A condition is [datum, operator, value]. The datum is read from the target concept or from one of these.
+operators: ["=", "!=", "<=", ">=", "in"]
+conversation: [customer, verification, confirmed, language]
+agent: [department, market, goodwill_limit]     # only in actions reserved to the agent
+
+# Counters of the conversation, kept by code. They exist only in escalations.
+# `signal.times` is the number of customer messages in which the model saw the rule's own signal.
+# The model only points out signals, message by message. It never decides whether the case is passed on.
+counters:
+  unresolved: requests in a row that ended without a solution. An action carried out sets it back to zero
+  failed_verifications: identity checks that failed
+
+# What each action demands according to the harm it can cause, and who can carry it out.
+# The confirmation is always the customer's.
+levels:
+  read:       {confirmation: false, verification: basic,  customer: runs,   agent: runs}
+  reversible: {confirmation: true,  verification: basic,  customer: runs,   agent: runs}
+  sensitive:  {confirmation: true,  verification: strong, customer: runs,   agent: runs}
+  reserved:   {confirmation: true,  verification: strong, customer: person, agent: runs}
+  signed:     {confirmation: true,  verification: strong, customer: app,    agent: app}
+
+# Fixed order. The first check that fails decides.
+# Data comes after the policies, so nobody is asked for an amount only to be told no afterwards.
+gate: [ownership, market, assistant, conditions, policies, data, level]
+results: [allowed, denied, needs_data, needs_verification, needs_confirmation, to_the_app, to_a_person]
+
+# What the customer's chat gives the agent's assistant when it cannot close the case.
+handover:
+  reasons: [reserved_action, policy, not_in_market, no_answer, customer_asks, escalation]
+  filled_by_code:
+    customer: who it is
+    market: which market's rules apply
+    customer_language: language they write in
+    human_language: language the person can answer in, or the options to offer
+    verification: how far their identity has been checked
+    original_words: what they asked, untranslated
+    target: the exact object they mean
+    reason: why the chat did not close it
+    escalation: rule that brought the case here and whether it is urgent, or nothing
+    attempt: action tried, result and rule that decided it
+    already_said: what they were told, so it is not repeated or contradicted
+    department: who receives it
+    procedures: internal guides of that department
+  filled_by_model:
+    summary_en: the case in English, for a person who may not read the customer's language
