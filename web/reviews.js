@@ -9,6 +9,13 @@ const FROM = { ai: "Written by the AI from documents", failure: "It came from a 
 const PROOF = { sentence: ["With a source for it", "tag good"], piece: ["With the source of the whole piece", "tag"], none: ["Without a source", "tag bad"] };
 const NOTHING = "nothing", text = line => line.parts.join("");
 
+/** "It is version 5.", or that of each piece */
+function numbered({ versions, pieces }) {
+  if (versions.length === 1) return `It is version ${versions[0].version}.`;
+  const names = versions.slice(0, 3).map(v => `version ${v.version} of “${pieces.find(p => p.kind === v.kind && p.id === v.id)?.name ?? v.id}”`);
+  return versions.length ? `It is ${and(names)}${versions.length > 3 ? `, and ${versions.length - 3} more` : ""}.` : "";
+}
+
 export async function show(box, desk, id) {
   if (!id) return void await desk.visit("/inbox");
   const { call, make, address, visit, say, alive, options } = desk, draft = Number(id);
@@ -95,7 +102,7 @@ export async function show(box, desk, id) {
       const reason = decision === "approve" ? "" : note.text; busy = true; allowed(); wrong.textContent = "";
       try {
         const got = await call("review_decide", { draft, revision: data.draft.revision, decision, ...(reason ? { reason } : {}), ...(q ? { evidence: answer === NOTHING ? NOTHING : Number(answer) } : {}) });
-        news = decision === "send_back" ? `Sent back: ${reason}` : decision === "reject" ? "Rejected." : got.release ? `Published. It is release ${got.release}.${got.told.length ? ` ${and(got.told)} ${got.told.length === 1 ? "has" : "have"} been told.` : ""}` : `Signed by you. ${many(got.signers.filter(s => !s.signed).length, "more signature")} missing. It does not reach customers yet.`;
+        news = decision === "send_back" ? `Sent back: ${reason}` : decision === "reject" ? "Rejected." : got.release ? `Published. ${numbered(got)}${got.told.length ? ` ${and(got.told)} ${got.told.length === 1 ? "has" : "have"} been told.` : ""}` : `Signed by you. ${many(got.signers.filter(s => !s.signed).length, "more signature")} missing. It does not reach customers yet.`;
         data = got; clash = before = null; note = { how: null, text: "" }; next = (await call("inbox_list").catch(() => ({ sign: [] }))).sign[0] ?? null;
         if (!alive()) return;
         paint(); say(news); scrollTo(0, 0); (top.querySelector("a, button") ?? document.getElementById("f-main"))?.focus({ preventScroll: true });
@@ -124,7 +131,7 @@ export async function show(box, desk, id) {
   }
   function decided() {
     const waits = data.draft.state === "in_review";
-    return make("section", "panel", make("h2", "", "Signatures"), ...(waits ? [make("p", "", "It waits for:"), signers(data.signers)] : []),
+    return make("section", "panel", make("h2", "", "Signatures"), ...(data.versions.length ? [make("p", "", numbered(data)), make("ul", "links", ...data.versions.map(v => make("li", "", link(`Versions of ${data.pieces.find(p => p.kind === v.kind && p.id === v.id)?.name ?? v.id}`, address(`/versions/${v.kind}/${encodeURIComponent(v.id)}`)))))] : []), ...(waits ? [make("p", "", "It waits for:"), signers(data.signers)] : []),
       ...(data.decided.length ? [make("ul", "rows", ...data.decided.map(s => make("li", "stack tight", make("div", "row", make("span", "", `${ENDED[s.decision]} by ${s.by}`), ...(s.reason ? [make("span", "", `“${s.reason}”`)] : []), make("span", "note push", when(s.at))),
         ...(s.evidence ? [make("p", "note", `What proves “${s.evidence.text}”: ${s.evidence.answer ? s.evidence.answer.where : "nothing sufficient"}.`)] : []))))] : []),
       ...(data.told.length ? [make("p", "note", `${and(data.told)} ${data.told.length === 1 ? "was" : "were"} told.`)] : []));

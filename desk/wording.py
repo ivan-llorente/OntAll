@@ -69,7 +69,8 @@ def in_words(errors, cards, info, edits):
             add(kind, id, OWN + m[0], f"It does not exist in {markets.get(m[0], 'that country')}, so it cannot have its own text there.")
         elif m := says(r"(\w+) points at (\w+) (\S+), which does not exist"):
             field, other, target = m
-            what = f"{called(kind, card)} needs the {other} {called(other, card_of(other, target))}, which does not exist{there or ' any more'}."
+            lacks = card_of(other, target)
+            what = f"{called(kind, card)} needs the {other} {called(other, lacks)}, which does not exist{there or ' any more'}." if lacks else f"{called(kind, card)} needs {'an' if other[0] in 'aeiou' else 'a'} {other} that no longer exists."
             add(*(((other, target, "markets") if (kind, id) not in edits and (other, target) in edits else (kind, id, country(field)))), what[0].upper() + what[1:])
         elif m := says(r"related to (\S+), which does not exist"):
             what = f"{called(kind, card)} is related to {called('concept', card_of('concept', m[0]))}, which does not exist{there or ' any more'}."

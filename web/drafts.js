@@ -318,6 +318,7 @@ async function edit(box, desk, id) {
     if (error && b) status("Not saved");
     if (error) say(error);
     if (apart) said.push(apart());
+    if (draft.goes_back) said.push(make("p", "notice", draft.goes_back.says), ...(draft.goes_back.wrong ? [make("p", "notice bad", draft.goes_back.wrong)] : []));
     if (draft.says) said.push(make("div", "notice", make("p", "", draft.state === "in_review" ? "This draft is waiting for a signature." : draft.says), ...(draft.state === "in_review" ? [link("See it as whoever signs", address(`/reviews/${id}`), "button")] : [])));
     else if (draft.waits) said.push(make("p", "notice", `This draft is waiting for a signature. If you change something, the request is withdrawn${draft.authors.includes(desk.me.name) ? "." : ", you become an author and somebody else signs."}`));
     else if (piece && piece.state !== "removed" && !piece.can.common) said.push(make("p", "notice", piece.can.markets.length && piece.kind !== "topic" ? `You can only change what is said in ${and(piece.can.markets.map(m => data.markets[m]))}. The rest is for reading.` : "You can read this draft, but not change this piece."));
@@ -339,7 +340,7 @@ async function edit(box, desk, id) {
     const line = make("p", "row"), there = p.body.markets ? and(p.body.markets.map(m => data.markets[m])) || "No country" : "All countries";
     watch.push(() => { const now = data.piece, s = STATE[now.state]; line.replaceChildren(make("span", s[1], s[0]), make("span", "note", [`${p.kind[0].toUpperCase()}${p.kind.slice(1)}`, p.kind === "article" ? `Topic: ${data.topic?.name ?? p.topic?.name ?? "none"}` : p.department, ...(p.kind === "topic" ? [] : [there])].join(". "))); });
     const undo = button(p.state === "new" ? "Take it out of the draft" : "Undo everything in this piece", () => act("undo", { kind: p.kind, card: p.id }, null, gone)), out = button(`Remove this ${p.kind}`, () => act("remove", { kind: p.kind, card: p.id }, null, refers), "danger"), row = make("div", "row");
-    watch.push(() => { const now = data.piece; row.replaceChildren(...(now.undo ? [undo] : []), ...(now.can.common && ["article", "topic"].includes(p.kind) && now.state !== "new" ? [out] : [])); });
+    watch.push(() => { const now = data.piece; row.replaceChildren(...(now.state === "new" && !data.draft.goes_back ? [] : [link("Versions", address(`/versions/${p.kind}/${encodeURIComponent(p.id)}`), "button")]), ...(now.undo ? [undo] : []), ...(now.can.common && ["article", "topic"].includes(p.kind) && now.state !== "new" ? [out] : [])); });
     return make("div", "", crumbs(desk, link(d.title, address(`/drafts/${id}`))), make("div", "head", make("div", "", make("h1", "", p.name), line), row));
   }
   function gone(reply) {     // a new piece that was taken out leaves nothing to show here
@@ -427,8 +428,12 @@ async function edit(box, desk, id) {
           panel.append(about(p, "topic")); main.append(panel);
         }
         const body = bodies.get(key(p)).body;
-        main.append(make("section", "panel", make("h2", "", p.kind === "article" ? "The article" : "What it says"), ...p.fields.map(f => field(p, f, body, p.can.common)), about(p, "")));
-        if (p.kind !== "topic") main.append(countries(p));
+        if (!p.written_here) main.append(make("section", "panel", make("h2", "", "What changes"), make("p", "note", `A piece of this kind cannot be written here yet: you can go back to one of its versions, or undo it.`),
+          ...data.problems.filter(x => x.kind === p.kind && x.card === p.id).map(x => make("p", "wrong", x.text)),
+          ...(p.changes.length ? p.changes : p.state === "new" ? p.fields.filter(f => f.name in p.body).map(f => ({ name: f.label, before: [""], after: [typeof p.body[f.name] === "string" ? p.body[f.name] : JSON.stringify(p.body[f.name])] })) : []).map(c => make("div", "stack tight", make("h3", "", c.name),
+            make("div", "versus", make("div", "", make("h4", "", "Before"), marked(c.before, "del")), make("div", "", make("h4", "", "After"), marked(c.after, "ins")))))));
+        else main.append(make("section", "panel", make("h2", "", p.kind === "article" ? "The article" : "What it says"), ...p.fields.map(f => field(p, f, body, p.can.common)), about(p, "")));
+        if (p.kind !== "topic" && p.written_here) main.append(countries(p));
       }
       side.append(...draftPanel(), seesPanel());
     } else side.append(...draftPanel());
