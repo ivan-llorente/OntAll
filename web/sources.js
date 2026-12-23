@@ -1,21 +1,25 @@
 // The company's documents, read passage by passage, and how much each one weighs: /sources (all), /sources/new (add one, or a version with ?source=) and /sources/<id>.
+// What comes out of them, /sources/review/<topic> and /sources/loose, is in sources-review.js.
 // What a document says is shown as text and nothing else. The server reads the files, hides customers' data and checks everything again when it saves.
 import { button, facts, fold, link } from "./parts.js";
+import { turn } from "./sources-turn.js";
 
 const HOME = "/sources", BIGGEST = 20e6, TYPES = ".pdf,.docx,.html,.htm,.md,.markdown,.txt,.csv,.xlsx,.eml,.vtt,.json";
-const WEIGHTS = { rules: ["Rules", "It wins if there is a clash. Terms, prices, regulations."], helps: ["Helps", "It explains, but sets no prices or requirements."],
+export const WEIGHTS = { rules: ["Rules", "It wins if there is a clash. Terms, prices, regulations."], helps: ["Helps", "It explains, but sets no prices or requirements."],
   signal: ["Signal only", "It points out that something is missing. It proves nothing. Conversations, tickets, notes."] };
 const STANDING = { in_use: ["In use", "tag good"], waiting: ["Waiting for its weight", "tag wait"], expired: ["No longer valid", "tag"], future: ["Not valid yet", "tag wait"], replaced: ["Replaced by another", "tag"], stopped: ["Not used any more", "tag bad"] };
 const many = (n, word) => `${n.toLocaleString("en-GB")} ${word}${n === 1 ? "" : "s"}`;
 const and = names => new Intl.ListFormat("en-GB").format(names);
-const day = d => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", ...(d.length === 10 ? { timeZone: "UTC" } : {}) });
+export const day = d => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", ...(d.length === 10 ? { timeZone: "UTC" } : {}) });
 const where = markets => markets.length ? and(markets) : "All countries";
 
-export async function show(box, desk, id) {
+export async function show(box, desk, id, topic) {
+  if (id === "review" && topic) return (await import("./sources-review.js")).review(box, desk, topic);
+  if (id === "loose") return (await import("./sources-review.js")).loose(box, desk);
   return !id ? all(box, desk) : id === "new" ? add(box, desk) : one(box, desk, Number(id));
 }
 
-function crumbs({ make, address }, ...more) {
+export function crumbs({ make, address }, ...more) {
   const trail = make("nav", "crumbs", link("Sources", address(HOME)), ...more); trail.setAttribute("aria-label", "Where you are");
   return trail;
 }
@@ -27,7 +31,7 @@ function meanings({ make }) {
 
 // ---- Every source
 async function all(box, desk) {
-  const { make, call, address, options, say, move } = desk, data = await call("source_list");
+  const { make, call, address, options, say, move } = desk, data = await call("source_list"), left = await call("loose_count");
   const asked = new URLSearchParams(location.search).get("department"), known = data.departments.some(d => d.id === asked);
   const pick = make("select"), title = make("h1"), figures = make("div"), rows = make("div"), start = make("section", "panel");
   options(pick, [["all", "All departments"], ...data.departments.map(d => [d.id, d.name])], known || asked === "all" ? asked : data.department || "all");
@@ -40,21 +44,22 @@ async function all(box, desk) {
     const head = make("tr", "", ...heads.map(x => { const th = make("th", "", x); th.scope = "col"; return th; }));
     rows.replaceChildren(mine.length ? make("div", "table sources", make("table", "", make("thead", "", head), make("tbody", "", ...mine.map(s => {
       const th = make("th", "title", link(s.name, address(`${HOME}/${s.id}`)), make("div", "note small", [s.kind, s.pages ? many(s.pages, "page") : many(s.passages, "passage"), ...(team ? [] : [data.departments.find(d => d.id === s.department)?.name ?? s.department]), ...(s.internal ? ["Internal"] : [])].join(" · "))); th.scope = "row";
-      return make("tr", "", th, cell(1, make("div", "", s.weight ? WEIGHTS[s.weight][0] : "Not said yet"), standing(desk, s.standing)), cell(2, `${s.language}. ${where(s.markets)}`), cell(3, day(s.updated)), cell(4, make("span", "note", "Nothing yet")));
+      return make("tr", "", th, cell(1, make("div", "", s.weight ? WEIGHTS[s.weight][0] : "Not said yet"), standing(desk, s.standing)), cell(2, `${s.language}. ${where(s.markets)}`), cell(3, day(s.updated)), cell(4, s.pieces ? many(s.pieces, "piece") : make("span", "note", "Nothing yet")));
     })))) : make("div", "empty", make("h2", "", "There are no sources yet"), make("p", "", "Add the documents where this knowledge is written: terms, manuals, pages, tables or emails."), ...(data.add ? [link("Add a source", address(`${HOME}/new`, { department: team }), "button")] : [])));
     const topics = data.start.filter(t => !team || t.department === team), top = topics.slice(0, 12);
-    start.replaceChildren(make("h2", "", "Where to start"), ...(top.length ? [make("ol", "rows start", ...top.map(t => make("li", "row", link(t.name, address(`/content/topic/${encodeURIComponent(t.id)}`)), make("span", "note small push", [many(t.phrases, "phrase"), ...(t.tickets ? [many(t.tickets, "ticket")] : [])].join(", "))))),
-      make("p", "note small", `Ordered by the test phrases of each topic and the tickets that name what it is about${topics.length > top.length ? `. And ${many(topics.length - top.length, "more topic")}` : ""}. It does not count real conversations yet.`)] : [make("p", "note", "No phrase or ticket is about these topics yet.")]));
+    start.replaceChildren(make("h2", "", "Where to start"), ...(top.length ? [make("ol", "rows start", ...top.map(t => make("li", "row", link(t.name, address(`${HOME}/review/${encodeURIComponent(t.id)}`)), make("span", "note small push", [many(t.phrases, "phrase"), ...(t.tickets ? [many(t.tickets, "ticket")] : [])].join(", "))))),
+      make("p", "note small", `Ordered by the test phrases of each topic and the tickets that name what it is about${topics.length > top.length ? `. And ${many(topics.length - top.length, "more topic")}` : ""}. It does not count real conversations yet. Open one to turn into pieces what the documents say about it.`)] : [make("p", "note", "No phrase or ticket is about these topics yet.")]));
   }
   pick.onchange = () => { move(HOME, { department: pick.value }); paint(); say(title.textContent); };
   paint();
   box.append(make("div", "head", make("div", "", title, make("p", "note", "You say which source rules. The AI never decides it.")), ...(data.add ? [link("Add a source", address(`${HOME}/new`), "button main")] : [])),
-    make("label", "field narrow", "Department", pick), figures, make("div", "columns", make("div", "stack wide", rows, make("p", "note", "The chat does not search in these documents. Turning their passages into pieces, for somebody to sign, is not built yet.")), make("aside", "stack wide", start, meanings(desk))));
+    ...(left.total ? [make("p", "", link(`${many(left.counts.loose, "passage")} without a place`, address(`${HOME}/loose`)), ` of ${left.total.toLocaleString("en-GB")}${left.asked_you ? `. Somebody asks you about ${left.asked_you}` : ""}`)] : []),
+    make("label", "field narrow", "Department", pick), figures, make("div", "columns", make("div", "stack wide", rows, make("p", "note", "The chat does not search in these documents. Their passages are turned into pieces, and somebody signs them.")), make("aside", "stack wide", start, meanings(desk))));
 }
 const companyOf = desk => desk.companyName;
 
 // ---- Passages
-function placed(p) {     // where it is, in words
+export function placed(p) {     // where it is, in words
   const x = p.place, first = [x.page && `Page ${x.page}`, x.sheet && `Sheet ${x.sheet}`, x.minute && `Minute ${x.minute}`, x.author, x.at, x.quoted && "Quoted from an earlier message", x.row && `Row ${x.row}`, x.paragraph && `Paragraph ${x.paragraph}`, x.line && !x.minute && `Line ${x.line}`].filter(Boolean);
   return first.join(" · ") || "At the beginning";
 }
@@ -227,6 +232,8 @@ async function one(box, desk, id) {
     };
     top.push(part);
   }
+  const pieces = s.may.weigh && s.weight && s.standing !== "stopped" && s.shown === s.counts ? await turn(desk, { source: id }, again) : null;
+  const came = s.pieces ? make("div", "", many(s.pieces, "piece"), ...(s.topics.length ? [make("ul", "links", ...s.topics.map(t => make("li", "", link(t.name, address(`${HOME}/review/${encodeURIComponent(t.id)}`)))))] : [])) : "None yet";
   const valid = x => x.valid_from && x.valid_until ? `${day(x.valid_from)} to ${day(x.valid_until)}` : x.valid_from ? `From ${day(x.valid_from)}` : x.valid_until ? `Until ${day(x.valid_until)}` : "It does not say";
   const rows = make("div", "stack"), listed = list(desk, s.passages, s.notes, s.language_id), next = button("Show more", async () => {
     next.disabled = true; error.textContent = "";
@@ -234,8 +241,8 @@ async function one(box, desk, id) {
   });
   next.hidden = !s.after; rows.append(listed, make("div", "row", next));
   const past = make("ul", "list", ...s.versions.map(x => { const a = link("", address(`${HOME}/${id}`, { version: x.number })); a.append(make("span", "", `Version ${x.number}`, make("span", "note small", ` ${day(x.added)}, ${x.by}`)), make("span", "", x.number === s.counts ? "It counts" : "")); if (x.number === s.shown) a.setAttribute("aria-current", "true"); return make("li", "", a); }));
-  box.append(make("div", "", crumbs(desk), make("div", "head", make("div", "", make("h1", "", s.name), make("p", "note", `${s.department_name}. ${s.kind}.`)), buttons)), tags, error, ...top.map(x => make("div", "", x)),
+  box.append(make("div", "", crumbs(desk), make("div", "head", make("div", "", make("h1", "", s.name), make("p", "note", `${s.department_name}. ${s.kind}.`)), buttons)), tags, error, ...top.map(x => make("div", "", x)), ...(pieces ? [pieces] : []),
     make("div", "columns", make("div", "stack wide", ...(s.changes ? [changes(desk, s.changes)] : []), make("section", "panel", make("h2", "", `${many(v.passages, "passage")}${s.versions.length > 1 ? ` in version ${v.number}` : ""}`), ...read(desk, v), rows)),
-      make("aside", "stack wide", facts([["Countries", where(s.markets)], ["Language", s.language], ["Valid", valid(v)], ["Internal", s.internal ? "Yes" : "No"], ["Replaces", v.replaces ? link(v.replaces_name, address(`${HOME}/${v.replaces}`)) : "Nothing"], ["File", v.file_name || "Pasted text"], ["Customers' data", v.customer_data ? "It had. It is hidden, and the file is not kept" : "None found"], ["Pieces", "None yet"]]),
+      make("aside", "stack wide", facts([["Countries", where(s.markets)], ["Language", s.language], ["Valid", valid(v)], ["Internal", s.internal ? "Yes" : "No"], ["Replaces", v.replaces ? link(v.replaces_name, address(`${HOME}/${v.replaces}`)) : "Nothing"], ["File", v.file_name || "Pasted text"], ["Customers' data", v.customer_data ? "It had. It is hidden, and the file is not kept" : "None found"], ["Pieces", came]]),
         make("section", "panel", make("h2", "", "Versions"), past), meanings(desk))));
 }
