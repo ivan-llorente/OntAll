@@ -38,7 +38,7 @@ def finish(db, key):
     db.run("update experiment set finished = now() where id = %s", key)
 
 
-SELECT = """select e.*, r.note as release_note,
+SELECT = """select e.*, r.note as release_note, r.id is not null and r.activated is null as unpublished,
     (select count(*) from experiment_result x where x.experiment = e.id) as done,
     (select count(*) from experiment_result x where x.experiment = e.id and x.problems = '[]') as good
     from experiment e left join release r on r.id = e.release"""

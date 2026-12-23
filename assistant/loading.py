@@ -1,6 +1,9 @@
 """Takes a company's cards from its files to the database. The content ingesters will write to the same place."""
+import datetime
 import pathlib
 import sys
+
+from psycopg.errors import ForeignKeyViolation
 
 from .db import as_jsonb
 
@@ -45,34 +48,96 @@ def seen(model, cards, market, assistant):
                    as_jsonb({f: v for f, v in card.items() if f not in LEFT_OUT}), *words)
 
 
-def load(db, company, note=""):
-    """Checks the cards and publishes them as a new release. If anything fails, the previous one stays."""
-    model, info, languages = check.read(FOLDER / "model.yaml"), read(company, "company"), read(company, "languages")
+def from_files(company):
+    """What a release is made of, read from the company's folder: its documents and its cards."""
     cards, errors = check.load(FOLDER / company)
-    errors = errors or check.check_variants(model, cards, info["markets"]) + check.check_languages(cards, info, languages)
+    if errors:
+        raise ValueError(problems(errors))
+    return {"model": check.read(FOLDER / "model.yaml"), "company": read(company, "company"), "languages": read(company, "languages"),
+            "effects": check.read(FOLDER / "settings.yaml")[company]["effects"]}, cards
+
+
+def cards_of(db, release):
+    """The same, read from a release. Equal to the files it came from."""
+    documents = {r["name"]: r["body"] for r in db.all("select name, body from document where release = %s", release)}
+    if not documents:
+        raise ValueError(f"There is no release {release}")
+    cards = {kind: {} for kind in ["department", *check.PLURAL]}
+    for r in db.all("select kind, id, body from source_card where release = %s order by kind, position", release):
+        card = r["body"]
+        if "reviewed" in card:      # JSON has no dates
+            card["reviewed"] = datetime.date.fromisoformat(card["reviewed"])
+        cards[r["kind"]][r["id"]] = card
+    return documents, cards
+
+
+def check_all(company_documents, cards):
+    """The problems of a company's cards, or an empty list."""
+    model, info, languages = (company_documents[k] for k in ("model", "company", "languages"))
+    errors = check.check_variants(model, cards, info["markets"]) + check.check_languages(cards, info, languages)
     for market in info["markets"]:
         errors = errors or check.check_cards(model, check.in_market(cards, market))
+    return errors
+
+
+def problems(errors):
+    return "The cards have problems and were not loaded:\n" + "\n".join(errors)
+
+
+def insert_release(c, company, documents, cards, note="", origin="files", parent=None):
+    """Checks the cards and saves them as a release that customers do not get, inside the caller's transaction. Returns its id."""
+    errors = check_all(documents, cards)
     if errors:
-        raise ValueError("The cards have problems and were not loaded:\n" + "\n".join(errors))
-    documents = {"model": model, "company": info, "languages": languages, "effects": check.read(FOLDER / "settings.yaml")[company]["effects"]}
+        raise ValueError(problems(errors))
+    model, markets = documents["model"], documents["company"]["markets"]
+    release = c.execute("insert into release (company, note, origin, parent) values (%s, %s, %s, %s) returning id", (company, note, origin, parent)).fetchone()["id"]
+    with c.cursor() as cur:
+        cur.executemany("insert into document values (%s, %s, %s)", [(release, k, as_jsonb(v)) for k, v in documents.items()])
+        cur.executemany("insert into source_card (release, kind, id, department, body, position) values (%s, %s, %s, %s, %s, %s)",
+                        [(release, kind, k, x["_dep"], as_jsonb(x), n) for kind, group in cards.items() for n, (k, x) in enumerate(group.items())])
+        cur.executemany("""insert into card values (%s, %s, %s, %s, %s, %s, %s, %s, %s,
+                           setweight(to_tsvector('english', %s), 'A') || setweight(to_tsvector('english', %s), 'B') || setweight(to_tsvector('english', %s), 'C'))""",
+                        [(release, *row) for market in markets for who in model["assistants"] for row in seen(model, cards, market, who)])
+    return release
+
+
+def build(db, company, documents, cards, note="", origin="files", parent=None):
+    """A release to test, in a transaction of its own. Customers keep the one they have."""
     with db.tx() as c:
-        c.execute("select pg_advisory_xact_lock(7262, hashtext(%s))", (company,))
-        release = c.execute("insert into release (company, note) values (%s, %s) returning id", (company, note)).fetchone()["id"]
-        with c.cursor() as cur:
-            cur.executemany("insert into document values (%s, %s, %s)", [(release, k, as_jsonb(v)) for k, v in documents.items()])
-            cur.executemany("insert into source_card (release, kind, id, department, body, position) values (%s, %s, %s, %s, %s, %s)",
-                            [(release, kind, k, x["_dep"], as_jsonb(x), n) for kind, group in cards.items() for n, (k, x) in enumerate(group.items())])
-            cur.executemany("""insert into card values (%s, %s, %s, %s, %s, %s, %s, %s, %s,
-                               setweight(to_tsvector('english', %s), 'A') || setweight(to_tsvector('english', %s), 'B') || setweight(to_tsvector('english', %s), 'C'))""",
-                            [(release, *row) for market in info["markets"] for who in model["assistants"] for row in seen(model, cards, market, who)])
+        return insert_release(c, company, documents, cards, note, origin, parent)
+
+
+def load(db, company, note=""):
+    """Publishes the cards of the files as a new release. If anything fails, the previous one stays."""
+    documents, cards = from_files(company)
+    with db.tx() as c:
+        release = insert_release(c, company, documents, cards, note)
         activate(c, company, release)
     return release
 
 
 def activate(c, company, release):
+    c.execute("select pg_advisory_xact_lock(7262, hashtext(%s))", (company,))     # two at once take turns
     c.execute("update release set active = false where company = %s and active", (company,))
-    if not c.execute("update release set active = true where company = %s and id = %s", (company, release)).rowcount:
+    if not c.execute("update release set active = true, activated = now() where company = %s and id = %s", (company, release)).rowcount:
         raise ValueError(f"{company} has no release {release}")
+
+
+def delete(db, company, release):
+    """Only a release that customers do not get and no conversation uses. The experiments that ran on it keep their results."""
+    row = db.one("select active, (select count(*) from conversation where release = r.id) as talks from release r where company = %s and id = %s", company, release)
+    if not row:
+        raise ValueError(f"{company} has no release {release}")
+    if row["active"]:
+        raise ValueError(f"Release {release} is the one customers use, so it was not deleted")
+    in_use = f"Release {release} was not deleted: {row['talks'] or 'some'} conversation{'s use' if row['talks'] != 1 else ' uses'} it"
+    if row["talks"]:
+        raise ValueError(in_use)
+    try:
+        if not db.run("delete from release where company = %s and id = %s and not active", company, release):
+            raise ValueError(f"Release {release} has just changed, so it was not deleted. Look at it again")
+    except ForeignKeyViolation:     # a conversation began meanwhile
+        raise ValueError(in_use) from None
 
 
 def seed(db, company, space=None):

@@ -1,5 +1,6 @@
 """Runs the cards' own questions and cases against the real model. It calls the API and costs money.
 Usage: python evaluate.py [company] [--only questions|cases|conversations] [--limit N] [--parallel N] [--note "what you are trying"]
+       python evaluate.py --release 7                on a release that customers do not have yet (python load.py --draft)
        python evaluate.py --history                  what has been run, without running anything
        python evaluate.py --import FOLDER            brings in the files that earlier versions left in another folder
 Everything is saved in the database. See experiments.py."""
@@ -172,9 +173,9 @@ def cost(model, used):
 class Evaluation:
     """One run. Only one at a time in the same process, because USED is shared."""
 
-    def __init__(self, db, company, only=None, limit=None, again=None, parallel=4, note=""):
-        """again: the id of an earlier experiment, to repeat only what failed in it."""
-        self.db, self.company, self.provider, self.parallel = db, Company(db, company), provider(), parallel
+    def __init__(self, db, company, only=None, limit=None, again=None, parallel=4, note="", release=None):
+        """again: the id of an earlier experiment, to repeat only what failed in it. release: the cards to test, published or not."""
+        self.db, self.company, self.provider, self.parallel = db, Company(db, company, release_of(db, company, release)), provider(), parallel
         if not self.provider["ready"]:
             raise ValueError(f"{self.provider['key']} is not set")
         failed = {(r["kind"], r["language"], r["asked"], r["about"]) for r in experiments.report(db, again)["results"] if r["problems"]} if again else None
@@ -217,6 +218,13 @@ class Evaluation:
             self.finished = True
 
 
+def release_of(db, company, release):
+    """The release that was asked for, if it is this company's. Without one, None: the published one."""
+    if release is not None and not db.one("select 1 from release where company = %s and id = %s", company, release):
+        raise ValueError(f"{company} has no release {release}")
+    return release
+
+
 def bring_in(db, folder=None):
     entered, unreadable = experiments.bring_in(db, cost, folder)
     if entered:
@@ -227,7 +235,7 @@ def bring_in(db, folder=None):
 
 def show_history(db, company):
     for e in reversed(experiments.history(db, company)):
-        print(f"{e['id']:4} {e['started'].astimezone():%Y-%m-%d %H:%M} {e['good']:3} of {e['done']:3}  {e['model']}, cards {e['release'] or '?'}, program {e['code'] or '?'}"
+        print(f"{e['id']:4} {e['started'].astimezone():%Y-%m-%d %H:%M} {e['good']:3} of {e['done']:3}  {e['model']}, cards {e['release'] or '?'}{' (not published)' if e['unpublished'] else ''}, program {e['code'] or '?'}"
               + (f", about {e['cost']:.3f} $" if e["cost"] is not None else "") + (f"  {e['note']}" if e["note"] else ""))
 
 
@@ -238,6 +246,7 @@ def main():
     options.add_argument("--limit", type=int, help="only this many, spread over all of them")
     options.add_argument("--parallel", type=int, default=4, help="conversations at once; lower it if the provider complains")
     options.add_argument("--note", default="", help="what you are trying, to recognise it later")
+    options.add_argument("--release", type=int, help="the cards to test. Without it, the published ones")
     options.add_argument("--history", action="store_true")
     options.add_argument("--import", dest="folder", type=pathlib.Path)
     options = options.parse_args()
@@ -250,10 +259,10 @@ def main():
         show_history(db, options.company)
         return db.close()
     try:
-        run = Evaluation(db, options.company, options.only, options.limit, parallel=options.parallel, note=options.note)
+        run = Evaluation(db, options.company, options.only, options.limit, parallel=options.parallel, note=options.note, release=options.release)
     except ValueError as error:
         raise SystemExit(str(error))
-    print(f"{run.provider['provider']} {run.provider['model']}: {len(run.todo)} conversations")
+    print(f"{run.provider['provider']} {run.provider['model']}: {len(run.todo)} conversations with release {run.company.release}")
     run.run(lambda r: print(f"  {'WRONG' if r['problems'] else 'ok   '} {r['language']} {r['asked']}" + (f"\n        {'; '.join(r['problems'])}\n        It said: {r['reply']}" if r["problems"] else ""), flush=True))
     report = experiments.report(db, run.id)
     db.close()

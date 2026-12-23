@@ -79,15 +79,17 @@ class App:
         return {kind: kinds.count(kind) for kind in dict.fromkeys(kinds)}
 
     def tests(self, given):
-        """The history, newest first, and which one is running."""
-        return {"runs": experiments.history(self.db, given["company"]), "running": self.run.id if self.run and not self.run.finished else None}
+        """The history, newest first, which one is running, and the releases that can be tested: first the published one."""
+        releases = self.db.all("select id, note, loaded, active, activated from release where company = %s order by active desc, id desc", given["company"])
+        return {"releases": releases, "runs": experiments.history(self.db, given["company"]), "running": self.run.id if self.run and not self.run.finished else None}
 
     def test_run(self, given):
-        """Starts tests with the real model. `again` is an earlier one: only what failed in it."""
+        """Starts tests with the real model. `again` is an earlier one: only what failed in it. `release` says with which cards."""
         with self.starting:
             if self.run and not self.run.finished:
                 raise ValueError("Some tests are already running")
-            self.run = evaluate.Evaluation(self.db, given["company"], given.get("only"), given.get("limit"), given.get("again"), note=str(given.get("note") or "")[:200])
+            self.run = evaluate.Evaluation(self.db, given["company"], given.get("only"), given.get("limit"), given.get("again"), note=str(given.get("note") or "")[:200],
+                                           release=given.get("release"))
             threading.Thread(target=self.run.run, daemon=True).start()
         return {"id": self.run.id}
 

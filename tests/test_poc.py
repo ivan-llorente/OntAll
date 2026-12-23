@@ -4,7 +4,6 @@ import concurrent.futures
 import http.client
 import json
 import pathlib
-import sys
 import threading
 import time
 import uuid
@@ -12,47 +11,24 @@ import uuid
 import psycopg
 import pytest
 
-sys.path[:0] = [str(pathlib.Path(__file__).parent), str(pathlib.Path(__file__).parent.parent)]
-from scripted import Scripted  # noqa: E402
+from scripted import Scripted
 
-import evaluate  # noqa: E402
-import experiments  # noqa: E402
-import explain  # noqa: E402
-import server  # noqa: E402
-from assistant import db as database  # noqa: E402
-from assistant import knowledge, loading  # noqa: E402
-from assistant.chat import Conversation, start  # noqa: E402
-from assistant.db import Database, as_customer  # noqa: E402
-from assistant.guard import with_values  # noqa: E402
-from assistant.knowledge import Company, as_json  # noqa: E402
-from assistant.noticing import notice  # noqa: E402
-from assistant.systems import Systems  # noqa: E402
+import evaluate
+import experiments
+import explain
+import server
+from assistant import db as database
+from assistant import knowledge, loading
+from assistant.chat import Conversation, start
+from assistant.db import Database, as_customer
+from assistant.guard import with_values
+from assistant.knowledge import Company, as_json
+from assistant.noticing import notice
+from assistant.systems import Systems
 
 NAMES = loading.companies()
 CASES = [(c, case) for c in NAMES for case in loading.read(c, "cases")]
 QUESTIONS = [(c, q) for c in NAMES for q in loading.read(c, "questions")]
-
-
-@pytest.fixture(scope="session")
-def db():
-    db = Database()
-    db.prepare()
-    yield db
-    db.close()
-
-
-@pytest.fixture(scope="session")
-def companies(db):
-    """Loaded as releases of their own that are never active, so the tests do not touch what is in use."""
-    result = {}
-    for name in NAMES:
-        was = db.one("select id from release where company = %s and active", name)
-        release = loading.load(db, name, "tests")
-        with db.tx() as c:
-            loading.activate(c, name, was["id"]) if was else c.execute("update release set active = false where id = %s", (release,))
-        result[name] = Company(db, name, release)
-    yield result
-    db.run("delete from release where id = any(%s)", [c.release for c in result.values()])
 
 
 class Talk:
@@ -357,18 +333,13 @@ def test_with_too_many_topics_the_model_looks_them_up(bank, monkeypatch):
     assert not chat.systems.company.find_topics("ES", "customer", "the ' | & ! :*")
 
 
-def test_a_new_release_does_not_change_conversations_already_open(db, bank):
-    was, chat = db.one("select id from release where company = 'banco-alisio' and active"), bank("Hola", "Hola")
+def test_a_new_release_does_not_change_conversations_already_open(db, bank, published):
+    chat = bank("Hola", "Hola")
     chat.send("hola")
     new = loading.load(db, "banco-alisio", "tests")
-    try:
-        assert Company(db, "banco-alisio").release == new
-        with Conversation(db, chat.key, chat.model, notice=chat.notice) as c:
-            assert c.systems.company.release == chat.systems.company.release != new
-    finally:
-        with db.tx() as c:
-            loading.activate(c, "banco-alisio", was["id"]) if was else None
-        db.run("delete from release where id = %s", new)
+    assert Company(db, "banco-alisio").release == new
+    with Conversation(db, chat.key, chat.model, notice=chat.notice) as c:
+        assert c.systems.company.release == chat.systems.company.release != new
 
 
 def test_cards_with_problems_are_not_loaded(db, monkeypatch):
@@ -486,7 +457,6 @@ def test_the_reader_knows_the_signals_but_not_the_rules(companies):
 
 
 def test_the_page_runs_the_tests_and_repeats_only_what_failed(db, companies, monkeypatch):
-    monkeypatch.setattr(evaluate, "Company", lambda db, name: companies[name])
     monkeypatch.setenv("ANTHROPIC_API_KEY", "not-a-key")
     monkeypatch.setenv("MODEL_PROVIDER", "anthropic")
     monkeypatch.setenv("MODEL_ID", "claude-haiku-5-5")
@@ -499,7 +469,7 @@ def test_the_page_runs_the_tests_and_repeats_only_what_failed(db, companies, mon
     ids = []
 
     def run(**given):
-        key = app.test_run({"company": "tienda-marejada", **given})["id"]
+        key = app.test_run({"company": "tienda-marejada", "release": companies["tienda-marejada"].release, **given})["id"]
         ids.append(key)
         for _ in range(200):
             if app.run.finished:
@@ -582,7 +552,8 @@ def test_a_database_with_data_takes_the_migrations_and_loses_nothing(db):
     try:
         with old.tx() as c:
             c.execute(first.read_text(encoding="utf-8"))
-        release = loading.load(old, "tienda-marejada")
+            earlier, release = (c.execute("insert into release (company, active) values ('tienda-marejada', %s) returning id", (active,)).fetchone()["id"] for active in (False, True))
+            c.execute("insert into card (release, market, assistant, kind, id, department, body) values (%s, 'ES', 'customer', 'topic', 'x', 'x', '{}')", (release,))
         loading.seed(old, "tienda-marejada")
         count = "select (select count(*) from card) as cards, (select count(*) from thing) as things, (select max(id) from release) as release"
         before = old.one(count)
@@ -592,6 +563,7 @@ def test_a_database_with_data_takes_the_migrations_and_loses_nothing(db):
         assert all(done for _, done in old.migrations())
         assert old.one(count) == before and before["release"] == release and before["things"]
         assert old.one("select count(*) as n from experiment")["n"] == 0
+        assert {r["id"]: r["activated"] and r["activated"] == r["loaded"] for r in old.all("select * from release")} == {earlier: None, release: True}
     finally:
         old.close()
         with psycopg.connect(db.url, autocommit=True) as c:
