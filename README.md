@@ -41,7 +41,7 @@ What you write, the customer's invented data and the cards are sent to that prov
 - **Customer chat**: pick a customer, write or pick an example, and see on the right the topics opened, what code decided and the customer's data as it is now.
 - **Human agent**: the cases that the chat passed on, and an assistant to solve them.
 - **Tests**: runs the prepared tests with the real model, shows each reply with what happened inside, and keeps every run. You can repeat only what failed. It costs money; the price it shows is an estimate from your last run.
-- **How it works**: explains the design to somebody new. It is one file, `how-it-works.html`, that also opens on its own. Its data comes from the real cards and code: run `python explain.py` after changing them.
+- **How it works**: explains the design to somebody new, follows a request through every call to the model and every SQL statement, and compares it with a vector RAG that does the same. It is one file, `how-it-works.html`, that also opens on its own. Its data comes from the real cards and code: run `python explain.py` after changing them.
 
 ## Try this
 
@@ -109,7 +109,7 @@ About 390 actions per second, ten at a time. The texts are random words, so this
 | `assistant/systems.py` | Simulated systems of the company |
 | `assistant/db.py` | The connection, the customer's role, and where Strands saves conversations |
 | `server.py`, `page.html`, `how-it-works.html` | Local web page |
-| `explain.py` | Plays the messages of `how-it-works.html` and writes their data into it |
+| `explain.py` | Plays the messages of `how-it-works.html`, records each step and statement, and writes it into the page |
 | `evaluate.py` | The tests with a real model, for the page and for the terminal |
 
 ## Test it

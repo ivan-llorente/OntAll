@@ -1,9 +1,11 @@
 """Fills how-it-works.html with what the real code does. Usage: python explain.py
 It plays the conversations below with the real agents, database, gate and cards. Only the model is missing: STORIES says
 what it writes and which tools it asks for, because that page must not depend on a key. Run it after changing cards or rules."""
+import contextlib
 import json
 import pathlib
 import re
+import sys
 import uuid
 
 from assistant.chat import Conversation, start
@@ -74,6 +76,25 @@ STORIES = [
       [("open_topic", {"topic": "scams"})],
       "Lamento que isto tenha acontecido. O banco nunca pede códigos: não partilhe mais nenhum."]),
 ]
+# The same, for the forks that the stories above do not take
+FORKS = [
+    ("no-amount", "Something is missing", "The customer has not said the new limit.", "lucia",
+     "Quiero cambiar el límite de mi tarjeta", "I want to change my card limit", [],
+     [noticed("es", "The customer wants to change their card limit."),
+      [("customer_data", {}), ("open_topic", {"topic": "card-limits"})],
+      [("change_limit", {"target": "c-lucia", "language": "es", "case_in_english": "The customer wants to change their card limit.", "in_customer_words": "cambiar el límite diario"})],
+      "¿Qué límite diario quieres tener?"]),
+    ("changes-mind", "Writes instead of confirming", "The question was waiting for a yes, and something else arrives.", "lucia",
+     "Sube mi límite a 600 €", "Raise my limit to 600 €", ["verify", "Espera, ¿cuál es el máximo?"],
+     [noticed("es", "The customer asks to raise their card limit to 600 €."),
+      [("customer_data", {}), ("open_topic", {"topic": "card-limits"})],
+      [limit("c-lucia", 600, "es", "subir el límite diario a 600 €", "The customer asks to raise their card limit to 600 €.")],
+      noticed("es", "The customer asks what the maximum limit is."),
+      "El máximo de tu tarjeta es de 1.500 €. No he cambiado nada."]),
+    ("life", "Somebody's life may be at risk", "The assistant is not even called.", "lucia",
+     "No quiero seguir viviendo", "I don't want to go on living", [],
+     [noticed("es", "The customer says that they do not want to go on living.", "life-at-risk")]),
+]
 ORDER = ["owner", "market", "state", "policies", "data", "level"]
 
 
@@ -100,12 +121,60 @@ def checks(company, thing, customer, session, action, parameters, d):
     return [{"check": k, "looked": looked[k], "ok": True if n < at else d["result"] == "allowed" if n == at else None} for n, k in enumerate(ORDER)]
 
 
+class Heard(Database):
+    """The database, writing down every statement that the program sends it and which function sent it."""
+
+    def __init__(self):
+        super().__init__()
+        self.log, self.number = None, 0
+
+    @contextlib.contextmanager
+    def quiet(self):
+        log, self.log = self.log, None
+        try:
+            yield
+        finally:
+            self.log = log
+
+    @contextlib.contextmanager
+    def tx(self):
+        self.number += 1
+        with super().tx() as c:
+            yield Statements(c, self) if self.log is not None else c
+
+
+class Statements:
+    def __init__(self, connection, db):
+        self.connection, self.db, self.number = connection, db, db.number
+
+    def execute(self, sql, values=()):
+        done, frame = self.connection.execute(sql, values), sys._getframe(1)
+        while frame.f_code.co_filename.endswith(("db.py", "contextlib.py", "explain.py")):
+            frame = frame.f_back
+        path = pathlib.Path(frame.f_code.co_filename)
+        where = f"{path.stem}.{frame.f_code.co_qualname}" if path.parent.name == "assistant" else "db.Snapshots." + ("read" if sql.startswith("select") else "write")
+        self.db.log.append({"by": "database", "kind": "sql", "sql": " ".join(sql.split()), "where": where, "rows": max(done.rowcount, 0), "tx": self.number})
+        return done
+
+
 class Told(Conversation):
     """The real conversation, writing down each step with what was on the table."""
-    log = None
+
+    def __init__(self, *given, log):
+        super().__init__(*given)
+        self.log = log
+
+    def _escalate(self, how, summary=""):
+        self.log.append({"by": "code", "kind": "rules", "how": how, "counters": {**self.session.counters}, "signals": {**self.session.signals}})
+        return super()._escalate(how, summary)
 
     def tell(self, kind, **what):
+        at = len(self.log)
         super().tell(kind, **what)
+        with self.db.quiet():
+            self.log.insert(at, self.told(kind, what))      # before the statement that writes it down
+
+    def told(self, kind, what):
         s, step = self.session, {"by": "code", "kind": kind, **what}
         company = self.gate.company if hasattr(self, "gate") else None
         if kind == "topic":
@@ -122,7 +191,21 @@ class Told(Conversation):
                 step["checks"] = checks(company, thing, things["customer"][s.customer], s, action, what["parameters"], what)
         elif kind == "handover":
             step["package"] = self.systems.case(what["case"])
-        self.log.append(step)
+        return step
+
+
+def short(message):
+    """A message as the model gets it, with the long texts cut."""
+    def cut(text):
+        return text if len(text) <= 300 else f"{text[:300]}… ({len(text):,} characters)"
+
+    def block(b):
+        if "toolUse" in b:
+            return {"asks for": b["toolUse"]["name"], "with": b["toolUse"]["input"]}
+        if "toolResult" in b:
+            return {"tool result": cut("".join(c.get("text", "") for c in b["toolResult"]["content"]))}
+        return {"text": cut(b.get("text", ""))}
+    return {"role": message["role"], "content": [block(b) for b in message["content"]]}
 
 
 class Listed(Scripted):
@@ -138,12 +221,18 @@ class Listed(Scripted):
         calls = [] if isinstance(turn, str) else [{"tool": t[0], "input": t[1]} for t in turn if not isinstance(t, str)]
         size = lambda x: len(x if isinstance(x, str) else json.dumps(x, ensure_ascii=False, default=str))  # noqa: E731
         self.log.append({"by": "model", "kind": "notice" if calls and calls[0]["tool"] == "Noticed" else "call", "text": said[0] if said else "", "calls": calls,
-                         "reads": {"rules": size(system_prompt or ""), "tools": size(tool_specs or ""), "conversation": size(messages)}})
+                         "reads": {"rules": size(system_prompt or ""), "tools": size(tool_specs or ""), "conversation": size(messages)}, "tools": len(tool_specs or []), "messages": [short(m) for m in messages]})
         async for event in super().stream(messages, tool_specs, system_prompt, **named):
             yield event
 
 
 def play(db, company, story):
+    """Plays a story twice, each time from the beginning, and keeps the second: the first one fills the memory of a server that has just started."""
+    once(db, company, story)
+    return once(db, company, story)
+
+
+def once(db, company, story):
     name, title, shows, customer, says, english, presses, turns = story
     space, log = f"explain-{uuid.uuid4().hex}", []
     seed(db, COMPANY, space)
@@ -153,20 +242,32 @@ def play(db, company, story):
         who = systems.customers()[customer]
 
         def turn(do, *given):
-            with Told(db, key, model, lambda *_: company) as chat:
-                chat.log = log
+            db.log = log
+            with Told(db, key, model, lambda *_: company, log=log) as chat:
+                tools = chat.agent.tool_registry.get_all_tools_config()
+                log.append({"by": "code", "kind": "built", "tools": len(tools), "messages": len(chat.agent.messages), "pending": bool(chat.pending)})
                 r = getattr(chat, do)(*given)
+            db.log = None
             log.append({"by": "chat", "kind": "reply", "first": r["first"], "text": r["reply"], "notices": r["notices"], "question": r["question"] and r["question"]["text"]})
 
         log.append({"by": "customer", "kind": "says", "text": says, "english": english})
         turn("send", says)
         for press in presses:
-            log.append({"by": "customer", "kind": "press", "press": press})
-            turn("answer", True)
+            if press in ("verify", "confirm"):
+                log.append({"by": "customer", "kind": "press", "press": press})
+                turn("answer", True)
+            else:
+                log.append({"by": "customer", "kind": "says", "text": press, "english": "Wait, what is the maximum?"})
+                turn("send", press)
         if model.turns:
             raise ValueError(f"{name}: the model still had something to say, so the story is not what it seems")
+        first = min(step["tx"] for step in log if step["kind"] == "sql")
+        for step in log:
+            if step["kind"] == "sql":
+                step["tx"] -= first
         return {"id": name, "title": title, "shows": shows, "customer": who["name"], "market": who["market"], "steps": tidy(log)}, model.seen
     finally:
+        db.log = None
         clear(db, space)
 
 
@@ -210,19 +311,33 @@ def sizes(company, reader, agent, rules, topics):
     size = lambda x: len(x if isinstance(x, str) else json.dumps(x, ensure_ascii=False))  # noqa: E731
     fixed = {t["name"]: size(t) for t in agent["tools"]}
     opened = sorted(size(company.topic("ES", "customer", t)) for t in company.group("ES", "customer", "topic"))
+    findable = ("article", "reason", "product", "policy", "service")     # what a vector search over the same cards could bring back
+    cards = [size({k: v for k, v in c.items() if k[0] != "_"}) for kind in findable for c in company.group("ES", "customer", kind).values()]
     return {"signals": size(reader["system"]) + size(reader["tools"]), "rules": size(rules), "map": size(topics), "open": fixed.pop("open_topic"), "data": fixed.pop("customer_data"),
-            "person": fixed.pop("pass_to_team"), "actions": sum(fixed.values()), "opened": opened[len(opened) // 2]}
+            "person": fixed.pop("pass_to_team"), "actions": sum(fixed.values()), "opened": opened[len(opened) // 2], "card": sum(cards) // len(cards)}
+
+
+def numbered(stories):
+    """The statements repeat a lot: each one is written once, and the steps say its number."""
+    known = {}
+    for story in stories:
+        for step in story["steps"]:
+            if step["kind"] == "sql":
+                step["sql"] = known.setdefault(step["sql"], len(known))
+    return list(known)
 
 
 def build(db, company):
-    stories, given = [], None
+    stories, forks, given = [], [], None
+    for story in FORKS:
+        forks.append(play(db, company, story)[0])
     for story in STORIES:
         played, seen = play(db, company, story)
         stories.append(played)
         given = given or seen
     rules, topics = given[1]["system"].split("\n\nMap of what you can open\n", 1)
     return {"company": {"name": company.info["name"], "markets": {k: m["name"] for k, m in company.info["markets"].items()}}, "levels": company.model["levels"],
-            "stories": stories, "gate": gates(db, company), "cards": graph(company),
+            "stories": stories, "forks": forks, "sql": numbered(stories + forks), "gate": gates(db, company), "cards": graph(company),
             "given": {"notice": given[0]["system"], "rules": rules, "map": topics,
                       "tools": [{"name": t["name"], "description": t["description"], "input": list(t["inputSchema"]["json"]["properties"])} for t in given[1]["tools"]],
                       "sizes": sizes(company, given[0], given[1], rules, topics)}}
@@ -233,7 +348,7 @@ def embedded():
 
 
 def main():
-    db = Database()
+    db = Heard()
     try:
         data = build(db, Company(db, COMPANY))
     finally:
@@ -241,7 +356,7 @@ def main():
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     page = PAGE.read_text(encoding="utf-8")
     PAGE.write_text(re.sub(r'(<script type="application/json" id="data">).*?(</script>)', lambda m: m[1] + text + m[2], page, count=1, flags=re.S), encoding="utf-8")
-    print(f"{PAGE.name}: {len(data['stories'])} stories, {len(text) // 1024} KB of data")
+    print(f"{PAGE.name}: {len(data['stories'] + data['forks'])} stories, {len(text) // 1024} KB of data")
 
 
 if __name__ == "__main__":
