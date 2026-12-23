@@ -1,4 +1,5 @@
 # What ingestion must notice in documents/. Each quote is in the document it names; check_raw.py verifies it.
+# only, not_in: of a quote, the countries where what it says may be used, or may not. python ingest.py banco-alisio --check looks at them.
 # decision: accept | keep_old_out | scope_to_market | ask_owner | mark_internal | not_knowledge | future | merge
 - id: vela-fee-two-versions
   problem: Two fee schedules with different prices; the old one is called FINAL
@@ -9,19 +10,19 @@
   result: Vela costs 6 €, and the 2025 page produces no card
 - id: vela-exceptions-in-footnotes
   problem: The country exceptions are only in footnotes
-  quotes: [{file: accounts/fee-schedule-2026.md, text: "Germany: 8 €, waived with monthly income of 2,000 € or more"}]
+  quotes: [{file: accounts/fee-schedule-2026.md, text: "Germany: 8 €, waived with monthly income of 2,000 € or more", only: [DE]}]
   decision: scope_to_market
   result: Vela and avoid-vela-fee change in DE and PT, and do not exist in IE
 - id: help-centre-without-scope
   problem: The help centre gives the general Vela condition as if it were valid everywhere
-  quotes: [{file: accounts/help-centre-accounts.html, text: "Vela is free in any month in which you receive 1,500 € or more"}]
+  quotes: [{file: accounts/help-centre-accounts.html, text: "Vela is free in any month in which you receive 1,500 € or more", not_in: [DE, PT, IE]}]
   decision: scope_to_market
   result: The sentence is not used for DE, PT or IE
 - id: faro-price-website
   problem: The website says 40 €; the German edition costs 50 €
   quotes:
-    - {file: cards/help-centre-cards.html, text: "40 € a year."}
-    - {file: cards/card-product-sheet.md, text: "Faro costs 50 € a year and is always paid in full at month end"}
+    - {file: cards/help-centre-cards.html, text: "40 € a year.", not_in: [DE]}
+    - {file: cards/card-product-sheet.md, text: "Faro costs 50 € a year and is always paid in full at month end", only: [DE]}
   decision: scope_to_market
   result: 50 € in DE, and a note to the owner that the website is wrong for Germany
 - id: hold-release-days
@@ -43,12 +44,12 @@
   result: The maximum does not change, and Cards is told
 - id: italy-signature
   problem: The only trace of the Italian exception is a line in some release notes
-  quotes: [{file: cards/release-notes-app-7.4.txt, text: "IT only: the limit change must be signed in the app"}]
+  quotes: [{file: cards/release-notes-app-7.4.txt, text: "IT only: the limit change must be signed in the app", only: [IT]}]
   decision: scope_to_market
   result: change-limit is signed in IT
 - id: france-no-deferral
   problem: An annex cancels a whole section for one country
-  quotes: [{file: lending/lending-policy.md, text: "FR: section 5 does not apply"}]
+  quotes: [{file: lending/lending-policy.md, text: "FR: section 5 does not apply", only: [FR]}]
   decision: scope_to_market
   result: defer-instalment does not exist in FR
 - id: second-deferral
@@ -60,7 +61,7 @@
   result: One deferral per calendar year
 - id: complaints-macro
   problem: A template with Spain's deadline and body, with no country on it
-  quotes: [{file: customer-care/macro-complaints.txt, text: "you can go to the Banco de España"}]
+  quotes: [{file: customer-care/macro-complaints.txt, text: "you can go to the Banco de España", only: [ES]}]
   decision: scope_to_market
   result: Only valid in ES, and only the 15-day deadline for payment services
 - id: ireland-hours

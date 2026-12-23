@@ -363,6 +363,11 @@ def _html(out, content):
 
 # ---- Messages
 
+def _body(part):
+    """Its text. A message that does not say how it is written is read like any other file, or its accents and its € would be lost."""
+    return part.get_content() if part.get_content_charset() else _decoded(part.get_payload(decode=True) or b"")
+
+
 def _eml(out, content):
     message = email.message_from_bytes(content, policy=email.policy.default)
     if not message.keys():
@@ -373,12 +378,12 @@ def _eml(out, content):
     body = message.get_body(("plain", "html"))
     if body is not None and body.get_content_type() == "text/html":
         inside = Found()
-        _html(inside, body.get_content().encode())
+        _html(inside, _body(body).encode())
         out.notices += inside.notices
         for p in inside.passages:
             out.add("row" if p["kind"] == "row" else "message", p["text"], p["cells"], **who)
     elif body is not None:
-        _text(out, body.get_content(), "message", **who)
+        _text(out, _body(body), "message", **who)
     if attached := len(list(message.iter_attachments())):
         out.notices.append(f"It has {_many(attached, 'attachment')}, not read. Load them apart.")
 

@@ -47,7 +47,7 @@ class App:
 
     def info(self, _):
         result, settings = {}, check.read(FOLDER / "settings.yaml")
-        for row in self.db.all("select company from release where active order by company"):
+        for row in self.db.all("select company from release where active and company not like '%%~check' order by company"):
             systems = self.systems(row["company"])
             c, markets = systems.company, systems.company.info["markets"]
             persons = {r["human_agent"]: r["name"] for r in self.db.all("select human_agent, name from person where company = %s and active and human_agent is not null", row["company"])}

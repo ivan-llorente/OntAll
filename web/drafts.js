@@ -352,6 +352,14 @@ async function edit(box, desk, id) {
       make("div", "row", button("Remove it anyway", () => act("remove", { kind: p.kind, card: p.id, sure: true }), "danger"), button("Keep it", () => paintTop())));
     panel.tabIndex = -1; top.replaceChildren(panel); panel.focus(); say("Something needs it"); return true;
   }
+  function saysPanel() {      // the passages from which the piece was written, if it came out of the documents
+    const box = make("section", "panel"), p = data.piece; box.hidden = true;
+    call("extract_passages", { draft: id, kind: p.kind, card: p.id }).then(({ passages }) => {
+      if (!passages.length) return;
+      box.append(make("h2", "", "What the documents say"), ...passages.map(x => make("div", "from", make("p", "said-text", x.text), make("p", "note small", link(x.name, address(`/sources/${x.source}`)))))); box.hidden = false;
+    }, () => {});
+    return box;
+  }
   function seesPanel() {
     const box = make("section", "panel");
     watch.push(() => {
@@ -433,7 +441,7 @@ async function edit(box, desk, id) {
         else main.append(make("section", "panel", make("h2", "", p.kind === "article" ? "The article" : "What it says"), ...p.fields.map(f => field(p, f, body, p.can.common)), about(p, "")));
         if (p.kind !== "topic" && p.written_here) main.append(countries(p));
       }
-      side.append(...draftPanel(), seesPanel());
+      side.append(saysPanel(), ...draftPanel(), seesPanel());
     } else side.append(...draftPanel());
     main.append(test.node, sign.node);
     refresh(); if (clash) conflict();
