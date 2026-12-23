@@ -77,7 +77,7 @@ The cards' `escalations` say when to offer a person and when to pass the convers
 
 ## What the database adds
 
-- **Releases.** `load.py` checks the cards and publishes them all at once, or none. `python load.py banco-alisio --use 1` goes back. An open conversation keeps the release it began with.
+- **Releases.** `load.py` checks the cards and publishes them all at once, or none. `python load.py banco-alisio --use 1` goes back. With `--draft` it builds one that customers do not get, so that it can be tested first. An open conversation keeps the release it began with.
 - **Each reader has its own rows.** Every card is saved as each assistant sees it in each market. Internal content is not in the rows of the customer's assistant.
 - **Other customers are out of reach.** Reading and changing data happens under a role that only sees the customer of the conversation (row level security). It is not up to the model, nor to our queries.
 - **Safe actions.** Data is locked, the gate checks it again, and it changes, all in one transaction. The same action sent twice runs once.
@@ -85,7 +85,10 @@ The cards' `escalations` say when to offer a person and when to pass the convers
 - **Room to grow.** Above `INDEX_LIMIT` topics, the prompt lists only the teams and the agent gets `find_topics`. It searches names and questions of topics to know which one to open. It is still not RAG: no loose fragments reach the model, only whole topics with their rules.
 
 ```bash
-python load.py --list                     # what is loaded
+python load.py --list                     # what is loaded: * is what customers use, test what they never had
+python load.py banco-alisio --draft       # builds a release to test. Then: evaluate.py --release N, or Cards in Experiments
+python load.py banco-alisio --use 7       # publishes it, or goes back to an earlier one
+python load.py banco-alisio --delete 7    # deletes one that nobody uses
 python measure.py 10000 100000            # speed with invented topics; no key, no cost
 docker compose exec db psql -U assistant  # look inside
 docker compose down                       # stop it; add -v to delete the data too
@@ -95,7 +98,7 @@ docker compose down                       # stop it; add -v to delete the data t
 
 The tables are made by the files in `migrations/`, plain SQL with a number, as in Flyway. [yoyo](https://ollycope.com/software/yoyo/latest/) runs the ones a database lacks, each in a transaction, and notes them in the database itself. `server.py`, `load.py` and `evaluate.py` do it when they start.
 
-To change something, add `0003.what-it-does.sql`, beginning with `-- depends: 0002.experiments`. Never edit a file that has already run somewhere: it would not run again, and nothing would warn you. The contents, that is the cards, do not go here: they come in with `load.py`, as releases.
+To change something, add `0004.what-it-does.sql`, beginning with `-- depends: 0003.releases-to-test`. Never edit a file that has already run somewhere: it would not run again, and nothing would warn you. The contents, that is the cards, do not go here: they come in with `load.py`, as releases.
 
 ```bash
 python migrate.py --list                  # what this database has and what it lacks
@@ -142,6 +145,7 @@ python evaluate.py                        # all the bank's questions, cases and 
 python evaluate.py --only conversations   # only whether a person comes in when it should
 python evaluate.py tienda-marejada        # the small shop
 python evaluate.py --note "shorter map"    # with a note, to recognise it in the history
+python evaluate.py --release 7             # with cards that are not published yet
 python evaluate.py --history              # what has been run, at no cost
 ```
 

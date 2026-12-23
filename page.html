@@ -81,6 +81,7 @@ summary{cursor:pointer;font-weight:600;font-size:14px}pre{white-space:pre-wrap;o
   <p>They run the prepared questions, requests and conversations, and check them with fixed rules: the right topic, the figure for that market and not another's, the action that should come out, and the language. They do not judge whether the text sounds natural, so read the replies.</p>
   <p class="note" id="price"></p>
   <label class="wide">What are you trying? <input id="note" maxlength="200" placeholder="For example: shorter answers"></label>
+  <label class="wide">Cards <select id="release"></select></label>
   <div class="row" id="sets"></div>
   <h2>History</h2>
   <p class="note" id="no-history">Nothing yet. Each run is kept here with its model, its cards and its version of the program.</p>
@@ -188,12 +189,15 @@ function say(text) {
 
 // ---- Experiments: the tests with the real model and their history
 const SETS = { questions: "Questions", cases: "Requests to act", conversations: "When a person comes in" };
-let runs = [], running = null, shown = null, against = null, other = null;     // the history, the id of the open one, the id and the report of the one it is compared with
+let runs = [], releases = [], running = null, shown = null, against = null, other = null;     // the history, the id of the open one, the id and the report of the one it is compared with
 const ran = r => r.chosen.again ? `What failed in ${r.chosen.again}` : r.source ? "From a file" : [SETS[r.chosen.only] || (r.chosen.limit ? "" : "Everything"), r.chosen.limit ? `${r.chosen.only ? "some" : "Short test"}` : ""].filter(Boolean).join(", ");
 const when = r => new Date(r.started).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
-const cards = r => r.release ? `Release ${r.release}${r.release_note ? `, ${r.release_note}` : ""}` : "Not known";
+const cards = r => r.release ? `Release ${r.release}${r.unpublished ? ", not published" : ""}${r.release_note ? `, ${r.release_note}` : ""}` : "Not known";
 async function loadTests(id) {
   const found = await api("tests"), sets = company().tests, all = Object.values(sets).reduce((a, b) => a + b, 0); ({ runs, running } = found);
+  const old = releases.find(r => r.active), follow = !old || $("release").value === String(old.id); releases = found.releases;     // whoever had the published one chosen keeps the published one
+  options($("release"), releases.map(r => [String(r.id), r.active ? `Published, release ${r.id}` : [`Release ${r.id}`, r.activated ? "" : "not published", when({ started: r.loaded }), r.note].filter(Boolean).join(", ")]));
+  if (follow && releases.length) $("release").value = String(releases[0].id);
   shown = id || shown || running || runs[0]?.id || null;
   const known = runs.find(r => r.model === info.model.model && r.cost && r.done), each = known && known.cost / known.done;
   const price = n => each ? `, about ${dollars(each * n)}` : "";
@@ -212,7 +216,7 @@ function paintHistory() {
 }
 async function begin(body) {
   for (const b of document.querySelectorAll("#sets button, #failed")) b.disabled = true;
-  try { const { id } = await api("test_run", { note: $("note").value.trim(), ...body }); $("note").value = ""; against = other = null; history.pushState(null, "", `/experiments/${id}`); await loadTests(id); } catch (e) { $("score").textContent = ""; $("about").textContent = e.message; }
+  try { const { id } = await api("test_run", { release: +$("release").value || null, note: $("note").value.trim(), ...body }); $("note").value = ""; against = other = null; history.pushState(null, "", `/experiments/${id}`); await loadTests(id); } catch (e) { await loadTests().catch(() => {}); $("score").textContent = ""; $("about").textContent = e.message; }
 }
 async function loadReport() {
   const turn = ++opened, was = report?.running && report.id === shown, r = shown ? await api("test_report", { id: shown }) : null;
@@ -241,7 +245,7 @@ function paintReport() {
   $("progress").hidden = !r?.running; if (r?.running) { $("progress").max = r.planned; $("progress").value = n; }
   $("about").textContent = !r ? "" : [r.running ? `${n} of ${r.planned} done` : n < r.planned ? `Stopped after ${n} of ${r.planned}` : "", when(r), ran(r), r.model, `Cards: ${cards(r).toLowerCase()}`, `Program: ${r.code || "not known"}`, r.used?.calls ? `${r.used.calls} calls to the model` : "", r.cost ? `about ${dollars(r.cost)}` : ""].filter(Boolean).join(" · ");
   $("save").hidden = !n || r.running; $("l-only").hidden = !bad; $("l-changed").hidden = !before.size;
-  $("failed").hidden = !bad || r.running; $("failed").disabled = !info.model.ready; $("failed").textContent = `Run only what failed (${bad})`;
+  $("failed").hidden = !bad || r.running; $("failed").disabled = !info.model.ready; $("failed").textContent = `Run only what failed (${bad}) with release ${$("release").value}`;
   $("versus").replaceChildren(); if (before.size) {
     const count = k => r.results.filter(x => change(x) === k).length, apart = r.results.length + other.results.length - 2 * before.size;
     const differs = [["model", other.model, r.model], ["cards", cards(other).toLowerCase(), cards(r).toLowerCase()], ["program", other.code || "not known", r.code || "not known"]].filter(([, a, b]) => a !== b).map(([k, a, b]) => `${k}, from ${a} to ${b}`);
@@ -258,7 +262,7 @@ function paintReport() {
   }));
   if (r && n && !rows.length) $("rows").append(make("p", "note", "Nothing to show with these filters."));
 }
-$("only").onchange = $("changed").onchange = paintReport;
+$("only").onchange = $("changed").onchange = $("release").onchange = paintReport;
 $("against").onchange = async () => { against = +$("against").value || null; const turn = opened; other = against ? await api("test_report", { id: against }) : null; if (turn === opened) paintReport(); };
 $("failed").onclick = () => begin({ again: shown });
 $("save").onclick = () => { const a = make("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(report, null, 1)], { type: "application/json" })); a.download = `experiment-${shown}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
@@ -287,7 +291,7 @@ async function choose() {
 }
 for (const a of document.querySelectorAll("nav a")) a.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); visit(a.getAttribute("href")); };
 onpopstate = show_page;
-$("company").onchange = () => { shown = against = other = report = null; if (view === "tests") history.replaceState(null, "", "/experiments"); choose(); }; $("agent").onchange = $("case").onchange = $("again").onclick = () => fresh();
+$("company").onchange = () => { shown = against = other = report = null; releases = []; if (view === "tests") history.replaceState(null, "", "/experiments"); choose(); }; $("agent").onchange = $("case").onchange = $("again").onclick = () => fresh();
 $("reset").onclick = async () => { await api("reset"); await loadCases(); fresh("Customers' data is back to the beginning and the cases are gone."); };
 $("form").onsubmit = e => { e.preventDefault(); say($("text").value); };
 $("text").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); } };
