@@ -1,0 +1,171 @@
+"""Who uses the console and what each one may do. The sign-in is simulated; the permissions are not."""
+import dataclasses
+
+from assistant.db import as_jsonb
+from assistant.loading import read
+
+from .errors import NotAllowed
+
+# What each permission allows, and with what limits of its own. Departments, markets, kinds of piece and languages come from the
+# person's permission. "any department": the permission's departments do not count for that verb. A list: only those kinds of piece.
+ANY = "any department"
+KEYS = {
+    "owner": {"read": ANY, "propose": ANY, "add_source": None, "sign_as_owner": None, "stop": None, "resume": None},
+    "market": {"read": ANY, "propose": None, "sign_as_market": None, "stop": None, "resume": None},
+    "risk": {"read": ANY, "propose": ["policy"], "change_settings": None, "sign_as_risk": None, "stop": None, "resume": None, "see_conversation": None},
+    "quality": {"read": ANY, "propose": None, "sign_test": None, "see_conversation": None},
+    "actions": {"read": ANY, "propose": ["autonomy"], "sign_as_actions": None, "move_phase": None, "stop": ["action"], "resume": ["action"]},
+    "access": {"read": ANY, "give_access": None, "add_source": None},
+    "audit": {"read": ANY, "see_conversation": None, "export": None},
+    "care": {"read": ANY, "handle_case": None, "see_conversation": None},
+    # The four functions, which are added to a person
+    "on_call": {"read": ANY, "stop": None},
+    "second_signer": {"read": ANY, "sign_second": None},
+    "language_reviewer": {"read": ANY, "sign_language": None},
+    "supervisor": {"read": ANY},
+}
+VERBS = {verb for verbs in KEYS.values() for verb in verbs}
+NO = "You do not have permission to do this. Ask the access administrator."
+
+
+@dataclasses.dataclass(frozen=True)
+class Person:
+    company: str
+    id: str
+    name: str
+    active: bool
+    human_agent: str | None
+    responsible: str | None
+    permissions: tuple      # only those that count today
+
+
+def person(db, company, id):
+    """The person with today's permissions, or nothing. Today is the database's, which is also the one that dates each permission."""
+    row = db.one("select company, id, name, active, human_agent, responsible from person where company = %s and id = %s", company, id)
+    if not row:
+        return None
+    permissions = db.all("""select key, departments, markets, kinds, languages, from_date, until_date, deputy_of from permission
+                            where company = %s and person = %s and from_date <= current_date and (until_date is null or until_date >= current_date) order by id""", company, id)
+    # Whoever audits changes nothing, whatever else they were given
+    return Person(**row, permissions=tuple([p for p in permissions if p["key"] == "audit"] or permissions))
+
+
+def may(person, verb, department=None, market=None, kind=None, language=None):
+    """Whether they may do it there. What is not said counts as all of it: somebody limited to Portugal may not change
+    what has no market, because it is every country's. To know if they may do it in some place, use `somewhere`."""
+    asked = {"departments": department, "markets": market, "kinds": kind, "languages": language}
+    for p in _that_give(person, verb):
+        limit = KEYS[p["key"]][verb]
+        if isinstance(limit, list) and kind not in limit:
+            continue
+        if verb == "read" or all(not p[scope] or value in p[scope] or (scope == "departments" and limit == ANY) for scope, value in asked.items()):
+            return True
+    return False
+
+
+def somewhere(person, verb):
+    """Whether they may do it in at least one place. It is for showing a page, never for allowing a change."""
+    return bool(_that_give(person, verb))
+
+
+def _that_give(person, verb):
+    if verb not in VERBS:
+        raise ValueError(f"There is no permission to {verb}")
+    return [p for p in person.permissions if verb in KEYS[p["key"]]] if person.active else []
+
+
+def need(person, verb, department=None, market=None, kind=None, language=None):
+    if not may(person, verb, department, market, kind, language):
+        raise NotAllowed(NO)
+
+
+def note(c, company, person, what, kind, id, body=None):
+    """Writes in the record, inside the caller's transaction. `what` is what the person did, as the console will say it: "signed a change"."""
+    c.execute("insert into record (company, person, what, about_kind, about_id, body) values (%s, %s, %s, %s, %s, %s)",
+              (company, person.id, what, kind, str(id), as_jsonb(body or {})))
+
+
+def seed(db, company):
+    """The invented people of the company's folder, only if it has nobody. Returns how many came in."""
+    people = read(company, "people", missing={})
+    with db.tx() as c:
+        c.execute("select pg_advisory_xact_lock(7263, hashtext(%s))", (company,))     # two at once take turns
+        if not people or c.execute("select 1 from person where company = %s limit 1", (company,)).fetchone():
+            return 0
+        with c.cursor() as cur:
+            cur.executemany("insert into person (company, id, name, human_agent, responsible) values (%s, %s, %s, %s, %s)",
+                            [(company, k, p["name"], p.get("human_agent"), p.get("responsible")) for k, p in people.items()])
+            cur.executemany("""insert into permission (company, person, key, departments, markets, languages, given_by, deputy_of)
+                               values (%s, %s, %s, %s, %s, %s, 'load.py', %s)""",
+                            [(company, k, x["key"], x.get("departments", []), x.get("markets", []), x.get("languages", []), x.get("deputy_of"))
+                             for k, p in people.items() for x in p["permissions"]])
+            # Databases seeded before there were people lack some human agents. Those already there stay as they are
+            agents = read(company, "state")["agent"]
+            cur.executemany("insert into human_agent values (%s, %s, %s) on conflict do nothing",
+                            [(company, p["human_agent"], as_jsonb(agents[p["human_agent"]])) for p in people.values() if "human_agent" in p])
+    return len(people)
+
+
+# ---- In plain words
+
+def listed(names):
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+
+
+def role(person, names):
+    """One line for the bar: the first of their permissions, in the order of KEYS. `names` are those of departments, markets and languages."""
+    keys = [k for k in KEYS if k in {p["key"] for p in person.permissions}]
+    if not keys:
+        return "No permissions now"
+    mine = [p for p in person.permissions if p["key"] == keys[0]]
+
+    def of(scope, everything):
+        return listed(list(dict.fromkeys(names[scope].get(x, x) for p in mine for x in p[scope]))) if all(p[scope] for p in mine) else everything
+
+    markets = of("markets", "all countries")
+    return {"owner": f"Head of {of('departments', 'every department')}", "market": f"Market reviewer, {markets}", "risk": "Risk and compliance", "quality": "Quality",
+            "actions": "Owner of actions", "access": "Access administrator", "audit": "Independent control",
+            "care": f"{'Supervisor' if 'supervisor' in keys else 'Human agent'}, {markets}", "on_call": "On call", "second_signer": "Second signer",
+            "language_reviewer": f"Language reviewer, {of('languages', 'all languages')}", "supervisor": f"Supervisor, {markets}"}[keys[0]]
+
+
+SAYS = {     # {of}: the departments. {there}: departments and markets, or nothing if there is no limit
+    "owner": "You can propose changes to any piece and sign those of {of}. You can stop a piece of {of} and add its sources.",
+    "market": "You can propose and sign what affects {markets}, and stop a piece there.",
+    "risk": "You can propose policies and settings, and sign policies, actions and settings{there}. You can stop a piece{there}.",
+    "quality": "You can read everything, with customers' data masked, propose changes to any piece and sign how a test is written. You never sign a piece.",
+    "actions": "You can propose how much the assistant does by itself{there}, and sign it when somebody else wrote it. You can move approved phases on and stop an action.",
+    "access": "You can give and remove permissions, with the agreement of whoever is responsible, and add sources. You never sign a piece.",
+    "audit": "You can read everything, with customers' data masked, and export it. You cannot change anything.",
+    "care": "You can handle the cases{there} and report a fault.",
+    "on_call": "You can stop any piece or action{there} in an emergency, and sign when an earlier version is restored.",
+    "second_signer": "You can give the second signature that some actions on a customer's data need{there}.",
+    "language_reviewer": "You can review the texts in {languages}.",
+    "supervisor": "You supervise the cases{there}.",
+}
+
+
+def in_words(person, names, people):
+    """What they can do, a sentence for each permission. `people` are the names of the others, for whoever covers one."""
+    groups = {}     # the same permission in two departments is one sentence
+    for p in person.permissions:
+        same = groups.setdefault((p["key"], *map(tuple, (p["markets"], p["kinds"], p["languages"])), p["until_date"], not p["departments"]), {"departments": [], "covers": []})
+        same["departments"] += [x for x in p["departments"] if x not in same["departments"]]
+        same["covers"] += [(p["deputy_of"], p["departments"])] if p["deputy_of"] else []
+
+    def named(scope, ids, everything):
+        return listed([names[scope].get(x, x) for x in ids]) if ids else everything
+
+    result = []
+    for (key, markets, kinds, languages, until, _), same in groups.items():
+        places = [named(scope, ids, "") for scope, ids in (("departments", same["departments"]), ("markets", markets)) if ids]
+        says = SAYS[key].format(of=named("departments", same["departments"], "every department"), markets=named("markets", markets, "every country"),
+                                languages=named("languages", languages, "every language"), there=f" in {', '.join(places)}" if places else "")
+        if kinds:
+            says += f" Only for: {listed(list(kinds))}."
+        for who, where in same["covers"]:
+            says += f" You cover {people.get(who, who)}{f' in {named('departments', where, '')}' if where else ''}."
+        if until:
+            says += f" Until {until.day} {until:%B %Y}, that day included."
+        result.append(says)
+    return result

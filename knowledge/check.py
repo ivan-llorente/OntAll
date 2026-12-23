@@ -9,7 +9,7 @@ import yaml
 
 PLURAL = {"concept": "concepts", "topic": "topics", "product": "products", "service": "services", "reason": "reasons", "article": "articles",
           "procedure": "procedures", "policy": "policies", "action": "actions", "escalation": "escalations"}
-NOT_CARDS = {"company.yaml", "languages.yaml", "state.yaml", "cases.yaml", "questions.yaml", "conversations.yaml"}
+NOT_CARDS = {"company.yaml", "languages.yaml", "state.yaml", "cases.yaml", "questions.yaml", "conversations.yaml", "people.yaml"}
 MARKET_FIELDS = {"markets", "by_market", "needs_market_answer", "source"}
 HOUSEKEEPING = {"id", "_dep"} | MARKET_FIELDS
 

@@ -44,6 +44,7 @@ What you write, the customer's invented data and the cards are sent to that prov
 - **Human agent**: the cases that the chat passed on, and an assistant to solve them.
 - **Experiments**: runs the prepared tests with the real model, shows each reply with what happened inside, and keeps the history of every run to compare them. You can repeat only what failed. It costs money; the price it shows is an estimate from your last run.
 - **How it works**: explains the design to somebody new, follows a request through every call to the model and every SQL statement, and compares it with a vector RAG that does the same. It is one file, `how-it-works.html`, that also opens on its own. Its data comes from the real cards and code: run `python explain.py` after changing them.
+- **Console** (`/console`): the place where the company's people will bring in, change, sign and watch the knowledge. For now it has the frame, the people and what each one may do. The sign-in is simulated: you pick who you are. The invented people are in `knowledge/<company>/people.yaml`.
 
 Each one has its own address, such as `/experiments/12`, and the menu at the top goes from one to another. A chat is still there when you come back.
 
@@ -98,7 +99,7 @@ docker compose down                       # stop it; add -v to delete the data t
 
 The tables are made by the files in `migrations/`, plain SQL with a number, as in Flyway. [yoyo](https://ollycope.com/software/yoyo/latest/) runs the ones a database lacks, each in a transaction, and notes them in the database itself. `server.py`, `load.py` and `evaluate.py` do it when they start.
 
-To change something, add `0004.what-it-does.sql`, beginning with `-- depends: 0003.releases-to-test`. Never edit a file that has already run somewhere: it would not run again, and nothing would warn you. The contents, that is the cards, do not go here: they come in with `load.py`, as releases.
+To change something, add `0005.what-it-does.sql`, beginning with `-- depends: 0004.people`. Never edit a file that has already run somewhere: it would not run again, and nothing would warn you. The contents, that is the cards, do not go here: they come in with `load.py`, as releases.
 
 ```bash
 python migrate.py --list                  # what this database has and what it lacks
@@ -129,6 +130,8 @@ About 390 actions per second, ten at a time. The texts are random words, so this
 | `assistant/chat.py` | One turn of a conversation, with its pauses |
 | `assistant/systems.py` | Simulated systems of the company |
 | `assistant/db.py` | The connection, the customer's role, and where Strands saves conversations |
+| `desk/` | The console's side of the server: `people.py` has the people, their permissions and the record of what they do, and `api.py` what the page can ask for |
+| `web/console/` | The console's pages, in plain JavaScript |
 | `server.py`, `page.html`, `how-it-works.html` | Local web page |
 | `explain.py` | Plays the messages of `how-it-works.html`, records each step and statement, and writes it into the page |
 | `evaluate.py` | The tests with a real model, for the page and for the terminal |
@@ -162,7 +165,7 @@ Loading cards and "Reset data" do not touch the history. Deleting the Docker vol
 ## Not here
 
 - Loading unstructured documents. The cards are already written.
-- Real sign-in and identity checks. You choose the customer in a list, and a button imitates the app.
+- Real sign-in and identity checks. You choose the customer, or the person of the console, in a list, and a button imitates the app.
 - Real company systems, or what publishing needs: users, encryption, backups, how long data is kept. The page only answers on your own computer.
 - Editing cards from the page. They change in `knowledge/` and are loaded again.
 - Review of the escalation rules by people who know about vulnerable customers and fraud.

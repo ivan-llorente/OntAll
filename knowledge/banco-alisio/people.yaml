@@ -1,0 +1,31 @@
+# Invented people who use the console. Not ontology: a real company would take them from its directory.
+# load.py brings them in only if the company has nobody yet. No department, country or Risk may depend on one person, because nobody signs what they wrote.
+# responsible: who decides on their permissions, a person of this list or the name of a management that does not use the console.
+# human_agent: who they are in customer care, in state.yaml.
+marta:  {name: Marta Ríos, responsible: "Management, Everyday Banking", permissions: [{key: owner, departments: [accounts]}]}
+nuria:  {name: Nuria Vega, responsible: "Management, Savings", permissions: [{key: owner, departments: [savings]}]}
+luis:   {name: Luis Otero, responsible: "Management, Everyday Banking", permissions: [{key: owner, departments: [accounts], deputy_of: marta}, {key: owner, departments: [savings]}]}
+rui-a:  {name: Rui Antunes, responsible: "Management, Operations", permissions: [{key: actions}]}
+teresa: {name: Teresa Mota, responsible: "Management, Cards and Payments", permissions: [{key: owner, departments: [cards, payments]}]}
+nerea:  {name: Nerea Etxeberria, responsible: "Management, Security", human_agent: es-security, permissions: [{key: owner, departments: [security]}, {key: on_call}, {key: care, departments: [security], markets: [ES]}]}
+diego:  {name: Diego Lara, responsible: "Management, Operations", permissions: [{key: owner, departments: [customer-care, lending, payments, cards, security]}]}
+alba:   {name: Alba Rey, responsible: "Management, Customer Care", permissions: [{key: owner, departments: [customer-care, lending]}]}
+
+joana:  {name: Joana Pires, responsible: "Management, Markets", permissions: [{key: market, markets: [PT]}]}
+paula:  {name: Paula Reis, responsible: "Management, Markets", permissions: [{key: market, markets: [PT]}, {key: risk, markets: [PT]}]}
+elena:  {name: Elena Sarti, responsible: "Management, Markets", permissions: [{key: market, markets: [ES, FR, IT]}]}
+julien: {name: Julien Morel, responsible: "Management, Markets", permissions: [{key: market, markets: [ES, FR, IT, DE, IE]}]}
+karl:   {name: Karl Brandt, responsible: "Management, Markets", permissions: [{key: market, markets: [DE, IE]}]}
+
+andres: {name: Andrés Vidal, responsible: "Management, Risk and Compliance", permissions: [{key: risk}]}
+birgit: {name: Birgit Lang, responsible: "Management, Risk and Compliance", permissions: [{key: risk}]}
+lena:   {name: Lena Weber, responsible: "Management, Customer Care", permissions: [{key: quality}]}
+iker:   {name: Iker Sola, responsible: "Management, Technology", permissions: [{key: access}]}
+claire: {name: Claire Roux, responsible: "Management, Internal Audit", permissions: [{key: audit}]}
+
+carmen: {name: Carmen Gil, responsible: alba, human_agent: es-care-lead, permissions: [{key: care, markets: [ES]}, {key: supervisor, markets: [ES]}]}
+ines-p: {name: Inés Prado, responsible: alba, human_agent: es-care, permissions: [{key: care, departments: [customer-care], markets: [ES]}]}
+oscar:  {name: Óscar Rey, responsible: alba, human_agent: es-lending, permissions: [{key: care, departments: [lending], markets: [ES]}]}
+hugo:   {name: Hugo Lima, responsible: nerea, human_agent: es-security-2, permissions: [{key: care, departments: [security], markets: [ES]}, {key: second_signer, departments: [security], markets: [ES]}]}
+pablo:  {name: Pablo Sanz, responsible: nerea, human_agent: es-security-3, permissions: [{key: care, departments: [security], markets: [ES]}, {key: second_signer, departments: [security], markets: [ES]}]}
+uxia:   {name: Uxía Castro, responsible: alba, human_agent: es-care-2, permissions: [{key: language_reviewer, languages: [gl]}, {key: care, departments: [customer-care], markets: [ES]}]}

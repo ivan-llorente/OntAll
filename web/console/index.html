@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Console</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/console/style.css">
+<script type="module" src="/console/frame.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<header>
+  <div class="bar">
+    <a class="brand" id="brand" href="/console"><b id="company-name"></b> <span>Console</span></a>
+    <nav id="sections" aria-label="Sections"></nav>
+    <p id="who"></p>
+  </div>
+</header>
+<div class="choose">
+  <label id="l-company" hidden>Company <select id="company"></select></label>
+  <label id="l-person" hidden>You are <select id="person" aria-describedby="simulated"></select></label>
+  <p id="simulated">Simulated sign-in. Pick who you are to try what each person can do.</p>
+  <a class="back" href="/">Back to the chat</a>
+</div>
+<main id="main" tabindex="-1"></main>
+<p id="said" class="only-read" role="status"></p>
+</body>
+</html>

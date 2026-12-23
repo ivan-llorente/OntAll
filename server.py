@@ -18,8 +18,12 @@ from assistant.knowledge import Company
 from assistant.loading import FOLDER, check, companies, seed
 from assistant.noticing import notice
 from assistant.systems import Systems
+from desk import api as desk
+from desk import people
 
 PAGES = {"/": "page.html", "/agent": "page.html", "/experiments": "page.html", "/how-it-works": "page.html", "/how-it-works.html": "how-it-works.html"}
+CONSOLE = pathlib.Path(__file__).with_name("web") / "console"
+KINDS = {".js": "text/javascript", ".css": "text/css"}
 
 
 class App:
@@ -40,10 +44,11 @@ class App:
         for row in self.db.all("select company from release where active order by company"):
             systems = self.systems(row["company"])
             c, markets = systems.company, systems.company.info["markets"]
+            persons = {r["human_agent"]: r["name"] for r in self.db.all("select human_agent, name from person where company = %s and active and human_agent is not null", row["company"])}
             result[row["company"]] = {
                 "name": c.info["name"],
                 "customers": {k: {"name": x["name"], "market": markets[x["market"]]["name"]} for k, x in systems.customers().items()},
-                "agents": {k: {"team": c.cards["department"][a["department"]]["name"], "market": markets[a["market"]]["name"]} for k, a in systems.agents().items()},
+                "agents": {k: {"team": c.cards["department"][a["department"]]["name"], "market": markets[a["market"]]["name"], "person": persons.get(k)} for k, a in systems.agents().items()},
                 "examples": settings.get(row["company"], {}).get("examples", {}),
                 "tests": self.sets(row["company"])}
         if not result:
@@ -129,12 +134,26 @@ class Handler(BaseHTTPRequestHandler):
         path = re.sub(r"^/experiments/\d+$", "/experiments", self.path.split("?")[0])      # page.html shows the one in the address
         if path in PAGES and self.local():
             return self.reply(200, pathlib.Path(__file__).with_name(PAGES[path]).read_bytes(), "text/html")
+        if (path == "/console" or path.startswith("/console/")) and self.local():
+            return self.console(path)
         self.reply(404, {"error": "not found"})
+
+    def console(self, path):
+        """Its files, by name, and for any other address the frame, which shows the page of that address."""
+        file = re.fullmatch(r"/console/([a-z-]+(\.js|\.css))", path)
+        if not file:
+            return self.reply(200, (CONSOLE / "index.html").read_bytes(), "text/html")
+        if not (CONSOLE / file[1]).is_file():
+            return self.reply(404, {"error": "not found"})
+        self.reply(200, (CONSOLE / file[1]).read_bytes(), KINDS[file[2]])
 
     def do_POST(self):
         name = self.path.removeprefix("/api/")
         if not self.local() or self.headers.get("Content-Type") != "application/json":
             return self.reply(403, {"error": "not allowed"})
+        if name.startswith("desk/"):
+            body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+            return self.reply(*desk.answer(self.app.db, name.removeprefix("desk/"), self.headers.get("X-Person"), body))
         if name not in ("info", "cases", "customer", "start", "message", "answer", "reset", "tests", "test_run", "test_stop", "test_report"):
             return self.reply(404, {"error": "not found"})
         try:
@@ -157,6 +176,8 @@ if __name__ == "__main__":
     print(f"Open http://localhost:{port}")
     app = App()
     evaluate.bring_in(app.db)
+    for company in companies():     # databases from before the console have nobody in it
+        people.seed(app.db, company)
     try:
         serve(app, port).serve_forever()
     except KeyboardInterrupt:
