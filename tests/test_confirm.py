@@ -213,7 +213,7 @@ def test_without_an_answer_it_ends_up_saying_what_happened_once(chat, system, se
     r = chat.ask("¡Hecho! Ya tienes 600 €", kind="answer", yes=True, system=system)
     assert r["results"][0]["state"] == "unknown" and r["results"][0]["text"].startswith("No sé si el cambio se ha hecho. No lo repitas") and r["checking"]
     assert r["reply"] == "" and "Do not say that it was or that it was not" in chat.told()       # what the model wrote is not shown
-    assert chat.news() == {"news": [], "checking": True} and chat.row()["state"] == "unknown"
+    assert chat.news() == {"news": [], "checking": True, "attended": False} and chat.row()["state"] == "unknown"
     if seconds > 5:     # the old value does not prove yet that it is not on its way
         for early in (5, 30):
             assert chat.later(early) and chat.news()["checking"] and not chat.news()["news"]
@@ -221,7 +221,7 @@ def test_without_an_answer_it_ends_up_saying_what_happened_once(chat, system, se
     found = chat.news()
     (n,) = found["news"]
     assert (n["state"], n["text"], n["notices"], found["checking"]) == (state, text, [], False) and len(n["at"]) == 5
-    assert chat.news(n["id"]) == {"news": [], "checking": False} and chat.limit() == limit and chat.row()["state"] == state
+    assert chat.news(n["id"]) == {"news": [], "checking": False, "attended": False} and chat.limit() == limit and chat.row()["state"] == state
     assert not chat.app.db.one("select 1 from action_done where space = %s and next_check is not null", chat.space)
     chat.say("¿Y ahora?", "Dime")
     assert "It is now known that the action change-limit" in chat.told() and "was not shown" in chat.told()
@@ -388,7 +388,7 @@ def test_news_are_only_of_ones_own_conversation(chat):
     chat.ask("x", kind="answer", yes=True, system="silent_done")
     chat.later(5)
     mine = chat.id
-    assert chat.start("bruno").news() == {"news": [], "checking": False}
+    assert chat.start("bruno").news() == {"news": [], "checking": False, "attended": False}
     for bad in ("1", True, [1], 1.5):
         assert chat.call("news", id=mine, after=bad)[0] == 400
 

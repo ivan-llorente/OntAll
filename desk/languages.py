@@ -22,6 +22,7 @@ PAGE = {     # where each group of the texts of the customer's page is seen
     "Under each reply of the customer's page": "source looked_at original reviewed public_source simpler not_right what_wrong not_true no_answer not_clear note thanks",
     "The customer's page, to pass a request to a person": "by_person open_now opens local_time your_time how_write translated pass_on about you_want explained change send_request sent language_noted manager",
     "The customer's page, to make a complaint": "complain wants_answer complaint_review complaint_by complaint_no_date complaint_next complaint_until send_complaint complaint_number copy copied",
+    "The customer's page, when a person of the staff writes in it": "from_person auto_translated see_original prepared",
     "The customer's page, for whoever has not signed in or writes for another person": "not_signed_in sign_in which_country country on_behalf contact contact_name contact_phone contact_wrong contact_saved happening_now no what_happened hidden"}
 PAGE = {name: where for where, names in PAGE.items() for name in names.split()}
 GROUPS = {"approved_texts": "Said by code in the conversation", "interface_texts": "The customer's page", "urgent": "Theft or fraud, without signing in", "action_texts": "Actions",

@@ -3,7 +3,7 @@
 import { and, button, capital, fold, link, many, sort, when } from "./parts.js";
 
 const TAG = { done: "good", refused: "bad", failed: "bad", unknown: "wait", halfway: "wait", app: "wait", person: "other", answered: "", nothing: "" };
-const FROM = { model: "Written by the model", approved_text: "Approved text, put there by code", interface: "Text of the page", button: "With a button" };
+const FROM = { model: "Written by the model", approved_text: "Approved text, put there by code", interface: "Text of the page", person: "Written by a person of the team", button: "With a button" };
 const BY = { read: "model", noted: "model", proposed: "model", gate: "code", result: "code", handover: "code", note: "code" };
 const WHO = { visitor: "Somebody who had not signed in", representative: "Somebody who wrote for another person", agent: "A human agent, with their assistant" };
 const result = (make, r) => make("span", `tag ${TAG[r.result]}`, r.says);

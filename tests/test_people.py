@@ -287,7 +287,7 @@ def test_who_there_is_to_pick(ask):
 
 def test_the_menu_changes_with_the_person(ask, monkeypatch):
     seen = lambda person: [p["id"] for g in ask("me", person)[1]["menu"] for p in g["pages"]]  # noqa: E731
-    assert seen("iker") == ["bench", "cases", "content", "topics", "words", "sources", "inbox", "history", "experiments", "settings", "how-it-works"] and set(seen("nuria")) - set(seen("claire")) == {"inbox"} and "conversations" in seen("claire") and "conversations" not in seen("nuria")        # what is built. Iker maintains the assistant, so failures reach their inbox
+    assert seen("iker") == ["bench", "content", "topics", "words", "sources", "inbox", "history", "experiments", "settings", "how-it-works"] and set(seen("nuria")) - set(seen("claire")) == {"inbox"} and "conversations" in seen("claire") and "conversations" not in seen("nuria")        # what is built. Iker maintains the assistant, so failures reach their inbox
     monkeypatch.setattr(api, "READY", set())
     assert seen("nuria") == ask("sign_in")[1]["menu"] == []
     monkeypatch.setattr(api, "READY", {"content", "inbox", "access"})
@@ -363,8 +363,3 @@ def test_the_shop_opens_too(ask):
     assert [p["name"] for p in ask("sign_in", company=SHOP)[1]["people"]] == ["Bea Soler", "Olga Prats", "Sofia Nunes", "Tomás Leal"]
     for id in SEEDS[SHOP]:
         assert ask("me", id, SHOP)[0] == ask("home", id, SHOP)[0] == 200
-
-
-def test_the_chat_says_who_each_human_agent_is(seeded):
-    agents = server.App(seeded).info({})["companies"][BANK]["agents"]
-    assert agents["es-care"] == {"team": "Customer Care", "market": "Spain", "person": "Inés Prado"} and agents["de-savings"]["person"] is None

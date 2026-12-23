@@ -123,14 +123,15 @@ interface_texts:
    verify_silent: [], cancel: [], your_answer: [answer], not_confirmed: [], read_at: [time],
    not_signed_in: [], sign_in: [], which_country: [], country: [market], on_behalf: [], contact: [], contact_name: [], contact_phone: [], contact_wrong: [], contact_saved: [], happening_now: [], "no": [], what_happened: [], hidden: [],
    by_person: [department], open_now: [time], opens: [day, time], local_time: [market], your_time: [time], how_write: [language], translated: [language], pass_on: [], about: [], you_want: [], explained: [], change: [], send_request: [], sent: [number], language_noted: [],
-   manager: [], complain: [], wants_answer: [], complaint_review: [], complaint_by: [date], complaint_no_date: [], complaint_next: [body], complaint_until: [date], send_complaint: [], complaint_number: [number], copy: [], copied: []}
+   manager: [], complain: [], wants_answer: [], complaint_review: [], complaint_by: [date], complaint_no_date: [], complaint_next: [body], complaint_until: [date], send_complaint: [], complaint_number: [number], copy: [], copied: [],
+   from_person: [department], auto_translated: [], see_original: [], prepared: [department]}
 
 # The texts of "Theft or fraud" for whoever has not signed in, if the company has them: `urgent` in languages.yaml.
 urgent_texts: {happening: [], after: [], call: [], call_number: [number]}
 
 # The same for what code says about an action: the card to confirm and its result. They go in languages.yaml, action_texts.fixed.
 action_texts:
-  {now: [], new: [], lasts: [], warning: [], app_notice: [change], it_changed: [now], done: [], not_done: [], unconfirmed: [], still_checking: [], never_known: [], not_wanted: [], not_proved: [], to_sign: []}
+  {now: [], new: [], lasts: [], warning: [], app_notice: [change], it_changed: [now], done: [], not_done: [], unconfirmed: [], still_checking: [], never_known: [], not_wanted: [], no_longer: [], not_proved: [], to_sign: []}
 
 # What the customer's chat gives the agent's assistant when it cannot close the case.
 handover:

@@ -1,4 +1,4 @@
-// A conversation with one of the assistants: the messages, the box to write and what happened inside. The test bench and Cases show it.
+// A conversation with one of the assistants: the messages, the box to write and what happened inside. The test bench shows it.
 import { card, correct } from "./dom.js";
 import { make } from "./frame.js";
 import { button, event, noModel, words } from "./parts.js";
@@ -17,7 +17,7 @@ export function talk(key, desk, given) {
 }
 export const again = (key, desk) => kept.delete(`${desk.company}/${key}`);
 
-function open({ api, address, options, say: tell }, full, { begin, model, hello, ideas, human, after, inside }) {
+function open({ api, address, options, say: tell }, full, { begin, model, hello, ideas, after, inside }) {
   const said = make("div", "said"), examples = make("div", "ideas"), text = make("textarea"), send = make("button", "main", "Send"), form = make("form", "", text, send);
   const trace = make("ol", "trace"), identity = make("p", "note small"), none = make("p", "note", "The topics it opens, the decisions of the code and the actions will appear here.");
   const talking = make("section", "talk", said, make("div", "write", ...(model.ready ? [examples] : [noModel(model)]), form)), within = make("section", "inside stack", make("h2", "", "What happened inside"), identity, none, trace, ...inside);
@@ -40,8 +40,8 @@ function open({ api, address, options, say: tell }, full, { begin, model, hello,
     const small = make("small", "", `${words(q.action)} on ${q.target}${Object.entries(q.parameters).map(([k, v]) => `, ${words(k)}: ${v}`).join("")}`);
     const leave = title => { place.className = ""; place.replaceChildren(make("p", "note", `Answer: ${title}`)); turn(title); };
     const press = (name, body, cls) => button(name, () => { leave(name); go("answer", verify ? body : { ...body, system }); }, cls);
-    row.append(press(human ? (verify ? "Customer verified" : "Customer confirms") : verify ? "Verify in the app (simulated)" : c?.go || "Confirm", { yes: true }, "main"),
-      ...(verify ? [press(human ? "Verification failed" : "Fail the check (simulated)", { yes: false, failed: true }), press("The service does not answer (simulated)", { yes: false, silent: true })] : []));
+    row.append(press(verify ? "Verify in the app (simulated)" : c?.go || "Confirm", { yes: true }, "main"),
+      ...(verify ? [press("Fail the check (simulated)", { yes: false, failed: true }), press("The service does not answer (simulated)", { yes: false, silent: true })] : []));
     if (!verify && c?.change) {
       const other = button(c.change.label, () => {
         const [form, input] = correct(c, { send: "Send", cancel: "Cancel" }, (value, shown) => { leave(`${c.change.label}: ${shown}`); go("answer", { yes: false, change: value }); }, () => { place.replaceChildren(row, behaves); other.focus(); });
@@ -49,7 +49,7 @@ function open({ api, address, options, say: tell }, full, { begin, model, hello,
       });
       row.append(other);
     }
-    row.append(press(human ? "Not yet" : verify ? "Cancel" : "Do nothing", { yes: false }));
+    row.append(press(verify ? "Cancel" : "Do nothing", { yes: false }));
     const select = make("select"), behaves = make("label", "field small", make("span", "", "Simulation: when asked, the company's system"), select);
     options(select, SYSTEM, system); select.onchange = () => { system = select.value; };
     if (!verify) place.append(behaves);
@@ -91,7 +91,7 @@ function open({ api, address, options, say: tell }, full, { begin, model, hello,
       id ??= (await api("start", begin())).id;
       const r = await api(name, { id, ...body });
       wait.remove(); r.first.forEach(approved); r.results.forEach(ended); if (r.reply) add("", r.reply); r.notices.forEach(approved); if (r.question) question(r.question); (r.requests ?? []).forEach(request);
-      trace.append(...r.trace.map(e => event(e, human ? null : address))); identity.textContent = `Identity check: ${r.verification}`; if (r.checking) watch();
+      trace.append(...r.trace.map(e => event(e, address))); identity.textContent = `Identity check: ${r.verification}`; if (r.checking) watch();
     } catch (e) { wait.remove(); add("error", e.message); tell(e.message); }
     t.busy = false; paint(); await after?.();
     if (t.node.isConnected && (document.activeElement === document.body || document.activeElement === before)) text.focus();

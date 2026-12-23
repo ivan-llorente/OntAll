@@ -354,7 +354,7 @@ def test_a_change_that_ends_later_is_not_told_to_somebody_else(visit):
     visit.app.db.run("update action_done set next_check = now() where space = %s", visit.space)
     while checking.look(visit.app.db, visit.app.company):
         pass
-    assert visit.do("news") == {"news": [], "checking": False}
+    assert visit.do("news") == {"news": [], "checking": False, "attended": True}
     visit.signals = []
     visit.say("¿Se hizo?", "No lo sé")
     assert "600" not in json.dumps(visit.model.seen) and "change-limit" not in json.dumps(visit.model.seen[0]["messages"])

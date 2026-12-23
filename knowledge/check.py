@@ -362,12 +362,6 @@ def check_complaints(company, departments):
     return errors
 
 
-def by_customers(model, action):
-    """Whether a customer can confirm or sign it by themselves in some country. If not, its card is only for the human agent, in English."""
-    levels = {action.get("level"), *(own["level"] for own in action.get("by_market", {}).values() if "level" in own)}
-    return action.get("only") != "agent" and any(model["levels"].get(x, {}).get("customer") != "person" for x in levels)
-
-
 def check_action_texts(actions, texts, model, known):
     """What code says about an action: the common texts, and those of each action that says what it shows."""
     errors = []
@@ -391,12 +385,12 @@ def check_action_texts(actions, texts, model, known):
         shows = action.get("shows")
         if not isinstance(shows, dict):
             continue
-        languages, own = known if by_customers(model, action) else {"en"}, (texts.get("actions") or {}).get(key) or {}
+        own = (texts.get("actions") or {}).get(key) or {}
         for name in dict.fromkeys(["title", "button", "done", *(["change"] if "change" in shows else []), *own]):
-            one(f"{name} of {key}", own.get(name), languages, {"now", "new"} if name in ("button", "button_less", "done", "still") else set())
+            one(f"{name} of {key}", own.get(name), known, {"now", "new"} if name in ("button", "button_less", "done", "still") else set())
         if "lasts" in shows:
             one(f"lasts {shows['lasts']}", (texts.get("lasts") or {}).get(shows["lasts"]), known, set())
-        if shows.get("now") == "state" and languages == known:
+        if shows.get("now") == "state":
             for state, words in ((texts.get("states") or {}).get(action.get("target")) or {shows.get("new"): None}).items():
                 one(f"state {state} of {action.get('target')}", words, known, set())
     return list(dict.fromkeys(errors))

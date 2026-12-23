@@ -55,7 +55,7 @@ function question(q) {     // the card stays in the conversation, without its bu
   const press = (body, name, words, cls) => { const b = button(() => { answered(words ?? t(name)); send("answer", body); }, cls); if (words) { b.textContent = words; b.lang = lang; } else named(b, name); return b; };
   const lang = language;
   if (q.kind === "country") return which(q, lang);
-  answered = chosen => { answered = null; place.replaceChildren(chosen === null ? named(make("p", "note"), "not_confirmed") : named(make("p", "note"), "your_answer", () => ({ answer: chosen }))); };
+  answered = close(place);
   if (verify) row.append(press({ yes: true }, "verify_yes", null, "main"), press({ yes: false, failed: true }, "verify_fail"), press({ yes: false, silent: true }, "verify_silent"), press({ yes: false }, "cancel"));
   else row.append(press({ yes: true }, "confirm_yes", c?.go, "main"), ...(c?.change ? [other()] : []), press({ yes: false }, "confirm_no"));
   function other() {
@@ -68,6 +68,8 @@ function question(q) {     // the card stays in the conversation, without its bu
   const inside = c ? card(c, place) : make("div", "change", make("p", "", q.text), place);
   inside.lang = lang; add("fixed wide", "assistant", inside);
 }
+
+const close = place => chosen => { answered = null; place.replaceChildren(chosen === null ? named(make("p", "note"), "not_confirmed") : named(make("p", "note"), "your_answer", () => ({ answer: chosen }))); };
 
 function which(q, lang) {     // the answer depends on the country, and the code asks for it: never the model, and never supposed from the language
   const place = make("div", "stack"), names = Object.entries(page.markets), row = make("div", "row", ...names.map(([m, called]) => live(button(() => { answered(called[language]); send("country", { market: m }); }), e => { e.textContent = called[language]; })));
@@ -83,17 +85,49 @@ function ended(r, lang) {     // how a change ended, in the words of the code. T
   return add(`fixed ended ${r.state}`, "assistant", text, ...at);
 }
 
+// ---- The person who has the case. They write in the same conversation, and what they prepare is confirmed like anything else
+const by = (names, name) => live(make("b"), e => { e.textContent = t(name, { department: names[language] ?? names.en }); });
+function colleague({ names, message: m }) {     // with a translation, what they wrote is always there too
+  const own = m.original ? [live(make("small"), e => { e.textContent = t("auto_translated"); }), make("details", "fold", named(make("summary"), "see_original"), from(m.original, m.written_in))] : [];
+  add("person", "person", by(names, "from_person"), from(m.text, m.language), ...own);
+  tell(`${t("from_person", { department: names[language] ?? names.en })}: ${m.text}`, m.language);
+}
+function prepared({ prepared: id, names, question: q, language: lang }) {     // it waits apart from what the assistant asks, so writing something else does not answer it
+  const verify = q.kind === "verify", place = make("div", "stack"), error = make("p", "wrong"), end = close(place), waits = answered;
+  const press = (body, name, words, cls) => {
+    const b = button(async () => {
+      if (place.dataset.sent) return;
+      place.dataset.sent = "1"; error.textContent = "";
+      let r;
+      try { r = await call("prepared", { prepared: id, kind: q.kind, ...body }); } catch { delete place.dataset.sent; error.textContent = t("failed"); return; }
+      const mine = answered; end(words ?? t(name)); answered = mine;
+      r.results.forEach(x => ended(x, r.language)); if (r.question) prepared({ prepared: id, names, question: r.question, language: r.language });
+      tell([...r.results.map(x => x.text), r.question?.text].filter(Boolean).join(" "), r.language); if (r.checking) watch(); back();
+    }, cls);
+    if (words) { b.textContent = words; b.lang = lang; } else named(b, name); return b;
+  };
+  error.setAttribute("role", "alert");
+  place.append(make("div", "row", ...(verify ? [press({ yes: true }, "verify_yes", null, "main"), press({ failed: true }, "verify_fail"), press({ silent: true }, "verify_silent"), press({}, "cancel")] : [press({ yes: true }, "confirm_yes", q.card?.go, "main"), press({}, "confirm_no")])), error);
+  const inside = q.card ? card(q.card, place) : make("div", "change", make("p", "", q.text), place);
+  inside.lang = lang; add("fixed wide", "person", by(names, "prepared"), inside); answered = waits;
+  tell([t("prepared", { department: names[language] ?? names.en }), q.text, q.card?.warning].filter(Boolean).join(" "), lang);
+}
+
 let watching = false, last = 0;     // while something is not confirmed, the page asks how it went
 async function watch() {
   if (watching) return;
   watching = true;
-  for (let on = true, misses = 0; on && misses < 200;) {
-    await new Promise(go => setTimeout(go, 3000));
+  for (let on = true, misses = 0, wait = 3000; on && misses < 200;) {
+    await new Promise(go => setTimeout(go, wait));
     try {
       const r = await call("news", { after: last });
-      on = r.checking; misses = 0;
+      on = r.checking || r.attended; misses = 0; wait = r.checking ? 3000 : 5000;
       for (const n of r.news) {
-        last = n.id; ended(n, n.language); n.notices.forEach(x => add("fixed", "assistant", from(x, n.language)));
+        last = n.id;
+        if (n.message) { colleague(n); continue; }
+        if (n.question) { prepared(n); continue; }
+        if (n.result) { ended(n.result, n.language); tell(n.result.text, n.language); continue; }
+        ended(n, n.language); n.notices.forEach(x => add("fixed", "assistant", from(x, n.language)));
         tell([n.text, ...n.notices].join(" "), n.language);
       }
     } catch { misses++; }
@@ -161,7 +195,7 @@ async function send(name, body, mine, own) {
   if (r.question) question(r.question);
   r.requests.forEach(x => take.request(x));
   if (r.contact) whom("contact");
-  if (r.checking) watch();
+  if (r.checking || r.attended) watch();
   tell([...r.first, ...r.results.map(x => x.text), r.reply, ...r.notices, r.question?.text, r.question?.card?.warning, r.requests.length ? t("send_request") : ""].filter(Boolean).join(" "), r.language);
   back();
   if (place && place.getBoundingClientRect().top < $("top").getBoundingClientRect().bottom) place.scrollIntoView();     // a long reply is read from its beginning
@@ -185,6 +219,7 @@ function handed(r) {     // who has the case, and when there are people
   if (r.already) return fixedText("already", () => ({ department: r.team.names[language] }));
   r.texts.forEach(x => add("fixed", "assistant", from(x, language)));
   if (r.request) take.request(r.request, r.team);
+  if (!r.request || r.request.sent) watch();
   tell(r.texts.join(" "), language);
 }
 

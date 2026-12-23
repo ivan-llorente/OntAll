@@ -331,6 +331,10 @@ def _inside(db, says, mask, turn, values, looked):
             out.append({"kind": "note", "title": "Country", "text": f"They chose {says.country(b['market'])}" if b.get("market") else "It asked in which country, because the answer is not the same in all of them"})
         elif kind in ("verified", "not_verified", "no_answer"):
             out.append({"kind": "note", "title": "Identity", "text": {"verified": "They proved who they are.", "not_verified": "The check failed.", "no_answer": "The service that checks it did not answer."}[kind]})
+        elif kind == "person":
+            out.append({"kind": "note", "title": "A person wrote to the customer", "text": f"Of {says.team(b['to'])}, for the case {requests.number(b['case'])}."})
+        elif kind == "prepared":
+            out.append({"kind": "note", "title": "A person prepared an action", "text": f"{says.action(b['action'])}, for the case {requests.number(b['case'])}. The customer confirms it."})
         elif kind == "error":
             out.append({"kind": "note", "title": "The model failed", "text": "Whatever code had already done was told to the customer."})
         # `sources` is in what was read, `said` and `shown` in what was said, and `reply` is all of a turn together

@@ -71,7 +71,7 @@ def file(db, company, systems, session, text, act=True):
             case = {**package(company, session, to, "complaint", f"A formal complaint, {row['number']}. The customer's words are the original ones." + (f" It is about: {', '.join(topics[t]['name'] for t in on['topics'])}." if on["topics"] else "")),
                     "original_words": text, "complaint": {"number": row["number"], "answer_before": promised["due"], "somebody_reads_its_language": reader}}
             key = uuid.uuid4().hex[:12]
-            c.execute("insert into support_case (id, space, conversation, same, body) values (%s, %s, %s, %s, %s)", (key, systems.space, session.id, as_json(["complaint", row["number"]]), as_jsonb(case)))
+            c.execute("insert into support_case (id, space, conversation, same, body, due) values (%s, %s, %s, %s, %s, %s)", (key, systems.space, session.id, as_json(["complaint", row["number"]]), as_jsonb(case), promised["due"]))
             c.execute("insert into event (space, conversation, body) values (%s, %s, %s)", (systems.space, session.id, as_jsonb({"at": now.isoformat(timespec="seconds"), "kind": "handover", "case": key, "to": to, "reason": "complaint"})))
             c.execute("update conversation set aside = aside || %s where id = %s",
                       (as_jsonb([{"says": f"The customer has made a formal complaint, number {row['number']}, and the chat has given them the number. Another team reviews it."}]), session.id))

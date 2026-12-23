@@ -1,11 +1,12 @@
 """One conversation. It lives in the database, so any process can take the next message, also after a restart."""
+import copy
 import dataclasses
 import datetime
 import math
 import re
 import uuid
 
-from . import complaints, hours, requests, tracing
+from . import attending, complaints, hours, requests, tracing
 from .agents import build, make_model, opening
 from .db import as_jsonb
 from .guard import NUMBERS, OWN, Gate, Session, package
@@ -54,7 +55,7 @@ def start(systems, customer=None, agent=None, case_id=None, verification="basic"
         raise ValueError("unknown customer or agent")
     session = Session(id=uuid.uuid4().hex, customer=customer, market=person["market"], agent=agent,
                       language=case["customer_language"] if case else company.info["markets"][person["market"]]["main"],
-                      verification=case["verification"] if case else verification)
+                      verification=case["verification"] if case else verification, unseen=[] if agent else attending.agreed(systems, customer))
     return _open(systems, session, case_id, language, test)
 
 
@@ -180,7 +181,7 @@ def to_a_person(db, key, teams, asked=None, unsure=False, urgent=False, companie
     if who == "representative" and not asked and not systems.had(key):
         to = checks_authorisation(company, session.market) or to
     if to is None and not urgent and not unsure:      # not known: whoever already has the conversation, or the customer says it
-        has = db.one("select body->>'department' as department from support_case where conversation = %s and body->>'reason' <> 'complaint' order by waiting, at desc limit 1", key)
+        has = db.one("select body->>'department' as department from support_case where conversation = %s and closed is null and body->>'reason' <> 'complaint' order by waiting, at desc limit 1", key)
         if not has:
             return {"to": None, "texts": []}
         to = has["department"]
@@ -241,9 +242,15 @@ class Conversation:
             self.session, self.pending, self.trace = Session(**row["session"]), row["pending"], []
             choose_language(self.session, company, self.language)
             mine = self.session.kind != "representative"        # what was changed is only told to the customer
-            if aside := row["aside"][self.session.heard:]:      # somebody was called with the button meanwhile, or it is known at last how a change ended: {"says": ...}
-                self.session.unseen, self.session.heard = [*self.session.unseen, *(x["says"] if isinstance(x, dict) else x for x in aside if mine or not isinstance(x, dict))], len(row["aside"])
-                self.session.handed = self.session.handed or any(not isinstance(x, dict) for x in aside)
+            # Somebody was called with the button meanwhile, or it is known at last how a change ended: {"says": ...}. With "everybody", whoever writes has read it, and with "free", nobody has the case any more
+            for x in row["aside"][self.session.heard:]:
+                note = x if isinstance(x, dict) else {"says": x, "everybody": True, "handed": True}
+                if mine or note.get("everybody"):
+                    self.session.unseen = [*self.session.unseen, note["says"]]
+                if note.get("free"):
+                    self.session = dataclasses.replace(self.session, **copy.deepcopy(attending.FREE))
+                self.session.handed = self.session.handed or bool(note.get("handed"))
+            self.session.heard = len(row["aside"])
             self.case = self.systems.case(row["case_id"]) if row["case_id"] else None
             self._build(company)
             self.gate.told, self.gate.asked = (self.pending or {}).get("told", {}), (self.pending or {}).get("reason", {}).get("number", 0)

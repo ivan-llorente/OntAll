@@ -12,7 +12,7 @@ from .errors import Changed, Mistake, NotAllowed
 
 GRACE = 2                     # working days overdue until whoever is responsible for the area has to be told
 KEPT = 30                     # days that a rejected proposal stays in "Sent back"
-WRONG = {"not_true": "It is not true", "no_answer": "It does not answer", "not_clear": "It is not clear"}
+WRONG = {"missing": "Information is missing", "not_true": "It is not true", "no_answer": "It does not answer", "not_clear": "It is not clear"}
 
 
 # ---- When it is due
@@ -123,9 +123,11 @@ def _to_change(who, edits, documents):
     return next(((kind, id) for (kind, id), e in edits.items() if e["body"] and kind in drafts.EDITED and drafts.may_change(who, kind, e["body"]["_dep"], documents["company"]["markets"])), None)
 
 
-def _theirs(who, card, kind, market):
-    """A report is for the owner of the piece and for whoever reviews that country. If the reply used no piece, for the country."""
+def _theirs(who, card, kind, market, harm=False):
+    """A report is for the owner of the piece and for whoever reviews that country. If the reply used no piece, for the country. If it can do harm now, also for whoever is on call."""
     dep = card and card["_dep"]
+    if harm and any(p["key"] == "on_call" for p in who.permissions) and people.may(who, "stop", dep, market, kind or None):
+        return True
     reviews = people.may(who, "sign_as_market", dep, market, kind or None) if market else people.somewhere(who, "sign_as_market")      # a visitor may not have said their country
     return reviews or people.may(who, "sign_as_owner", dep, market, kind or None)
 
@@ -138,15 +140,16 @@ def _reports(db, company, who):
     groups = {}
     for r in rows:
         card = cards.get(r["piece"], {}).get(r["card"])
-        if _theirs(who, card, r["piece"], r["market"]) or not card and r["piece"] and people.somewhere(who, "sign_as_owner"):      # its piece is no longer there: any owner can close it
+        if _theirs(who, card, r["piece"], r["market"], r["harm"]) or not card and r["piece"] and people.somewhere(who, "sign_as_owner"):      # its piece is no longer there: any owner can close it
             groups.setdefault((r["piece"], r["card"], r["market"] or "", r["kind"]), {})[r["id"]] = r
     for (kind, id, market, fault), all_ in groups.items():
         all_ = list(all_.values())
         card = cards.get(kind, {}).get(id)
-        notes = [r["note"] for r in all_ if r["note"]]
+        notes, sees = [r for r in all_ if r["note"]], people.may(who, "see_conversation", card and card["_dep"], market or None)
+        shown = [r["note"] for r in notes if sees or r["from_kind"] == "care"]      # those of customers are their own words
         yield {"what": "report", "kind": kind, "card": id, "market": market, "fault": fault, "reports": [r["id"] for r in all_], "title": signing.title(kind, card) if card else "A piece that is no longer there" if id else "The reply used no piece",
                "says": WRONG.get(fault, fault), "country": documents["company"]["markets"].get(market, {}).get("name", market) or None, "n": len(all_), "at": all_[-1]["at"].isoformat(), "kinds": [kind] if kind else [], "markets": [market] if market else [],
-               "notes": notes[-3:] if people.may(who, "see_conversation", card and card["_dep"], market or None) else [], "hidden": len(notes),      # they are a customer's own words
+               "notes": shown[-3:], "hidden": len(notes) - len(shown), "care": sum(r["from_kind"] == "care" for r in all_), "harm": any(r["harm"] for r in all_),
                "can_draft": bool(card) and kind in drafts.EDITED and drafts.may_change(who, kind, card["_dep"], documents["company"]["markets"])}
 
 
@@ -229,7 +232,7 @@ def list_(db, company, who, given):
     asked = {"market": one_of(given, "market", info["markets"], "There is no such country."), "kind": one_of(given, "kind", [*evidence.check.PLURAL, texts.KIND, "setting"], "There is no such kind of piece."), "risk": one_of(given, "risk", risk.LEVELS, "There is no such risk.")}
     waiting = [_proposal(db, company, who, d, today) for d in db.all("select * from draft where company = %s and state = 'in_review' order by id", company)] + list(_settings(db, company, who, info["markets"], today))
     tabs = {"sign": [r for r in waiting if r["mine"]], "sent": [r for r in waiting if r["sent"]], "back": sorted([*_back(db, company, who, today), *full_check.returned(db, company, who), *_back_settings(db, company, who, info["markets"], today)], key=lambda r: r["at"], reverse=True),
-            "look": list(_late(db, company, who)) + list(_clashes(db, company, who)) + list(_lost(db, company, who)) + sorted(_reports(db, company, who), key=lambda r: -r["n"]) + list(_questions(db, company, who)) + list(_changes(db, company, who)) + list(full_check.waiting(db, company, who)) + list(failing.waiting(db, company, who)) + list(correcting.waiting(db, company, who)) + list(conversations.findings(db, company, who))}
+            "look": list(_late(db, company, who)) + list(_clashes(db, company, who)) + list(_lost(db, company, who)) + sorted(_reports(db, company, who), key=lambda r: (not r["harm"], -r["n"])) + list(_questions(db, company, who)) + list(_changes(db, company, who)) + list(full_check.waiting(db, company, who)) + list(failing.waiting(db, company, who)) + list(correcting.waiting(db, company, who)) + list(conversations.findings(db, company, who))}
     chosen = {name: [r for r in rows if _fits(r, asked)] for name, rows in tabs.items()}
     chosen |= {name: ordered(chosen[name]) for name in ("sign", "sent")}
     return {**chosen, "totals": {name: len(rows) for name, rows in tabs.items()}, "markets": {k: m["name"] for k, m in info["markets"].items()}, "kinds": sorted({k for rows in tabs.values() for r in rows for k in r["kinds"]}),

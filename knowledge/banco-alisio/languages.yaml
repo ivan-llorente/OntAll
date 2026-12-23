@@ -259,6 +259,10 @@ interface_texts:
   complaint_number: {en: "Your complaint has the number {number}. Keep it.", de: "Ihre Beschwerde hat die Nummer {number}. Bewahren Sie sie auf.", fr: "Votre réclamation porte le numéro {number}. Conservez-le.", it: "Il tuo reclamo ha il numero {number}. Conservalo.", es: "Tu queja tiene el número {number}. Guárdalo.", ca: "La teva queixa té el número {number}. Guarda'l.", gl: "A túa queixa ten o número {number}. Gárdao.", eu: "Zure kexaren zenbakia: {number}. Gorde ezazu.", pt: "A sua reclamação tem o número {number}. Guarde-o."}
   copy: {en: "Copy", de: "Kopieren", fr: "Copier", it: "Copia", es: "Copiar", ca: "Copia", gl: "Copiar", eu: "Kopiatu", pt: "Copiar"}
   copied: {en: "Copied.", de: "Kopiert.", fr: "Copié.", it: "Copiato.", es: "Copiado.", ca: "Copiat.", gl: "Copiado.", eu: "Kopiatuta.", pt: "Copiado."}
+  from_person: {en: "A person of {department}", de: "Eine Person von {department}", fr: "Une personne de {department}", it: "Una persona di {department}", es: "Una persona de {department}", ca: "Una persona de {department}", gl: "Unha persoa de {department}", eu: "Pertsona bat: {department}", pt: "Uma pessoa de {department}"}
+  auto_translated: {en: "Automatic translation", de: "Automatische Übersetzung", fr: "Traduction automatique", it: "Traduzione automatica", es: "Traducción automática", ca: "Traducció automàtica", gl: "Tradución automática", eu: "Itzulpen automatikoa", pt: "Tradução automática"}
+  see_original: {en: "See the original", de: "Original anzeigen", fr: "Voir l'original", it: "Vedi l'originale", es: "Ver el original", ca: "Mostra l'original", gl: "Ver o orixinal", eu: "Ikusi jatorrizkoa", pt: "Ver o original"}
+  prepared: {en: "A person of {department} has prepared this. Nothing changes until you confirm it.", de: "Eine Person von {department} hat das vorbereitet. Es ändert sich nichts, bis Sie es bestätigen.", fr: "Une personne de {department} a préparé ceci. Rien ne change tant que vous ne le confirmez pas.", it: "Una persona di {department} ha preparato questa operazione. Non cambia nulla finché non la confermi.", es: "Una persona de {department} ha preparado esto. No cambia nada hasta que lo confirmes.", ca: "Una persona de {department} ha preparat això. No canvia res fins que ho confirmis.", gl: "Unha persoa de {department} preparou isto. Non cambia nada ata que o confirmes.", eu: "Pertsona batek prestatu du hau: {department}. Ez da ezer aldatuko zuk baieztatu arte.", pt: "Uma pessoa de {department} preparou isto. Nada muda até que o confirme."}
 
 # "Theft or fraud" without signing in: what to do now, word for word. `options` are what may have happened, in the order in which they are shown. Only for a company with an `urgent` team in settings.yaml.
 # `call`, after too many warnings from one browser; `call_number`, when a service of that team has its `phone` in the cards. Drafted by an AI, not reviewed by native speakers.
@@ -369,6 +373,7 @@ action_texts:
     still_checking: {en: "I am still checking the earlier change. Do not repeat it: I will tell you here.", de: "Ich prüfe die vorherige Änderung noch. Wiederholen Sie sie nicht: Ich sage Ihnen hier Bescheid.", fr: "Je vérifie encore la modification précédente. Ne la refaites pas : je vous le dirai ici.", it: "Sto ancora controllando la modifica precedente. Non ripeterla: te lo dirò qui.", es: "Sigo comprobando el cambio anterior. No lo repitas: te lo diré aquí.", ca: "Encara estic comprovant el canvi anterior. No el repeteixis: t'ho diré aquí.", gl: "Sigo comprobando o cambio anterior. Non o repitas: direicho aquí.", eu: "Aurreko aldaketa egiaztatzen ari naiz oraindik. Ez errepikatu: hemen esango dizut.", pt: "Ainda estou a verificar a alteração anterior. Não a repita: digo-lhe aqui."}
     never_known: {en: "I still do not know whether the change has been made. Do not repeat it: a person will check it.", de: "Ich weiß immer noch nicht, ob die Änderung ausgeführt wurde. Wiederholen Sie sie nicht: Eine Person wird es prüfen.", fr: "Je ne sais toujours pas si la modification a été faite. Ne la refaites pas : une personne va vérifier.", it: "Non so ancora se la modifica è stata fatta. Non ripeterla: controllerà una persona.", es: "Sigo sin saber si el cambio se ha hecho. No lo repitas: lo comprobará una persona.", ca: "Encara no sé si el canvi s'ha fet. No el repeteixis: ho comprovarà una persona.", gl: "Sigo sen saber se o cambio se fixo. Non o repitas: comprobarao unha persoa.", eu: "Oraindik ez dakit aldaketa egin den. Ez errepikatu: pertsona batek egiaztatuko du.", pt: "Ainda não sei se a alteração foi feita. Não a repita: uma pessoa vai verificar."}
     not_wanted: {en: "All right, I have not changed anything.", de: "In Ordnung, ich habe nichts geändert.", fr: "D'accord, je n'ai rien modifié.", it: "Va bene, non ho cambiato nulla.", es: "De acuerdo, no he cambiado nada.", ca: "D'acord, no he canviat res.", gl: "De acordo, non cambiei nada.", eu: "Ados, ez dut ezer aldatu.", pt: "Está bem, não alterei nada."}
+    no_longer: {en: "This is no longer waiting for your answer. Nothing has changed.", de: "Hier wird keine Antwort mehr von Ihnen erwartet. Es hat sich nichts geändert.", fr: "Votre réponse n'est plus attendue ici. Rien n'a changé.", it: "Qui non serve più la tua risposta. Non è cambiato nulla.", es: "Esto ya no espera tu respuesta. No ha cambiado nada.", ca: "Això ja no espera la teva resposta. No ha canviat res.", gl: "Isto xa non espera a túa resposta. Non cambiou nada.", eu: "Hau ez dago jada zure erantzunaren zain. Ez da ezer aldatu.", pt: "Isto já não está à espera da sua resposta. Nada mudou."}
     not_proved: {en: "It could not be confirmed that it is you, so I have not changed anything.", de: "Es konnte nicht bestätigt werden, dass Sie es sind. Deshalb habe ich nichts geändert.", fr: "Il n'a pas été possible de confirmer que c'est bien vous, je n'ai donc rien modifié.", it: "Non è stato possibile confermare che sei tu, quindi non ho cambiato nulla.", es: "No se ha podido confirmar que eres tú, así que no he cambiado nada.", ca: "No s'ha pogut confirmar que ets tu, així que no he canviat res.", gl: "Non se puido confirmar que es ti, así que non cambiei nada.", eu: "Ezin izan da baieztatu zu zarela; beraz, ez dut ezer aldatu.", pt: "Não foi possível confirmar que é você, por isso não alterei nada."}
     to_sign: {en: "It has to be signed in the app: it cannot be confirmed here. Until then, nothing changes.", de: "Das muss in der App unterschrieben werden, hier lässt es sich nicht bestätigen. Bis dahin ändert sich nichts.", fr: "Cela doit être signé dans l'application : impossible de le confirmer ici. D'ici là, rien ne change.", it: "Va firmato nell'app: qui non si può confermare. Fino ad allora non cambia nulla.", es: "Se tiene que firmar en la app: aquí no se puede confirmar. Hasta entonces no cambia nada.", ca: "S'ha de signar a l'app: aquí no es pot confirmar. Fins aleshores no canvia res.", gl: "Hai que asinalo na app: aquí non se pode confirmar. Ata entón non cambia nada.", eu: "Aplikazioan sinatu behar da: hemen ezin da baieztatu. Ordura arte ez da ezer aldatuko.", pt: "Tem de ser assinado na app: aqui não se pode confirmar. Até lá, nada muda."}
   lasts:
@@ -395,6 +400,14 @@ action_texts:
       pending: {en: "Pending", de: "Ausstehend", fr: "En attente", it: "In sospeso", es: "Pendiente", ca: "Pendent", gl: "Pendente", eu: "Zain", pt: "Pendente"}
       charged: {en: "Charged", de: "Abgebucht", fr: "Débité", it: "Addebitato", es: "Cobrado", ca: "Cobrat", gl: "Cobrado", eu: "Kobratuta", pt: "Cobrado"}
       returned: {en: "Returned", de: "Zurückgegeben", fr: "Remboursé", it: "Restituito", es: "Devuelto", ca: "Retornat", gl: "Devolto", eu: "Itzulita", pt: "Devolvido"}
+    account:
+      open: {en: "Open", de: "Offen", fr: "Ouvert", it: "Aperto", es: "Abierta", ca: "Obert", gl: "Aberta", eu: "Irekita", pt: "Aberta"}
+      blocked: {en: "Blocked", de: "Gesperrt", fr: "Bloqué", it: "Bloccato", es: "Bloqueada", ca: "Bloquejat", gl: "Bloqueada", eu: "Blokeatuta", pt: "Bloqueada"}
+      closed: {en: "Closed", de: "Geschlossen", fr: "Clôturé", it: "Chiuso", es: "Cerrada", ca: "Tancat", gl: "Pechada", eu: "Itxita", pt: "Encerrada"}
+    deposit:
+      open: {en: "Open", de: "Laufend", fr: "En cours", it: "Attivo", es: "Abierto", ca: "Obert", gl: "Aberto", eu: "Irekita", pt: "Aberto"}
+      matured: {en: "Matured", de: "Fällig", fr: "Échu", it: "Scaduto", es: "Vencido", ca: "Vençut", gl: "Vencido", eu: "Mugaeguneratuta", pt: "Vencido"}
+      cancelled: {en: "Cancelled", de: "Aufgelöst", fr: "Résilié", it: "Estinto", es: "Cancelado", ca: "Cancel·lat", gl: "Cancelado", eu: "Bertan behera", pt: "Cancelado"}
   actions:
     change-limit:
       title: {en: "Change the daily limit", de: "Tageslimit ändern", fr: "Modifier le plafond quotidien", it: "Cambiare il limite giornaliero", es: "Cambiar el límite diario", ca: "Canviar el límit diari", gl: "Cambiar o límite diario", eu: "Aldatu eguneko muga", pt: "Alterar o limite diário"}
@@ -449,28 +462,28 @@ action_texts:
       button: {en: "Send {new}", de: "Senden: {new}", fr: "Envoyer {new}", it: "Invia {new}", es: "Enviar {new}", ca: "Envia {new}", gl: "Enviar {new}", eu: "Bidali: {new}", pt: "Enviar {new}"}
       done: {en: "The transfer is on its way.", de: "Die Überweisung ist unterwegs.", fr: "Le virement est en route.", it: "Il bonifico è in viaggio.", es: "La transferencia está en camino.", ca: "La transferència està en camí.", gl: "A transferencia está en camiño.", eu: "Transferentzia bidean da.", pt: "A transferência está a caminho."}
     close-account:
-      title: {en: "Close the account"}
-      button: {en: "Close the account"}
-      done: {en: "The account is closed."}
+      title: {en: "Close the account", de: "Konto schließen", fr: "Clôturer le compte", it: "Chiudere il conto", es: "Cerrar la cuenta", ca: "Tancar el compte", gl: "Pechar a conta", eu: "Itxi kontua", pt: "Encerrar a conta"}
+      button: {en: "Close the account", de: "Konto schließen", fr: "Clôturer le compte", it: "Chiudi il conto", es: "Cerrar la cuenta", ca: "Tanca el compte", gl: "Pechar a conta", eu: "Itxi kontua", pt: "Encerrar a conta"}
+      done: {en: "The account is closed.", de: "Das Konto ist geschlossen.", fr: "Le compte est clôturé.", it: "Il conto è chiuso.", es: "La cuenta está cerrada.", ca: "El compte està tancat.", gl: "A conta está pechada.", eu: "Kontua itxita dago.", pt: "A conta está encerrada."}
     cancel-deposit:
-      title: {en: "Cancel the deposit"}
-      button: {en: "Cancel the deposit"}
-      done: {en: "The deposit is cancelled and its interest is lost."}
+      title: {en: "Cancel the deposit", de: "Festgeld auflösen", fr: "Résilier le compte à terme", it: "Estinguere il deposito", es: "Cancelar el depósito", ca: "Cancel·lar el dipòsit", gl: "Cancelar o depósito", eu: "Utzi bertan behera gordailua", pt: "Cancelar o depósito"}
+      button: {en: "Cancel the deposit", de: "Festgeld auflösen", fr: "Résilier le compte à terme", it: "Estingui il deposito", es: "Cancelar el depósito", ca: "Cancel·la el dipòsit", gl: "Cancelar o depósito", eu: "Utzi bertan behera gordailua", pt: "Cancelar o depósito"}
+      done: {en: "The deposit is cancelled and its interest is lost.", de: "Das Festgeld ist aufgelöst und die Zinsen gehen verloren.", fr: "Le compte à terme est résilié et ses intérêts sont perdus.", it: "Il deposito è estinto e gli interessi sono persi.", es: "El depósito está cancelado y se pierden sus intereses.", ca: "El dipòsit està cancel·lat i se'n perden els interessos.", gl: "O depósito está cancelado e pérdense os seus xuros.", eu: "Gordailua bertan behera geratu da eta interesak galdu dira.", pt: "O depósito está cancelado e perdem-se os juros."}
     request-loan:
-      label: {en: "Amount"}
-      title: {en: "Request a loan"}
-      button: {en: "Request {new}"}
-      change: {en: "Change the amount"}
-      done: {en: "The loan is requested."}
+      label: {en: "Amount", de: "Betrag", fr: "Montant", it: "Importo", es: "Cantidad", ca: "Quantitat", gl: "Cantidade", eu: "Zenbatekoa", pt: "Montante"}
+      title: {en: "Request a loan", de: "Kredit beantragen", fr: "Demander un prêt", it: "Richiedere un prestito", es: "Pedir un préstamo", ca: "Demanar un préstec", gl: "Pedir un préstamo", eu: "Eskatu mailegua", pt: "Pedir um empréstimo"}
+      button: {en: "Request {new}", de: "{new} beantragen", fr: "Demander {new}", it: "Richiedi {new}", es: "Pedir {new}", ca: "Demana {new}", gl: "Pedir {new}", eu: "Eskatu {new}", pt: "Pedir {new}"}
+      change: {en: "Change the amount", de: "Betrag ändern", fr: "Modifier le montant", it: "Cambia l'importo", es: "Cambiar la cantidad", ca: "Canvia la quantitat", gl: "Cambiar a cantidade", eu: "Aldatu zenbatekoa", pt: "Alterar o valor"}
+      done: {en: "The loan is requested.", de: "Der Kredit ist beantragt.", fr: "Le prêt est demandé.", it: "Il prestito è stato richiesto.", es: "El préstamo está pedido.", ca: "El préstec està demanat.", gl: "O préstamo está pedido.", eu: "Mailegua eskatuta dago.", pt: "O empréstimo está pedido."}
     change-charge-day:
-      title: {en: "Change the charge day"}
-      button: {en: "Change it to day {new}"}
-      change: {en: "Change the day"}
-      done: {en: "The charge day is now {new}."}
-      still: {en: "The charge day is still {now}."}
+      title: {en: "Change the charge day", de: "Abbuchungstag ändern", fr: "Modifier le jour de prélèvement", it: "Cambiare il giorno di addebito", es: "Cambiar el día de cobro", ca: "Canviar el dia de cobrament", gl: "Cambiar o día de cobro", eu: "Aldatu kobratzeko eguna", pt: "Alterar o dia de cobrança"}
+      button: {en: "Change it to day {new}", de: "Auf den {new}. ändern", fr: "Le passer au {new}", it: "Spostalo al giorno {new}", es: "Cambiarlo al día {new}", ca: "Canvia'l al dia {new}", gl: "Cambialo ao día {new}", eu: "Aldatu {new}. egunera", pt: "Mudar para o dia {new}"}
+      change: {en: "Change the day", de: "Tag ändern", fr: "Modifier le jour", it: "Cambia il giorno", es: "Cambiar el día", ca: "Canvia el dia", gl: "Cambiar o día", eu: "Aldatu eguna", pt: "Alterar o dia"}
+      done: {en: "The charge day is now {new}.", de: "Der Abbuchungstag ist jetzt der {new}.", fr: "Le jour de prélèvement est maintenant le {new}.", it: "Il giorno di addebito ora è il {new}.", es: "El día de cobro ahora es el {new}.", ca: "El dia de cobrament ara és el {new}.", gl: "O día de cobro agora é o {new}.", eu: "Kobratzeko eguna {new} da orain.", pt: "O dia de cobrança é agora o {new}."}
+      still: {en: "The charge day is still {now}.", de: "Der Abbuchungstag ist weiterhin der {now}.", fr: "Le jour de prélèvement est toujours le {now}.", it: "Il giorno di addebito è ancora il {now}.", es: "El día de cobro sigue siendo el {now}.", ca: "El dia de cobrament continua sent el {now}.", gl: "O día de cobro segue sendo o {now}.", eu: "Kobratzeko eguna {now} da oraindik.", pt: "O dia de cobrança continua a ser o {now}."}
     goodwill-credit:
-      title: {en: "Give a goodwill credit"}
-      button: {en: "Credit it: {new} in the account"}
-      change: {en: "Change the amount"}
-      done: {en: "The balance is now {new}."}
-      still: {en: "The balance is still {now}."}
+      title: {en: "Give a goodwill credit", de: "Kulanzgutschrift", fr: "Geste commercial", it: "Accredito di cortesia", es: "Abono de cortesía", ca: "Abonament de cortesia", gl: "Aboamento de cortesía", eu: "Adeitasunezko abonua", pt: "Crédito de cortesia"}
+      button: {en: "Credit it: {new} in the account", de: "Gutschreiben: {new} auf dem Konto", fr: "Créditer : {new} sur le compte", it: "Accredita: {new} sul conto", es: "Abonarlo: {new} en la cuenta", ca: "Abona-ho: {new} al compte", gl: "Aboalo: {new} na conta", eu: "Abonatu: {new} kontuan", pt: "Creditar: {new} na conta"}
+      change: {en: "Change the amount", de: "Betrag ändern", fr: "Modifier le montant", it: "Cambia l'importo", es: "Cambiar la cantidad", ca: "Canvia la quantitat", gl: "Cambiar a cantidade", eu: "Aldatu zenbatekoa", pt: "Alterar o valor"}
+      done: {en: "The balance is now {new}.", de: "Der Kontostand beträgt jetzt {new}.", fr: "Le solde est maintenant de {new}.", it: "Il saldo ora è {new}.", es: "El saldo ahora es {new}.", ca: "El saldo ara és {new}.", gl: "O saldo agora é {new}.", eu: "Saldoa {new} da orain.", pt: "O saldo é agora {new}."}
+      still: {en: "The balance is still {now}.", de: "Der Kontostand beträgt weiterhin {now}.", fr: "Le solde est toujours de {now}.", it: "Il saldo è ancora {now}.", es: "El saldo sigue siendo {now}.", ca: "El saldo continua sent {now}.", gl: "O saldo segue sendo {now}.", eu: "Saldoa {now} da oraindik.", pt: "O saldo continua a ser {now}."}
