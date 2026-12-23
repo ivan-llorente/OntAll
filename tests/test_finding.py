@@ -7,6 +7,7 @@ import pytest
 from scripted import Scripted
 
 import evaluate
+import items
 import server
 from assistant import loading
 from assistant.agents import build
@@ -370,7 +371,8 @@ def test_two_people_with_the_same_phrase(db, desk):
 
 def test_the_test_questions_enter_by_themselves(db, desk, monkeypatch):
     db.run("delete from phrase p where origin = 'question' and not exists (select 1 from finding_result where phrase = p.id)")
-    asked = [q for q in loading.read(BANK, "questions") if q.get("card")]
+    items.seed(db, BANK)
+    asked = [q for kind, q in items.current(db, BANK) if kind == "questions" and q.get("card")]
     mine = "select * from phrase where company = %s and origin = 'question' and state = 'kept' order by id"
     try:
         finding.questions(db, BANK)
@@ -380,12 +382,12 @@ def test_the_test_questions_enter_by_themselves(db, desk, monkeypatch):
         desk("phrase_set", id=first[0]["id"], state="removed")
         finding.questions(db, BANK)
         assert [p["id"] for p in db.all(mine, BANK)] == [p["id"] for p in first[1:]]       # what a person removed stays removed
-        read = loading.read
-        less = [q for q in read(BANK, "questions") if q["asks"] != first[1]["text"]]
-        monkeypatch.setattr(loading, "read", lambda company, name, missing=None: [{**q, "reserved": q["asks"] == first[2]["text"]} for q in less] if name == "questions" else read(company, name, missing))
+        current, all_ = items.current, items.current(db, BANK)
+        less = [(kind, {**q, "reserved": q.get("asks") == first[2]["text"]}) for kind, q in all_ if q.get("asks") != first[1]["text"]]
+        monkeypatch.setattr(items, "current", lambda *_: less)
         finding.questions(db, BANK)
         assert not {first[1]["id"], first[2]["id"]} & {p["id"] for p in db.all(mine, BANK)}      # one is not there any more and the other is reserved
-        monkeypatch.setattr(loading, "read", read)
+        monkeypatch.setattr(items, "current", current)
         finding.questions(db, BANK)
         assert len(db.all(mine, BANK)) == len(first) - 1
     finally:

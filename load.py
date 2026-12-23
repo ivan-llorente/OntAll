@@ -1,5 +1,5 @@
 """Loads the companies in knowledge/ into the database.
-python load.py                         loads every company, and the invented customers and people of the console if there are none
+python load.py                         loads every company, its tests, and the invented customers and people of the console if there are none
 python load.py banco-alisio            loads one, for example after changing its cards
 python load.py banco-alisio --draft    builds a release to test: customers keep the one they have
 python load.py --list                  shows what is loaded. * is what customers use, and test what they never had
@@ -7,6 +7,7 @@ python load.py banco-alisio --use 3    publishes release 3: one that was tested,
 python load.py banco-alisio --delete 7 deletes a release that nobody uses"""
 import argparse
 
+import items
 from assistant.db import Database
 from assistant.loading import activate, build, companies, delete, from_files, load, seed
 from assistant.settings import of_file
@@ -43,7 +44,9 @@ def main():
         if not (options.list or options.use is not None or options.delete is not None):
             for company in [options.company] if options.company else companies():
                 of_file(company)      # a wrong setting stops everything before anything is loaded
+                items.from_files(company)
         if options.draft:
+            items.seed(db, options.company)
             return draft(db, options.company, options.note)
         if options.delete is not None:
             delete(db, options.company, options.delete)
@@ -57,6 +60,7 @@ def main():
                 if not db.one("select 1 from thing where space = %s limit 1", company):
                     seed(db, company)
                 people.seed(db, company)
+                items.seed(db, company)
                 finding.questions(db, company)
         show(db)
     except ValueError as error:

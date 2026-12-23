@@ -10,12 +10,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import evaluate
 import experiments
+import items
 from assistant.agents import provider
 from assistant.chat import Conversation, start
 from assistant.db import Database
 from assistant.knowledge import Company
 from assistant.loading import FOLDER, check, companies, seed
 from assistant.noticing import notice
+from assistant.settings import setting
 from assistant.systems import Systems
 from desk import api as desk
 from desk import finding, people, runs
@@ -81,19 +83,20 @@ class App:
         return systems.company.customer_data(systems.customer_things(given["customer"]), market, "customer")
 
     def sets(self, company):
-        kinds = [kind for kind, *_ in evaluate.everything(company)] if company in companies() else []
+        kinds = [kind for kind, *_ in evaluate.everything(self.db, company)] if company in companies() else []
         return {kind: kinds.count(kind) for kind in dict.fromkeys(kinds)}
 
     def tests(self, given):
         """The history, newest first, which one is running, and what can be tested: the releases, first the published one, and the models, first that of the chat."""
         releases = self.db.all("select id, note, loaded, active, activated from release where company = %s order by active desc, id desc", given["company"])
         runs = experiments.history(self.db, given["company"])
-        return {"releases": releases, "models": evaluate.choices(runs), "runs": runs, "running": self.run.id if self.run and not self.run.finished else None}
+        return {"releases": releases, "models": evaluate.choices(runs), "runs": runs, "repeat": setting(self.db, given["company"], "tests.repeat_failure"), "running": self.run.id if self.run and not self.run.finished else None}
 
     def test_run(self, given):
-        """Starts tests with the real model. `again` is an earlier one: only what failed in it. `release` says with which cards, and `model` with which model."""
+        """Starts tests with the real model. `again` is an earlier one: only what did not pass in it. `release` says with which cards, and `model` with which model.
+        `repeat`: whether what fails is asked again, to know if it always does."""
         self.run = runs.begin(lambda: evaluate.Evaluation(self.db, given["company"], given.get("only"), given.get("limit"), given.get("again"), note=str(given.get("note") or "")[:200],
-                                                          release=given.get("release"), model=given.get("model")))
+                                                          release=given.get("release"), model=given.get("model"), repeat=given.get("repeat") is not False))
         return {"id": self.run.id}
 
     def test_stop(self, _):
@@ -103,7 +106,13 @@ class App:
 
     def test_report(self, given):
         running = bool(self.run and self.run.id == given["id"] and not self.run.finished)     # asked first: if it ends meanwhile, the page asks again
-        return {**experiments.report(self.db, given["id"]), "running": running}
+        report = experiments.report(self.db, given["id"])
+        return {**report, "running": running, "topics": items.coverage(self.db, report["company"], report["release"]), "names": self.names(report["company"])}
+
+    def names(self, company):
+        """How countries and languages are called. Nothing if the company has no published cards: the page then shows their codes."""
+        published = self.db.one("select 1 from release where company = %s and active", company)
+        return desk.names_in(self.db, company) if published else {"markets": {}, "languages": {}}
 
     def reset(self, given):
         if given["company"] in companies():
@@ -186,9 +195,10 @@ if __name__ == "__main__":
     print(f"Open http://localhost:{port}")
     app = App()
     evaluate.bring_in(app.db)
-    for company in companies():     # databases from before the console have nobody in it
+    for company in companies():     # databases from before have no people or no tests
         people.seed(app.db, company)
-        finding.questions(app.db, company)      # and the test questions may have changed
+        items.seed(app.db, company)
+        finding.questions(app.db, company)      # after the tests, because their questions are also phrases
     try:
         serve(app, port).serve_forever()
     except KeyboardInterrupt:

@@ -1,4 +1,4 @@
--- depends: 0008.drafts
+-- depends: 0009.results-to-trust
 
 -- Whether the assistant opens the right topic: what is asked, each run with the real model, and which topics it opened.
 create table phrase (                      -- what a customer would say, and what it should open

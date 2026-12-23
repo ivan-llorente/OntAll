@@ -13,6 +13,7 @@ from strands.hooks import AfterToolsEvent, BeforeModelCallEvent, BeforeToolCallE
 
 import evaluate
 import experiments
+import items
 from assistant import loading
 from assistant.agents import build, provider
 from assistant.db import as_jsonb
@@ -126,14 +127,14 @@ def within(scope, phrases, topics):
 def questions(db, company):
     """The prepared tests with an article enter as phrases by themselves. One that somebody removed stays removed."""
     row = db.one("select id from release where company = %s and active", company)
-    if not row or company not in loading.companies():
+    if not row:
         return
-    all_ = {(q["market"], q["language"], q["asks"]): q["card"] for q in loading.read(company, "questions", missing=[]) if q.get("card") and not q.get("reserved")}
+    all_ = {(q["market"], q["language"], q["asks"]): q["card"] for kind, q in items.current(db, company) if kind == "questions" and q.get("card") and not q.get("reserved")}
     topic = {r["id"]: r["topic"] for r in db.all("select id, topic from source_card where release = %s and kind = 'article' and id = any(%s)", row["id"], list(all_.values()))}
     with db.tx() as c:
         c.execute("select pg_advisory_xact_lock(7265, hashtext(%s))", (company,))      # two at once take turns
         known = {(r["market"], r["language"], r["text"]): r for r in c.execute("select * from phrase where company = %s and origin = 'question'", (company,)).fetchall()}
-        for key, r in known.items():      # those that are not in the file any more go, and come back if they do
+        for key, r in known.items():      # those that are not a test any more go, and come back if they do
             if r["by"] is None and (r["state"] == "kept") != (key in all_):
                 c.execute("""update phrase p set state = %s where id = %s and (state = 'kept' or not exists (select 1 from phrase o where o.company = p.company and o.market = p.market
                              and o.language = p.language and lower(o.text) = lower(p.text) and o.state <> 'removed'))""", ("kept" if key in all_ else "removed", r["id"]))
