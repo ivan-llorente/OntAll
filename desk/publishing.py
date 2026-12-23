@@ -7,7 +7,7 @@ import items
 from assistant import hours, loading, texts
 from assistant.loading import FOLDER, check
 
-from . import drafts, languages, people, signing
+from . import drafts, languages, people, risk, signing
 from .content import text
 from .errors import Mistake
 
@@ -33,29 +33,66 @@ def waits(draft, now=None):
     return bool(draft["publish_on"]) and draft["publish_on"] > today(draft["company"], now)
 
 
-def publish(c, db, draft, request, who, signers):
-    """Inside the caller's transaction, that has the draft locked. Raises Mistake, with the reason, if it cannot be published as it is."""
-    company = draft["company"]
+def until(draft):
+    """For what a signed draft waits."""
+    return f"It will be published on {in_words(draft['publish_on'])}." if draft["publish_on"] else "It waits for the change that it is published with."
+
+
+def locked(c, id):
+    """A draft and those that are published with it, that nobody else can touch until the transaction ends: [the draft, *others]. Always in the same order, so that two people do not wait for each other."""
+    rows = c.execute("""select d.* from draft d, (select id, coalesce(with_draft, id) as first from draft where id = %s) x
+                        where d.id = x.id or d.state = any(%s) and (d.id = x.first or d.with_draft = x.first) order by d.id for update of d""", (id, list(drafts.WAITING))).fetchall()
+    return sorted(rows, key=lambda d: d["id"] != id)
+
+
+def _joined(db, all_, markets):
+    """The edits of several drafts as one. Each changes its part of a piece: the original, or what a country says."""
+    result = {}
+    for draft, *_ in all_:
+        for key, e in drafts._edits(db, draft["id"]).items():
+            if other := result.get(key):
+                if not e["body"] or not other["body"] or set(drafts.differing(e["before"], e["body"], markets)) & set(drafts.differing(other["before"], other["body"], markets)):
+                    raise Mistake("It could not be published. Two of the drafts that go together change the same thing.")
+                e = {**e, "body": drafts.rebased(e["before"], other["body"], e["body"], markets)}
+            result[key] = e
+    return result
+
+
+def publish(c, db, who, all_):
+    """Inside the caller's transaction, that has the drafts locked. `all_`: [(draft, its request, who signed it)], in one release. Raises Mistake, with the reason, if they cannot be published as they are."""
+    all_ = sorted(all_, key=lambda x: (x[0]["with_draft"] is not None, x[0]["id"]))      # the one of the original gives its name
+    first, company, today = all_[0][0], all_[0][0]["company"], datetime.date.today()
     loading.take_turn(c, company)      # from here on, nobody else publishes: what is active now is what this goes on top of
-    found = drafts.signable(db, draft["id"])
-    if not found["ok"]:
-        raise Mistake("It could not be published. " + " ".join(found["reasons"][:3]))
-    base, edits, today = drafts.active(db, company), drafts._edits(db, draft["id"]), datetime.date.today()
-    documents, cards = drafts.cards_with(db, draft["id"], base)
+    for draft, *_ in all_:
+        found, which = drafts.signable(db, draft["id"]), f"“{draft['title']}”: " if len(all_) > 1 else ""
+        if not found["ok"]:
+            raise Mistake(f"It could not be published. {which}" + " ".join(found["reasons"][:3]))
+    base = drafts.active(db, company)
+    documents, published = drafts._cards(db, base)
+    edits = _joined(db, all_, documents["company"]["markets"])
+    documents, cards = drafts._papers(documents, edits), drafts._with(published, edits)
+    if len(all_) > 1 and (wrong := drafts._problems(documents, cards, edits, company)):
+        raise Mistake("They could not be published together. " + " ".join(p["text"] for p in wrong[:3]))
     for (kind, id), e in edits.items():
         if kind == "article" and e["op"] == "put":
             cards[kind][id]["reviewed"] = today      # somebody has just read it and signed it. `cards` has its own copy of what is edited
-    release = loading.insert_release(c, company, documents, cards, draft["title"][:200], "draft", base)
-    c.execute("update release set draft = %s, draft_revision = %s where id = %s", (draft["id"], draft["revision"], release))
+    release = loading.insert_release(c, company, documents, cards, first["title"][:200], "draft", base)
+    c.execute("update release set draft = %s, draft_revision = %s where id = %s", (first["id"], first["revision"], release))
     loading.activate(c, company, release, "draft")
-    items.apply(c, company, draft["id"], who.id)      # the tests of what was split or joined
-    _reviewed(c, db, draft, edits, documents, release, signers)
-    c.execute("update draft set state = 'published', release = %s, updated = now() where id = %s", (release, draft["id"]))
-    drafts.end_request(c, draft["id"], who, "published")
-    drafts._clear(c, draft["id"], release)      # those that were built to test it
-    people.note(c, company, who, "published a change", "draft", draft["id"], {"release": release, "parent": base, "request": request["id"], "signed by": signers})
-    for p, keys, _ in told(db, draft, edits, documents, cards, signers):
-        c.execute("insert into change_told (draft, person, keys) values (%s, %s, %s)", (draft["id"], p.id, keys))
+    for draft, request, signers in all_:
+        mine = drafts._edits(db, draft["id"])
+        items.apply(c, company, draft["id"], who.id)      # the tests of what was split or joined
+        _reviewed(c, db, draft, mine, documents, release, signers)
+        c.execute("update draft set state = 'published', release = %s, updated = now() where id = %s", (release, draft["id"]))
+        drafts.end_request(c, draft["id"], who, "published")
+        drafts._clear(c, draft["id"], release)      # those that were built to test it
+        people.note(c, company, who, "published a change", "draft", draft["id"], {"release": release, "parent": base, "request": request["id"], "signed by": signers, **({"with": [d["id"] for d, *_ in all_ if d is not draft]} if len(all_) > 1 else {})})
+        for p, keys, _ in told(db, draft, mine, documents, cards, signers):
+            c.execute("insert into change_told (draft, person, keys) values (%s, %s, %s)", (draft["id"], p.id, keys))
+    for draft, request, _ in reversed(all_):      # which countries have decided with this, and who: first the drafts of the countries
+        for (kind, id), e in drafts._edits(db, draft["id"]).items():
+            c.execute("""update variant_review set draft = %s, by = %s where publication = (select max(id) from publication where company = %s) and state = 'decided' and draft is null and kind = %s and card = %s and market = any(%s)""",
+                      (draft["id"], request["asked_by"], company, kind, id, risk.affected(e["before"], e["body"], documents["company"]["markets"]) if kind != texts.KIND else []))
     return release
 
 

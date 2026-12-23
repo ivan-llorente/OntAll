@@ -342,6 +342,9 @@ tr.opened>td.whole{width:auto!important;padding:var(--s4);background:var(--groun
 .translated{margin-top:var(--s2);padding-top:var(--s2);border-top:1px solid currentColor}.translated small{margin:0}.reply .old{opacity:.7}.sentences .ref{vertical-align:middle;margin-block:-11px}.reply .sentences .tag{margin-left:var(--s2)}.attended th.title>a{display:inline-flex;align-items:center;min-height:44px;margin-block:-11px;font-weight:650}.attended :is(th,td) .note{display:block}.attended :is(th,td):nth-child(2){width:32%}
 @media(max-width:1240px){.attending{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}.attending>.talk{grid-column:1/-1;order:-1}.attending>:is(.talk,:first-child){padding-left:0;border-left:0}}
 @media(max-width:900px){.attending{grid-template-columns:minmax(0,1fr)}.attending>*+*{padding-left:0;border-left:0;padding-top:var(--s5);border-top:1px solid var(--line)}.attending>.talk{padding-top:0;border-top:0}.attended th.title{display:block;border:0;padding:0}.attended tr{padding-block:var(--s3)}.attended :is(th,td):nth-child(n){width:100%}}
+/* what each country says of its own */
+.variants :is(th,td):nth-child(1){width:20%}.variants :is(th,td):nth-child(2){width:32%}.variants :is(th,td):nth-child(3){width:26%}.variants th.title>a{display:inline-block;padding-bottom:var(--s1)}.variants .said-text,.versus.three .said-text{overflow-wrap:anywhere}.told:empty{display:none}
+@media(max-width:900px){.variants :is(th,td){width:100%!important}}
 </style>
 <style id="own">
 .how{

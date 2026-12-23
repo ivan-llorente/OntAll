@@ -1,4 +1,4 @@
--- depends: 0030.conversation-trace
+-- depends: 0031.country-variants
 
 -- The case as a person works on it. `kind` is worked out from what the chat passed, so it can never say another thing.
 -- `state`: open, for_customer (they have to answer), passed (another team goes on with it, in its own case) or solved. With `closed`, nobody has it any more

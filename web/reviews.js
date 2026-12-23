@@ -1,11 +1,11 @@
 // The review of a proposal, /reviews/<draft>: what changes, what proves it, what the chat would answer, whom it affects and, after all that, the decision.
 // The AI gives no opinion here, and the four ways to decide weigh the same.
-import { raise, rejected, signers } from "./drafts-ask.js";
+import { joined, raise, rejected, signers } from "./drafts-ask.js";
 import { forSigner } from "./drafts-check.js";
 import { and, button, capital, fold, link, many, or, origin, reasons, risk, sort, when } from "./parts.js";
 
 const ENDED = { approve: "Approved", send_back: "Sent back", reject: "Rejected" };
-const STATE = { in_review: ["Waiting for a signature", "tag wait"], scheduled: ["Signed, waiting for its day", "tag good"], published: ["Published", "tag good"], returned: ["Sent back", "tag bad"], rejected: ["Rejected", "tag bad"], discarded: ["Discarded", "tag"], open: ["Being written", "tag"] };
+const STATE = { in_review: ["Waiting for a signature", "tag wait"], scheduled: ["Signed, not published yet", "tag good"], published: ["Published", "tag good"], returned: ["Sent back", "tag bad"], rejected: ["Rejected", "tag bad"], discarded: ["Discarded", "tag"], open: ["Being written", "tag"] };
 const FROM = { ai: "Written by the AI from documents", failure: "It came from a test that failed", report: "It came from a report", version: "It came from an earlier version" };
 const PROOF = { sentence: ["With a source for it", "tag good"], piece: ["With the source of the whole piece", "tag"], none: ["Without a source", "tag bad"] };
 const on = d => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
@@ -86,7 +86,7 @@ export async function show(box, desk, id) {
   const whom = p => {
     if (p.kind === "document") return named(p, make("p", "", "The words and the fixed texts are the same in every country: they change for whoever reads that language."));
     const rows = p.countries.flatMap(c => [make("dt", "", c.name), make("dd", "", c.state === "changes" ? "Takes the change" : c.state === "gone" ? "It stops being offered" : c.state === "none" ? "Not offered"
-      : c.own ? `Has its own ${c.own.figures.length ? `amount: ${and(c.own.figures)}` : `text: “${c.own.text}”`}.${c.own.who.length ? ` ${or(c.own.who)} decides.` : ""}` : "Does not change")]);
+      : c.own ? `Has its own ${c.own.figures.length ? `amount: ${and(c.own.figures)}` : `text: “${c.own.text}”`}.${c.own.who.length ? ` ${or(c.own.who)} decides.` : ""}` : "Does not change", ...(c.own ? [" ", link(`What ${c.name} says`, address(`/markets/${p.kind}/${encodeURIComponent(p.id)}`, { market: c.id }))] : []))]);
     return named(p, make("dl", "facts", ...rows));
   };
 
@@ -133,7 +133,7 @@ export async function show(box, desk, id) {
   }
   function after() {
     const n = data.signers.length;
-    return make("section", "panel", make("h2", "", "After your signature"), make("p", "", data.draft.on ? `${n === 1 ? "Your signature is enough." : `${n} different people have to sign.`} It is published on ${on(data.draft.on)}, when the day begins, in all countries at once.` : n === 1 ? "Your signature is enough: it is published at once." : `${n} different people have to sign. It is published with the last signature. You will see what the others say when you have decided.`), ...(n > 1 ? [signers(data.signers)] : []),
+    return make("section", "panel", make("h2", "", "After your signature"), make("p", "", data.draft.on ? `${n === 1 ? "Your signature is enough." : `${n} different people have to sign.`} It is published on ${on(data.draft.on)}, when the day begins, in all countries at once.` : data.draft.together?.others.some(x => x.state !== "scheduled") ? "It is published when the others that go with it are signed too, all at once." : n === 1 ? "Your signature is enough: it is published at once." : `${n} different people have to sign. It is published with the last signature. You will see what the others say when you have decided.`), ...(n > 1 ? [signers(data.signers)] : []),
       ...(data.will_tell.length ? [make("p", "", "These people will be told:"), make("ul", "", ...data.will_tell.map(p => make("li", "", `${p.name}, ${p.of}`)))] : [make("p", "", "Nobody else has to be told.")]));
   }
   function decided() {
@@ -154,8 +154,9 @@ export async function show(box, desk, id) {
       const looked = button("I have looked at it", async () => { looked.disabled = true; try { await call("review_seen", { draft }); await again(); say("Noted."); } catch (e) { looked.disabled = false; say(e.message); } });
       said.push(make("div", "notice", make("p", "", "It was published with another person's signature, and it is yours too. If something is wrong, open the piece and propose another change."), looked));
     }
-    if (d.state === "scheduled") said.push(make("p", "notice good", `It is signed. It will be published on ${on(d.on)}, when the day begins, if everything still fits.`));
-    if (d.state === "returned" && request.stuck) said.push(make("p", "notice bad", `It was not published on its day. ${request.stuck}`));
+    if (d.state === "scheduled") said.push(make("p", "notice good", d.on ? `It is signed. It will be published on ${on(d.on)}, when the day begins, if everything still fits.` : "It is signed. It waits for the change that it is published with."));
+    if (d.together) said.push(make("div", "notice", ...joined(d.together, address)));
+    if (d.state === "returned" && request.stuck) said.push(make("p", "notice bad", `${d.on ? "It was not published on its day. " : ""}${request.stuck}`));
     if (["open", "discarded"].includes(d.state)) said.push(make("p", "notice", `${request.says ?? "It was changed."} It is not what somebody was asked to sign any more.${d.state === "open" ? " It comes back to the inbox when somebody asks for a signature again." : ""}`));
     if (data.unreviewed) said.push(make("p", "notice", "Nobody who reviews this language has written it or can sign it. If it is published, it is marked “Not reviewed by a native speaker”."));
     if (data.author && d.state === "in_review") said.push(make("p", "notice", "You have edited this draft, so somebody else signs it."));

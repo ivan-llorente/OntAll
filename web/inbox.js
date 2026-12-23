@@ -56,7 +56,11 @@ export async function show(box, desk) {
     return make("li", "stack tight", make("div", "row found", make("h3", "", link(r.title, address(`/tests/${encodeURIComponent(r.item)}`))), make("span", "tag other", "Test")),
       make("p", "", r.refused !== null ? `${r.by} did not accept ${what.replace(/^(a|to) /, "your proposal: $1 ")}. “${r.refused}”` : `${r.by} proposes ${what}. It counts once you accept it.${r.why ? ` “${r.why}”` : ""}`), make("p", "note", `${[data.markets[r.markets[0]], when(r.at)].filter(Boolean).join(", ")}.`));
   }
+  /** The original has changed, and a country has its own text */
+  const variant = r => make("li", "stack tight", make("div", "row found", make("h3", "", link(`“${r.title}” in ${r.country}`, address(`/markets/${r.kind}/${encodeURIComponent(r.card)}`, { market: r.market }))), make("span", "tag other", "The original has changed")),
+    make("p", "", r.decides ? `${r.country} has its own text, and it stays as it is until you decide what is adopted.` : `Nobody has decided what ${r.country} does with the new original${r.who.length ? `. It is for ${or(r.who)}` : ", and nobody reviews that country now"}.`), make("p", "note", `Since ${when(r.at)}.${r.late ? " More than ten working days ago." : ""}`));
   function item(r) {
+    if (r.what === "variant") return variant(r);
     if (r.what === "failure") return failure(r);
     if (r.what === "test") return correction(r);
     if (r.what === "check") return check(r);
@@ -97,7 +101,7 @@ export async function show(box, desk) {
     if (focused) tabs.querySelector(`[data-tab=${focused}]`).focus();
     move("/inbox", { tab: tab === "sign" ? "" : tab, ...filters });
     const none = filtered && totals[tab] ? "Nothing with these filters." : tab !== "sign" ? NONE[tab] : data.signs ? "Nothing waits for your signature." : "You do not sign changes. Ask the access administrator if you should.";
-    rows.replaceChildren(...(tab === "look" && all.length ? [make("p", "note", all.some(r => r.what === "test" && r.refused === null) ? "Some tests wait for you to accept them. The rest are things that are yours to know, or that somebody says are wrong." : "Nobody waits for you here: these are things that are yours to know, or that somebody says are wrong.")] : tab === "sign" && all.length ? [make("p", "note", "Each proposal is decided in its own page, with the before and after in front of you. Nothing can be approved from this list.")] : []),
+    rows.replaceChildren(...(tab === "look" && all.length ? [make("p", "note", all.some(r => r.what === "test" && r.refused === null) ? "Some tests wait for you to accept them. The rest are things that are yours to know, or that somebody says are wrong." : all.some(r => r.what === "variant" && r.decides) ? "Where an original has changed, you decide what your country says. The rest are things that are yours to know, or that somebody says are wrong." : "Nobody waits for you here: these are things that are yours to know, or that somebody says are wrong.")] : tab === "sign" && all.length ? [make("p", "note", "Each proposal is decided in its own page, with the before and after in front of you. Nothing can be approved from this list.")] : []),
       !all.length ? make("div", "empty", make("p", "", none), ...(filtered ? [button("Remove the filters", async () => { for (const k in filters) filters[k] = ""; for (const s of bar.querySelectorAll("select")) s.value = ""; await load().catch(e => { wrong.textContent = e.message; }); })] : []))
         : tab === "look" ? make("ul", "rows", ...all.map(item)) : tab === "back" ? table(["Change", "What happened", "Why", "Who decided", "When"], all.map(back), "inbox") : proposals(all));
   }
