@@ -31,7 +31,7 @@ def tests(db):
     with db.tx() as c, c.cursor() as cur:
         cur.execute("delete from test_item")
         cur.executemany(f"insert into test_item ({', '.join(before[0])}) values ({', '.join(['%s'] * len(before[0]))})",
-                        [[database.as_jsonb(v) if k == "body" else v for k, v in r.items()] for r in before])
+                        [[database.as_jsonb(v) if k in ("body", "examples") else v for k, v in r.items()] for r in before])
 
 
 @pytest.fixture

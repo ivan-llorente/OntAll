@@ -1,4 +1,4 @@
--- depends: 0025.settings-screen
+-- depends: 0026.correct-a-test
 
 -- What somebody did in a draft to change how the content is organised. Each one is several ordinary edits (draft_edit) that are undone together.
 create table draft_step (

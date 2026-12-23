@@ -20,10 +20,14 @@ def _lock(c, company):
     c.execute("select pg_advisory_xact_lock(7263, hashtext(%s))", (company,))     # two at once take turns
 
 
-def _save(c, company, key, version, kind, position, body, origin, state, by):
-    c.execute("update test_item set current = false where company = %s and id = %s and current", (company, key))
-    c.execute("insert into test_item (company, id, version, kind, position, body, origin, state, by) values (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
-              (company, key, version, kind, position, as_jsonb(body), origin, state, by))
+def _save(c, company, key, kind, position, body, origin, state, by, examples=(), why="", source="", changes=None):
+    """A new version, and its number. If it only waits to be accepted, the one that runs stays. Any other ends the one that was waiting, which was written for the earlier one."""
+    c.execute("update test_item set state = 'dropped' where company = %s and id = %s and state = 'proposed'", (company, key))
+    if state != "proposed":
+        c.execute("update test_item set current = false where company = %s and id = %s and current", (company, key))
+    return c.execute("""insert into test_item (company, id, version, kind, position, body, origin, state, by, current, examples, why, source, changes)
+                        select %s, %s, coalesce(max(version), 0) + 1, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s from test_item where company = %s and id = %s returning version""",
+                     (company, key, kind, position, as_jsonb(body), origin, state, by, state != "proposed", as_jsonb(list(examples)), why, source, changes, company, key)).fetchone()["version"]
 
 
 def seed(db, company):
@@ -38,22 +42,53 @@ def seed(db, company):
                 if old["position"] != position:
                     c.execute("update test_item set position = %s where company = %s and id = %s and current", (position, company, key))
                 continue
-            _save(c, company, key, old["version"] + 1 if old else 1, kind, position, body, "files", "active", "load.py")
+            _save(c, company, key, kind, position, body, "files", "active", "load.py")
         for key, old in have.items():       # no longer in the files: it does not run, and its results still say what it was
             if key not in wanted and old["origin"] == "files" and old["state"] == "active":
-                _save(c, company, key, old["version"] + 1, old["kind"], old["position"], old["body"], "files", "retired", "load.py")
+                _save(c, company, key, old["kind"], old["position"], old["body"], "files", "retired", "load.py")
     recognise(db, company)
 
 
-def change(db, company, key, body, by, origin="desk", state="active"):
-    """A new version of one of them. The results that there are keep the one they used. Returns its number."""
+def change(db, company, key, body, by, origin="desk", state="active", was=None, then=lambda c, version: None, **more):
+    """A new version of one of them, and its number. The results that there are keep the one they used. `was`: the version that somebody had in front; if another one runs now, ValueError.
+    `state`: proposed if somebody else has to accept it. `more`: its examples, why, source and what it changes. `then` is done in the same transaction."""
     with db.tx() as c:
         _lock(c, company)
         old = _current(c, company).get(key)
         if not old:
             raise ValueError(f"{company} has no test {key}")
-        _save(c, company, key, old["version"] + 1, old["kind"], old["position"], body, origin, state, by)
-    return old["version"] + 1
+        if was not in (None, old["version"]):
+            raise ValueError(f"{key} has changed meanwhile")
+        version = _save(c, company, key, old["kind"], old["position"], body, origin, state, by, **more)
+        then(c, version)
+    return version
+
+
+def add(db, company, name, body, by, then=lambda c, key: None, **more):
+    """A new question, which waits until somebody accepts it. Its id is made from `name`."""
+    with db.tx() as c:
+        _lock(c, company)
+        known = {r["id"] for r in c.execute("select distinct id from test_item where company = %s", (company,)).fetchall()}      # an id is never used again
+        key = next(k for k in (name, *(f"{name}-{n}" for n in range(2, len(known) + 3))) if k not in known)
+        last = c.execute("select coalesce(max(position), 0) as n from test_item where company = %s", (company,)).fetchone()["n"]
+        _save(c, company, key, "questions", last + 1, body, "desk", "proposed", by, changes="new", **more)
+        then(c, key)
+    return key
+
+
+def decide(db, company, key, version, state, by, answer="", then=lambda c: None):
+    """What becomes of a version that waits: `accepted`, refused or dropped. ValueError if it does not wait any more."""
+    with db.tx() as c:
+        _lock(c, company)
+        row = c.execute("select changes from test_item where company = %s and id = %s and version = %s and state = 'proposed'", (company, key, version)).fetchone()
+        if not row:
+            raise ValueError(f"{key} {version} does not wait any more")
+        if state == "accepted":
+            c.execute("update test_item set current = false where company = %s and id = %s and current", (company, key))
+            state = "retired" if row["changes"] == "withdrawal" else "active"
+        c.execute("update test_item set state = %s, current = %s, signed_by = %s, signed_at = now(), answer = %s where company = %s and id = %s and version = %s",
+                  (state, state in ("active", "retired"), by, answer, company, key, version))
+        then(c)
 
 
 # ---- Those that change article with a draft that splits or joins some (draft_step)
@@ -70,9 +105,9 @@ def steps_of(db, release):
 
 
 def followed(all_, group, id, card):
-    """The article of a test or a phrase after those steps. One that somebody has changed meanwhile stays as it is."""
+    """The article of a test or a phrase after those steps. One that somebody has changed meanwhile stays as it is. All those of an article that was joined to another, `all`, go with it."""
     for step in all_:
-        was, now = step[group].get(str(id), (None, None))
+        was, now = step[group].get(str(id)) or step.get("all") or (None, None)
         card = now if was and was == card else card
     return card
 
@@ -83,11 +118,16 @@ def apply(c, company, draft, by):
     if not all_:
         return
     _lock(c, company)
+    waiting = c.execute("select id, version, body from test_item where company = %s and state = 'proposed'", (company,)).fetchall()
     for key, old in _current(c, company).items():
         card = old["body"].get("card")
         if (now := followed(all_, "items", key, card)) != card:
-            _save(c, company, key, old["version"] + 1, old["kind"], old["position"], {**old["body"], "card": now}, "desk", old["state"], by)
-    for r in c.execute("select id, article from phrase where company = %s and id = any(%s)", (company, [int(k) for step in all_ for k in step["phrases"]])).fetchall():
+            _save(c, company, key, old["kind"], old["position"], {**old["body"], "card": now}, "desk", old["state"], by, examples=old["examples"], why="Its article was organised in another way")
+    for w in waiting:      # what somebody has corrected goes on waiting, for the article where it is now
+        card = w["body"].get("card")
+        c.execute("update test_item set state = 'proposed', body = %s where company = %s and id = %s and version = %s", (as_jsonb({**w["body"], **({"card": followed(all_, "items", w["id"], card)} if card else {})}), company, w["id"], w["version"]))
+    ids, gone = [int(k) for step in all_ for k in step["phrases"]], [step["all"][0] for step in all_ if step.get("all")]
+    for r in c.execute("select id, article from phrase where company = %s and (id = any(%s) or article = any(%s))", (company, ids, gone)).fetchall():
         if (now := followed(all_, "phrases", r["id"], r["article"])) != r["article"]:
             c.execute("""update phrase set article = %s, topic = coalesce((select s.topic from source_card s join release r on r.id = s.release
                          where r.company = %s and r.active and s.kind = 'article' and s.id = %s), topic) where id = %s""", (now, company, now, r["id"]))

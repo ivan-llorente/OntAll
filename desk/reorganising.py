@@ -20,6 +20,7 @@ from .content import number, one_of, text, title
 from .errors import Changed, Mistake
 from .organise import COMMON
 
+GROUPS = ("items", "phrases")
 OPS = ("move", "split", "join", "own_answer")
 LONGEST_NAME, LONGEST_ABOUT, MOST = 300, 80, 50      # letters of a question or a name, and of what a half is about; articles moved at once
 ALIKE = 0.3                   # from this share of their words on, two articles are pointed out as alike. A proposal, to be calibrated
@@ -193,7 +194,7 @@ def _join(place, given):
             result.cards[("topic", notice["topic"])] = None
             notice |= {"removed": True, "text": f"“{notice['name']}” is left with no articles, and it is removed too."}
     into = {"kind": "article", "id": a["id"], "name": title("article", a)}
-    return result, {"says": f"“{title('article', b)}” is joined to “{into['name']}”.", "gone": b["id"], "into": into}, _moves(place, b["id"], a["id"], [t["key"] for t in _tests(place, b["id"])]), []
+    return result, {"says": f"“{title('article', b)}” is joined to “{into['name']}”.", "gone": b["id"], "into": into}, {**_moves(place, b["id"], a["id"], [t["key"] for t in _tests(place, b["id"])]), "all": [b["id"], a["id"]]}, []
 
 
 def _own(place, given):
@@ -282,9 +283,9 @@ def try_(db, company, who, given):
     place = Place(db, company, who, given)
     _open(place, given)
     op, result, body, tests, unsure = _made(place, given)
-    names = {t["key"]: t for id in {was for group in tests.values() for was, _ in group.values()} for t in _tests(place, id)}
+    names = {t["key"]: t for id in {was for group in GROUPS for was, _ in tests[group].values()} for t in _tests(place, id)}
     return {"says": body["says"], "pieces": _shown(place, result), "notices": result.notices, "lost": result.lost, "open": result.open, "rows": [{**r, "name": place.markets[r["market"]]["name"] if r["market"] != COMMON else "The common text"} for r in result.rows],
-            "tests": [names[k] for k in (f"{group}:{id}" for group, all_ in tests.items() for id in all_) if k in names], "unsure": len(unsure), "ready": not result.open}
+            "tests": [names[k] for k in (f"{group}:{id}" for group in GROUPS for id in tests[group]) if k in names], "unsure": len(unsure), "ready": not result.open}
 
 
 def _edit(c, draft, kind, id):
@@ -398,7 +399,7 @@ def belongs(db, company, who, given):
         for id in (first, second):
             people.need(who, "propose", place.article(id)["_dep"], kind="article")
         more = _moves(place, first, second, [k for k, v in said.items() if v == "B"])
-        body |= {"unsure": [k for k in body["unsure"] if k not in said], "tests": {g: {**body["tests"][g], **more[g]} for g in more}}
+        body |= {"unsure": [k for k in body["unsure"] if k not in said], "tests": {g: {**body["tests"][g], **more[g]} for g in GROUPS}}
         c.execute("update draft_step set body = %s where id = %s", (as_jsonb(body), s["id"]))
         drafts._touched(c, who, draft, {"step": s["id"], "tests": said})
     return tests(db, company, who, given)

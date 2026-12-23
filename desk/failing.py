@@ -11,6 +11,7 @@ import evaluate
 import experiments
 import failures
 import items
+import wording
 from assistant import loading
 from assistant.db import as_jsonb
 from assistant.knowledge import Company
@@ -347,7 +348,7 @@ def _looks(test):
     """What a test looks for, as the page shows it: [name, values]."""
     b = test["body"]
     if test["kind"] == "questions":
-        return [[name, b[k]] for k, name in (("must", "It has to say"), ("must_not", "It must not say")) if b.get(k)] + ([["It has to", ["admit that it does not know"]]] if b.get("no_answer") else []) + (
+        return [[name, [wording.named(x) for x in b[k]]] for k, name in (("must", "It has to say"), ("must_not", "It must not say")) if b.get(k)] + ([["It has to", ["admit that it does not know"]]] if b.get("no_answer") else []) + (
             [["It must not give", ["figures of other countries"]]] if b.get("not_offered") else [])
     if test["kind"] == "cases":
         return [["Action", [b["action"].replace("-", " ")]], ["Result", [b["expect"].replace("_", " ")]], *([["Team", [b["to"].replace("-", " ")]]] if b.get("to") else [])]
