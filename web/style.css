@@ -223,3 +223,13 @@ aside .links{gap:0 var(--s3)}aside .facts dd>.links:first-child{margin-top:-11px
 .turn:is(div){display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);padding:var(--s2)}.turn:empty{display:none}
 .found a{display:inline-flex;align-items:center;min-height:44px}
 @media(max-width:900px){.pair{grid-template-columns:minmax(0,1fr)}.questions :is(tbody,tr,th.title,td){display:block;width:100%!important}.questions td{display:grid!important}.questions th.title{border:0;padding:0}.questions tr:first-child{border-top:0}.compare{width:100%}.compare select{flex:1;width:auto}}
+/* a draft: what is written, and beside it what follows from it */
+.columns.edit{grid-template-columns:minmax(0,1fr) 380px}.edit .field,.edit legend{font-weight:600}.stack.tight,.about{display:grid;gap:var(--s2);align-content:start}.about:empty{display:none}
+fieldset{display:grid;gap:var(--s2);margin:0;padding:0;border:0}legend{padding:0 0 var(--s1);font-weight:550}.edit :read-only:is(input,textarea){background:var(--ground);border-color:var(--line)}h4{margin:0;font-size:var(--t1);color:var(--soft)}.narrow{max-width:640px}:is(.edit fieldset,.clash)>button{justify-self:start}
+.line{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:var(--s2) var(--s3);align-items:end}.line.cells-3{grid-template-columns:repeat(3,minmax(0,1fr)) auto}.edit .line .field{font-weight:400}
+.gap{align-items:end}.gap .field{flex:1 1 240px}button.chip::after{content:"";width:9px;height:9px;background:linear-gradient(currentColor,currentColor) 50%/2px 100% no-repeat,linear-gradient(currentColor,currentColor) 50%/100% 2px no-repeat;rotate:45deg}
+ins,del{border-radius:2px;text-decoration-thickness:2px}ins{background:var(--on-good);color:var(--good)}del{background:var(--on-bad);color:var(--bad)}.versus.three{grid-template-columns:repeat(3,minmax(0,1fr))}.clash{border-color:var(--care);border-width:2px}
+.countries dd{padding-bottom:var(--s3)}.countries dt{padding-top:2px;color:var(--ink);font-weight:600}
+.foot{position:sticky;bottom:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s4);padding:var(--s3) 0;border-top:1px solid var(--line);background:var(--paper)}
+@media(max-width:1240px){.columns.edit{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.line,.line.cells-3,.versus.three,.countries{grid-template-columns:minmax(0,1fr)}.line button{justify-self:start}}

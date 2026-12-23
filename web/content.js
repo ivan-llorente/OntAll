@@ -1,6 +1,6 @@
-// The content, to read it: the search and the departments at the side; a topic, an article, another piece or what a search found in the page.
+// The content as customers get it: the search and the departments at the side; a topic, an article, another piece or what a search found in the page.
 // Addresses: /content, /content/<kind>/<id>, and ?words=, ?market=, ?department= and ?kind= after them.
-import { facts as fields } from "./parts.js";
+import { facts as fields, origin } from "./parts.js";
 
 const HOME = "/content";
 const first = {};     // the release that this page saw first, by company. Reloading forgets it
@@ -31,11 +31,6 @@ export async function show(box, { call, make, address, visit, options, say, side
   const and = names => new Intl.ListFormat("en-GB").format(names);
   const day = text => new Date(text).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   const INTERNAL = "Internal: customers never see it";
-  function origin(source) {
-    if (!source) return "No source noted";
-    if (!/^https?:\/\//.test(source)) return source;
-    const a = make("a", "", source); a.href = source; a.target = "_blank"; a.rel = "noopener noreferrer"; a.className = "out"; return a;
-  }
   function countries({ exists, own }, names) {
     const all = Object.keys(names), out = all.filter(m => !exists.includes(m)), of = list => and(list.map(m => names[m]));
     const where = !out.length ? "All" : !exists.length ? "None" : out.length < exists.length ? `All but ${of(out)}` : `Only ${of(exists)}`;
@@ -52,7 +47,18 @@ export async function show(box, { call, make, address, visit, options, say, side
     const trail = make("nav", "crumbs", ...crumbs); trail.setAttribute("aria-label", "Where you are");
     return make("div", "", trail, make("div", "head", make("div", "", make("h1", "", title), ...rest)));
   }
+  const go = (text, path, more, cls = "button") => { const a = make("a", cls, text); a.href = address(path, more); return a; };
+  function change(kind, id) {     // opens the draft that this person has with the piece, or a new one
+    const said = make("p", "wrong"), b = button("Change", async () => {
+      b.disabled = true;
+      try { visit(`/drafts/${(await call("draft_open", { kind, card: id })).id}`, { kind, card: id }); } catch (e) { b.disabled = false; said.textContent = e.message; say(e.message); }
+    });
+    b.className = "main";
+    return make("div", "", b, said);
+  }
   const columns = (parts, about) => make("div", "columns", make("div", "stack wide", ...parts), make("aside", "boxed", fields(about)));
+
+  const withButtons = (box, ...buttons) => { if (buttons.length) box.querySelector(".head").append(make("div", "row", ...buttons)); return box; };
 
   // ---- What the assistant sees: the only part that depends on the country chosen, so it changes by itself
   function panels(data, again) {
@@ -111,7 +117,7 @@ export async function show(box, { call, make, address, visit, options, say, side
     add(data);
     const heads = make("tr", "", ...["Question it answers", "Answer", "Countries", "Can be improved"].map(x => { const th = make("th", "", x); th.scope = "col"; return th; }));
     const table = make("div", "table questions", make("table", "", make("thead", "", heads), body));
-    return [heading([t.department], t.name, make("p", "note", "Topic")), columns([
+    return [withButtons(heading([t.department], t.name, make("p", "note", "Topic")), ...(t.write ? [go("Write a new article here", "/drafts/new", { kind: "article", topic: id })] : []), ...(t.change ? [change("topic", id)] : [])), columns([
       make("section", "panel", make("h2", "", "Description"), make("p", "quote", t.covers), make("p", "note", "It is what the assistant reads to decide which topic to open.")),
       make("section", "panel", make("h2", "", "Articles"), data.total ? table : make("p", "", "This topic has no articles."), more),
       panels(data, m => get("topic", { topic: id, market: m }))],
@@ -123,27 +129,27 @@ export async function show(box, { call, make, address, visit, options, say, side
     const applies = a.common_in.length === data.by_country.length ? [] : [make("p", "note", a.common_in.length ? `This answer applies in ${and(a.common_in)}. See the other countries below.` : "No country uses this common answer. Each one has its own, below.")];
     const country = c => {
       const tag = { same: ["Same answer", "tag good"], own: ["Its own answer", "tag other"], none: ["Does not exist here", "tag"] }[c.state];
-      return [c.name, make("span", tag[1], tag[0]), ...(c.answer ? [make("p", "", c.answer)] : []), ...(c.questions ? [make("p", "note", "Its own questions:"), lines(c.questions)] : []), ...(c.source ? [make("p", "note", "Source: ", origin(c.source))] : [])];
+      return [c.name, make("span", tag[1], tag[0]), ...(c.answer ? [make("p", "", c.answer)] : []), ...(c.questions ? [make("p", "note", "Its own questions:"), lines(c.questions)] : []), ...(c.sources ? [make("div", "note", "Source: ", origin(c.sources))] : [])];
     };
     return [
-      heading([a.department, link("topic", a.topic.id, a.topic.name)], a.questions[0], make("p", "note", "Article")), columns([
+      withButtons(heading([a.department, link("topic", a.topic.id, a.topic.name)], a.questions[0], make("p", "note", "Article")), ...(a.change ? [change("article", id)] : [])), columns([
         make("section", "panel", make("h2", "", applies.length ? "Common answer" : "Answer"), ...applies, ...(a.answer ? [make("p", "quote", a.answer)] : [])),
         ...(a.questions.length > 1 ? [make("section", "panel", make("h2", "", "Other ways to ask it"), lines(a.questions.slice(1)))] : []),
         make("section", "panel", make("h2", "", "By country"), fields(data.by_country.map(country))),
         panels(data, m => get("article", { article: id, market: m }))],
-      [["Topic", link("topic", a.topic.id, a.topic.name), ...(a.topic.made ? [make("p", "", make("span", "tag other", "Made from the concept"))] : [])], ["Concepts", links(a.concepts)], ["Last review", day(a.reviewed)], ["Source", origin(a.source)], ["Id", a.id]])];
+      [["Topic", link("topic", a.topic.id, a.topic.name), ...(a.topic.made ? [make("p", "", make("span", "tag other", "Made from the concept"))] : [])], ["Concepts", links(a.concepts)], ["Last review", day(a.reviewed)], ["Source", origin(a.sources)], ["Id", a.id]])];
   }
 
   async function piecePage() {
     const { card: c, by_country } = await get("card", { kind, id });
     const parts = all => all.map(f => [f.name, ...(f.internal ? [make("span", "tag other", INTERNAL)] : []), f.links ? f.links.length ? links(f.links) : "None" : lines(f.lines)]);
-    const country = x => x.state === "own" ? [x.name, make("span", "tag other", "Changes here"), fields(parts(x.fields)), ...(x.source ? [make("p", "note", "Source: ", origin(x.source))] : [])]
+    const country = x => x.state === "own" ? [x.name, make("span", "tag other", "Changes here"), fields(parts(x.fields)), ...(x.sources?.length ? [make("div", "note", "Source: ", origin(x.sources))] : [])]
       : [x.name, make("span", x.state === "same" ? "tag good" : "tag", x.state === "same" ? "The same" : "Does not exist here")];
     return [
-      heading([c.department], c.title, make("p", "note", `${kind[0].toUpperCase()}${kind.slice(1)}`), ...(c.internal ? [make("p", "", make("span", "tag other", INTERNAL))] : [])), columns([
+      withButtons(heading([c.department], c.title, make("p", "note", `${kind[0].toUpperCase()}${kind.slice(1)}`), ...(c.internal ? [make("p", "", make("span", "tag other", INTERNAL))] : [])), ...(c.change ? [change(kind, id)] : [])), columns([
         make("section", "panel", make("h2", "", "What it says"), fields(parts(c.fields))),
         make("section", "panel", make("h2", "", "By country"), fields(by_country.map(country)))],
-      [["Department", c.department], ["Source", origin(c.source)], ["Id", c.id]])];
+      [["Department", c.department], ["Source", origin(c.sources)], ["Id", c.id]])];
   }
 
   async function searchPage() {
@@ -165,7 +171,8 @@ export async function show(box, { call, make, address, visit, options, say, side
   const plural = (n, word) => `${n.toLocaleString("en-GB")} ${word}${n === 1 ? "" : "s"}`;
   async function home() {
     const tree = await treeCome, figure = (n, name) => make("div", "", make("dt", "", name), make("dd", "", n.toLocaleString("en-GB")));
-    return [make("div", "head", make("div", "", make("h1", "", "Content"), make("p", "note", "What the assistant knows. Pick a topic from the list, or search for a customer's word."))),
+    return [make("div", "head", make("div", "", make("h1", "", "Content"), make("p", "note", `${plural(tree.articles, "article")} in ${plural(tree.topics, "topic")}. Open any of them to change it.`)),
+      make("div", "row", go("Drafts", "/drafts"), ...(tree.write ? [go("Write a new one", "/drafts/new", {}, "button main")] : []))),
       make("dl", "metrics", figure(tree.articles, "articles"), figure(tree.topics, "topics"), figure(tree.departments.length, "departments"), figure(Object.keys(tree.markets).length, "countries")),
       make("section", "panel", make("h2", "", "Other pieces"), make("p", "note", "What the articles and the actions rest on."),
         make("ul", "links", ...tree.kinds.filter(k => k.total).map(k => { const a = make("a", "", `${k.name} (${k.total})`); a.href = address(HOME, { kind: k.id, market }); return make("li", "", a); })))];

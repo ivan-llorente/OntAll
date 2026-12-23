@@ -24,7 +24,7 @@ from desk import people
 HERE = pathlib.Path(__file__).parent
 WEB = HERE / "web"
 KINDS = {".html": "text/html", ".js": "text/javascript", ".css": "text/css"}
-PAGES = {*desk.SECTIONS, "profile"}     # the first part of each address. web/frame.js shows the page of the rest of it
+PAGES = {*desk.SECTIONS, *desk.INSIDE, "profile"}     # the first part of each address. web/frame.js shows the page of the rest of it
 MOVED = {"": "/chat", "agent": "/cases", "console": "/profile", "how-it-works.html": "/how-it-works"}     # addresses that somebody may have saved
 
 

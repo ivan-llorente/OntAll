@@ -73,6 +73,18 @@ def for_assistant(model, cards, assistant):
             for kind, group in cards.items() if kind not in hidden["types"]}
 
 
+def sources(card):
+    """Where its facts were taken from: {where, proves, sentence}. Only `where` is always there."""
+    source = card.get("source") or []
+    return [{"where": source}] if isinstance(source, str) else source
+
+
+def fits_source(value):
+    def good(x):
+        return isinstance(x, dict) and "where" in x and x.keys() <= {"where", "proves", "sentence"} and all(isinstance(t, str) and t.strip() for t in x.values())
+    return isinstance(value, str) and bool(value.strip()) or isinstance(value, list) and bool(value) and all(map(good, value))
+
+
 def fits(kind, value, model):
     if kind == "text":
         return isinstance(value, str) and bool(value.strip())
@@ -119,6 +131,10 @@ def check_cards(model, cards):
         for card in cards[kind].values():
             where = f"{kind} {card['id']}"
             errors += [f"{where}: unknown field {f}" for f in card.keys() - definition["fields"].keys() - HOUSEKEEPING]
+            if "source" in card and not fits_source(card["source"]):
+                errors.append(f"{where}: source is not a source")
+            if kind in ("topic", "article"):      # without them nobody could find it
+                errors += [f"{where}: no {f}" for f in ("questions", "concepts") if card.get(f) == []]
             for field, wanted in definition["fields"].items():
                 if field not in card:
                     if field not in optional:
@@ -328,7 +344,7 @@ def readable(company, cards):
                 elif f == "checks":
                     continue
                 what.append(str(v) if f in ("answer", "say", "description", "human_hours", "hours", "terms", "rule", "if_fails") else f"{f}: {v}")
-            src = f" ([source]({own['source']}))" if "source" in own else ""
+            src = "".join(f" ([source]({x['where']}))" for x in sources(own))
             lines.append(f"  - **{names[m]}:** {'. '.join(w.rstrip('.') for w in what)}.{src}")
         return lines
 

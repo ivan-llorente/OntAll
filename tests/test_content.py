@@ -108,14 +108,14 @@ def test_an_article_that_changes_with_the_country(ask):
     answers = {c["id"]: c.get("answer") for c in found["by_country"]}
     assert "2,000 €" in answers["DE"] and "1,000 €" in answers["PT"] and answers["ES"] is answers["IE"] is None
     a = found["article"]
-    assert sorted(a["common_in"]) == ["France", "Italy", "Spain"] and (a["reviewed"], a["source"], a["topic"]["id"]) == ("2026-11-20", None, "account-fees")
+    assert sorted(a["common_in"]) == ["France", "Italy", "Spain"] and (a["reviewed"], a["sources"], a["topic"]["id"]) == ("2026-11-20", [], "account-fees")
     assert ask("article", article="avoid-vela-fee", who=person({"markets": ["PT"]}))["sees"]["market"] == "PT"       # begins with the person's country
     assert ask("article", article="avoid-vela-fee", who=person({"markets": ["IE"]}))["sees"]["market"] != "IE"       # unless the article does not exist there
 
 
 def test_a_common_answer_that_no_country_uses_is_not_shown_as_the_answer(ask):
     found = ask("article", article="tax-on-interest")
-    assert found["article"]["common_in"] == [] and {c["state"] for c in found["by_country"]} == {"own"} and all(c["source"] for c in found["by_country"])
+    assert found["article"]["common_in"] == [] and {c["state"] for c in found["by_country"]} == {"own"} and all(c["sources"] for c in found["by_country"])
     row = next(a for a in ask("topic", topic="savings-tax")["articles"] if a["id"] == "tax-on-interest")
     assert row["answer"] is None and len(row["own"]) == 6
     assert ask("search", words="tax-on-interest")["articles"]["items"][0]["text"] is None
