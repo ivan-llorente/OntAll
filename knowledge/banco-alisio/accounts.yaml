@@ -1,4 +1,4 @@
-department: {id: accounts, name: Accounts, covers: "Current accounts, fees, statements and direct debits", owner: Head of Everyday Banking, human_hours: "Working days, 9:00 to 19:00 local time"}
+department: {id: accounts, name: Accounts, covers: "Current accounts, fees, statements and direct debits", owner: Head of Everyday Banking, opening: [{days: [mon, tue, wed, thu, fri], from: "9:00", to: "19:00"}]}
 concepts:
   - {id: account, name: Account, definition: "Where the customer keeps and moves everyday money", data: [owner, balance, held], states: [open, blocked, closed], relations: [{verb: belongs to, to: customer}, {verb: pays, to: direct-debit}]}
   - {id: direct-debit, name: Direct debit, definition: "Recurring charge a company collects from the account", data: [owner, issuer, amount, days_since_charge], states: [pending, charged, returned], relations: [{verb: is charged to, to: account}]}

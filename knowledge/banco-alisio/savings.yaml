@@ -1,4 +1,4 @@
-department: {id: savings, name: Savings, covers: "Fixed-term deposits and savings pots", owner: Head of Savings, human_hours: "Working days, 9:00 to 18:00 local time"}
+department: {id: savings, name: Savings, covers: "Fixed-term deposits and savings pots", owner: Head of Savings, opening: [{days: [mon, tue, wed, thu, fri], from: "9:00", to: "18:00"}]}
 concepts:
   - {id: deposit, name: Fixed-term deposit, definition: "Money set aside for a term in exchange for interest", data: [owner, amount, interest, maturity, auto_renewal], states: [open, matured, cancelled], relations: [{verb: is funded from, to: account}]}
   - {id: savings-pot, name: Savings pot, definition: "Part of the account set aside for a goal", data: [owner, balance, goal], states: [open, closed], relations: [{verb: belongs to, to: account}]}

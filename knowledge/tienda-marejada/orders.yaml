@@ -1,4 +1,4 @@
-department: {id: orders, name: Orders and delivery, covers: "Purchases, shipping and addresses", owner: Head of Operations, human_hours: "Working days, 9:00 to 20:00 local time"}
+department: {id: orders, name: Orders and delivery, covers: "Purchases, shipping and addresses", owner: Head of Operations, opening: [{days: [mon, tue, wed, thu, fri], from: "9:00", to: "20:00"}]}
 concepts:
   - {id: customer, name: Customer, definition: "Person who bought or has an account in the shop", data: [owner, name, market], states: [active, left], relations: [{verb: places, to: order}]}
   - {id: order, name: Order, definition: "Purchase of one or more items with a delivery", data: [owner, amount, address, days_since_delivery], states: [preparing, sent, delivered, cancelled], relations: [{verb: belongs to, to: customer}]}

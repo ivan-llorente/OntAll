@@ -304,11 +304,12 @@ def test_customers_and_visitors_do_not_share_the_buttons(visit):
 
 def test_a_person_for_a_visitor_leaves_where_to_call(visit):
     r = visit.come().do("person", team="customer-care")
-    assert r["contact"] and visit.cases()[0]["reason"] == "customer_asks" and visit.cases()[0]["contact"] is None and r["team"]["hours"] == ""
+    assert not visit.cases() and visit.press_send(r)["contact"]
+    assert visit.cases()[0]["reason"] == "customer_asks" and visit.cases()[0]["contact"] is None and r["team"]["hours"] == ""
     assert visit.do("contact", **WHERE) == {} and visit.cases()[0]["contact"] == WHERE
     assert not visit.do("person")["contact"]
     r = visit.say("Quiero otra cosa", [("pass_to_team", {"department": "savings", "reason": "no_answer", "language": "es", "case_in_english": "x"})], "Vale")
-    assert r["notices"] and not r["contact"] and all(c["contact"] == WHERE for c in visit.cases())
+    assert len(r["requests"]) == 1 and not visit.press_send(r)["contact"] and len(visit.cases()) == 2 and all(c["contact"] == WHERE for c in visit.cases())
 
 
 # ---- Somebody who writes for another person

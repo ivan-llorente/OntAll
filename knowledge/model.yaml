@@ -26,7 +26,8 @@ market_fields:              # any card may carry these
 types:
   department:
     layer: ontology
-    fields: {name: text, covers: text, owner: text, human_hours: text}
+    fields: {name: text, covers: text, owner: text, human_hours: text, opening: opening}
+    optional: [opening]      # with it, code writes human_hours and knows whether there is somebody now
   concept:
     layer: ontology
     fields: {name: text, definition: text, data: list, internal_data: list, states: list, relations: relations}
@@ -39,8 +40,8 @@ types:
     fields: {name: text, description: text, concept: ref concept, terms: map}
   service:
     layer: knowledge
-    fields: {name: text, description: text, channels: list, hours: text, phone: text}
-    optional: [phone]        # the number to call, as it is dialled
+    fields: {name: text, description: text, channels: list, hours: text, phone: text, opening: opening}
+    optional: [phone, opening]     # phone: the number to call, as it is dialled. opening: only if people attend it, and then code writes hours
   reason:                    # why something happened, how to tell it, what can be done next
     layer: knowledge
     fields: {concept: ref concept, means: text, say: text, internal: text, actions: refs action}
@@ -62,8 +63,12 @@ types:
     optional: [only, say_if_not, shows]   # say_if_not is compulsory when there are conditions
   escalation:                # when a person has to come in even if the chat could go on
     layer: policies
-    fields: {name: text, signal: text, does_not_count: text, offer_when: conditions, pass_when: conditions, hands_over_to: ref department, urgent: flag, say_first: text, still_allows: refs action}
-    optional: [signal, does_not_count, offer_when, pass_when, urgent, say_first, still_allows]
+    fields: {name: text, signal: text, does_not_count: text, offer_when: conditions, pass_when: conditions, hands_over_to: ref department, if_closed: ref department, urgent: flag, say_first: text, still_allows: refs action}
+    optional: [signal, does_not_count, offer_when, pass_when, if_closed, urgent, say_first, still_allows]     # if_closed: who takes something urgent when that team is not there. Without it, any team that is
+
+# When there are people: a list of {days, from, to}, in the time of the country (its zone is in settings.yaml), such as
+# opening: [{days: [mon, tue, wed, thu, fri], from: "9:00", to: "18:00"}]
+# On public holidays (knowledge/holidays) it is closed, unless it says `holidays: true`. Always: every day, "0:00" to "24:00", with holidays: true.
 
 # What an action shows to whoever confirms it, with the data read at that moment. Its texts are in languages.yaml, action_texts.
 # Without `shows`, the question carries the name of the action and its values.
@@ -85,6 +90,10 @@ signals:
   on_behalf:                 # nothing of the customer's is told or changed from then on, and a person checks the authorisation
     signal: "They say that they are not the customer whose session this is, or that they want to look at, change or ask about something that belongs to another person, on that person's behalf"
     does_not_count: "Mentioning other people, their own joint account, wanting to authorise somebody, somebody else using their money, or a general question that needs nothing of that person's"
+
+  disagrees:                 # the page offers to talk to a manager and to make a complaint. Nothing is done by itself
+    signal: "They do not accept what they have been told or what the company has done, or they say that they want to complain"
+    does_not_count: "Asking how complaints work, a doubt, correcting what they wrote, or being angry with a shop or another person"
 
 # Counters of the conversation, kept by code. They exist only in escalations.
 # `signal.times` is the number of customer messages in which the model saw the rule's own signal.
@@ -112,7 +121,9 @@ results: [allowed, denied, needs_data, needs_verification, needs_confirmation, t
 interface_texts:
   {language_name: [], hello: [], assistant: [], you: [], contract: [market], write: [], send: [], writing: [], failed: [], language: [], my_language: [], close: [], person: [], ask_person: [], which_team: [], not_sure: [], already: [department], hours: [hours], all_day: [], theft: [], theft_ask: [department], yes_now: [], not_now: [], confirm_yes: [], confirm_no: [], verify: [], verify_yes: [], verify_fail: [], source: [], looked_at: [topics], original: [], reviewed: [date], public_source: [], simpler: [], not_right: [], what_wrong: [], not_true: [], no_answer: [], not_clear: [], note: [], thanks: [],
    verify_silent: [], cancel: [], your_answer: [answer], not_confirmed: [], read_at: [time],
-   not_signed_in: [], sign_in: [], which_country: [], country: [market], on_behalf: [], contact: [], contact_name: [], contact_phone: [], contact_wrong: [], contact_saved: [], happening_now: [], "no": [], what_happened: [], hidden: []}
+   not_signed_in: [], sign_in: [], which_country: [], country: [market], on_behalf: [], contact: [], contact_name: [], contact_phone: [], contact_wrong: [], contact_saved: [], happening_now: [], "no": [], what_happened: [], hidden: [],
+   by_person: [department], open_now: [time], opens: [day, time], local_time: [market], your_time: [time], how_write: [language], translated: [language], pass_on: [], about: [], you_want: [], explained: [], change: [], send_request: [], sent: [number], language_noted: [],
+   manager: [], complain: [], wants_answer: [], complaint_review: [], complaint_by: [date], complaint_no_date: [], complaint_next: [body], complaint_until: [date], send_complaint: [], complaint_number: [number], copy: [], copied: []}
 
 # The texts of "Theft or fraud" for whoever has not signed in, if the company has them: `urgent` in languages.yaml.
 urgent_texts: {happening: [], after: [], call: [], call_number: [number]}
@@ -123,15 +134,19 @@ action_texts:
 
 # What the customer's chat gives the agent's assistant when it cannot close the case.
 handover:
-  reasons: [reserved_action, policy, not_in_market, no_answer, customer_asks, escalation, unconfirmed, representative, urgent_visitor]
+  reasons: [reserved_action, policy, not_in_market, no_answer, customer_asks, escalation, unconfirmed, representative, urgent_visitor, complaint]
   filled_by_code:
     customer: who it is, or nothing if they have not signed in
     contact: name and telephone of whoever is not identified, only for this case
     market: which market's rules apply, or nothing if it is not known
     customer_language: language they write in
     human_language: language the person can answer in, or the options to offer
+    language_chosen: "the option that the customer picked, a language or translation. Nothing if it was not asked or they have not answered"
     verification: "how far their identity has been checked: strong, basic (they have signed in) or none"
     original_words: what they asked, untranslated
+    customer_note: what the customer wrote instead before sending the request, if they corrected it
+    explained: what the assistant had told them, as the customer saw it before sending
+    complaint: "number, deadline and whether somebody reads its language, if it is a formal complaint"
     target: the exact object they mean
     reason: why the chat did not close it
     escalation: rule that brought the case here and whether it is urgent, or nothing

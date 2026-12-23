@@ -5,9 +5,10 @@ import math
 import re
 import uuid
 
+from . import complaints, hours, requests
 from .agents import build, make_model
 from .db import as_jsonb
-from .guard import NUMBERS, Gate, Session, package
+from .guard import NUMBERS, OWN, Gate, Session, package
 from .hiding import hide
 from .knowledge import Company, as_json, check
 from .loading import teams
@@ -119,14 +120,43 @@ def urgent(db, key, team, happened, now, contact, browser, companies=None, langu
     gate.tell("handover", case=new, to=team, reason="urgent_visitor")
     systems.leave_contact(key, contact)
     after = company.languages["urgent"]["after"]
-    texts = [after.get(session.language) or after["en"], *gate.passed(team, case)]
+    texts = [after.get(session.language) or after["en"], *gate.passed(team)]
     db.run("update conversation set aside = aside || %s where id = %s", as_jsonb([f"They warned of this with a button: {what}. The chat told them: {' '.join(texts)!r}."]), key)
-    return {"to": team, "already": False, "texts": texts}
+    return {"to": team, "already": False, "texts": texts, "request": _shown(company, systems, session, new)}
 
 
-def to_a_person(db, key, teams, asked=None, unsure=False, urgent=False, companies=None, language=SAME):
+def _shown(company, systems, session, id):
+    """The card of a request, or None if it is no longer there."""
+    if body := systems.waiting(session.id, id):
+        return requests.card(company, systems, session, id, body, True)
+    row = systems.db.one("select body from support_case where conversation = %s and id = %s", session.id, id)
+    return row and requests.card(company, systems, session, id, row["body"], False)
+
+
+def send_request(db, key, id, note=None, answers=None, companies=None, language=SAME):
+    """The customer sends the request that they have in front of them, or says in which language they want to go on once somebody has it.
+    `note`: what they want, if they wrote it again. `answers`: the language, or `translation`. Returns the team, and the number if it is theirs."""
+    company, systems, session, gate = _at(db, key, companies, language)
+
+    def change(body, waiting):
+        if not waiting:      # sent before: only what was not asked then
+            return body if body["language_chosen"] or answers is None else {**body, "language_chosen": requests.chosen(body, answers)}
+        return {**body, "language_chosen": requests.chosen(body, answers), "customer_note": note if note and note != body["original_words"] else None}
+
+    done = systems.send_case(key, id, change)
+    if not done:
+        raise ValueError("there is no such request")
+    to = done["body"]["department"]
+    if done["new"]:
+        gate.tell("sent", case=id, to=to)
+        db.run("update conversation set aside = aside || %s where id = %s", as_jsonb([f"The customer sent the request to {to} with its button, and somebody has it now."]), key)
+    return {"to": to, "number": requests.number(id) if done["mine"] else None, "contact": session.kind != "customer" and not systems.contact(key)}
+
+
+def to_a_person(db, key, teams, asked=None, unsure=False, urgent=False, companies=None, language=SAME, manager=False):
     """The customer pressed the button to talk to a person. The model takes no part, and it does not wait for one that may be answering, or down.
-    `teams`: those of settings.yaml, urgent and unsure. `asked`: the team that the customer picked. Returns the approved texts and the team, or no team if they have to pick one."""
+    `teams`: those of settings.yaml, urgent and unsure. `asked`: the team that the customer picked. `manager`: they want to talk to whoever is in charge.
+    Returns the approved texts and the team, or no team if they have to pick one, and the card of the request. What is not urgent waits until they send it."""
     company, systems, session, gate = _at(db, key, companies, language)
     who = session.kind
     if urgent and who != "customer":
@@ -134,10 +164,10 @@ def to_a_person(db, key, teams, asked=None, unsure=False, urgent=False, companie
     there, topics = company.group(session.market, session.assistant, "department"), company.group(session.market, session.assistant, "topic")
     known = {topics[t]["_dep"] for t in session.looked if t in topics}
     to = teams.get("urgent") if urgent else asked if asked else teams.get("unsure") if unsure else next(iter(known)) if len(known) == 1 else None
-    if who == "representative" and not asked and not db.one("select 1 from support_case where conversation = %s", key):
+    if who == "representative" and not asked and not systems.had(key):
         to = checks_authorisation(company, session.market) or to
     if to is None and not urgent and not unsure:      # not known: whoever already has the conversation, or the customer says it
-        has = db.one("select body->>'department' as department from support_case where conversation = %s order by at desc limit 1", key)
+        has = db.one("select body->>'department' as department from support_case where conversation = %s and body->>'reason' <> 'complaint' order by waiting, at desc limit 1", key)
         if not has:
             return {"to": None, "texts": []}
         to = has["department"]
@@ -145,15 +175,34 @@ def to_a_person(db, key, teams, asked=None, unsure=False, urgent=False, companie
         raise ValueError("there is no such team")
     reason, writer = "representative" if who == "representative" else "customer_asks", {"customer": "The customer", "visitor": "Somebody who has not signed in", "representative": "Somebody who writes for another person"}[who]
     about = ", ".join(topics[t]["name"] for t in session.looked if t in topics)
-    case = package(company, session, to, reason, f"{writer} pressed " + ("“Theft or fraud”" if urgent else "the button to talk to a person") + ". Nobody has summed up the conversation."
+    case = package(company, session, to, reason, f"{writer} pressed " + ("“Theft or fraud”" if urgent else "the button to talk to a person") + "." + (" They want to talk to a manager." if manager else "") + " Nobody has summed up the conversation."
                    + (f" The chat had looked at: {about}." if about else ""), escalation={"rule": None, "urgent": True} if urgent else None)
-    new, has = systems.pass_once(key, as_json([to, reason, None, None, "urgent" if urgent else None]), case, urgent)
+    same = as_json([to, reason, None, None, "urgent" if urgent else None])
+    if not urgent and who != "representative":
+        case["explained"] = (systems.last_reply(key, session.cut) or {}).get("reply")
+        new, has = systems.prepare_once(key, same, case)
+        if not new:
+            return {"to": has, "already": True, "texts": []}
+        gate.tell("handover", case=new, to=to, reason=reason, waiting=True)
+        db.run("update conversation set aside = aside || %s where id = %s", as_jsonb([{"says": f"The customer asked for a person with a button, and has a request for {to} on their screen. It is sent when they press its button."}]), key)
+        return {"to": to, "already": False, "texts": [], "request": _shown(company, systems, session, new)}
+    new, has = systems.pass_once(key, same, case, urgent)
     if not new:
         return {"to": has, "already": True, "texts": []}
     gate.tell("handover", case=new, to=to, reason=reason)
-    texts = gate.passed(to, case)
+    texts = gate.passed(to)
     db.run("update conversation set aside = aside || %s where id = %s", as_jsonb([f"The customer asked for a person with a button, and the chat told them: {' '.join(texts)!r}."]), key)
-    return {"to": to, "already": False, "texts": texts}
+    return {"to": to, "already": False, "texts": texts, "request": _shown(company, systems, session, new)}
+
+
+def complain(db, key, text=None, companies=None, language=SAME, most=4000):
+    """Without a text, what is proposed for the complaint and what may be promised. With it, the complaint is made, letter for letter. No model takes part."""
+    company, systems, session, _ = _at(db, key, companies, language)
+    if session.kind != "customer":
+        raise ValueError("only the customer can complain here")
+    if text is None:
+        return {"text": complaints.proposal(db, key, session, most), **complaints.shown(complaints.terms(company, session.market, complaints.about(db, company, session), hours.clock()))}
+    return complaints.file(db, company, systems, session, text)
 
 
 class Conversation:
@@ -187,6 +236,14 @@ class Conversation:
     def _build(self, company):
         """The agent with what this session may see and do. Again, if that changes in the middle of a turn."""
         self.agent, self.gate = build(company, self.systems, self.session, self.tell, self.model or make_model(), self.case)
+        if self.session.assistant == "customer":
+            self.gate.after = {complaints.ACTION: self._complained}
+
+    def _complained(self, parameters):
+        """The assistant opened the complaint, with the words that the customer read on the card and confirmed. It is one like those of the button."""
+        text = next((x for x in parameters.values() if isinstance(x, str)), "")
+        done = complaints.file(self.db, self.gate.company, self.systems, self.session, text, act=False)
+        return self.gate.page_text("complaint_number").replace("{number}", done["number"])
 
     def __exit__(self, *_):
         self.db.run("update conversation set busy_until = null where id = %s", self.key)
@@ -204,6 +261,7 @@ class Conversation:
         self.session.last_words = text
         first, summary, someone = [], "", False
         if not self.session.agent:
+            self.systems.log(self.key, {"at": hours.clock().isoformat(timespec="seconds"), "kind": "said", "text": text})
             seen = self.notice(self.gate.company, self.model or make_model(), text, self._earlier())
             self.gate.use_language(seen["language"])
             rules, summary = self.gate.company.cards["escalation"], seen["case_in_english"]
@@ -276,6 +334,7 @@ class Conversation:
         s = self.session
         if s.customer:
             self.pending, s.unseen, s.opened, s.looked, s.cut = None, [], [], [], self.systems.last_event(self.key)
+        self.systems.forget_waiting(self.key)       # nor can they send what the customer was going to
         s.kind, s.verification = "representative", "none"
         self._save()
         if s.customer:
@@ -349,15 +408,26 @@ class Conversation:
         if not found:
             return None
         rule = cards[found[0]]
-        self.tell("escalation", rule=found[0], how=how, to=rule["hands_over_to"])
+        to = self._who_takes(rule) if how == "pass" else rule["hands_over_to"]
+        self.tell("escalation", rule=found[0], how=how, to=to)
         if how == "offer":
             s.offered.append(found[0])
             self.gate.notices.append(self.gate.text("offer_person"))
         else:
             s.escalated.append(found[0])
-            self.gate.hand_over(rule["hands_over_to"], "escalation", summary or f"{rule['name']}. Last message: {s.last_words}",
+            self.gate.hand_over(to, "escalation", summary or f"{rule['name']}. Last message: {s.last_words}",
                                 escalation={"rule": found[0], "urgent": bool(rule.get("urgent"))})
         return rule
+
+    def _who_takes(self, rule):
+        """The team of the rule. If it is urgent and nobody is there now, the one that the rule says for that, or any that surely has somebody."""
+        s, company, to = self.session, self.gate.company, rule["hands_over_to"]
+        if not rule.get("urgent"):
+            return to
+        there = hours.there(company, s.market, hours.clock()) if s.market else [d for d in company.cards["department"] if hours.when(company, d, None, hours.clock())["open"]]
+        if to in there or not there:
+            return to
+        return rule["if_closed"] if rule.get("if_closed") in there else there[0]
 
     def _count(self):
         """At the end of a turn: was this another request without a solution?"""
@@ -380,7 +450,7 @@ class Conversation:
         try:
             result = self.agent(given)
         except Exception as error:
-            if not escalated and not self.gate.results:
+            if not escalated and not self.gate.results and not self.gate.requests:
                 raise
             self.tell("error", error=str(error))    # the customer still has to know that a person is coming, or how what they confirmed ended
             return self._result([*first], "")
@@ -388,7 +458,7 @@ class Conversation:
             self.pending = {"id": result.interrupts[0].id, "reason": result.interrupts[0].reason, "told": self.gate.told}
         elif not self.session.agent:
             self._count()
-            if not self._escalate("pass", summary) and not self.gate.notices:
+            if not self._escalate("pass", summary) and not self.gate.notices and not self.gate.requests:
                 self._escalate("offer")
         texts = [b["text"].strip() for m in self.agent.messages[begin:] if m["role"] == "assistant" for b in m["content"] if b.get("text", "").strip()]
         return self._result([*first], "\n\n".join(texts), same, asks=True)
@@ -396,6 +466,7 @@ class Conversation:
     def _result(self, first, reply, same=None, asks=False):
         notices, self.gate.notices = [n for n in self.gate.notices if n], []
         results, self.gate.results = self.gate.results, []
+        made, self.gate.requests = self.gate.requests, []
         trace, self.trace = self.trace, []
         checking = self.session.kind == "customer" and self.systems.checking(self.key)
         if reply and any(r["state"] != "done" for r in results):      # nothing changed, or it is not known: the model could still write that it did
@@ -405,15 +476,22 @@ class Conversation:
             results = [{"state": "unknown", "text": text, "at": None, "card": None}]
         if first or notices:
             self.session.unseen.append(f"After that, the chat told the customer: {' '.join([*first, *notices])!r}.")
+        if waits := [e["to"] for e in trace if e["kind"] == "handover" and e.get("waiting")]:
+            self.session.unseen.append(f"They have a request for {', '.join(waits)} on their screen. Nobody has it until they press its button.")
         looked = list(dict.fromkeys(e["topic"] for e in trace if e["kind"] == "topic" and e["cards"]))
         used = next((e["used"] for e in reversed(trace) if e["kind"] == "sources"), []) if reply else []
         if same and not used:
             used, looked = same["used"], same["looked"]
         self.session.looked = looked or self.session.looked
         self._save()
-        result = {"first": first, "results": results, "checking": checking, "reply": reply, "notices": notices, "question": self.pending["reason"] if self.pending and (asks or not first) else None}
+        result = {"first": first, "results": results, "checking": checking, "reply": reply, "notices": notices, "question": self.pending["reason"] if self.pending and (asks or not first) else None, "requests": []}
         if self.session.agent:
             return {**result, "verification": self.session.verification, "trace": trace}
         about = {"used": used, "looked": looked, "language": self.session.language, "market": self.session.market}       # kept with the reply, so that a report about it says what it rested on
         message = self.systems.log(self.key, {"kind": "reply", "first": first, "results": results, "reply": reply, "notices": notices, "question": result["question"] and result["question"]["kind"], **about})
+        for id in made:
+            self.systems.explain(self.key, id, reply or " ".join(r["text"] for r in results) or (self.systems.last_reply(self.key, self.session.cut) or {}).get("reply"))
+        result["requests"] = [x for x in (_shown(self.gate.company, self.systems, self.session, id) for id in made) if x]
+        disagrees = any(e["kind"] == "signals" and "disagrees" in e["signals"] or e["kind"] == "decision" and e["result"] == "denied" and e["rule"] not in OWN for e in trace)
+        result["options"] = disagrees and self.session.kind == "customer" and not result["question"]
         return {**result, **about, "message": message, "kind": self.session.kind, "contact": self.session.kind != "customer" and self.session.handed and not self.systems.contact(self.key), "verification": self.session.verification, "trace": trace}

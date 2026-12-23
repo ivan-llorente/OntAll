@@ -12,7 +12,6 @@ approved_texts:
   native_review: {en: false, es: false, pt: false}
   confirm: {en: "Please confirm: {action}. Shall I go ahead?", es: "Confírmalo, por favor: {action}. ¿Lo hago?", pt: "Confirme, por favor: {action}. Posso avançar?"}
   handover: {en: "I'm passing you to {department}. They already have what you told me.", es: "Te paso con {department}. Ya tienen lo que me has contado.", pt: "Vou passar para {department}. Já têm o que me contou."}
-  human_language: {en: "The team doesn't speak your language. Another language, or automatic translation?", es: "El equipo no habla tu idioma. ¿Otro idioma o traducción automática?", pt: "A equipa não fala a sua língua. Outra língua ou tradução automática?"}
 
 # Countries, as the customer's page names them. Drafted by an AI, not reviewed by native speakers.
 markets:
@@ -96,6 +95,34 @@ interface_texts:
     en: "I have hidden a number that looked like a card or a code. Do not write them here."
     es: "He ocultado un número que parecía una tarjeta o un código. No los escribas aquí."
     pt: "Ocultei um número que parecia um cartão ou um código. Não os escreva aqui."
+  # Passing a request to a person, with its hours and its language, and formal complaints
+  by_person: {en: "This is done by a person: {department}. None of it has been done yet.", es: "Esto lo hace una persona: {department}. Todavía no se ha hecho nada.", pt: "Isto é feito por uma pessoa: {department}. Ainda não foi feito nada."}
+  open_now: {en: "There are people now, until {time}.", es: "Ahora hay personas, hasta las {time}.", pt: "Agora há pessoas, até às {time}."}
+  opens: {en: "Nobody is there now. There are people again: {day}, {time}.", es: "Ahora no hay nadie. Vuelve a haber personas: {day}, {time}.", pt: "Agora não há ninguém. Volta a haver pessoas: {day}, {time}."}
+  local_time: {en: "Local time: {market}.", es: "Hora local: {market}.", pt: "Hora local: {market}."}
+  your_time: {en: "Where you are: {time}.", es: "Donde estás: {time}.", pt: "Onde está: {time}."}
+  how_write: {en: "This team does not speak your language ({language}). How do you want to write?", es: "Este equipo no habla tu idioma ({language}). ¿Cómo quieres escribir?", pt: "Esta equipa não fala a sua língua ({language}). Como quer escrever?"}
+  translated: {en: "{language}, with automatic translation", es: "{language}, con traducción automática", pt: "{language}, com tradução automática"}
+  pass_on: {en: "What the team will receive when you send it", es: "Lo que recibirá el equipo cuando la envíes", pt: "O que a equipa vai receber quando enviar"}
+  about: {en: "About", es: "Sobre", pt: "Sobre"}
+  you_want: {en: "What you want", es: "Lo que quieres", pt: "O que pretende"}
+  explained: {en: "What the assistant has told you", es: "Lo que te ha dicho el asistente", pt: "O que o assistente lhe disse"}
+  change: {en: "Change", es: "Cambiar", pt: "Alterar"}
+  send_request: {en: "Send request", es: "Enviar petición", pt: "Enviar pedido"}
+  sent: {en: "Sent. Your number is {number}.", es: "Enviada. Tu número es {number}.", pt: "Enviado. O seu número é {number}."}
+  language_noted: {en: "Noted. The team will see how you want to write.", es: "Anotado. El equipo verá cómo quieres escribir.", pt: "Registado. A equipa verá como quer escrever."}
+  manager: {en: "Talk to a manager", es: "Hablar con un responsable", pt: "Falar com um responsável"}
+  complain: {en: "Make a complaint", es: "Poner una queja", pt: "Fazer uma reclamação"}
+  wants_answer: {en: "This only helps us to correct it. If you want an answer, make a complaint.", es: "Esto solo nos ayuda a corregirlo. Si quieres una respuesta, pon una queja.", pt: "Isto só nos ajuda a corrigir. Se quer uma resposta, faça uma reclamação."}
+  complaint_review: {en: "A different team from the one that attended you reviews it.", es: "La revisa un equipo distinto del que te ha atendido.", pt: "É analisada por uma equipa diferente da que o atendeu."}
+  complaint_by: {en: "We will answer you by {date} at the latest.", es: "Te responderemos como muy tarde el {date}.", pt: "Responderemos, o mais tardar, até {date}."}
+  complaint_no_date: {en: "We will tell you the deadline when we receive it.", es: "Te diremos el plazo cuando la recibamos.", pt: "Indicaremos o prazo quando a recebermos."}
+  complaint_next: {en: "If you do not agree with the answer, you can go to: {body}.", es: "Si no estás de acuerdo con la respuesta, puedes acudir a: {body}.", pt: "Se não concordar com a resposta, pode recorrer a: {body}."}
+  complaint_until: {en: "You can do it until {date}.", es: "Puedes hacerlo hasta el {date}.", pt: "Pode fazê-lo até {date}."}
+  send_complaint: {en: "Send the complaint", es: "Enviar la queja", pt: "Enviar a reclamação"}
+  complaint_number: {en: "Your complaint has the number {number}. Keep it.", es: "Tu queja tiene el número {number}. Guárdalo.", pt: "A sua reclamação tem o número {number}. Guarde-o."}
+  copy: {en: "Copy", es: "Copiar", pt: "Copiar"}
+  copied: {en: "Copied.", es: "Copiado.", pt: "Copiado."}
 
 # What code says when something is going to change, is changed or is not known to be: the card to confirm and the result. The model never writes it. The names of the
 # `fixed` ones, and their blanks, are in model.yaml. Each action says what it shows in `shows`. What customers never confirm by themselves is only in English. Drafted by an AI, not reviewed by native speakers.

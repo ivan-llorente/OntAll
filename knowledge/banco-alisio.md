@@ -321,8 +321,8 @@ Debit and credit cards, limits and payments in shops. Owner: Head of Cards. Peop
 ## Customer Care
 
 Identity, personal data, complaints and anything without another owner. Owner: Head of Customer Care. People available: Every day, 8:00 to 22:00 local time.
-  - **Germany:** Monday to Saturday, 8:00 to 20:00 local time.
-  - **Ireland:** Monday to Friday, 9:00 to 18:00 local time.
+  - **Germany:** Monday to Saturday, 8:00 to 20:00 local time, except public holidays.
+  - **Ireland:** Working days, 9:00 to 18:00 local time.
 
 ### Services
 

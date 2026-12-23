@@ -1,4 +1,4 @@
-department: {id: payments, name: Payments and transfers, covers: "Transfers, payments between people and money sent abroad", owner: Head of Payments, human_hours: "Working days, 8:00 to 20:00 local time"}
+department: {id: payments, name: Payments and transfers, covers: "Transfers, payments between people and money sent abroad", owner: Head of Payments, opening: [{days: [mon, tue, wed, thu, fri], from: "8:00", to: "20:00"}]}
 concepts:
   - {id: transfer, name: Transfer, definition: "Money sent from one account to another", data: [owner, amount, recipient, kind, expected_arrival], states: [scheduled, in progress, completed, returned, cancelled], relations: [{verb: leaves from, to: account}]}
 products:

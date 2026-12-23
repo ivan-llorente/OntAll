@@ -56,7 +56,7 @@ def tell(db, company, session, row, action, state, thing=None):
         if key:
             systems.log(row["conversation"], {"kind": "handover", "case": key, "to": action["_dep"], "reason": "unconfirmed"})
         if not session.agent:
-            notices = [x for x in Gate(company, systems, session, {}, None).passed(action["_dep"], case) if x]
+            notices = [x for x in Gate(company, systems, session, {}, None).passed(action["_dep"]) if x]
         says = f"It is still not known whether the action {action['id']} on {row['target']} was done, and a person will check it. The chat told them: {text!r}."
     with db.tx() as c:
         done = c.execute("""update action_done set state = coalesce(%s, state), result = coalesce(%s, result), checked_at = now(), next_check = null

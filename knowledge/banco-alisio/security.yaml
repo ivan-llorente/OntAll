@@ -1,9 +1,9 @@
-department: {id: security, name: Security and fraud, covers: "Fraud alerts, unrecognised charges and scams", owner: Head of Security, human_hours: "24 hours"}
+department: {id: security, name: Security and fraud, covers: "Fraud alerts, unrecognised charges and scams", owner: Head of Security, opening: [{days: [mon, tue, wed, thu, fri, sat, sun], from: "0:00", to: "24:00", holidays: true}]}
 concepts:
   - {id: dispute, name: Dispute, definition: "Claim about a charge the customer does not recognise or that went wrong", data: [owner, amount, date], states: [open, under review, accepted, rejected], relations: [{verb: disputes, to: card-payment}]}
 products: []
 services:
-  - {id: fraud-line, name: Fraud line, description: "Urgent help from a person", channels: [phone, chat], hours: "24 hours"}
+  - {id: fraud-line, name: Fraud line, description: "Urgent help from a person", channels: [phone, chat], opening: [{days: [mon, tue, wed, thu, fri, sat, sun], from: "0:00", to: "24:00", holidays: true}]}
 reasons:
   - {id: alert-open, concept: customer, means: "There is an open fraud alert", say: "For security reasons I cannot make this change now. I am passing you to the team that can help.", internal: "Do not reveal what triggered the alert: the person writing may not be the account holder.", actions: []}
 articles:

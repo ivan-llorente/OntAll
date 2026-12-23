@@ -56,6 +56,16 @@ function open({ api, address, options, say: tell }, full, { begin, model, hello,
     const text = q.text || (verify ? "Identity check needed." : "Please confirm.");
     said.append(make("div", "msg fixed wide", c ? card(c, small, place) : make("div", "change", make("p", "", text), small, place))); down();
   }
+  function request(r) {     // the customer sends it, not the assistant
+    const select = make("select"), place = make("div", "stack keep"), sent = `Sent. Number ${r.number}`;
+    if (r.languages) { options(select, r.languages.map(x => [x, x === "translation" ? "Their language, with automatic translation" : new Intl.DisplayNames("en", { type: "language" }).of(x)]), r.languages[0]); place.append(make("label", "field small", make("span", "", "The team does not speak their language. They want to write in"), select)); }
+    if (!r.sent || r.languages) place.append(make("div", "row", button(r.sent ? "Choose the language" : "Send request", async e => {
+      e.target.disabled = true;
+      try { const done = await api("chat/send", { id, request: r.id, answers: r.languages ? select.value : null }); place.replaceChildren(make("p", "note", r.sent ? "Noted" : done.number ? `Sent. Number ${done.number}` : "Somebody already has it")); turn("The customer sent the request"); await after?.(); }
+      catch (x) { tell(x.message); e.target.disabled = false; }
+    }, "main")));
+    said.append(make("div", "msg fixed wide", make("div", "change", make("p", "", r.sent ? sent : `A request for ${r.names.en}. Nobody has it until the customer sends it.`), place))); down();
+  }
   const ended = r => {
     const note = make("small", "", `${r.at ? `Read again at ${r.at}. ` : ""}Written by code`);
     said.append(make("div", `msg fixed ended ${r.state}`, r.card ? card(r.card, make("p", "", r.text), note) : make("span", "", r.text), ...(r.card ? [] : [note]))); down();
@@ -80,7 +90,7 @@ function open({ api, address, options, say: tell }, full, { begin, model, hello,
     try {
       id ??= (await api("start", begin())).id;
       const r = await api(name, { id, ...body });
-      wait.remove(); r.first.forEach(approved); r.results.forEach(ended); if (r.reply) add("", r.reply); r.notices.forEach(approved); if (r.question) question(r.question);
+      wait.remove(); r.first.forEach(approved); r.results.forEach(ended); if (r.reply) add("", r.reply); r.notices.forEach(approved); if (r.question) question(r.question); (r.requests ?? []).forEach(request);
       trace.append(...r.trace.map(e => event(e, human ? null : address))); identity.textContent = `Identity check: ${r.verification}`; if (r.checking) watch();
     } catch (e) { wait.remove(); add("error", e.message); tell(e.message); }
     t.busy = false; paint(); await after?.();
@@ -88,7 +98,7 @@ function open({ api, address, options, say: tell }, full, { begin, model, hello,
   }
   function say(words) {
     words = words.trim(); if (!words || t.busy || !model.ready) return;
-    said.querySelectorAll(".msg .stack").forEach(r => r.replaceChildren(make("p", "note", "Not confirmed"))); add("me", words); turn(`“${words.length > 60 ? `${words.slice(0, 60)}…` : words}”`); text.value = ""; go("message", { text: words });
+    said.querySelectorAll(".msg .stack:not(.keep)").forEach(r => r.replaceChildren(make("p", "note", "Not confirmed"))); add("me", words); turn(`“${words.length > 60 ? `${words.slice(0, 60)}…` : words}”`); text.value = ""; go("message", { text: words });
   }
   examples.append(...ideas.map(x => button(x, () => say(x))));
   form.onsubmit = e => { e.preventDefault(); say(text.value); };

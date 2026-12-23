@@ -7,6 +7,7 @@ from strands.hooks import BeforeToolCallEvent, HookProvider
 
 from . import changes
 from .knowledge import as_json, check
+from .loading import teams
 from .systems import STILL, Refused
 
 NUMBERS = {"amount", "number"}
@@ -94,6 +95,7 @@ def package(company, session, department, reason, summary, attempt=None, target=
     procedures = company.group(session.market, "agent", "procedure")
     return {"customer": session.customer, "contact": None, "market": session.market, "customer_language": session.language,
             "human_language": session.language if session.language in spoken else [*spoken, "translation"],
+            "language_chosen": None, "customer_note": None, "explained": None, "complaint": None,
             "verification": session.verification, "original_words": session.last_words, "target": target, "reason": reason, "escalation": escalation,
             "attempt": attempt, "already_said": list(said), "department": department,
             "procedures": [k for k, p in procedures.items() if p["_dep"] == department], "summary_en": summary}
@@ -105,6 +107,7 @@ class Gate(HookProvider):
         self.permits, self.notices, self.told, self.denied, self.done = {}, [], {}, False, False
         self.refused = -1         # how long the conversation was when they wrote something else instead of the country
         self.results, self.just, self.asked = [], "", 0      # what code says of how each action ended, the last of them, and which of the questions about one action is being answered
+        self.requests, self.after = [], {}       # the cases of this turn that the customer has to see, and what else has to be done after an action: {id: function}, which may add a sentence
         self.words = lambda: changes.Words(company, "en" if session.agent else session.language)
 
     def register_hooks(self, registry, **kwargs):
@@ -279,7 +282,8 @@ class Gate(HookProvider):
         self.done, self.denied = self.done or r["state"] == "done", self.denied or r["state"] == "failed"
         if asked:
             at = r["checked_at"] and changes.hour(self.company.folder, self.session.market, r["checked_at"])
-            self.ended(r["state"], changes.ended(words, action, r["state"], r["now"], parameters, seen), at)
+            more = self.after[action["id"]](parameters) if r["state"] == "done" and action["id"] in self.after else ""
+            self.ended(r["state"], " ".join(x for x in (changes.ended(words, action, r["state"], r["now"], parameters, seen), more) if x), at)
         if r["state"] == "unknown":
             return {"done": False, "state": "unknown", "tell_the_customer": "It is not known whether it was done. Do not say that it was or that it was not.", **self.already()}
         hidden = self.company.hidden(self.session.assistant)
@@ -292,15 +296,19 @@ class Gate(HookProvider):
         if self.session.kind == "representative" and reason in ("no_answer", "customer_asks"):
             reason = "representative"
         case = package(self.company, self.session, department, reason, summary, attempt, target, said, escalation)
-        key = self.systems.save_case(self.session.id, as_json([department, reason, target, (attempt or {}).get("action"), (escalation or {}).get("rule")]), case)
+        waits = not self.session.agent and not escalation and reason != "representative" and department != teams(self.company.folder).get("urgent")      # what a rule passes, or cannot wait, does not depend on a button
+        key = self.systems.save_case(self.session.id, as_json([department, reason, target, (attempt or {}).get("action"), (escalation or {}).get("rule")]), case, waits)
         if not key:     # already passed in this conversation
             return
-        self.session.handed = True
-        self.tell("handover", case=key, to=department, reason=reason)
-        if not self.session.agent:    # word for word, added by code after the model's own message
-            self.notices += self.passed(department, case)
+        self.session.handed = self.session.handed or not waits
+        self.tell("handover", case=key, to=department, reason=reason, **({"waiting": True} if waits else {}))
+        if self.session.agent:
+            return
+        if key not in self.requests:
+            self.requests.append(key)
+        if not waits:    # word for word, added by code after the model's own message
+            self.notices += self.passed(department)
 
-    def passed(self, department, case):
-        """The approved texts for whoever has just been passed to a person."""
-        texts = [self.text("handover", department=self.company.department(department, self.session.language))]
-        return texts + ([self.text("human_language")] if isinstance(case["human_language"], list) else [])
+    def passed(self, department):
+        """The approved text for whoever has just been passed to a person."""
+        return [self.text("handover", department=self.company.department(department, self.session.language))]

@@ -2,12 +2,14 @@
 It plays the conversations below with the real agents, database, gate and cards. Only the model is missing: STORIES says
 what it writes and which tools it asks for, because that page must not depend on a key. Run it after changing cards or rules."""
 import contextlib
+import datetime
 import json
 import pathlib
 import re
 import sys
 import uuid
 
+from assistant import hours
 from assistant.chat import Conversation, start
 from assistant.db import Database
 from assistant.guard import Session, decide
@@ -196,7 +198,7 @@ class Told(Conversation):
             else:
                 step["checks"] = checks(company, thing, things["customer"][s.customer], s, action, what["parameters"], what)
         elif kind == "handover":
-            step["package"] = self.systems.case(what["case"])
+            step["package"] = self.systems.waiting(self.key, what["case"]) or self.systems.case(what["case"])
         return step
 
 
@@ -304,11 +306,12 @@ def graph(company):
             "article": ("topic", "questions", "answer"), "policy": ("rule", "checks", "if_fails", "hands_over_to"),
             "action": ("name", "target", "parameters", "conditions", "policies", "level", "effect", "only"),
             "escalation": ("name", "signal", "does_not_count", "offer_when", "pass_when", "urgent", "hands_over_to", "still_allows", "say_first"), "procedure": ("when",)}
+    cards = {kind: {k: check.with_hours(kind, c) for k, c in group.items()} for kind, group in cards.items()}
     result = {kind: {k: {**{f: c[f] for f in (*fields, "markets", "by_market") if f in c}, "dep": c["_dep"]} for k, c in cards[kind].items()} for kind, fields in keep.items()}
     for group in result.values():
         for card in group.values():
             if "by_market" in card:
-                card["by_market"] = {m: {f: v for f, v in own.items() if f != "source"} for m, own in card["by_market"].items()}
+                card["by_market"] = {m: {f: v for f, v in own.items() if f not in ("source", "opening")} for m, own in card["by_market"].items()}
     return result
 
 
@@ -333,7 +336,18 @@ def numbered(stories):
     return list(known)
 
 
+NOW = datetime.datetime(2026, 12, 16, 11, tzinfo=datetime.UTC)       # the stories happen on a working day, for the page not to change with the hour
+
+
 def build(db, company):
+    clock, hours.clock = hours.clock, lambda: NOW
+    try:
+        return told(db, company)
+    finally:
+        hours.clock = clock
+
+
+def told(db, company):
     stories, forks, given = [], [], None
     for story in FORKS:
         forks.append(play(db, company, story)[0])

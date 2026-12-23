@@ -5,7 +5,7 @@ import re
 import traceback
 
 from . import chat as talk
-from . import checking
+from . import checking, requests
 from .chat import SAME, Busy, start, to_a_person
 from .db import as_jsonb
 from .hiding import hide
@@ -56,10 +56,10 @@ def contact(given):
 
 
 def team(company, market, department):
-    """How a team is called in each language, and when there are people. Without a country, only if it is the same in all of them."""
+    """How a team is called in each language, and when there are people: now, and in the words of the card. Without a country, only if it is the same in all of them."""
     every = {company.group(m, "customer", "department")[department]["human_hours"] for m in ([market] if market else company.info["markets"]) if department in company.group(m, "customer", "department")}
     hours = every.pop() if len(every) == 1 else ""
-    return {"names": {x: company.department(department, x) for x in company.languages["languages"]}, "hours": hours, "all_day": hours.strip().lower() in ALL_DAY}
+    return {"names": requests.names(company, department), "when": requests.when(company, department, market), "hours": hours, "all_day": hours.strip().lower() in ALL_DAY}
 
 
 def open_page(app, given):
@@ -72,7 +72,7 @@ def open_page(app, given):
     systems = app.systems(folder)
     company, customers = systems.company, systems.customers()
     texts, markets = company.languages.get("interface_texts"), company.info["markets"]
-    if not texts or not texts.keys() >= company.model["interface_texts"].keys() or not company.languages.get("action_texts"):
+    if not texts or not texts.keys() >= company.model["interface_texts"].keys() or not company.languages.get("action_texts") or "send_request" not in texts:
         return {"missing": "The published content is from before this page. Run: python load.py"}
     result = {"company": folder, "name": names[folder], "customers": [{"id": k, "name": c["name"], "market": markets[c["market"]]["name"]} for k, c in customers.items()]}
     if given.get("as") in NOBODY:
@@ -113,7 +113,7 @@ def shown(app, row, r, written=None, text=None):
     company, who = app.company(row["company"], row["release"]), "customer" if r["kind"] == "customer" else "visitor"
     pieces = company.pieces(r["market"], who, r["used"]) if r["reply"] else []
     topics = company.group(r["market"], who, "topic")
-    return {"message": r["message"], "language": r["language"], "first": r["first"], "results": r["results"], "checking": r["checking"], "reply": r["reply"], "notices": r["notices"],
+    return {"message": r["message"], "language": r["language"], "first": r["first"], "results": r["results"], "checking": r["checking"], "requests": r["requests"], "options": r["options"], "reply": r["reply"], "notices": r["notices"],
             "question": r["question"] and {k: r["question"][k] for k in ("kind", "text", "card")},
             "sources": pieces, "looked": [topics[t]["name"] for t in r["looked"] if t in topics] if r["reply"] and not pieces else [],
             **({"as": r["kind"], "market": r["market"], "contact": r["contact"]} if r["kind"] != "customer" else {}),
@@ -161,11 +161,37 @@ def person(app, given):
     company, market, own = app.company(row["company"], row["release"]), row["session"]["market"], teams(row["company"])
     if asked is not None and not isinstance(asked, str):
         raise ValueError("there is no such team")
-    done = to_a_person(app.db, given["id"], own, asked, given.get("unsure") is True, given.get("urgent") is True, app.company, chosen)
+    done = to_a_person(app.db, given["id"], own, asked, given.get("unsure") is True, given.get("urgent") is True, app.company, chosen, given.get("manager") is True)
     if done["to"]:
-        asks = {} if identified(row) else {"contact": not systems_of(app, row).contact(given["id"])}
-        return {"texts": done["texts"], "already": done["already"], "team": team(company, market, done["to"]), **asks}
+        asks = {} if identified(row) or (done.get("request") or {}).get("sent") is False else {"contact": not systems_of(app, row).contact(given["id"])}
+        return {"texts": done["texts"], "already": done["already"], "team": team(company, market, done["to"]), "request": done.get("request"), **asks}
     return {"teams": [{"id": k, "names": team(company, market, k)["names"]} for k in company.group(market, "customer" if identified(row) else "visitor", "department")], "unsure": bool(own.get("unsure"))}
+
+
+def send(app, given):
+    """The customer sends a request to a person, as they see it, or says in which language they want to go on."""
+    row, id, note = mine(app, given), given.get("request"), given.get("text")
+    if not isinstance(id, str):
+        raise ValueError("it does not say which request")
+    done = talk.send_request(app.db, given["id"], id, None if note is None else words(given, "text", LONGEST), given.get("answers"), app.company, language(given))
+    company = app.company(row["company"], row["release"])
+    return {"number": done["number"], "team": {"names": requests.names(company, done["to"])}, "contact": done["contact"]}
+
+
+def complaint(app, given):
+    """What is proposed for a complaint, for the customer to write it as they want."""
+    mine(app, given)
+    return talk.complain(app.db, given["id"], None, app.company, language(given), LONGEST)
+
+
+def complain(app, given):
+    """The complaint, letter for letter. If something in it had to be hidden, nothing is sent: they see how it would be, and send it again."""
+    row, text = mine(app, given), given.get("text")
+    if not isinstance(text, str) or not text.strip() or len(text) > LONGEST or "\0" in text or any("\ud800" <= x <= "\udfff" for x in text):
+        raise ValueError("there is nothing to complain about, or it is too long")
+    if (seen := hide(text)) != text:
+        return {"hidden": seen[:LONGEST]}
+    return {**talk.complain(app.db, given["id"], text, app.company, language(given)), "checking": systems_of(app, row).checking(given["id"])}
 
 
 def urgent(app, given):
@@ -178,7 +204,7 @@ def urgent(app, given):
     browser = browser if isinstance(browser, str) and 0 < len(browser) <= 64 and "\0" not in browser else "unknown"       # those that do not say it count together
     done = talk.urgent(app.db, given["id"], own, given["what"], given.get("now") is True, contact(given), browser, app.company, language(given))
     if done:
-        return {"texts": done["texts"], "already": done["already"], "team": team(company, market, done["to"])}
+        return {"texts": done["texts"], "already": done["already"], "team": team(company, market, done["to"]), "request": done.get("request")}
     number, texts = company.phone(market, own), company.languages["urgent"]
     return {"call": {x: texts["call_number"][x].replace("{number}", number) if number else texts["call"][x] for x in company.languages["languages"]}}
 
@@ -207,7 +233,7 @@ def report(app, given):
     return {}
 
 
-CALLS = {"open": open_page, "start": begin, "message": message, "answer": answer_question, "simpler": simpler, "news": news, "person": person, "country": country, "urgent": urgent, "contact": leave_contact, "report": report}
+CALLS = {"open": open_page, "start": begin, "message": message, "answer": answer_question, "simpler": simpler, "news": news, "person": person, "country": country, "send": send, "complaint": complaint, "complain": complain, "urgent": urgent, "contact": leave_contact, "report": report}
 
 
 def answer(app, name, body):
