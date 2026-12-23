@@ -19,8 +19,8 @@ export function doing({ ask, update, address, reports, visit, say }) {
 
   function based(b) {
     const own = b.kind === "data", title = [b.name, b.version ? `version ${b.version}` : "", b.country].filter(Boolean).join(", ");
-    const node = fold("", ...(b.stopped ? [make("p", "", make("span", "tag bad", "Stopped: do not use it with customers"))] : []), ...(b.internal ? [make("p", "", make("span", "tag secret", "Do not tell the customer"))] : []), ...(b.steps ? [make("ol", "", ...b.steps.map(x => make("li", "", x)))] : [make("p", "", b.text)]), ...(b.never ? [make("p", "", `Never promise: ${[b.never].flat().join("; ")}`)] : []), ...(own ? [] : [link(`Open the ${sort(b.kind).toLowerCase()}`, address(`/content/${b.kind}/${encodeURIComponent(b.card)}`))]));
-    node.querySelector("summary").append(make("span", "", `[${b.n}] ${own ? "" : `${sort(b.kind)} `}${own ? title : `«${b.name}»${title.slice(b.name.length)}`}${b.stopped ? " (stopped)" : ""}`)); node.dataset.n = b.n; if (b.internal) node.classList.add("internal"); return node;
+    const node = fold("", ...(b.stopped ? [make("p", "", make("span", "tag bad", "Stopped: do not use it with customers"))] : []), ...(b.internal ? [make("p", "", make("span", "tag secret", "Do not tell the customer"))] : []), ...(b.steps ? [make("ol", "", ...b.steps.map(x => make("li", "", x)))] : [make("p", "", b.text)]), ...("since" in b ? [make("p", "", make("span", "tag wait", b.since === null ? "It does not exist any more" : "It has changed since"), ...(b.since === null ? [] : [` Now it says: ${b.since}`]))] : []), ...(b.never ? [make("p", "", `Never promise: ${[b.never].flat().join("; ")}`)] : []), ...(own ? [] : [link(`Open the ${sort(b.kind).toLowerCase()}`, address(`/content/${b.kind}/${encodeURIComponent(b.card)}`))]));
+    node.querySelector("summary").append(make("span", "", `[${b.n}] ${own ? "" : `${sort(b.kind)} `}${own ? title : `«${b.name}»${title.slice(b.name.length)}`}${b.stopped ? " (stopped)" : ""}${"since" in b ? " (changed since)" : ""}`)); node.dataset.n = b.n; if (b.internal) node.classList.add("internal"); return node;
   }
 
   function option(x) {
@@ -117,11 +117,11 @@ export function doing({ ask, update, address, reports, visit, say }) {
     const own = data.can.filter(x => x.about), rest = data.can.filter(x => !x.about), first = own.length ? own : rest, things = [...new Set(rest.map(x => x.thing))], done = make("p", "note", told); done.setAttribute("role", "status");
     const none = data.known ? data.acts || data.can.length ? "There is no action on what they have." : data.stop : "It is not known who writes, so nothing can be done in anybody's name.";
     return [
-      make("section", "panel", make("h2", "", "What it is based on"), ...(data.basis.length ? data.basis.map(based) : [make("p", "note", "The chat used no piece in this conversation.")])),
+      make("section", "panel", make("h2", "", data.complaint ? "What applied that day" : "What it is based on"), ...(data.basis.length ? data.basis.map(based) : [make("p", "note", "The chat used no piece in this conversation.")])),
       make("section", "panel", make("h2", "", "What you can do"), ...(data.prepared.length ? [make("ul", "rows", ...data.prepared.map(a => make("li", "", `${a.says} ${a.state_says}`)))] : []), asked,
         ...(first.length && data.acts ? [...(own.length ? [make("ul", "rows", ...own.map(option))] : []), ...things.map(t => fold(t, make("ul", "rows", ...rest.filter(x => x.thing === t).map(option))))] : [make("p", "note", none)]),
         ...(data.services.length ? [fold("What else the team has", make("ul", "rows", ...data.services.map(s => make("li", "stack tight", make("b", "", s.name), make("p", "", s.text), ...(s.hours ? [make("p", "note", s.hours)] : []), ...(s.phone ? [make("p", "note", s.phone)] : [])))))] : [])),
       make("section", "panel", make("h2", "", "Something is wrong here"), fault(data), done, ...(data.reports.length ? [reports(data.reports)] : [])),
-      ...(data.acts ? [make("section", "panel", make("h2", "", "How it ends"), ending(data))] : [])];
+      ...(data.acts && !data.complaint ? [make("section", "panel", make("h2", "", "How it ends"), ending(data))] : [])];
   } };
 }

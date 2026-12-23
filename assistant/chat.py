@@ -213,14 +213,14 @@ def to_a_person(db, key, teams, asked=None, unsure=False, urgent=False, companie
     return {"to": to, "already": False, "texts": texts, "request": _shown(company, systems, session, new)}
 
 
-def complain(db, key, text=None, companies=None, language=SAME, most=4000):
+def complain(db, key, text=None, companies=None, language=SAME, most=4000, answers=None):
     """Without a text, what is proposed for the complaint and what may be promised. With it, the complaint is made, letter for letter. No model takes part."""
     company, systems, session, gate = _at(db, key, companies, language)
     if session.kind != "customer":
         raise ValueError("only the customer can complain here")
     if text is None:
-        return {"text": complaints.proposal(db, key, session, most), **complaints.shown(complaints.terms(company, session.market, complaints.about(db, company, session), hours.clock()))}
-    done = complaints.file(db, company, systems, session, text)
+        return {"text": complaints.proposal(db, key, session, most), "language": session.language, "languages": complaints.ways(company, session), **complaints.shown(complaints.terms(company, session.market, complaints.about(db, company, session), hours.clock()))}
+    done = complaints.file(db, company, systems, session, text, answers=answers)
     _pressed(systems, session, "complaint")
     _tells(systems, session, [("interface", gate.page_text("complaint_number").replace("{number}", done["number"]))])
     return done

@@ -3,7 +3,7 @@ The gate is the same as always, with the human agent in it. Who of the staff may
 import dataclasses
 import datetime
 
-from . import changes, deadlines, exceptions, hours, stops, tracing
+from . import changes, complaints, deadlines, exceptions, hours, stops, tracing
 from .db import as_jsonb
 from .guard import CHANGED, Gate, Session, decide, package, with_own
 from .knowledge import as_json
@@ -49,10 +49,12 @@ def attended(db, conversation):
 
 
 def answered(systems, conversation):
-    """The customer has written or pressed something: what was waiting for them waits no more, and the time to answer begins again. That of a complaint never stops."""
+    """The customer has written or pressed something: what was waiting for them waits no more, and the time to answer begins again. That of a complaint only stopped if its country says so."""
     with systems.db.tx() as c:
         for r in c.execute("update support_case set state = 'open' where conversation = %s and state = 'for_customer' returning id, kind", (conversation,)).fetchall():
-            if r["kind"] != deadlines.COMPLAINT:
+            if r["kind"] == deadlines.COMPLAINT:
+                complaints.goes_on(c, systems.company, r["id"])
+            else:
                 deadlines.start(c, systems.company, r["id"])
 
 

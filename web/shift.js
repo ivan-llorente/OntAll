@@ -22,11 +22,11 @@ export async function show(box, desk) {
 
   // ---- The cases
   const row = c => [
-    [marked(link(c.customer, address(`/cases/${encodeURIComponent(c.id)}`)), `open ${c.id}`), make("span", "note", `${c.number}, ${c.team}, ${c.country}`)],
+    [marked(link(c.customer, address(c.complaint ? `/complaints/${encodeURIComponent(c.complaint)}` : `/cases/${encodeURIComponent(c.id)}`)), `open ${c.id}`), make("span", "note", `${c.number}, ${c.team}, ${c.country}`)],
     [make("span", "", c.needs), ...(c.by_model ? [make("span", "note small", "Summed up by the AI")] : []), ...(c.kind === "urgent" || c.kind === "complaint" || c.test ? [make("span", "row", ...(c.kind === "urgent" ? [make("span", "tag bad", "Urgent")] : c.kind === "complaint" ? [make("span", "tag other", "Complaint")] : []), ...(c.test ? [make("span", "tag", "Test")] : []))] : [])],
     c.lacks ? make("span", "strong", c.language) : c.language,
-    [c.asked ? marked(button(c.turn, () => { const card = cards.get(c.asked)?.node ?? decide; card.scrollIntoView({ block: "start" }); (card.querySelector("h3") ?? card).focus({ preventScroll: true }); }, "ask"), `turn ${c.id}`) : make("span", "", c.turn), marked(button(c.assigned ? "Reassign" : "Assign", () => give(c)), `give ${c.id}`)],
-    c.due ? make("span", c.due.late ? "tag bad" : c.hurry ? "tag wait" : "", c.due.says) : make("span", "note", "No term")];
+    [c.asked ? marked(button(c.turn, () => { const card = cards.get(c.asked)?.node ?? decide; card.scrollIntoView({ block: "start" }); (card.querySelector("h3") ?? card).focus({ preventScroll: true }); }, "ask"), `turn ${c.id}`) : make("span", c.blocked ? "tag bad" : "", c.turn), marked(button(c.assigned ? "Reassign" : "Assign", () => give(c)), `give ${c.id}`)],
+    c.due ? make("span", c.due.late ? "tag bad" : c.hurry ? "tag wait" : "", c.due.says) : make("span", "note", c.no_term)];
 
   // ---- Giving a case to somebody
   async function give(c) {

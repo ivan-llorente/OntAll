@@ -342,8 +342,8 @@ def check_complaints(company, departments):
         where = f"complaint rules {market}"
         if market not in company["markets"]:
             errors.append(f"{where}: unknown market")
-        if not isinstance(own, dict) or not {"signed", "answer"} <= own.keys() <= {"signed", "answer", "next", "source"}:
-            errors.append(f"{where}: it needs signed and answer, and may have next and source")
+        if not isinstance(own, dict) or not {"signed", "answer"} <= own.keys() <= {"signed", "answer", "next", "source", "waiting_stops"} or not isinstance(own.get("waiting_stops", False), bool):
+            errors.append(f"{where}: it needs signed and answer, and may have next, source and waiting_stops, which is true or false")
             continue
 
         def length(x, where=where):

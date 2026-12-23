@@ -23,12 +23,12 @@ async function list(box, desk) {
     try { await call("case_take", { case: c.id }); if (alive()) await visit(`/cases/${encodeURIComponent(c.id)}`); } catch (error) { wrong.textContent = error.message; await load().catch(() => {}); }
   });
   const row = c => [
-    [link(c.customer, address(`/cases/${encodeURIComponent(c.id)}`)), make("span", "note", `${c.number}, ${c.team}, ${c.country}`)],
+    [link(c.customer, address(c.complaint ? `/complaints/${encodeURIComponent(c.complaint)}` : `/cases/${encodeURIComponent(c.id)}`)), make("span", "note", `${c.number}, ${c.team}, ${c.country}`)],
     [make("span", "", c.words && !c.by_model ? `“${c.words}”` : c.needs), make("span", "note small", c.words && !c.by_model ? "Their words" : c.by_model ? "Summed up by the AI" : "Written by code")],
     c.language,
     [make("span", "row", ...(c.kind === "urgent" ? [make("span", "tag bad", "Urgent")] : c.kind === "complaint" ? [make("span", "tag other", "Complaint")] : []), make("span", `tag ${TAG[c.state]}`, c.state_says), ...(c.exception ? [make("span", `tag ${ASKED[c.exception] ?? "bad"}`, `Exception: ${c.exception[0].toLowerCase()}${c.exception.slice(1)}`)] : []), ...(c.test ? [make("span", "tag", "Test")] : []))],
     c.due ? make("span", c.overdue ? "tag bad" : "", c.due) : make("span", "note", c.state === "for_customer" ? "When they answer" : "No term set"),
-    c.assigned ? (c.mine ? "You" : c.assigned) : take(c)];
+    c.assigned ? (c.mine ? "You" : c.assigned) : c.complaint ? "Nobody" : take(c)];
 
   /** What a supervisor has given or taken away, until this person says that they have seen it */
   const told = m => {
@@ -57,6 +57,7 @@ export const reports = all => make("ul", "rows", ...all.map(r => make("li", "sta
 async function one(box, desk, id) {
   const { call, address, say, alive } = desk;
   let data = await call("case_get", { case: id }), clock = null;
+  if (data.complaint) { desk.move(`/complaints/${encodeURIComponent(data.complaint.number)}`); return (await import("./complaints.js")).show(box, desk, data.complaint.number); }     // it has a page of its own
   const top = make("div", "stack"), left = make("div", "stack wide"), right = make("div", "stack wide"), wrong = alarm(), changed = make("div");
   changed.setAttribute("role", "status");
 

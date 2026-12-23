@@ -122,6 +122,9 @@ interface_texts:
   complaint_until: {en: "You can do it until {date}.", es: "Puedes hacerlo hasta el {date}.", pt: "Pode fazê-lo até {date}."}
   send_complaint: {en: "Send the complaint", es: "Enviar la queja", pt: "Enviar a reclamação"}
   complaint_number: {en: "Your complaint has the number {number}. Keep it.", es: "Tu queja tiene el número {number}. Guárdalo.", pt: "A sua reclamação tem o número {number}. Guarde-o."}
+  complaint_looking: {en: "We are looking into it.", es: "La estamos revisando.", pt: "Estamos a analisá-la."}
+  complaint_waiting: {en: "To go on, we need you to answer this.", es: "Para seguir, necesitamos que respondas a esto.", pt: "Para continuar, precisamos que responda a isto."}
+  complaint_answered: {en: "We have answered your complaint.", es: "Hemos respondido a tu queja.", pt: "Respondemos à sua reclamação."}
   copy: {en: "Copy", es: "Copiar", pt: "Copiar"}
   copied: {en: "Copied.", es: "Copiado.", pt: "Copiado."}
   from_person: {en: "A person of {department}", es: "Una persona de {department}", pt: "Uma pessoa de {department}"}
