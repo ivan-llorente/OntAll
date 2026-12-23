@@ -73,7 +73,7 @@ async function one(box, desk, trail, message, item, asked) {
   function paint() {
     const d = data, can = d.may.form || d.may.fact, [state, cls] = STATE[d.state], editing = d.state === "active" && can && (!d.waits || d.waits.mine);
     heads.replaceChildren(make("div", "", make("h1", "", editing ? "Correct the test without giving the pass away" : "The test"), make("p", "quote", d.asked), make("p", "row", make("span", cls, state), make("span", "note", [SETS[d.kind], d.market, d.languages[d.language]].filter(Boolean).join(", ")))));
-    main.replaceChildren(...(saved ? [make("p", "notice good", saved)] : []), ...(d.waits ? [waiting(d.waits)] : []), section("What is wrong with the test", parts()), ...(editing ? edit() : [closed(can)]), history());
+    main.replaceChildren(...(saved ? [make("p", "notice good", saved)] : []), ...(d.waits ? [waiting(d.waits)] : []), section(editing ? "What is wrong with the test" : "What the test has today", parts()), ...(editing ? edit() : [closed(can)]), history());
   }
   const closed = can => make("p", "notice", data.state === "retired" ? "This question was withdrawn. It does not run any more, and the experiments where it ran still show it." : data.state === "refused" || data.state === "dropped" ? "This question was never accepted, so it does not run."
     : data.state === "proposed" ? "This question does not run until somebody else accepts it." : data.kind !== "questions" ? "This test is checked by what the assistant does, not by what it says, so there is no form to write here. It can be withdrawn."
@@ -111,7 +111,7 @@ async function one(box, desk, trail, message, item, asked) {
   function moved(replies, pick) {
     const row = (r, right) => make("li", "", make("span", `tag ${right ? "good" : "bad"}`, right ? "Now right" : "Now wrong"), make("div", "stack tight", make("p", "said-text", r.reply || "(no text)"), make("p", "note", `${right ? "It did not pass" : "It would not pass"}: ${r.why.join(" ")}`),
       make("div", "row", link(`Experiment ${r.experiment}`, address(`/experiments/${r.experiment}`)), make("span", "note", `${when(r.at)}${r.attempt > 1 ? `, repetition ${r.attempt - 1}` : ""}`), ...(pick ? [pick(r, right)] : []))));
-    const group = (rows, right) => rows.length ? [make("h3", "", `${many(rows.length, "saved reply").replace(/replys$/, "replies")} ${rows.length === 1 ? "changes" : "change"} from ${right ? "wrong to right" : "right to wrong"}`), make("ol", "attempts", ...rows.map(r => row(r, right)))] : [];
+    const group = (rows, right) => rows.length ? [make("h3", "", `${many(rows.length, "saved reply").replace(/replys$/, "replies")} ${rows.length === 1 ? "changes" : "change"} from ${right ? "wrong to right" : "right to wrong"}`), make("ol", "attempts moved", ...rows.map(r => row(r, right)))] : [];
     return [...group(replies.right, true), ...group(replies.wrong, false)];
   }
 

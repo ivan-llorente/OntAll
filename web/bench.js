@@ -36,7 +36,7 @@ export async function show(box, desk, id) {
 
   const wait = () => desk.say("Wait until the assistant has answered.");
   const fresh = button("New conversation", () => { if (mine.busy) return wait(); again(`chat/${customer}`, desk); visit(`/bench/${encodeURIComponent(customer)}`); });
-  const test = button("Write a test with it", () => mine.id() ? visit("/tests/new", { conversation: mine.id() }) : desk.say("Write to the assistant first."));
+  const test = button("Write a test with it", () => visit("/tests/new", { conversation: mine.id() }));
   const page = link("See it as the customer", address(`/chat/${encodeURIComponent(customer)}`), "button");
   const ask = make("div", "notice", make("p", "", `This deletes every conversation, case and customer's report of ${companyName}, and puts its customers' data back as it was at the beginning.`)), error = make("p", "note");
   ask.hidden = true;

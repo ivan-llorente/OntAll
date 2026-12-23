@@ -292,8 +292,8 @@ ins,del{border-radius:2px;text-decoration-thickness:2px}ins{background:var(--on-
 
 /* the form of a test, and the replies that it must accept and refuse */
 .condition>.row{align-items:end}.condition .field{flex:0 1 190px}.condition .field.short{flex-basis:110px}.condition .field.grow{flex:1 1 280px}.condition .check{flex:none}.example textarea{width:100%}.example .field{font-weight:400}.waits{border-color:var(--care);border-width:2px}
-.attempts>li.example{grid-template-columns:140px minmax(0,1fr)}.parts th.title{width:120px;font-weight:650}.parts td:last-child{width:26%}.tests th.title>a{display:inline-flex;align-items:center;min-height:44px;margin-block:-11px}.tests :is(th,td):first-child{width:36%}
-@media(max-width:900px){.attempts>li.example{grid-template-columns:minmax(0,1fr)}:is(.parts,.tests) th.title{display:block;border:0;padding:0}:is(.parts,.tests) :is(th,td):nth-child(n){width:100%}:is(.parts,.tests) tr{padding-block:var(--s3)}}
+.attempts>li.example{grid-template-columns:140px minmax(0,1fr)}.attempts.moved>li{grid-template-columns:112px minmax(0,1fr)}.parts th.title{width:120px;font-weight:650}.parts td:last-child{width:26%}.tests th.title>a{display:inline-flex;align-items:center;min-height:44px;margin-block:-11px}.tests :is(th,td):first-child{width:36%}
+@media(max-width:900px){.attempts.moved>li,.attempts>li.example{grid-template-columns:minmax(0,1fr)}:is(.parts,.tests) th.title{display:block;border:0;padding:0}:is(.parts,.tests) :is(th,td):nth-child(n){width:100%}:is(.parts,.tests) tr{padding-block:var(--s3)}.tests th.title>a{margin:0}}
 
 /* 13. The customer's page, /chat: customer.html. No menu; the rest is the same. Its sizes follow the text size of the browser ------- */
 .customer{--t1:.8125rem;--t2:1rem;--t3:1.0625rem;--t4:1.25rem;display:flex;flex-direction:column;height:100dvh;max-width:720px;margin:0 auto;border-inline:1px solid var(--line)}
