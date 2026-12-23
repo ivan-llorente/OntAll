@@ -23,7 +23,7 @@ DECIDED = {"denied": "refused", "needs_data": "halfway", "needs_verification": "
 OP = {"=": "is", "!=": "is not", "<=": "is at most", ">=": "is at least", "in": "is one of"}
 PRESSED = {"yes": "Pressed the button to confirm", "no": "Pressed the button to say no", "change": "Corrected the value on the card", "simpler": "Pressed the button to have it said more simply", "person": "Pressed the button to talk to a person",
            "manager": "Pressed the button to talk to a manager", "urgent": "Pressed “Theft or fraud”", "complaint": "Sent a formal complaint"}
-RULES = {"ownership": "It is not theirs", "stopped": "It was stopped", "not_in_market": "Not offered in the country", "missing_data": "A datum was missing", "escalated": "A person already had it", "still_checking": "An earlier change was being checked", "changed": "It had changed meanwhile"}
+RULES = {"ownership": "It is not theirs", "stopped": "It was stopped", "not_in_market": "Not offered in the country", "not_available": "Not available in the country", "autonomy": "A person does it for this customer", "missing_data": "A datum was missing", "escalated": "A person already had it", "still_checking": "An earlier change was being checked", "changed": "It had changed meanwhile"}
 INVENTED = "~invented"                         # after the name of the company: where measure.py leaves its conversations, so that nothing else counts them
 NOBODY = "You do not have permission to see this conversation."
 
@@ -205,7 +205,7 @@ class Says:
         if kind in ("condition", "policy"):
             right = self.datum(s["right"]).lower() if isinstance(s["right"], str) and "." in s["right"] else self.value(action, s["left"], s["right"]).lower() if isinstance(s["right"], (str, bool)) else self.value(action, s["left"], s["right"])
             return f"{policy}{self.datum(s['left'])} {OP.get(s['op'], s['op'])} {right}"
-        return {"ownership": f"The {thing} belongs to the customer", "market": "It is offered in their country", "assistant": "This chat may ask for it", "data": f"The customer has said it: {self.datum(s['left']).lower()}",
+        return {"ownership": f"The {thing} belongs to the customer", "market": "It is offered in their country", "available": "It is available in their country", "autonomy": "The chat does it for this customer", "assistant": "This chat may ask for it", "data": f"The customer has said it: {self.datum(s['left']).lower()}",
                 "level": "It can be done from the chat, without a person or the app", "verification": "They have proved who they are" + (" in the app" if s.get("right") == "strong" else ""), "confirmation": "They have confirmed it",
                 "stopped": "Nobody has stopped it", "escalated": "Nobody has the conversation yet", "still_checking": "No earlier change is being checked", "changed": "It is still as they saw it"}.get(kind, kind)
 
@@ -289,7 +289,7 @@ def _checks(says, e, values):
     for n, s in enumerate(b["steps"], 1):
         seen = [f"{says.datum(v['name'])}: {says.value(b['action'], v['name'], v['value'])}" for v in by.get(n, []) if s["holds"] is not None and v["name"] != "conversation.verification"]      # those of a check that was not reached are kept to try other rules
         out.append({"check": s["check"], "text": says.check(b["action"], s), "holds": s["holds"], "waits": bool(s.get("waits")), "unknown": bool(s.get("unknown")), "excepted": bool(s.get("excepted")), "values": seen})
-    return {"kind": "gate", "title": "The gate checked", "checks": out, "values": "kept" if values else "off" if b.get("kept") is False else "none" if all(s["holds"] is None or s["check"] in ("ownership", "assistant", "level", "data", "confirmation", "escalated", "still_checking", "changed") for s in b["steps"]) else "deleted"}
+    return {"kind": "gate", "title": "The gate checked", "checks": out, "values": "kept" if values else "off" if b.get("kept") is False else "none" if all(s["holds"] is None or s["check"] in ("ownership", "available", "assistant", "autonomy", "level", "data", "confirmation", "escalated", "still_checking", "changed") for s in b["steps"]) else "deleted"}
 
 
 def _result(says, b):

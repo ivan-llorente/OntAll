@@ -18,8 +18,9 @@ export function stopped(desk, s, far = false) {
   return band;
 }
 
-/** The button "Stop now" of a piece, if this person may, and the node with its panel or with what is stopped. The page does not fail if this does */
-export async function stopper(desk, kind, card) {
+/** The button "Stop now" of a piece, if this person may, and the node with its panel or with what is stopped. The page does not fail if this does.
+ *  `markets`: the countries that are already chosen in the panel. `then`: what to do once it is stopped */
+export async function stopper(desk, kind, card, { markets, then } = {}) {
   const { call, say, alive } = desk, node = make("div", "stack stopping"), piece = { kind, card }, open = button("Stop now", () => panel(), "danger");
   let data;
   try { data = await call("stop_list", piece); } catch (e) { node.append(make("p", "notice", `It could not be read whether this is stopped. ${e.message}`)); return { button: null, node }; }
@@ -37,10 +38,10 @@ export async function stopper(desk, kind, card) {
   // ---- The panel: it can be sent as soon as it opens
   function panel() {
     open.hidden = true;
-    const names = data.countries, mine = data.can, chosen = new Set(mine), wrong = make("p", "wrong"), hears = make("div", "stack tight", make("p", "note", "Loading what it will say…")), more = make("div", "stack");
+    const names = data.countries, mine = data.can, near = mine.filter(m => markets?.includes(m)), chosen = new Set(near.length ? near : mine), wrong = make("p", "wrong"), hears = make("div", "stack tight", make("p", "note", "Loading what it will say…")), more = make("div", "stack");
     const time = make("input"), until = make("div", "stack tight"), stop = button("", () => go(), "main stop-it"); wrong.setAttribute("role", "alert");
     const label = () => { const n = chosen.size; stop.textContent = Object.keys(names).length === 1 ? "Stop it" : n === mine.length && n > 1 ? `Stop in the ${n} countries` : n > 1 ? `Stop in ${n} countries` : `Stop in ${names[[...chosen][0]] ?? "…"}`; stop.disabled = !n; };
-    const where = mine.map(m => { const x = make("input"); x.type = "checkbox"; x.checked = true; x.onchange = () => { x.checked ? chosen.add(m) : chosen.delete(m); label(); figures(); }; return make("label", "check", x, names[m]); });
+    const where = mine.map(m => { const x = make("input"); x.type = "checkbox"; x.checked = chosen.has(m); x.onchange = () => { x.checked ? chosen.add(m) : chosen.delete(m); label(); figures(); }; return make("label", "check", x, names[m]); });
     const radio = (text, value, checked) => { const x = make("input"); x.type = "radio"; x.name = "stop-until"; x.value = value; x.checked = checked; x.onchange = () => { clock.hidden = value !== "time"; if (!clock.hidden) time.focus(); }; return make("label", "check", x, text); };
     time.type = "datetime-local"; const clock = make("label", "field narrow", `Until, in your time (${Intl.DateTimeFormat().resolvedOptions().timeZone})`, time, make("small", "", "When it comes you are told, and it goes on stopped. It does not come back by itself.")); clock.hidden = true;
     until.append(radio("Another version is published", "version", true), radio("A time", "time", false), clock);
@@ -64,6 +65,7 @@ export async function stopper(desk, kind, card) {
       try {
         const made = await call("stop_now", { ...piece, markets: [...chosen], ...(end ? { until: end } : {}) });
         data = made; if (!alive()) return;
+        then?.();
         paint(); say(`Stopped.${made.checked ? ` ${many(made.checked, "change")} already sent will be checked now.` : ""}`); node.querySelector("button, summary")?.focus({ preventScroll: true });
         if (made.checked) node.append(make("p", "note", `${many(made.checked, "change")} already sent ${made.checked === 1 ? "is" : "are"} being read again in the system that holds the data.`));
       } catch (e) { if (e.status === 409) { await again(e.message).catch(() => {}); node.append(make("p", "wrong", e.message)); return; } stop.disabled = false; wrong.textContent = e.message; }

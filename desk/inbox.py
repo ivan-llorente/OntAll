@@ -5,7 +5,7 @@ import datetime
 from assistant import texts
 from assistant.settings import setting
 
-from . import clashes, conversations, correcting, drafts, evidence, failing, full_check, people, publishing, quality, risk, settings, signing, stopping, variants, wording
+from . import autonomy, clashes, conversations, correcting, drafts, evidence, failing, full_check, people, publishing, quality, risk, settings, signing, stopping, variants, wording
 from .content import number, one_of, text
 from .errors import Changed, Mistake, NotAllowed
 
@@ -83,6 +83,15 @@ def _settings(db, company, who, markets, today):
         yield {"id": r["id"], "what": "setting", "title": r["title"], "risk": "high", "why": "it changes a rule of the console", "by": r["by"], "ai": False, "at": r["at"].isoformat(), "kinds": ["setting"], "markets": list(markets),
                "asked_about": 0, "again": 0, "due": due.isoformat(), "overdue": today > due, "tell": [], "due_says": f"{'Overdue since' if today > due else 'Due'} {in_words(due, today)}",
                "signers": [{"who": ["You" if name == who.name else name for name in r["signers"]["names"]], "signed": None}], "mine": r["can"], "sent": r["mine"]}
+
+
+def _autonomy(db, company, who, today):
+    """The plans of what the chat does by itself that wait for a signature, as rows of the inbox. They say how far an action goes without a person, so they go with the high risk."""
+    for r in autonomy.pending(db, company, who):
+        due = later(r["at_"].date(), setting(db, company, "due", r["at_"])["high"])
+        yield {"id": r["id"], "what": "autonomy", "action": r["action"], "market": r["market"], "title": r["title"], "risk": "high", "why": "it says what the chat does by itself", "by": r["by"], "ai": False, "at": r["at"], "kinds": ["autonomy"], "markets": [r["market"]],
+               "asked_about": 0, "again": 0, "due": due.isoformat(), "overdue": today > due, "tell": [], "due_says": f"{'Overdue since' if today > due else 'Due'} {in_words(due, today)}",
+               "signers": [*({"who": [name], "signed": name} for name in r["signed"]), *({"who": x, "signed": None} for x in r["waits_for"])], "mine": r["can"], "sent": r["mine"]}
 
 
 def _stops(db, company, who, today):
@@ -227,14 +236,19 @@ def _back_settings(db, company, who, markets, today):
     return [{**r, "what": "setting", "risk": "high", "state": "rejected", "kinds": ["setting"], "markets": list(markets)} for r in settings.rejected(db, company, who, today - datetime.timedelta(KEPT))]
 
 
+def _back_autonomy(db, company, who, today):
+    """The plans of autonomy of this person that somebody rejected."""
+    return [{**r, "what": "autonomy", "risk": "high", "state": "rejected", "kinds": ["autonomy"], "markets": [r["market"]]} for r in autonomy.rejected(db, company, who, today - datetime.timedelta(KEPT))]
+
+
 def list_(db, company, who, given):
     """The tabs of the inbox. The filters choose rows in all of them; `totals` are without filters."""
     people.need(who, "read")
     today = _today(db)
     info = drafts._cards(db, drafts.active(db, company))[0]["company"]
-    asked = {"market": one_of(given, "market", info["markets"], "There is no such country."), "kind": one_of(given, "kind", [*evidence.check.PLURAL, texts.KIND, "setting"], "There is no such kind of piece."), "risk": one_of(given, "risk", risk.LEVELS, "There is no such risk.")}
-    waiting = [_proposal(db, company, who, d, today) for d in db.all("select * from draft where company = %s and state = 'in_review' order by id", company)] + list(_settings(db, company, who, info["markets"], today)) + list(_stops(db, company, who, today))
-    tabs = {"sign": [r for r in waiting if r["mine"]], "sent": [r for r in waiting if r["sent"]], "back": sorted([*_back(db, company, who, today), *full_check.returned(db, company, who), *_back_settings(db, company, who, info["markets"], today), *stopping.rejected(db, company, who)], key=lambda r: r["at"], reverse=True),
+    asked = {"market": one_of(given, "market", info["markets"], "There is no such country."), "kind": one_of(given, "kind", [*evidence.check.PLURAL, texts.KIND, "setting", "autonomy"], "There is no such kind of piece."), "risk": one_of(given, "risk", risk.LEVELS, "There is no such risk.")}
+    waiting = [_proposal(db, company, who, d, today) for d in db.all("select * from draft where company = %s and state = 'in_review' order by id", company)] + list(_settings(db, company, who, info["markets"], today)) + list(_autonomy(db, company, who, today)) + list(_stops(db, company, who, today))
+    tabs = {"sign": [r for r in waiting if r["mine"]], "sent": [r for r in waiting if r["sent"]], "back": sorted([*_back(db, company, who, today), *full_check.returned(db, company, who), *_back_settings(db, company, who, info["markets"], today), *_back_autonomy(db, company, who, today), *stopping.rejected(db, company, who)], key=lambda r: r["at"], reverse=True),
             "look": list(stopping.to_look_at(db, company, who)) + list(_late(db, company, who)) + list(_clashes(db, company, who)) + list(_lost(db, company, who)) + sorted(_reports(db, company, who), key=lambda r: (not r["harm"], -r["n"])) + list(_questions(db, company, who)) + list(_changes(db, company, who)) + list(full_check.waiting(db, company, who)) + list(failing.waiting(db, company, who)) + list(correcting.waiting(db, company, who)) + list(conversations.findings(db, company, who)) + list(quality.waiting(db, company, who)) + list(variants.waiting(db, company, who, later, today))}
     chosen = {name: [r for r in rows if _fits(r, asked)] for name, rows in tabs.items()}
     chosen |= {name: ordered(chosen[name]) for name in ("sign", "sent")}

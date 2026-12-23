@@ -191,8 +191,10 @@ def test_asking_for_fewer_is_always_possible(db, ask):
     assert ask("setting_preview", "andres", changes={COUNTRY: 2})["problems"] == []
 
 
-def test_it_warns_about_whoever_cannot_be_missing(ask):
+def test_it_warns_about_whoever_cannot_be_missing(db, ask):
     assert ask("setting_preview", "andres", changes={HIGH: 3})["careful"] is None
+    assert ask("setting_preview", "andres", changes={"signatures.autonomy": 2})["careful"] is None      # Risk signs in the place of the only owner of the actions
+    away(db, "birgit", "paula")
     assert "Rui Antunes" in ask("setting_preview", "andres", changes={"signatures.autonomy": 2})["careful"]
 
 

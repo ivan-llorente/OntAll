@@ -221,6 +221,7 @@ def activate(c, company, release, how=None):
     made = c.execute("insert into publication (company, release, how, draft, note) values (%s, %s, %s, %s, %s) returning id",
                      (company, release, how, row["draft"] if how == "draft" else None, row["note"])).fetchone()["id"]
     c.execute("select save_versions(%s)", (made,))
+    c.execute("select save_autonomy(%s, %s, %s)", (company, release, not c.execute("select 1 from publication where company = %s and id < %s limit 1", (company, made)).fetchone()))
     variants.published(c, company, made, c.execute("select body->'markets' as m from document where release = %s and name = 'company'", (release,)).fetchone()["m"])
     texts.published(c, company, made, release, before and before["id"], how, about(company))
 

@@ -15,11 +15,10 @@ GROUPS = [("Signatures", "In content, the first signature is that of the owner o
           ("Tests", "Repeating more costs more and gives a more reliable result.", ["tests.repeat_failure", "tests.repeat_check", "tests.critical_blocks", "tests.hide_reserved"]),
           ("Content over time", "", ["review.high", "review.medium", "review.when_expired", "unsourced_figure", "policies.country_may_tighten", "due"]),
           ("Data", "", ["trace.keep_values", "trace.days"])]
-AUTONOMY = [["actions"], ["risk"], ["market"]]      # nothing asks for these signatures yet
 # What each setting of signatures is about: who signs it, in order, as which kind of piece, and whether it can also be of all the countries at once
 ORDERS = {**{f"signatures.content.{level}": [(signing.CONTENT, "article", True), (signing.WORDS, KIND, True)] for level in ("low", "medium", "high")},
           "signatures.country": [(signing.COUNTRY, "article", False), (signing.STRICTER, "policy", False)],
-          "signatures.policy": [(signing.POLICY, "policy", True), (signing.POLICY, "action", True)], "signatures.autonomy": [(AUTONOMY, "autonomy", True)]}
+          "signatures.policy": [(signing.POLICY, "policy", True), (signing.POLICY, "action", True)], "signatures.autonomy": [(signing.AUTONOMY, "autonomy", False)]}
 KEYS = {"owner": "the owner of the piece", "market": "the reviewer of the affected country", "risk": "Risk and compliance", "actions": "the owner of the action"}
 COUNTS = ["nobody", "one", "two", "three"]
 NOT_USED = "Nothing uses it yet: it will count when the part of the console that needs it is built."
@@ -104,8 +103,8 @@ def _hole(able, needed, market):
     return f"somebody would have to sign twice{f' for {market}' if market else ''}. {COUNTS[len(needed)].capitalize()} different people are needed."
 
 
-def _places(db, company, key, n, staff):
-    """Each department with each country, and what has to be signed there: (department's name, country's name or nothing, positions, who can fill each one)."""
+def _places(db, company, key, n, staff, author=None):
+    """Each department with each country, and what has to be signed there: (department's name, country's name or nothing, positions, who can fill each one). `author`: who does not sign, because they write it."""
     documents, cards = drafts._cards(db, drafts.active(db, company))
     markets = documents["company"]["markets"]
     for order, kind, everywhere in ORDERS[key]:
@@ -113,7 +112,9 @@ def _places(db, company, key, n, staff):
         for dep, card in cards["department"].items():
             # words belong to no country. A piece may change in one or in all of them, and then other people can sign
             for where in [()] if kind == KIND else [*([tuple(markets)] if everywhere else []), *((m,) for m in markets)]:
-                yield card["name"], markets[where[0]]["name"] if len(where) == 1 else None, needed, signing._able(staff, (), needed, [(kind, dep, where, None)])
+                touched, without = [(kind, dep, where, None)], (author,) if author else ()
+                its, able = signing.for_autonomy(n, staff, without, touched) if kind == "autonomy" else (needed, signing._able(staff, without, needed, touched))
+                yield card["name"], markets[where[0]]["name"] if len(where) == 1 else None, its, able
 
 
 def _too_few(db, company, key, n, staff):
@@ -129,6 +130,8 @@ def _too_few(db, company, key, n, staff):
 def _only_ones(db, company, key, n, staff):
     """Who cannot be missing: nobody signs what they wrote, so if one of these writes a change, there is nobody to sign it."""
     names = {p.id: p.name for p in staff}
+    if key == "signatures.autonomy":      # somebody else takes the place of its owner, so each one has to be tried
+        return sorted(names[p.id] for p in staff if people.somewhere(p, "move_phase") and any(not signing._fits([list(x) for x in able]) for *_, able in _places(db, company, key, n, staff, p.id)))
     found = {p for *_, able in _places(db, company, key, n, staff) for p in {p for x in able for p in x} if not signing._fits([[q for q in x if q != p] for x in able])}
     return sorted(names[p] for p in found)
 

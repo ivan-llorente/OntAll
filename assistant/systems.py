@@ -3,7 +3,7 @@ A change is asked for and then read again. What is read decides whether it was d
 import time
 import uuid
 
-from . import deadlines, exceptions, hours, stops, tracing
+from . import autonomy, deadlines, exceptions, hours, stops, tracing
 from .db import as_customer, as_jsonb
 
 STILL = {"result": "denied", "rule": "still_checking", "say": "An earlier change is still being checked, so this cannot be repeated yet.", "department": None}
@@ -71,7 +71,7 @@ def as_wanted(thing, made, wanted):
 
 class Systems:
     def __init__(self, db, company, space=None, stopped=None):
-        """`stopped`: whether what is stopped counts here. If it is not said, only where customers are: a test asks for what the content says."""
+        """`stopped`: whether what is stopped, and the autonomy of each country, count here. If it is not said, only where customers are: a test asks for what the content says."""
         self.db, self.company, self.space = db, company, space or company.folder
         self.heeds = self.space == company.folder if stopped is None else stopped
         self.outside = Simulated(db, self.space)
@@ -94,6 +94,8 @@ class Systems:
             state["agent"] = {session.agent: self.agent(session.agent, c)}
         if self.heeds:      # the last thing that is read, once whatever was changing the same data has finished
             state["stop"] = stops.of(self.stops(c), "action", action["id"], session.market)
+            if not session.agent:
+                state["autonomy"] = autonomy.row(c, self.company.folder, action["id"], session.market)
         return state
 
     def stops(self, c=None):
@@ -166,7 +168,7 @@ class Systems:
             c.execute("""insert into action_done (key, space, conversation, action, target, parameters, state, wanted, seen, next_check)
                          values (%s, %s, %s, %s, %s, %s, 'asking', %s, %s, now() + %s * interval '1 second')""",
                       (key, self.space, session.id, action["id"], target, as_jsonb(parameters), as_jsonb(self.changes(action, parameters)), as_jsonb({"now": seen}), LOST))
-            return None, {(kind, id): thing for kind, group in state.items() if kind not in ("agent", "stop", "exception") for id, thing in group.items()}
+            return None, {(kind, id): thing for kind, group in state.items() if kind not in ("agent", "stop", "autonomy", "exception") for id, thing in group.items()}
 
     def settle(self, key, customer, kind, target, refused=False):
         """Reads the data again, and only that says how it ended."""
@@ -205,6 +207,12 @@ class Systems:
     def to_sign(self, key, action, target, parameters):
         self.db.run("insert into to_sign (key, space, action, target, parameters) values (%s, %s, %s, %s, %s) on conflict do nothing",
                     key, self.space, action["id"], target, as_jsonb(parameters))
+
+    def propose(self, session, action, target, parameters):
+        """In shadow, what the chat would have asked for. Only the last thing that they wanted for each target counts, until it is compared. Nobody of the conversation gets it."""
+        self.db.run("""insert into shadow_proposal (space, conversation, action, market, target, parameters) values (%s, %s, %s, %s, %s, %s)
+                       on conflict (conversation, action, target) do update set parameters = excluded.parameters, at = now() where shadow_proposal.outcome is null""",
+                    self.space, session.id, action["id"], session.market, target, as_jsonb(parameters))
 
     def last_event(self, conversation):
         return self.db.one("select coalesce(max(id), 0) as id from event where conversation = %s", conversation)["id"]
