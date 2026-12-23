@@ -4,6 +4,7 @@ python load.py banco-alisio            loads one, for example after changing its
 python load.py banco-alisio --draft    builds a release to test: customers keep the one they have
 python load.py banco-alisio --replace  loads its files although somebody has changed the published content in the console, and undoes those changes
 python load.py banco-alisio --export FOLDER  writes the published cards as files, also what was changed in the console
+python load.py banco-alisio --sources  loads the invented documents of knowledge-raw/ in Sources, without a weight
 python load.py --list                  shows what is loaded. * is what customers use, and test what they never had
 python load.py banco-alisio --use 3    publishes release 3: one that was tested, or an earlier one
 python load.py banco-alisio --delete 7 deletes a release that nobody uses"""
@@ -14,7 +15,7 @@ import items
 from assistant.db import Database
 from assistant.loading import FOLDER, Edited, activate, build, check, companies, delete, export, from_files, load, seed
 from assistant.settings import of_file
-from desk import finding, people
+from desk import finding, people, sources
 
 
 def draft(db, company, note):
@@ -44,12 +45,13 @@ def main():
     what.add_argument("--draft", action="store_true")
     what.add_argument("--use", type=int, metavar="RELEASE")
     what.add_argument("--delete", type=int, metavar="RELEASE")
+    what.add_argument("--sources", action="store_true")
     what.add_argument("--list", action="store_true")
     what.add_argument("--replace", action="store_true")
     what.add_argument("--export", metavar="FOLDER")
     options = options.parse_args()
-    if not options.company and (options.draft or options.replace or options.export or options.use is not None or options.delete is not None):
-        raise SystemExit("Say which company: --draft, --use, --delete, --replace and --export need it")
+    if not options.company and (options.draft or options.sources or options.replace or options.export or options.use is not None or options.delete is not None):
+        raise SystemExit("Say which company: --draft, --sources, --use, --delete, --replace and --export need it")
     db = Database()
     db.prepare()
     stopped = []
@@ -60,6 +62,8 @@ def main():
             for company in [options.company] if options.company else companies():
                 of_file(company)      # a wrong setting stops everything before anything is loaded
                 items.from_files(company)
+        if options.sources:
+            return print(f"{sources.examples(db, options.company)} documents loaded in Sources. Each one waits for somebody of its department to say how much it weighs.")
         if options.draft:
             items.seed(db, options.company)
             return draft(db, options.company, options.note)
