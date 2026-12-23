@@ -1,0 +1,29 @@
+# The invented documents of the bank, for python load.py banco-alisio --sources. They come in without a weight: somebody of each department says it on the page.
+# markets: only if the document says that it is not for all of them. customers' data is found when each one is read.
+accounts/direct-debits-operating-manual.md: {name: "Operating manual: SEPA direct debits", department: accounts, internal: true}
+accounts/fee-schedule-2026.md: {name: Schedule of fees and charges 2026, department: accounts, valid_from: 2026-01-01}
+accounts/fees-and-charges-2025-FINAL-v2.md: {name: Fees and charges 2025 (FINAL v2), department: accounts, valid_from: 2025-01-01, valid_until: 2025-12-31}
+accounts/help-centre-accounts.html: {name: "Help centre: accounts", department: accounts}
+accounts/how-we-say-goodbye.md: {name: How we say goodbye, department: accounts, internal: true}
+cards/card-product-sheet.md: {name: "Costa and Faro: product sheet", department: cards, valid_from: 2026-03-01}
+cards/chat-export-cards-team.json: {name: Chat of the cards team, department: cards, internal: true}
+cards/help-centre-cards.html: {name: "Help centre: cards", department: cards}
+cards/memo-costa-limit-2027.eml: {name: "Memo: limit of Costa in 2027", department: cards, internal: true, valid_from: 2027-02-01}
+cards/release-notes-app-7.4.txt: {name: Release notes of the app 7.4, department: cards, internal: true}
+customer-care/agent-handbook-extract.md: {name: "Agent handbook: people who are upset", department: customer-care, internal: true}
+customer-care/complaints-by-country.md: {name: "Complaints: deadlines and external bodies", department: customer-care}
+customer-care/macro-complaints.txt: {name: "Macro 114: complaint received", department: customer-care}
+customer-care/opening-hours-ireland.eml: {name: Opening hours in Ireland, department: customer-care, internal: true, markets: [IE], valid_from: 2026-11-02}
+customer-care/tickets-export-december.csv: {name: Tickets of December, department: customer-care, internal: true}
+lending/lending-policy.md: {name: Consumer lending policy, department: lending, internal: true, valid_from: 2026-01-22}
+lending/lp-11-vela-advance.txt: {name: LP-11 Vela Advance, department: lending, markets: [ES, PT], valid_from: 2026-02-01}
+lending/minutes-lending-weekly-2026-11-17.md: {name: "Lending weekly, 17 November 2026", department: lending, internal: true}
+payments/pay-by-phone-number.csv: {name: Pay by phone number, department: payments}
+payments/transfers-guide.md: {name: "Transfers: guide for agents and content writers", department: payments, internal: true}
+savings/savings-explained.md: {name: Savings explained, department: savings}
+savings/savings-rates.csv: {name: Savings rates, department: savings}
+savings/tax-on-interest-notes.md: {name: Tax on deposit interest, department: savings}
+security/fraud-policy.md: {name: "Fraud alerts: policy SEC-02", department: security, internal: true, valid_from: 2026-02-05}
+security/unrecognised-charges.md: {name: Unrecognised charges, department: security}
+shared/call-transcript-2026-12-04.vtt: {name: Call of 4 December 2026, department: customer-care, internal: true}
+shared/channel-permissions.csv: {name: Channel permissions, department: customer-care, internal: true}
