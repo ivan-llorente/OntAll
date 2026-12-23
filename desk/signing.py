@@ -567,7 +567,7 @@ def get(db, company, who, given):
             "steps": [{"says": x["body"]["says"], "by": names.get(x["by"], x["by"]), "lost": x["body"]["lost"], "unsure": len(x["body"]["unsure"])} for x in now["steps"]],
             "broken": suggestions.broken(db, company, now["edits"], now["cards"], now["markets"], names) if draft["state"] in drafts.WAITING else [],
             "unreviewed": draft["state"] == "in_review" and _unreviewed(db, request, now),
-            "versions": [{**v, **({"name": now["texts"].named(v["id"])} if v["kind"] == KIND else {})} for v in db.all("select kind, card as id, version from piece_version where draft = %s order by kind, card", draft["with_draft"] or draft["id"]) if (v["kind"], v["id"]) in now["edits"]],
+            "versions": [{**v, **({"name": now["texts"].named(v["id"])} if v["kind"] == KIND else {})} for v in db.all("select kind, card as id, version from piece_version where draft = %s order by kind, card", draft["with_draft"] or draft["id"]) if not draft["with_draft"] or (v["kind"], v["id"]) in now["edits"]],
             "told": sorted(names.get(t["person"], t["person"]) for t in told), "look": any(t["person"] == who.id and not t["seen"] for t in told),
             "raise": [x for x in risk.LEVELS[1:] if risk.LEVELS.index(x) > risk.LEVELS.index(draft["risk"])] if draft["state"] == "in_review" and _may_raise(who) else []}
 
