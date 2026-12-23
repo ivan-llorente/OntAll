@@ -524,7 +524,13 @@ def test_every_customer_of_the_page_has_examples_and_nothing_internal_is_shown(d
 
 def test_the_explanation_is_what_the_code_does(db, companies):
     """If this fails, cards or rules have changed: run python explain.py and read the texts of the page again."""
-    now = json.loads(json.dumps(explain.build(db, companies["banco-alisio"]), ensure_ascii=False))
+    heard = explain.Heard()     # it also writes down every statement
+    try:
+        now = json.loads(json.dumps(explain.build(heard, Company(heard, "banco-alisio", companies["banco-alisio"].release)), ensure_ascii=False))
+    finally:
+        heard.close()
     assert explain.embedded() == now
     ends = {s["id"]: [x["result"] for x in s["steps"] if x["kind"] == "decision"] for s in now["stories"]}
     assert (ends["limit-es"], ends["limit-it"], ends["limit-alert"], ends["trick"]) == (["needs_verification", "needs_confirmation", "allowed"], ["to_the_app"], ["denied"], ["denied"])
+    life = next(s for s in now["forks"] if s["id"] == "life")
+    assert [x["kind"] for x in life["steps"] if x["by"] == "model"] == ["notice"]     # the assistant is not called at all
