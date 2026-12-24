@@ -2,7 +2,7 @@
 title: Give more autonomy to an action
 summary: How the chat begins to do an action by itself, a few customers at a time.
 also: [phases, rollout, shadow, automatic, plan, percentage]
-code: [desk/autonomy.py, assistant/autonomy.py, web/screens/autonomy.js]
+code: [desk/autonomy.py, assistant/autonomy.py, "web/app/(staff)/autonomy/page.tsx", "web/app/(staff)/autonomy/[action]/page.tsx", "web/app/(staff)/autonomy/shared.ts", web/parts/stopping.tsx]
 tests: [tests/test_autonomy.py]
 settings: [signatures.autonomy]
 ---

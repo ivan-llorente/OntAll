@@ -2,7 +2,7 @@
 title: Stop something at once
 summary: How one person takes an answer or an action away from customers, and how it comes back.
 also: [stop, emergency, withdraw, incident, resume, restore, wrong answer, harm]
-code: [desk/stopping.py, assistant/stops.py, web/screens/stopping.js]
+code: [desk/stopping.py, assistant/stops.py, web/screens/stopping.js, web/parts/stopping.tsx]
 tests: [tests/test_stopping.py]
 calls: [desk/stop_seen]
 ---

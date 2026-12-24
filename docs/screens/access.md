@@ -7,7 +7,7 @@ calls: [desk/access_list, desk/access_get, desk/access_preview, desk/access_give
 permissions: [access]
 tables: [permission, access_request, access_review, review_item]
 jobs: [access]
-code: [web/screens/access.js, desk/access.py, desk/people.py]
+code: ["web/app/(staff)/access/page.tsx", "web/app/(staff)/access/[person]/page.tsx", "web/app/(staff)/access/shared.tsx", desk/access.py, desk/people.py]
 tests: [tests/test_access.py]
 ---
 ## In short
