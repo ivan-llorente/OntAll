@@ -1,5 +1,4 @@
 """Builds the two Strands agents from the cards. A new action card becomes a new tool without touching this file."""
-import os
 
 from strands import Agent
 from strands.session import SnapshotSessionManager
@@ -9,10 +8,8 @@ from strands.tools.tools import PythonAgentTool
 from .db import Snapshots
 from .guard import NUMBERS, Gate
 from .knowledge import ONE, as_json
+from .providers import make_model, provider  # noqa: F401  (the rest of the program takes them from here)
 from .tracing import pieces
-
-DEFAULTS = {"anthropic": ("ANTHROPIC_API_KEY", "claude-sonnet-5-6"), "openai": ("OPENAI_API_KEY", "gpt-6.2-sol")}
-STARTS = {"anthropic": "claude-", "openai": "gpt-"}     # how the names of their models begin
 
 COMMON = """- Answer only from the topics you open and the customer's data. If they do not hold the answer, say so and use pass_to_team. Never fill a gap from general knowledge.
 - Open the topic before you answer, even if the map seems to say it. If the answer is not there, open another likely topic before giving up.
@@ -89,34 +86,6 @@ The case
 
 Map of what you can open
 {map}"""
-
-
-def provider(model=None):
-    """Which model to use. Without one, MODEL_ID of MODEL_PROVIDER if they are set, otherwise that of the first provider with a key."""
-    if model:
-        name = next((p for p, start in STARTS.items() if model.startswith(start)), None)
-        if not name:
-            raise ValueError(f"The name of a model must begin with {' or '.join(STARTS.values())}, not {model}")
-        return {"provider": name, "model": model, "key": DEFAULTS[name][0], "ready": bool(os.environ.get(DEFAULTS[name][0]))}
-    name = os.environ.get("MODEL_PROVIDER") or next((p for p, (key, _) in DEFAULTS.items() if os.environ.get(key)), "anthropic")
-    if name not in DEFAULTS:
-        raise ValueError(f"MODEL_PROVIDER must be one of: {', '.join(DEFAULTS)}")
-    key, model_id = DEFAULTS[name]
-    return {"provider": name, "model": os.environ.get("MODEL_ID") or model_id, "key": key, "ready": bool(os.environ.get(key))}
-
-
-def make_model(model=None):
-    p = provider(model)
-    if not p["ready"]:
-        raise RuntimeError(f"{p['key']} is not set")
-    args = {"api_key": os.environ[p["key"]]}
-    if p["provider"] == "anthropic":
-        from strands.models import CacheConfig
-        from strands.models.anthropic import AnthropicModel
-        args["default_headers"] = {"Connection": "close"}   # Strands uses a new event loop per call, and a connection cannot outlive its own
-        return AnthropicModel(client_args=args, model_id=p["model"], max_tokens=8000, cache_config=CacheConfig(strategy="auto"))
-    from strands.models.openai_responses import OpenAIResponsesModel   # current OpenAI models only take tools through Responses
-    return OpenAIResponsesModel(client_args=args, model_id=p["model"])
 
 
 def tool(name, description, properties, function, optional=()):

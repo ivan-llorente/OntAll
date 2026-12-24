@@ -15,7 +15,7 @@ This is an experiment, not a product. Everything around the model is tested. Wit
 
 ## Run it
 
-Needs [uv](https://docs.astral.sh/uv/getting-started/installation/), Docker, and a key from Anthropic or OpenAI. uv brings Python if you do not have it: it has to be 3.12 or later.
+Needs [uv](https://docs.astral.sh/uv/getting-started/installation/), Docker, and a model of the vendor you prefer: Anthropic, OpenAI, Google Gemini, Mistral, Amazon Bedrock, any service compatible with OpenAI, or one on your own computer with Ollama. uv brings Python if you do not have it: it has to be 3.12 or later.
 
 ```bash
 git clone https://github.com/ivan-llorente/poc-chatbot-ontology-context-layer.git
@@ -24,20 +24,44 @@ uv venv --python 3.13                # makes .venv. There is no need to activate
 uv pip install -r requirements.txt
 docker compose up -d --wait          # PostgreSQL 16, only reachable from this computer
 uv run python load.py                # loads the cards and the invented customers
-export ANTHROPIC_API_KEY=...         # or OPENAI_API_KEY=...   (Windows PowerShell: $env:ANTHROPIC_API_KEY="...")
+export ANTHROPIC_API_KEY=...         # or the vendor you prefer: see "Choose your model"   (Windows PowerShell: $env:ANTHROPIC_API_KEY="...")
 uv run python server.py              # open http://localhost:8000
 ```
 
 | Variable | Use |
 |---|---|
-| `MODEL_PROVIDER` | `anthropic` or `openai`, when both keys are set. Anthropic goes first |
+| `MODEL_PROVIDER`, `MODEL_ID`, `MODEL_URL`, `MODEL_KEY` | Whose model answers, and which one: see [Choose your model](#choose-your-model) |
 | `DATABASE_URL` | Another PostgreSQL, instead of the one in Docker |
 | `INDEX_LIMIT` | Number of topics up to which the prompt lists them all. 150 by default |
-| `MODEL_ID` | Another model for everything. By default `claude-sonnet-5-6` or `gpt-6.2-sol`. To try one only in the tests, choose it there |
 
 To update a copy you already had: `git pull`, `uv pip install -r requirements.txt`, `uv run python load.py` and `uv run python server.py`. The database updates itself without losing anything, and `load.py` publishes the cards again, because the customer's page and the confirmation cards need their texts, and visitors need their own rows. Press **Reset data** in the test bench to give the cards of the invented customers their names.
 
-What you write, the customer's invented data and the cards are sent to that provider. Nothing else leaves your computer.
+What you write, the customer's invented data and the cards are sent to the provider you choose. Nothing else leaves your computer, and with Ollama on it, not even that.
+
+### Choose your model
+
+Set the variables of one row and start the server. The content, the rules and the tests are the same with any of them.
+
+| `MODEL_PROVIDER` | Vendor | What to set | Usual model |
+|---|---|---|---|
+| `anthropic` | Anthropic | `ANTHROPIC_API_KEY` | `claude-sonnet-5-6` |
+| `openai` | OpenAI | `OPENAI_API_KEY` | `gpt-6.2-sol` |
+| `gemini` | Google Gemini | `GEMINI_API_KEY` | `gemini-3.8-flash` |
+| `mistral` | Mistral | `MISTRAL_API_KEY` | `mistral-large-4` |
+| `bedrock` | Amazon Bedrock | `MODEL_PROVIDER=bedrock`, `AWS_REGION`, and your AWS credentials as you usually have them (`AWS_PROFILE`, access keys, SSO...) or `AWS_BEARER_TOKEN_BEDROCK` | `global.anthropic.claude-sonnet-5-6` |
+| `ollama` | A model on your computer, with [Ollama](https://ollama.com) | `MODEL_ID=ollama/qwen3`, or another that you have pulled. `OLLAMA_HOST` if it is on another machine | None |
+| `compatible` | Any service that speaks as OpenAI's Chat Completions: OpenRouter, Groq, vLLM, LM Studio... | `MODEL_PROVIDER=compatible`, `MODEL_URL` (it usually ends in `/v1`), `MODEL_ID`, and `MODEL_KEY` if it asks for one | None |
+
+- **If you set several keys**, the first of the table goes, unless `MODEL_PROVIDER` says another. Bedrock, Ollama and the compatible ones are only used when you ask for them, even if this computer has AWS credentials.
+- **`MODEL_ID` is another model for everything.** If its name does not begin as those of its vendor (`claude-`, `gpt-`, `gemini-`, `mistral-`...), put the provider in front, as in `bedrock/eu.amazon.nova-pro-v1:0`. With that, `MODEL_PROVIDER` is not needed.
+- **To compare models**, choose another one in **Experiments** or use `uv run python evaluate.py --model gemini-3.8-flash`. The page lists those whose price it knows and the one of the chat; `--model` takes any. The cost is only estimated for the listed ones.
+- **The model has to be able to call tools.** Everything the assistant does goes through them. Small local models often fail at that: run the short test before you trust one.
+- **Ollama** is asked to keep 32,768 tokens, because with its own default of 4,096 the rules and the map do not fit. It needs more memory; change it with `OLLAMA_CONTEXT_LENGTH`.
+- **What repeats is cheaper** with most vendors, which keep it for a while. Mistral's saving is not seen in the cost of the experiments, because Strands does not report it, so the real one can be lower.
+
+To add a vendor, see `assistant/providers.py`: it is the only file that knows them. LiteLLM is left out on purpose, because it weighs 180 MB and the compatible row reaches the same services.
+
+Only Anthropic or OpenAI have been used with a real model, in that first partial run. The other five are tested with the real Strands classes against a simulated server: they call tools, answer, give structured results and count tokens. How well each one answers is for you to see with the tests.
 
 ## The web
 
@@ -45,7 +69,7 @@ Every page has the same header, with the menu, the company and who you are. When
 
 | Page | Address | What it is for |
 |---|---|---|
-| **Home** | `/` | What this is, a published question with the answer of each country, and the way from a document to an answer, with how much there is in each step and its pages. With nothing loaded, it says how to begin. The name of the web, in the header, leads here |
+| **Home** | `/` | What this is, a published question with the answer of each country, how to use the vendor you prefer, and the way from a document to an answer, with how much there is in each step and its pages. With nothing loaded, it says how to begin. The name of the web, in the header, leads here |
 | **Customer's chat** | `/chat/<customer>` | What a customer gets, on its own page and without the menu: the notice that it is not a person, a person at any time even if the model is down, the language apart from the country, where each reply comes from, and "Not right". Its fixed texts are in nine languages and never come from the model |
 | **Chat without signing in** | `/chat?as=visitor`, `/chat?as=representative` | What a visitor gets, or somebody who writes for another person: public information of the country they choose, asked for only when the answer depends on it, a warning of theft that reaches a person with a telephone to call, and no tool that reads data or acts |
 | **Test bench** | `/bench/<customer>` | Pick a customer, write or pick an example, and see on the right the topics opened, what code decided and the customer's data as it is now |
@@ -84,7 +108,7 @@ An address can be saved or shared with its company (`?company=`), and the earlie
 
 ## Bring your own content
 
-`bring.py` takes documents that nobody has put in order, normally Markdown, and makes with them what the assistant works with. They can be in a folder, in a file or in a Git repository, with any structure or none. It calls the model and costs money, and it needs the database and the key of the steps above.
+`bring.py` takes documents that nobody has put in order, normally Markdown, and makes with them what the assistant works with. They can be in a folder, in a file or in a Git repository, with any structure or none. It calls the model and costs money, and it needs the database and the model of the steps above.
 
 ```bash
 uv run python bring.py my-shop ~/docs                    # makes the company my-shop, or adds to it if it exists
@@ -195,7 +219,8 @@ About 110 actions per second, ten at a time, each one asked for and read again. 
 | `assistant/knowledge.py` | Map, search and topics |
 | `assistant/guard.py` | The hook that decides, and the case for the human agent |
 | `assistant/noticing.py` | The call that points out signals in each message |
-| `assistant/agents.py` | The two agents, their rules and tools, and the choice of model |
+| `assistant/agents.py` | The two agents, their rules and tools |
+| `assistant/providers.py` | The vendors of models: which one is used, what each one needs and how it is called |
 | `assistant/hiding.py` | Takes card numbers and codes out of what customers and visitors write, before anything is saved or sent |
 | `assistant/front.py` | What the customer's page can ask for, and the only things it gets back |
 | `assistant/chat.py` | One turn of a conversation, with its pauses |
