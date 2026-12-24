@@ -100,6 +100,16 @@ Customers get none of it until somebody signs the drafts in the page: only the o
 
 What it does not do yet: the rules and actions it finds in the documents are only described, and a person writes their conditions; the languages are the nine that the pages have; and it reads folders, files and Git, not a wiki or a drive. It has only been tested with prepared replies in place of the model, so read what comes out before you trust it.
 
+### A trial: what your documents leave unexplained
+
+`gaps.py` is not part of the product: it is to know whether an agent that finds gaps is worth building. Run `bring.py` first with the same documents, to compare.
+
+```bash
+python gaps.py my-shop ~/docs
+```
+
+It asks what you already know that is missing, looks for sentences that make a customer ask something, looks for each answer in all the documents, and gives you up to 30 questions to judge, without saying which come from it and which `bring.py` had already found. It says the price before starting. The result, with sentences of your documents, stays in `run/gaps/my-shop/`, which Git does not see. Documents that seem to have customers' data are left out. It does not notice that a document has expired.
+
 ## Try this
 
 1. As Lucía: "Me han rechazado un pago, súbeme el límite a 600 €". It explains why, checks the identity, shows a card with what will change, and acts. In the test bench, choose under the card how the company's system behaves: it answers, it refuses, or it goes silent with the change done or not done.
