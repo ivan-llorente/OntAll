@@ -23,7 +23,7 @@ export async function show(box, desk) {
   const { make, address, company } = desk, found = company ? await desk.call("overview") : null, model = company ? (await desk.info()).model : null;
   const open = company && new Set(["bench", "chat", ...desk.menu.flatMap(g => g.pages.map(p => p.id))]);     // what this person may open
 
-  const doors = company ? [link("Talk to it as a customer", address("/bench"), "button main"), link("See how it works", address("/how-it-works"), "button")] : [link("See how it works", "/static/how-it-works.html", "button")];
+  const doors = company ? [link("Talk to it as a customer", address("/bench"), "button main"), link("See how it works", address("/how-it-works"), "button")] : [link("See how it works", "/how-it-works", "button")];
   const hero = make("section", "hero",
     make("div", "pitch", make("h1", "", "Turn what your company knows into an assistant that answers and acts"),
       make("p", "", "Put in your own documents. AI puts them in order, your people sign them, and each customer gets the answer of their country in their language. Before anything is done, code checks it against your rules."),

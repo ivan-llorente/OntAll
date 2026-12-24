@@ -1,0 +1,57 @@
+---
+title: Document a change
+summary: What to write when a screen, a feature or a rule changes, and how to check that nothing is missing.
+also: [definition of done, contribute, docs, pull request, write documentation]
+code: [docs.py, web/markdown.js, web/how-it-works.js, .github/workflows/tests.yml, .github/pull_request_template.md]
+tests: [tests/test_docs.py]
+commands: [docs.py, docs.py --affected]
+variables: [PULL_REQUEST]
+---
+## In short
+
+A change is finished when its documentation is. It goes in the same pull request. A test fails if something new has no page, and says which page to write.
+
+## When to use it
+
+Whenever you add, change or remove something that a person can see, do or set: a page, a button, a rule, a setting, a call, a table, a command.
+
+If the change alters nothing that a page explains, write in the pull request a line such as `Docs: no change, because only the names of variables change`.
+
+## Steps
+
+1. Ask which pages are about the code that you have changed: `uv run python docs.py --affected main`.
+2. Read those pages again, and correct what is not true any more.
+3. If you add a screen, copy the headings of another one, such as [Inbox](../screens/inbox.md). Each kind of page has its own headings, always in the same order.
+4. Say in the header of the page what it covers: `pages`, `calls`, `settings`, `permissions`, `tables`, `kinds`, `commands`, `variables` or `jobs`.
+5. Add a new page to `docs/contents.yaml`, and to `docs/README.md`.
+6. Check it: `uv run python docs.py`.
+
+### How to write
+
+- Begin with the shortest answer. In short has 60 words at most.
+- One idea in each sentence, and about 20 words at most.
+- Buttons and names of the screen in bold, exactly as they are on it.
+- For each action, say who may do it, whether customers notice and whether it can be undone.
+- Names of the code only in the last section.
+- Use the words of the [glossary](../glossary.md).
+
+### Marks that nobody sees
+
+- `<!-- inbox.next -->` says that the feature is explained there. It can be linked to.
+- `30<!-- = desk.inbox.KEPT -->` ties a figure to the code. If the code changes, the test fails. For a setting, `<!-- = settings.due.high -->`.
+
+### What the web can show
+
+Headings of two levels, paragraphs, lists of one level, tables, quotes, blocks of code, bold, `code`, links and pictures. Nothing else, and no HTML.
+
+## How to know that it worked
+
+`uv run python docs.py` says that the documentation is up to date with what can be checked. The tests of the pull request say the same.
+
+It cannot check whether a sentence is true. For that, whoever reviews the change reads the page beside it.
+
+## How to go back
+
+The documentation is in the same commit as the change, so undoing the commit undoes both.
+
+What had no documentation when it began is in `docs/pending.yaml`. That list only gets shorter: what is new never goes in it.

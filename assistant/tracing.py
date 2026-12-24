@@ -1,5 +1,5 @@
 """What a conversation leaves written, so that it can be rebuilt later, and for how long. The figures that the gate looked at go apart from the events,
-because they are deleted after some days and the result stays. The staff's page of all this is desk/tracing.py."""
+because they are deleted after some days and the result stays. The staff's page of all this is desk/conversations.py."""
 import datetime
 import re
 import threading
