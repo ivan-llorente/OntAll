@@ -102,7 +102,7 @@ Every page has the same header, with the menu, the company and who you are. When
 | **How it works** | `/how-it-works` | The documentation of `docs/`, with its contents and a search. `/how-it-works/tour` is the interactive tour: it follows a request through every call to the model and every SQL statement, and compares it with a vector RAG that does the same. The tour is one file, `how-it-works.html`, that also opens on its own. Run `uv run python explain.py` after changing the cards, the code or `web/style.css` |
 | **Profile** | `/profile` | What the person you picked may do, and what they did |
 
-Content, Words and texts, Countries, Drafts, Inbox, Review, Versions, History, How topics are found, Conversations, Access, Settings and Profile depend on who you are. The sign-in is simulated: you pick somebody of the staff in the header. These invented people are in `knowledge/<company>/people.yaml`.
+Content, Words and texts, Countries, Drafts, Inbox, Review, Versions, History, How topics are found, Conversations, Access, Settings and Profile depend on who you are. The sign-in is simulated: you pick somebody of the staff in the header, first the department and then the person. These invented people are in `knowledge/<company>/people.yaml`.
 
 An address can be saved or shared with its company (`?company=`), and the earlier ones, such as `/agent` or `/console/content`, lead to the new ones. A chat is still there when you come back from another page, until you reload.
 

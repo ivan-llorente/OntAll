@@ -285,6 +285,33 @@ def test_who_there_is_to_pick(ask):
     assert ask("companies")[1] == {"companies": {BANK: "Banco Alisio", SHOP: "Tienda Marejada"}}
 
 
+def test_people_are_found_by_department_or_by_what_they_do(ask):
+    said = ask("sign_in")[1]
+    groups = {g["name"]: {p["id"]: p["does"] for p in g["people"]} for g in said["groups"]}
+    assert list(groups) == ["Accounts", "Cards", "Customer Care", "Lending", "Payments and transfers", "Savings", "Security and fraud",
+                            "Every department", "Countries", "Risk and compliance", "Quality, control and support"]
+    assert [g["across"] for g in said["groups"]] == [False] * 7 + [True] * 4
+    assert groups["Accounts"] == {"luis": "Head, covering for Marta Ríos", "marta": "Head"} and groups["Savings"]["luis"] == "Head"
+    assert list(groups["Security and fraud"]) == ["diego", "nerea", "hugo", "pablo"]      # heads first
+    assert groups["Security and fraud"]["nerea"] == "Head · Human agent, Spain · On call"
+    assert groups["Every department"] == {"carmen": "Supervisor, Spain"}
+    assert "paula" in groups["Countries"] and "paula" in groups["Risk and compliance"]
+    assert {p["id"] for p in said["people"]} == {id for g in groups.values() for id in g}
+    assert next(p["does"] for p in said["people"] if p["id"] == "hugo") == "Human agent of Security and fraud, Spain · Second signer of Security and fraud, Spain"
+
+
+def test_whoever_has_no_permissions_is_only_among_everyone(ask, seeded):
+    seeded.run("update permission set until_date = current_date - 1, from_date = current_date - 2 where company = %s and person = 'marta'", BANK)
+    said = ask("sign_in")[1]
+    assert next(p["does"] for p in said["people"] if p["id"] == "marta") == "No permissions now"
+    assert "marta" not in {p["id"] for g in said["groups"] for p in g["people"]}
+
+
+def test_the_groups_of_a_company_without_departments_of_their_own(ask):
+    assert [(g["name"], [p["id"] for p in g["people"]]) for g in ask("sign_in", company=SHOP)[1]["groups"]] == [
+        ("Every department", ["olga", "tomas"]), ("Countries", ["sofia"]), ("Risk and compliance", ["bea"]), ("Quality, control and support", ["iria", "bea", "tomas"])]
+
+
 def test_the_menu_changes_with_the_person(ask, monkeypatch):
     seen = lambda person: [p["id"] for g in ask("me", person)[1]["menu"] for p in g["pages"]]  # noqa: E731
     assert seen("iker") == ["bench", "content", "topics", "words", "markets", "sources", "inbox", "history", "experiments", "policies", "autonomy", "access", "settings", "how-it-works"] and set(seen("nuria")) - set(seen("claire")) == {"inbox", "quality"} and "conversations" in seen("claire") and "conversations" not in seen("nuria")        # what is built. Iker maintains the assistant, so failures reach their inbox

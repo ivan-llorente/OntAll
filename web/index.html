@@ -18,7 +18,7 @@
     <nav class="nav" id="f-nav" aria-label="Main"></nav>
     <div class="who">
       <label id="f-l-company" hidden><span>Company</span><select id="f-company"></select></label>
-      <label id="f-l-person" hidden><span>Staff (simulated sign-in)</span><select id="f-person"></select></label>
+      <div class="pick" id="f-l-person" hidden><button id="f-person" type="button" aria-expanded="false" aria-controls="f-picker"><small>Staff (simulated sign-in)</small><span id="f-person-name"></span></button><div id="f-picker" role="group" aria-label="Who are you?" hidden></div></div>
       <a id="f-help" href="/how-it-works" target="_blank" rel="noopener">Help<span class="only-read"> with this page, in another tab</span></a>
       <a id="f-profile" href="/profile" hidden>Profile</a>
     </div>
