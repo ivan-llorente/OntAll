@@ -38,6 +38,7 @@ pages:
       home.step-tests: Step with the count of tests and the result of the last run
       home.step-links: The steps link only to pages that the person may open
       home.rules: '"Your rules hold at every step": count of policies and actions, with links'
+      home.vendors: '"Use the vendor you prefer": the vendors of models that the server can use, and which one it uses now'
       home.no-key: Notice that there is no key of the model, so nobody can chat
       home.bring: '"Try it with your own documents": the command bring.py to copy (running it costs money)'
       home.nothing-loaded: 'With nothing loaded: the commands to run, Copy and Look again'
@@ -1285,10 +1286,16 @@ commands:
 - server.py
 variables:
 - ANTHROPIC_API_KEY
+- AWS_BEARER_TOKEN_BEDROCK
 - DATABASE_URL
+- GEMINI_API_KEY
 - INDEX_LIMIT
+- MISTRAL_API_KEY
 - MODEL_ID
+- MODEL_KEY
 - MODEL_PROVIDER
+- MODEL_URL
+- OLLAMA_CONTEXT_LENGTH
 - OPENAI_API_KEY
 jobs:
 - access
