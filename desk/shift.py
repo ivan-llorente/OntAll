@@ -3,7 +3,7 @@ The order is worked out each time that the page asks, so it changes by itself. W
 import datetime
 import zoneinfo
 
-from assistant import complaints, hours, requests
+from assistant import complaints, hours, requests, signatures
 from assistant.deadlines import COMPLAINT
 from assistant.loading import about
 
@@ -191,6 +191,7 @@ def assign(db, company, who, given):
         if now["closed"] or now["assigned"] != had:
             raise Changed("This case is closed." if now["closed"] else "Somebody else has this case now. Look at it again.")
         c.execute("update support_case set assigned = %s where id = %s", (to, row["id"]))
+        signatures.withdraw(c, row["id"], "The case has somebody else now.")
         complaints.looked_into(c, row["id"])
         c.execute("insert into case_moved (case_id, from_person, to_person, by, at) values (%s, %s, %s, %s, %s)", (row["id"], had, to, who.id, hours.clock()))
         people.note(c, company, who, "gave a case to somebody", "case", row["id"], {"from": had, "to": to})

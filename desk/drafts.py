@@ -689,6 +689,8 @@ def _said(documents, cards, kind, field, value):
         return "\n".join(title(other, cards[other][x]) if x in cards[other] else "One that is no longer there" for x in (value if isinstance(value, list) else [value]))
     if wanted == "conditions":
         return "\n".join(f"{datum} {operator} {', '.join(map(str, x)) if isinstance(x, list) else x}" for datum, operator, x in value)
+    if wanted == "signature":
+        return f"When {' '.join(map(str, value))}" if isinstance(value, list) else "Always" if value else "Never"
     if wanted == "exception":
         return f"{value['by'].capitalize()}, up to: " + ", ".join(f"{a} {op} {b}" for a, op, b in value["up_to"])
     if wanted == "relations":

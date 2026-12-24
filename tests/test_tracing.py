@@ -126,7 +126,7 @@ def test_the_steps_end_in_the_check_that_decided(folder, case, companies):
     assert all(answers[:n]) and not any(x is not None for x in answers[n + 1:])      # what is after the one that decided was not reached
     decided = [s for s in checked if not s.get("waits")][n]
     said = {"ownership": "ownership", "market": "not_in_market", "condition": f"condition {[decided['left'], decided['op'], decided['right']]}", "policy": decided.get("rule"), "data": str(decided["left"]).removeprefix("parameter.")}
-    assert rule == said.get(decided["check"], rule) and (decided["check"] in said or decided["check"] in ("level", "verification", "confirmation", "assistant"))
+    assert rule == said.get(decided["check"], rule) and (decided["check"] in said or decided["check"] in ("level", "verification", "confirmation", "assistant", "second_signature"))
 
 
 def test_the_decision_keeps_its_steps_and_its_values_go_apart(chats):

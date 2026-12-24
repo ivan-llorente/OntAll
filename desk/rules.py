@@ -243,7 +243,10 @@ def way_in(documents, old, new, kind, id, market):
     if any(a.get(f) != b.get(f) for f in ("target", "parameters", "effect")):
         return MIXED
     only = SAME if a.get("only") == b.get("only") else RESTRICTS if not a.get("only") else WIDENS if not b.get("only") else MIXED
-    return _together([compared(_all_of(old, market, a), _all_of(old if a["policies"] == b["policies"] else new, market, b)), _levels(documents["model"], a["level"], b["level"]), only])
+    signature = lambda x: 2 if x is True else 1 if x else 0      # always, sometimes or never  # noqa: E731
+    was, now = a.get("second_signature"), b.get("second_signature")
+    signs = SAME if signature(was) == signature(now) == 0 or was == now else RESTRICTS if signature(now) > signature(was) else WIDENS if signature(now) < signature(was) else MIXED
+    return _together([signs, compared(_all_of(old, market, a), _all_of(old if a["policies"] == b["policies"] else new, market, b)), _levels(documents["model"], a["level"], b["level"]), only])
 
 
 def ways(documents, old, new, edits):

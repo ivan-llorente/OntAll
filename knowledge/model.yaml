@@ -9,7 +9,7 @@ assistants:
   agent:    {helps: the person who takes what the chat could not close, sees_internal: true}
 internal:
   types: [procedure, escalation]
-  fields: [internal, internal_data, exception]
+  fields: [internal, internal_data, exception, second_signature, signature_minutes]
 
 # Knowledge is written once, in one language. The model answers in the customer's language.
 knowledge_language: en
@@ -59,8 +59,8 @@ types:
     optional: [hands_over_to, only, exception]   # without hands_over_to a denial is explained and does not reach a person
   action:
     layer: actions
-    fields: {name: text, target: ref concept, parameters: map, conditions: conditions, policies: refs policy, say_if_not: text, level: level, effect: text, only: assistant, shows: map}
-    optional: [only, say_if_not, shows]   # say_if_not is compulsory when there are conditions
+    fields: {name: text, target: ref concept, parameters: map, conditions: conditions, policies: refs policy, say_if_not: text, level: level, effect: text, only: assistant, shows: map, second_signature: signature, signature_minutes: minutes}
+    optional: [only, say_if_not, shows, second_signature, signature_minutes]   # say_if_not is compulsory when there are conditions
   escalation:                # when a person has to come in even if the chat could go on
     layer: policies
     fields: {name: text, signal: text, does_not_count: text, offer_when: conditions, pass_when: conditions, hands_over_to: ref department, if_closed: ref department, urgent: flag, say_first: text, still_allows: refs action}
@@ -88,6 +88,10 @@ agent: [department, market, goodwill_limit]     # only in actions reserved to th
 # A policy that a human agent may skip once, if somebody else authorises it: exception: {by: supervisor, up_to: [[parameter.amount, "<=", 100]]}
 # `by` is who may, one of these, and `up_to` the conditions that the request has to meet. Without `exception` nobody can. It never counts for the customer's chat.
 authorisers: [supervisor]
+
+# An action on a customer's data that a human agent may not do alone: second_signature: true, or a condition such as [parameter.amount, ">", 1000]
+# (the only place where ">" may be used), and by country in by_market. Somebody else signs, who has the function `second_signer` in that team and country
+# and has not taken part in the case. It lasts 30 minutes, or `signature_minutes`. It is only for the human agent: a customer never gets it.
 
 # Signals that every company needs. The model points them out, as those of the escalations, and code knows what to do with them.
 signals:
@@ -119,9 +123,10 @@ levels:
 # Data comes after the policies, so nobody is asked for an amount only to be told no afterwards.
 # `stopped` is only asked where somebody can stop something: the chat with customers, not a test.
 # `available` and `autonomy` are what the chat does by itself in each country. They are only asked in the same place, and they can only take away from what the level allows.
+# `second_signature`: the last one, after the identity and the confirmation. Only the human agent gets it.
 # `policies`: one that fails does not stop a human agent who has an authorised exception to it. All the rest is still checked.
-gate: [ownership, stopped, market, available, assistant, conditions, policies, data, autonomy, level]
-results: [allowed, denied, needs_data, needs_verification, needs_confirmation, to_the_app, to_a_person]
+gate: [ownership, stopped, market, available, assistant, conditions, policies, data, autonomy, level, second_signature]
+results: [allowed, denied, needs_data, needs_verification, needs_confirmation, to_the_app, to_a_person, needs_second_signature]
 
 # The texts of the customer's page that every company needs, in all its languages, with the blanks that code fills in. They go in languages.yaml.
 # The page never leaves one of them to the model.
@@ -138,7 +143,7 @@ urgent_texts: {happening: [], after: [], call: [], call_number: [number]}
 
 # The same for what code says about an action: the card to confirm and its result. They go in languages.yaml, action_texts.fixed.
 action_texts:
-  {now: [], new: [], lasts: [], warning: [], app_notice: [change], it_changed: [now], done: [], not_done: [], unconfirmed: [], still_checking: [], never_known: [], not_wanted: [], no_longer: [], not_proved: [], to_sign: []}
+  {now: [], new: [], lasts: [], warning: [], app_notice: [change], it_changed: [now], done: [], not_done: [], unconfirmed: [], still_checking: [], never_known: [], not_wanted: [], no_longer: [], not_proved: [], to_sign: [], second_person: []}
 
 # What the customer's chat gives the agent's assistant when it cannot close the case.
 handover:
