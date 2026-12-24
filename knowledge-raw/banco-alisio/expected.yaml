@@ -1,5 +1,5 @@
 # What ingestion must notice in documents/. Each quote is in the document it names; check_raw.py verifies it.
-# only, not_in: of a quote, the countries where what it says may be used, or may not. python ingest.py banco-alisio --check looks at them.
+# only, not_in: of a quote, the countries where what it says may be used, or may not. uv run python ingest.py banco-alisio --check looks at them.
 # decision: accept | keep_old_out | scope_to_market | ask_owner | mark_internal | not_knowledge | future | merge
 - id: vela-fee-two-versions
   problem: Two fee schedules with different prices; the old one is called FINAL

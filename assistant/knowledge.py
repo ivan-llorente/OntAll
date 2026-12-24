@@ -16,7 +16,7 @@ class Company:
     def __init__(self, db, folder, release=None):
         row = {"id": release} if release else db.one("select id from release where company = %s and active", folder)
         if not row:
-            raise ValueError(f"{folder} is not loaded. Run: python load.py")
+            raise ValueError(f"{folder} is not loaded. Run: uv run python load.py")
         self.db, self.folder, self.release, self.kept, self.lock = db, folder, row["id"], {}, threading.Lock()
         documents = {r["name"]: r["body"] for r in db.all("select name, body from document where release = %s", self.release)}
         self.model, self.info, self.languages, self.effects = (documents[k] for k in ("model", "company", "languages", "effects"))

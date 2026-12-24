@@ -1,4 +1,4 @@
-"""Everything around the model, with the real Strands loop and a real PostgreSQL, but no key. Run: python -m pytest -q
+"""Everything around the model, with the real Strands loop and a real PostgreSQL, but no key. Run: uv run python -m pytest -q
 It needs the database. Each test works in a space of its own and deletes it."""
 import concurrent.futures
 import json
@@ -535,7 +535,7 @@ def test_every_customer_of_the_page_has_examples_and_nothing_internal_is_shown(d
 
 
 def test_the_explanation_is_what_the_code_does(db, companies):
-    """If this fails, cards or rules have changed: run python explain.py and read the texts of the page again."""
+    """If this fails, cards or rules have changed: run `uv run python explain.py` and read the texts of the page again."""
     heard = explain.Heard()     # it also writes down every statement
     try:
         now = json.loads(json.dumps(explain.build(heard, Company(heard, "banco-alisio", companies["banco-alisio"].release)), ensure_ascii=False))

@@ -193,7 +193,7 @@ def _already(db, company, sha):
 def _company(db, company):
     row = db.one("select id from release where company = %s and active", company)
     if not row:
-        raise ValueError(f"{company} is not loaded. Run: python load.py")
+        raise ValueError(f"{company} is not loaded. Run: uv run python load.py")
     return release_of(db, company, row["id"])
 
 

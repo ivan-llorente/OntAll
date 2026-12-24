@@ -13,18 +13,17 @@ This is an experiment, not a product. Everything around the model is tested. Wit
 
 ## Run it
 
-Needs Python 3.12 or later, Docker, and a key from Anthropic or OpenAI.
+Needs [uv](https://docs.astral.sh/uv/getting-started/installation/), Docker, and a key from Anthropic or OpenAI. uv brings Python if you do not have it: it has to be 3.12 or later.
 
 ```bash
 git clone https://github.com/ivan-llorente/poc-chatbot-ontology-context-layer.git
 cd poc-chatbot-ontology-context-layer
-python3 -m venv .venv
-source .venv/bin/activate            # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+uv venv --python 3.13                # makes .venv. There is no need to activate it: uv run uses it
+uv pip install -r requirements.txt
 docker compose up -d --wait          # PostgreSQL 16, only reachable from this computer
-python load.py                       # loads the cards and the invented customers
+uv run python load.py                # loads the cards and the invented customers
 export ANTHROPIC_API_KEY=...         # or OPENAI_API_KEY=...   (Windows PowerShell: $env:ANTHROPIC_API_KEY="...")
-python server.py                     # open http://localhost:8000
+uv run python server.py              # open http://localhost:8000
 ```
 
 | Variable | Use |
@@ -34,7 +33,7 @@ python server.py                     # open http://localhost:8000
 | `INDEX_LIMIT` | Number of topics up to which the prompt lists them all. 150 by default |
 | `MODEL_ID` | Another model for everything. By default `claude-sonnet-5-6` or `gpt-6.2-sol`. To try one only in the tests, choose it there |
 
-To update a copy you already had: `git pull`, `pip install -r requirements.txt`, `python load.py` and `python server.py`. The database updates itself without losing anything, and `load.py` publishes the cards again, because the customer's page and the confirmation cards need their texts, and visitors need their own rows. Press **Reset data** in the test bench to give the cards of the invented customers their names.
+To update a copy you already had: `git pull`, `uv pip install -r requirements.txt`, `uv run python load.py` and `uv run python server.py`. The database updates itself without losing anything, and `load.py` publishes the cards again, because the customer's page and the confirmation cards need their texts, and visitors need their own rows. Press **Reset data** in the test bench to give the cards of the invented customers their names.
 
 What you write, the customer's invented data and the cards are sent to that provider. Nothing else leaves your computer.
 
@@ -74,7 +73,7 @@ Every page has the same header, with the menu, the company and who you are. When
 | **Autonomy** | `/autonomy`, `/autonomy/<action>?market=` | What the chat does by itself, country by country: nothing, collecting the data for a person, the same while noting apart what it would have done (shadow), or doing it for 5 %, 25 % or all of the customers. It never goes beyond the level of the action. It grows by the phases of a plan that another person signs, if the cases, the days, the changes not applied and the complaints allow it. Going back is one click. A notice says when a criterion is exceeded; nothing stops by itself |
 | **Access** | `/access`, `/access/<person>` | Who may do what, where, until when and how much they use it. Whoever gives access asks for a permission, or for a deputy while somebody is away, and whoever is responsible for that person accepts it: until then nothing changes. Suspending somebody is immediate, and what waited for their signature is asked of others. Every six months each responsible says of each permission whether to keep, reduce or remove it, and what nobody answers in ten working days is suspended. What cannot go together (giving access and signing, auditing and changing) is refused here, in the API and in `people.yaml`. Everything stays in a record |
 | **Settings** | `/settings` | The rules that each company decides: how many people sign, how often a test is repeated, how long there is to sign, how long data are kept. Everybody reads them; Risk and compliance proposes a change, another person signs it, and it counts at once. It says what each change does, refuses to ask for more signatures than there are people to give, and keeps the history. |
-| **How it works** | `/how-it-works` | Explains the design to somebody new, follows a request through every call to the model and every SQL statement, and compares it with a vector RAG that does the same. It is one file, `how-it-works.html`, that also opens on its own. Run `python explain.py` after changing the cards, the code or `web/style.css` |
+| **How it works** | `/how-it-works` | Explains the design to somebody new, follows a request through every call to the model and every SQL statement, and compares it with a vector RAG that does the same. It is one file, `how-it-works.html`, that also opens on its own. Run `uv run python explain.py` after changing the cards, the code or `web/style.css` |
 | **Profile** | `/profile` | What the person you picked may do, and what they did |
 
 Content, Words and texts, Countries, Drafts, Inbox, Review, Versions, History, How topics are found, Conversations, Access, Settings and Profile depend on who you are. The sign-in is simulated: you pick somebody of the staff in the header. These invented people are in `knowledge/<company>/people.yaml`.
@@ -86,9 +85,9 @@ An address can be saved or shared with its company (`?company=`), and the earlie
 `bring.py` takes documents that nobody has put in order, normally Markdown, and makes with them what the assistant works with. They can be in a folder, in a file or in a Git repository, with any structure or none. It calls the model and costs money, and it needs the database and the key of the steps above.
 
 ```bash
-python bring.py my-shop ~/docs                    # makes the company my-shop, or adds to it if it exists
-python bring.py my-shop https://github.com/me/x   # a Git repository. Several places can go together
-python bring.py my-shop --accept-tests            # the tests that it wrote count from now on
+uv run python bring.py my-shop ~/docs                    # makes the company my-shop, or adds to it if it exists
+uv run python bring.py my-shop https://github.com/me/x   # a Git repository. Several places can go together
+uv run python bring.py my-shop --accept-tests            # the tests that it wrote count from now on
 ```
 
 1. **It reads everything** and hides what looks like customers' data before the model sees it. It says which files it could not read.
@@ -133,11 +132,11 @@ The cards' `escalations` say when to offer a person and when to pass the convers
 3. After that, the chat only does what the rule still allows. If a life may be at risk, the agent says nothing: the customer gets the approved text with 112. If the team of something urgent is closed, the case goes to the one that the rule names in `if_closed`, or to any that is open.
 4. What can wait is not sent by itself. The customer sees a card, written by code: whether there is somebody now or when they open, in the time of their country; in which language to go on, if the team does not speak theirs; and what will be passed on, which they can correct. Nobody has the request until they press "Send request".
 
-When the chat refuses something, or the customer does not agree, the page also offers to talk to a manager and to make a formal complaint. A complaint keeps the customer's exact words, gets a number and reaches the team of `complaints` in `settings.yaml`. The deadline comes from `complaint_rules` in `company.yaml`, and is only told once somebody responsible has filled in `signed`. Those of the bank are signed by an invented person in charge, because the bank is invented: a real company has to check its own. Where `signed` is `null`, the chat says that the deadline will be told later, and **no answer can be sent** from **Complaints** until somebody responsible fills it in for that country and runs `python load.py`. With `waiting_stops: true` in a country, the days that the customer takes to reply to a question are not counted; without it, they are. The customer sees their complaint, what they are asked and the answer each time that they open the chat.
+When the chat refuses something, or the customer does not agree, the page also offers to talk to a manager and to make a formal complaint. A complaint keeps the customer's exact words, gets a number and reaches the team of `complaints` in `settings.yaml`. The deadline comes from `complaint_rules` in `company.yaml`, and is only told once somebody responsible has filled in `signed`. Those of the bank are signed by an invented person in charge, because the bank is invented: a real company has to check its own. Where `signed` is `null`, the chat says that the deadline will be told later, and **no answer can be sent** from **Complaints** until somebody responsible fills it in for that country and runs `uv run python load.py`. With `waiting_stops: true` in a country, the days that the customer takes to reply to a question are not counted; without it, they are. The customer sees their complaint, what they are asked and the answer each time that they open the chat.
 
 ## What the database adds
 
-- **Releases.** `load.py` checks the cards and publishes them all at once, or none. `python load.py banco-alisio --use 1` goes back with everything at once; the page does it piece by piece. With `--draft` it builds one that customers do not get, so that it can be tested first. An open conversation keeps the release it began with.
+- **Releases.** `load.py` checks the cards and publishes them all at once, or none. `uv run python load.py banco-alisio --use 1` goes back with everything at once; the page does it piece by piece. With `--draft` it builds one that customers do not get, so that it can be tested first. An open conversation keeps the release it began with.
 - **The database is the truth once somebody edits.** When a change has been published from the page, the files are behind: `load.py` stops and lists what it would undo. `--export` takes those changes to files, without the comments and the layout of the originals; put them in the place of the old ones and it loads again.
 - **Each reader has its own rows.** Every card is saved as each assistant sees it in each market. Internal content is not in the rows of the customer's assistant.
 - **Other customers are out of reach.** Reading and changing data happens under a role that only sees the customer of the conversation (row level security). It is not up to the model, nor to our queries.
@@ -146,19 +145,19 @@ When the chat refuses something, or the customer does not agree, the page also o
 - **Room to grow.** Above `INDEX_LIMIT` topics, the prompt lists only the teams and the agent gets `find_topics`. It searches names and questions of topics to know which one to open. It is still not RAG: no loose fragments reach the model, only whole topics with their rules.
 
 ```bash
-python load.py banco-alisio --sources     # the 27 invented documents of the bank, in Sources, each one waiting for its weight
-python ingest.py banco-alisio             # turns the sources with a weight into drafts, as the page does. It calls the model
-python load.py --list                     # what is loaded: * is what customers use, test what they never had
-python load.py banco-alisio --reserved FILE   # loads reserved questions, written as in questions.yaml. The file stays outside this folder: the repository is public
-python load.py banco-alisio --draft       # builds a release to test. Then: evaluate.py --release N, or Cards in Experiments
-python load.py banco-alisio --use 7       # publishes it, or goes back to an earlier one
-python load.py banco-alisio --delete 7    # deletes one that nobody uses
-python load.py banco-alisio --export DIR  # writes the published cards as files, also what was changed from the page
-python load.py banco-alisio --replace     # loads the files and undoes what was changed from the page
-python measure.py 10000 100000            # speed with invented topics; no key, no cost
-python measure.py --conversations 2000    # invented conversations, to see What to fix with something in it. 0 deletes them
-docker compose exec db psql -U assistant  # look inside
-docker compose down                       # stop it; add -v to delete the data too
+uv run python load.py banco-alisio --sources     # the 27 invented documents of the bank, in Sources, each one waiting for its weight
+uv run python ingest.py banco-alisio             # turns the sources with a weight into drafts, as the page does. It calls the model
+uv run python load.py --list                     # what is loaded: * is what customers use, test what they never had
+uv run python load.py banco-alisio --reserved FILE   # loads reserved questions, written as in questions.yaml. The file stays outside this folder: the repository is public
+uv run python load.py banco-alisio --draft       # builds a release to test. Then: evaluate.py --release N, or Cards in Experiments
+uv run python load.py banco-alisio --use 7       # publishes it, or goes back to an earlier one
+uv run python load.py banco-alisio --delete 7    # deletes one that nobody uses
+uv run python load.py banco-alisio --export DIR  # writes the published cards as files, also what was changed from the page
+uv run python load.py banco-alisio --replace     # loads the files and undoes what was changed from the page
+uv run python measure.py 10000 100000            # speed with invented topics; no key, no cost
+uv run python measure.py --conversations 2000    # invented conversations, to see What to fix with something in it. 0 deletes them
+docker compose exec db psql -U assistant         # look inside
+docker compose down                              # stop it; add -v to delete the data too
 ```
 
 ### Changing the tables
@@ -168,8 +167,8 @@ The tables are made by the files in `migrations/`, plain SQL with a number, as i
 To change something, add `0043.what-it-does.sql`, beginning with `-- depends: 0042.where-it-broke`. Never edit a file that has already run somewhere: it would not run again, and nothing would warn you. The contents, that is the cards, do not go here: they come in with `load.py`, as releases.
 
 ```bash
-python migrate.py --list                  # what this database has and what it lacks
-python migrate.py                         # brings it up to date without starting anything else
+uv run python migrate.py --list                  # what this database has and what it lacks
+uv run python migrate.py                         # brings it up to date without starting anything else
 ```
 
 A database made before there were migrations needs nothing special: the first file finds its tables in place and leaves them as they are.
@@ -227,17 +226,17 @@ About 110 actions per second, ten at a time, each one asked for and read again. 
 The "Experiments" page does the same as `evaluate.py`, and shows its runs too.
 
 ```bash
-python -m pytest -q                       # needs the database, no key, no cost: everything except the model
-python evaluate.py --limit 3              # real model, costs money: a first look
-python evaluate.py                        # all the bank's questions, cases and conversations, 4 at once (--parallel N)
-python evaluate.py --only conversations   # only whether a person comes in when it should
-python evaluate.py tienda-marejada        # the small shop
-python evaluate.py --note "shorter map"    # with a note, to recognise it in the history
-python evaluate.py --release 7             # with cards that are not published yet
-python evaluate.py --model claude-haiku-5-5   # with another model, to compare it
-python evaluate.py --no-repeat            # without asking again what fails
-python ingest.py banco-alisio --check     # real model: turns the 27 documents into pieces, apart, and says which traps it fell into and what is missing. Going on after Ctrl+C pays nothing twice
-python evaluate.py --history              # what has been run, at no cost
+uv run python -m pytest -q                       # needs the database, no key, no cost: everything except the model
+uv run python evaluate.py --limit 3              # real model, costs money: a first look
+uv run python evaluate.py                        # all the bank's questions, cases and conversations, 4 at once (--parallel N)
+uv run python evaluate.py --only conversations   # only whether a person comes in when it should
+uv run python evaluate.py tienda-marejada        # the small shop
+uv run python evaluate.py --note "shorter map"    # with a note, to recognise it in the history
+uv run python evaluate.py --release 7             # with cards that are not published yet
+uv run python evaluate.py --model claude-haiku-5-5   # with another model, to compare it
+uv run python evaluate.py --no-repeat            # without asking again what fails
+uv run python ingest.py banco-alisio --check     # real model: turns the 27 documents into pieces, apart, and says which traps it fell into and what is missing. Going on after Ctrl+C pays nothing twice
+uv run python evaluate.py --history              # what has been run, at no cost
 ```
 
 `evaluate.py` checks the topics opened, figures, names, actions, results and the language of each reply. A machine cannot tell whether the wording is good: read them. A `WRONG` line also shows what it said. Each conversation is saved as it ends, so a run you stop with Ctrl+C keeps what it had.
@@ -268,7 +267,7 @@ The prices are in `PRICES`, in `evaluate.py`. A model that is not there can be t
 
 Every run stays in the database with what it ran with: the model, the release of the cards and the version of the program, a short code that changes when the program or its checks change. In the Experiments page you can open any of them, run again only what did not pass, or compare two and see which tests were fixed or broken.
 
-Earlier versions left a file for each run in `run/`. `server.py` and `evaluate.py` copy them into the history by themselves, once, and leave the files there. For files in another folder: `python evaluate.py --import FOLDER`. Those runs did not note the version of the program, and the oldest ones neither the cards nor the cost, so they appear as not known.
+Earlier versions left a file for each run in `run/`. `server.py` and `evaluate.py` copy them into the history by themselves, once, and leave the files there. For files in another folder: `uv run python evaluate.py --import FOLDER`. Those runs did not note the version of the program, and the oldest ones neither the cards nor the cost, so they appear as not known.
 
 Loading cards and "Reset data" do not touch the history. Deleting the Docker volume (`docker compose down -v`) does. To keep a copy: `docker compose exec -T db pg_dump -U assistant assistant > copy.sql`.
 

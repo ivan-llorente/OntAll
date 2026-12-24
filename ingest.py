@@ -1,9 +1,9 @@
 """Turns the passages of the documents into draft pieces, with the model, and measures how well it does it. Nothing is published.
-python ingest.py banco-alisio                      reads the sources that have a weight and writes the drafts of every topic that comes out. Somebody signs them on the web
-python ingest.py banco-alisio --source 3           only what that source is about
-python ingest.py banco-alisio --topic account-fees only that topic
-python ingest.py banco-alisio --check              does it apart with the documents of knowledge-raw/ and compares what comes out with expected.yaml and coverage.yaml
-python ingest.py banco-alisio --check --again      from the beginning, without using what was read and written before
+uv run python ingest.py banco-alisio                      reads the sources that have a weight and writes the drafts of every topic that comes out. Somebody signs them on the web
+uv run python ingest.py banco-alisio --source 3           only what that source is about
+uv run python ingest.py banco-alisio --topic account-fees only that topic
+uv run python ingest.py banco-alisio --check              does it apart with the documents of knowledge-raw/ and compares what comes out with expected.yaml and coverage.yaml
+uv run python ingest.py banco-alisio --check --again      from the beginning, without using what was read and written before
 If it is stopped with Ctrl+C, the same command goes on where it was, and does not pay twice."""
 import argparse
 import hashlib
@@ -227,7 +227,7 @@ def measure(db, company, again=False):
     follow(run)
     print(told(result(Measure(db, company, copy))))
     release = to_ask(db, company, copy)
-    print(f"To see how the chat answers with these pieces:  python evaluate.py {company} --release {release}")
+    print(f"To see how the chat answers with these pieces:  uv run python evaluate.py {company} --release {release}")
 
 
 def to_ask(db, company, copy, note="What came out of the documents (ingest.py --check)"):

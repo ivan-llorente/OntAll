@@ -109,7 +109,7 @@ async function show(y = 0) {     // the page of the address, for the person chos
     title = found.name; document.title = `${title}, ${companies[company]}`;
     if (!found.ready) return tell(title, "This page is not built yet.");
     if (found.person && !me) {
-      if ($("l-person").hidden) return tell("Nobody works here yet", "This company has no staff. Add them in people.yaml, in its folder, and run: python load.py");
+      if ($("l-person").hidden) return tell("Nobody works here yet", "This company has no staff. Add them in people.yaml, in its folder, and run: uv run python load.py");
       return tell("Who are you?", `${title} depends on what each person may do. Pick somebody of the staff in the header: the sign-in is simulated.`, "Choose", () => { openMenu(true); $("person").focus(); try { $("person").showPicker(); } catch { /* it has the focus */ } });
     }
     const page = await import(`/static/${screen || "home"}.js`), box = make("div");
