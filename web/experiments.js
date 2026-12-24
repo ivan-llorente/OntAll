@@ -1,7 +1,7 @@
 // The tests with the real model and their history: /experiments. One of them, alone or compared with another: /experiments/<n>?against=<n>.
 // One question that failed in it, to find where it broke, is in failure.js: /experiments/<n>/<question>.
 import { show as failure } from "./failure.js";
-import { button, capital, event, facts, fold, happened, link, noModel, words } from "./parts.js";
+import { button, capital, event, facts, fold, happened, link, noModel, table, words } from "./parts.js";
 
 const SETS = { questions: "Questions", cases: "Requests to act", conversations: "When a person comes in" };
 const dollars = n => n < 0.01 ? "less than $0.01" : `$${n.toFixed(2)}`;
@@ -17,7 +17,8 @@ let chosen = {};     // by company, the release picked to run with. While it is 
 let picked = null;   // the model to run with. The chat has its own
 let repeating = true;     // whether what fails is asked again
 
-const CAUSE = { missing: "The answer is missing", topic: "Another topic opened", card: "The card is not clear", country: "The country is not theirs", assistant: "The assistant", unknown: "Not known yet" };
+const LAYER = { signals: "Noticing signals", escalation: "Passing to a person", country: "What the country has", links: "The ontology", topic: "Choosing the topic", content: "The content", answer: "Writing the answer", action: "Choosing the action", policy: "The rules of the action", language: "The language", test: "The test" };      // as in diagnosis.py
+const CAUSE = { missing: "The answer is missing", topic: "Another topic opened", card: "The card is not clear", country: "The country is not theirs", links: "The ontology", rule: "A policy or a rule", assistant: "The assistant", unknown: "Not known yet" };
 
 export async function show(box, desk, id, item) {
   if (item) return failure(box, desk, id, item);
@@ -173,6 +174,7 @@ export async function show(box, desk, id, item) {
         parts.push(sideBySide(r, other, new Map([...before].filter(([x, y]) => checked(x) && checked(y))), only));
       } else if (other && !r.running) parts.push(make("p", "note", `No test is in both this one and ${other.id}, so there is nothing to compare.`));
 
+      if (bad && r.broke) parts.push(broke());
       if (bad) parts.push(failures());
       if (n) parts.push(cells(first, change, before.size > 0));
       if (n && !r.running) parts.push(doubt());
@@ -229,6 +231,20 @@ export async function show(box, desk, id, item) {
       function tally(rep) { return `${rep.pass} of ${rep.of} pass${rep.lost ? `, ${rep.lost} without an answer` : ""}`; }
       function meaning(x) { const { pass, of } = again(x); return !of ? "Not repeated" : !pass ? "Always fails" : pass < of ? "Sometimes it passes" : "It did not happen again"; }
 
+      /** In which part of the system each failure broke, as code sees it, and the same tests with other models */
+      function broke() {
+        const { layers, models, every, unknown, kept } = r.broke, asks = new Map(first.map(x => [x.item, x.asked])), one = id => link(asks.get(id), address(`/experiments/${key}/${encodeURIComponent(id)}`));
+        const list = x => x.items.length > 3 ? make("div", "", make("ul", "links", ...x.items.slice(0, 3).map(id => make("li", "", one(id)))), kept_(x, fold(`${x.items.length - 3} more`, make("ul", "links", ...x.items.slice(3).map(id => make("li", "", one(id))))))) : make("ul", "links", ...x.items.map(id => make("li", "", one(id))));
+        const kept_ = (x, d) => { d.dataset.of = `broke-${x.id}`; return d; };
+        return make("section", "panel", make("h2", "", "Where it broke"), make("p", "note", "Code follows each reply through the parts of the system, and says the first one that was not right. Open a question to see what shows it."),
+          table(["Part", "Failures", "What to change", "Questions"], layers.map(x => [[make("span", "", x.name), make("p", "note small", x.does)], String(x.items.length), `${x.fix}.`, list(x)]), "broke"),
+          ...(unknown ? [make("p", "note", `${some(unknown, "failure", "failures")} cannot be placed: ${unknown === 1 ? "its test is" : "their tests are"} not kept, or not shown to you.`)] : []),
+          ...(models.length ? [make("h3", "", "The same tests with other models"), make("p", "note", "With the same content, in the last experiment of each model."),
+            table(["Model", "Do not pass", "Where they broke"], models.map(m => [[make("span", "", m.model), make("p", "note small", link(`Experiment ${m.experiment}`, address(`/experiments/${m.experiment}`)))], `${m.failed} of ${m.tried}`, Object.entries(m.layers).map(([k, n]) => `${LAYER[k]}: ${n}`).join(", ") || "Nowhere"])),
+            make("p", "", every.length ? `${some(every.length, "question fails", "questions fail")} with every model. Look there at the content, the rules or the test before the model: ` : "No question fails with every model, so what is left points to each model.", ...every.flatMap((id, n) => [...(n ? [", "] : []), one(id)]), every.length ? "." : "")] : []),
+          ...(kept ? [] : [make("p", "note", "The content that ran is no longer there, so this compares the replies with what customers get now.")]));
+      }
+
       function failures() {
         const heads = ["Question", "What happened", "When repeated", "Cause", "Who has it"];
         const body = make("tbody", "", ...failed.map(x => {
@@ -249,7 +265,7 @@ export async function show(box, desk, id, item) {
         const f = r.failures?.[x.item], none = text => make("span", "note", text);
         if (!x.item || r.running) return [none("Not looked at"), none("Not looked at")];
         const go = link("Find where it broke", address(`/experiments/${key}/${encodeURIComponent(x.item)}`), "go"); go.setAttribute("aria-label", `Find where it broke: ${x.asked}`);
-        const said = !f || f.state === "new" || f.state === "watching" ? none("Not looked at") : f.state === "solved" ? "Solved" : f.state === "accepted" ? "Closed by hand" : f.correct === "yes" ? "The test" : f.cause ? CAUSE[f.cause] : f.correct === "unknown" ? "Nobody knows yet if the reply is correct" : none("Not said yet");
+        const seen = r.broke?.tests[x.item], said = !f || f.state === "new" || f.state === "watching" ? seen ? make("div", "", make("span", "", seen.name), make("p", "note small", "Seen by code")) : none("Not looked at") : f.state === "solved" ? "Solved" : f.state === "accepted" ? "Closed by hand" : f.correct === "yes" ? "The test" : f.cause ? CAUSE[f.cause] : f.correct === "unknown" ? "Nobody knows yet if the reply is correct" : none("Not said yet");
         return [make("div", "", said, go), f && ["looking", "assigned"].includes(f.state) ? f.who || "Quality" : none(f && ["solved", "accepted"].includes(f.state) ? "Nobody: it is closed" : "Not looked at")];
       }
 

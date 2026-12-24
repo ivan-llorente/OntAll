@@ -19,6 +19,7 @@ from typing import Literal
 from pydantic import BaseModel
 from strands import Agent
 
+import diagnosis
 import experiments
 import failures
 import items
@@ -461,9 +462,12 @@ def main():
     print(f"{run.provider['provider']} {run.provider['model']}: {len(run.todo)} conversations with release {run.company.release}" + (f", and up to {len(run.todo) * run.repeat} more if there are failures" if run.repeat else ""))
     run.run(show)
     report = experiments.report(db, run.id)
+    broke = diagnosis.summary(db, report, run.company)
     db.close()
     print(f"Used: {report['used']}" + (f", about {report['cost']:.3f} $" if report["cost"] is not None else ""))
     print(f"{summary(report)}. Saved as experiment {run.id}: read the replies in the Experiments page")
+    for x in broke["layers"] if broke else []:
+        print(f"  {x['name']}: {len(x['items'])}. To change: {x['fix']}")
 
 
 if __name__ == "__main__":

@@ -362,3 +362,8 @@ tr.opened>td.whole{width:auto!important;padding:var(--s4);background:var(--groun
 /* who may do what: the person first, and the state beside who decides */
 .access :is(th,td):nth-child(1){width:20%}.access :is(th,td):nth-child(3){width:24%}.access th.title>a{display:flex;align-items:center;min-height:44px;margin-top:-11px;font-weight:650}.access th.title .note{display:block;font-weight:400}
 @media(max-width:900px){.access :is(th,td){width:100%!important}.access th.title{display:block;border:0;padding:0}.access th.title>a{margin-top:0}.access tr{padding-block:var(--s3)}}
+/* where a failure broke: the parts of the system, one under the other, as a message goes through them */
+.path{list-style:none;margin:0;max-width:none;padding:0;display:grid}.path>li{max-width:none;display:grid;grid-template-columns:minmax(0,13rem) minmax(0,1fr);gap:var(--s1) var(--s4);padding:var(--s3);border-left:3px solid var(--edge)}.path>li+li{border-top:1px solid var(--line)}
+.path>li.ok{border-left-color:var(--good)}.path>li.broken{border-left-color:var(--bad)}.path>li>div{display:grid;gap:var(--s1);justify-items:start;align-content:start}
+.broke :is(th,td):nth-child(1){width:26%}.broke :is(th,td):nth-child(2){width:10%}.broke :is(th,td):nth-child(3){width:28%}
+@media(max-width:900px){.path>li{grid-template-columns:minmax(0,1fr)}.broke :is(th,td){width:100%!important}.broke th.title{display:block;border:0;padding:0}.broke tr{padding-block:var(--s3)}}

@@ -1,6 +1,7 @@
 // Where a failure broke: /experiments/<n>/<question>. The page shows what happened and what can be checked, and asks one thing at a time.
-// The causes come from the server only once somebody has said that the reply is not correct. Nothing here suggests one.
-import { button, capital, event, facts, fold, happened, link, many, table, when, words } from "./parts.js";
+// First, the part of the system where code sees that it broke, with what shows it and what is changed to correct it (diagnosis.py). A person has the last word:
+// the causes come from the server only once somebody has said that the reply is not correct.
+import { button, capital, event, facts, fold, happened, link, many, place, table, when, words } from "./parts.js";
 
 const dollars = n => n < 0.01 ? "less than $0.01" : `about $${n.toFixed(2)}`;
 const CHECKS = {
@@ -67,7 +68,7 @@ export async function show(box, desk, experiment, item) {
   let parts = {};
   function paint() {
     head(); parts = { state: make("div", "stack"), checks: make("div", "stack"), end: make("div", "stack") };
-    main.replaceChildren(parts.state, section("answered", "What it answered", ...answered()), section("correct", "The one that does not pass, is it correct for the customer?", ...correct()),
+    main.replaceChildren(parts.state, section("broke", "Where it broke", ...broke()), section("answered", "What it answered", ...answered()), section("correct", "The one that does not pass, is it correct for the customer?", ...correct()),
       ...(data.correct === "no" ? [section("cause", "Where do you think it broke?", ...cause())] : []), section("doubt", "To get out of doubt", parts.checks), section("end", "When it ends", parts.end), ...(data.done.length ? [history()] : []));
     state(); checks(); end(); about();
   }
@@ -85,6 +86,26 @@ export async function show(box, desk, experiment, item) {
     if (data.cause?.notice) all.push(make("p", "notice", data.cause.notice));
     if (data.runs.length > 1) all.push(make("p", "note", "It has failed in the experiments ", ...data.runs.flatMap((n, i) => [...(i ? [", "] : []), link(String(n), address(`/experiments/${n}/${encodeURIComponent(item)}`))]), ". It is one failure."));
     parts.state.replaceChildren(...all); parts.state.hidden = !all.length;
+  }
+
+  // ---- Where it broke, as far as code can tell
+  const MARK = { ok: ["Right", "tag good"], broken: ["Broke", "tag bad"], maybe: ["Perhaps", "tag wait"], off: ["Not reached", "tag"], unknown: ["Not known", "tag"] };
+  function broke() {
+    const b = data.broke;
+    if (!b) return [make("p", "note", "There is not enough of this run to say it: the test that ran is not kept, or the run is from before this was saved. Look at what happened inside.")];
+    const mark = s => MARK[s.state === "broken" && !s.sure ? "maybe" : s.state], act = [];
+    if (b.piece) act.push(...(data.can && b.change ? [button("Change it in a draft", () => send("failure_draft", { seen: true }, "Opening the draft."), "main")] : []), link(`See “${b.piece.name}”`, address(place(b.piece)), "button"));
+    if (b.layer === "test" && data.test) act.push(link("See the test", address(`/tests/${encodeURIComponent(data.test.id)}`, { experiment: data.experiment }), "button"));
+    const proof = b.check && !data.checks[b.check].why_not && CHECKS[b.check];
+    const again = b.again.of ? b.again.same === b.again.of ? `The other ${many(b.again.of, "time")} that it failed, it broke here too.` : `The other ${many(b.again.of, "time")} that it failed: ${b.again.layers.map(x => `${x.n} in ${x.name.toLowerCase()}`).join(", ") || "it cannot be said"}.` : "";
+    return [make("div", "stack tight boxed", make("p", "row", make("span", b.sure ? "tag bad" : "tag wait", b.sure ? "Code shows it" : "To be confirmed"), make("b", "", b.name)), make("p", "", b.says), make("p", "", make("b", "", "What to change: "), `${b.fix}.`),
+        ...(b.points_to ? [make("p", "", make("b", "", "With other models: "), b.points_to)] : []),
+        ...(act.length ? [make("div", "row", ...act)] : []), ...(proof ? [make("p", "note", `To be sure: “${proof[0]}”, below. ${proof[1]}.`)] : [])),
+      ...(b.also.length ? [make("ul", "stack tight", ...b.also.map(x => make("li", "", make("b", "", `${x.sure ? "Also" : "Or"}: ${x.name.toLowerCase()}. `), x.says)))] : []),
+      make("ol", "path", ...b.steps.map(s => make("li", s.state, make("div", "", make("b", "", s.name), make("p", "note small", s.does)), make("div", "", make("span", mark(s)[1], mark(s)[0]), make("p", "", s.says))))),
+      ...(again ? [make("p", "", again)] : []),
+      ...(b.points_to ? [make("h3", "", "The same question with other models"), table(["Model", "Experiment", "This question", "Where it broke"], b.models.map(m => [m.model, link(String(m.experiment), address(`/experiments/${m.experiment}`)), make("span", m.passed ? "tag good" : "tag bad", m.passed ? "Passes" : "Does not pass"), m.broke ?? (m.passed ? "" : "Not known")]))] : []),
+      ...(b.kept ? [] : [make("p", "note", "The content that ran is no longer there, so this compares the reply with what customers get now.")])];
   }
 
   // ---- 1. What it answered
@@ -120,7 +141,7 @@ export async function show(box, desk, experiment, item) {
   function cause() {
     const all = [];
     if (data.can) {
-      const now = chosen ?? data.cause?.id, set = make("fieldset", "causes", make("legend", "only-read", "Where it broke"));
+      const now = chosen ?? data.cause?.id ?? data.proposed, set = make("fieldset", "causes", make("legend", "only-read", "Where it broke"));
       for (const c of data.causes) {
         const input = make("input"); input.type = "radio"; input.name = "cause"; input.value = c.id; input.checked = c.id === now;
         input.onchange = () => { chosen = c.id; const box = document.getElementById("cause").parentElement; box.replaceWith(section("cause", "Where do you think it broke?", ...cause())); main.querySelector(`input[value=${c.id}]`).focus(); };
@@ -133,7 +154,7 @@ export async function show(box, desk, experiment, item) {
       }
       all.push(set);
     } else all.push(make("p", "", data.cause ? `${data.cause.name}.${data.cause.why ? ` “${data.cause.why}”` : ""}` : "Nobody has said it yet."));
-    all.push(make("p", "note", "The system shows facts and gives no percentage of confidence about the cause. The cause is only proved if, when it is fixed, the question improves with the same repetitions."));
+    all.push(make("p", "note", "Code proposes the part above and gives no percentage of confidence about the cause: you decide. The cause is only proved if, when it is fixed, the question improves with the same repetitions."));
     if (data.opened_draft) all.push(make("p", "", "To correct it there is a draft: ", link(data.opened_draft.title, address(`/drafts/${data.opened_draft.id}`)), `, ${DRAFT[data.opened_draft.state]}.`));
     const act = [...(data.can && data.draft ? [data.draft.new ? link("Write a new piece", address("/drafts/new"), "button") : button("Create a draft", () => send("failure_draft", {}, "Opening the draft."))] : [])];
     if (data.can && data.has?.mine && data.state === "assigned") {

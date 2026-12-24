@@ -1,5 +1,5 @@
 """Finding where a failure broke. Code shows facts and repeats the question in other conditions; a person says what the cause is, and whoever can correct it gets it.
-Code opens the failures when a run ends (failures.py). Here nobody changes the content: that is done in a draft."""
+Code opens the failures when a run ends (failures.py) and works out in which part it broke (diagnosis.py). Here nobody changes the content: that is done in a draft."""
 import concurrent.futures
 import contextlib
 import dataclasses
@@ -7,6 +7,7 @@ import datetime
 import functools
 import types
 
+import diagnosis
 import evaluate
 import experiments
 import failures
@@ -22,7 +23,8 @@ from .content import EDITED, READER, in_market, may_change, number, one_of, rele
 from .errors import Changed, Mistake, NotAllowed
 
 LONGEST = 2000                # letters of a reason
-CAUSES = {"missing": "The answer is missing", "topic": "Another topic opened", "card": "The card is not clear", "country": "The country is not theirs", "assistant": "The assistant", "unknown": "I do not know yet"}
+CAUSES = {"missing": "The answer is missing", "topic": "Another topic opened", "card": "The card is not clear", "country": "The country is not theirs", "links": "The ontology: something is not linked", "rule": "A policy or a rule", "assistant": "The assistant", "unknown": "I do not know yet"}
+PROPOSED = {"signals": "rule", "escalation": "rule", "country": "country", "links": "links", "topic": "topic", "content": "card", "answer": "assistant", "action": "assistant", "policy": "rule", "language": "assistant"}      # the cause that goes with the part where code sees that it broke
 KIND = {"cases": "action", "conversations": "escalation"}      # of the piece that a test needs. A question needs an article or another piece with the answer
 CHECKS = ("topic", "card", "confirm")                          # those that ask the model
 ALONE = ("articles", "concepts", "actions", "policies")        # what is left of a topic with one card only: the card, the rules and the concepts
@@ -123,10 +125,13 @@ def _finds(f, staff, who, cause):
     if cause == "country":
         found = _best(staff, "sign_as_market", "markets", f.department, f.market, f.kind)
         return found, None if found else f"Nobody reviews the content of {markets[f.market]['name']}."
-    department = _of_topic(f) or f.department if cause == "topic" else f.department
+    if cause == "rule":
+        found = _best(staff, "sign_as_risk", "markets", f.department, f.market, "policy")
+        return found, None if found else "Nobody signs the policies."
+    department = _of_topic(f) or f.department if cause in ("topic", "links") else f.department
     if not department:
         return None, "This test does not say which piece has the answer, so no department has to bring it."
-    found = _best(staff, "sign_as_owner", "departments", department, f.market, "topic" if cause == "topic" else f.kind)
+    found = _best(staff, "sign_as_owner", "departments", department, f.market, "topic" if cause in ("topic", "links") else f.kind)
     return found, None if found else f"Nobody is the owner of {departments[department]['name']}."
 
 
@@ -287,9 +292,14 @@ def _piece(f, who):
     if cause not in ("missing", "topic", "card", "country"):
         return None
     kind, id = ("topic", f.topic) if cause == "topic" else (f.kind, f.first["card"])
-    documents, cards = drafts._cards(f.db, drafts.active(f.db, f.company))
     if not id:
         return {"new": True} if people.somewhere(who, "propose") else None
+    return _changes(f, who, kind, id)
+
+
+def _changes(f, who, kind, id):
+    """The piece, if this person may change it in a draft."""
+    documents, cards = drafts._cards(f.db, drafts.active(f.db, f.company))
     card = cards.get(kind, {}).get(id)
     return {"kind": kind, "card": id} if card and kind in EDITED and may_change(who, kind, card["_dep"], documents["company"]["markets"]) else None
 
@@ -306,6 +316,20 @@ def _engine(f):
         return {k: v for k, v in evaluate.provider(f.experiment["model"]).items() if k in ("model", "key", "ready")}
     except ValueError:      # an earlier name that no provider has
         return {"model": f.experiment["model"], "key": "", "ready": False}
+
+
+def _broke(f, who):
+    """In which part of the system it broke, as far as code can tell, whether the other times it broke in the same one, and the same question with other models."""
+    release, bad = diagnosis.Release(f.db, f.c), [r for r in f.results if r["outcome"] == "fail"]
+    found = [diagnosis.one(release, r, f.test and f.test["body"]) for r in bad]
+    if not found[0]:
+        return None
+    other = {k: sum(d is not None and d["layer"] == k for d in found[1:]) for k in diagnosis.LAYERS}
+    models = [{"model": x["model"], "experiment": x["experiment"], "passed": (r := x["results"][f.item])["outcome"] == "pass", "broke": (d := diagnosis.one(release, r, f.test["body"])) and d["name"]}
+              for x in diagnosis.with_models(f.db, f.experiment, [f.item])]
+    piece = found[0]["piece"]
+    return {**found[0], "again": {"of": len(found) - 1, "layers": [{"name": diagnosis.LAYERS[k][0], "n": n} for k, n in other.items() if n], "same": other[found[0]["layer"]]},
+            "models": models if len(models) > 1 else [], "points_to": diagnosis.points_to({m["model"]: m["passed"] for m in models}), "change": bool(piece and _changes(f, who, piece["kind"], piece["id"])), "kept": f.experiment["release"] is not None}
 
 
 def get(db, company, who, given):
@@ -329,10 +353,10 @@ def get(db, company, who, given):
                   "looks": f.test and _looks(f.test), "changed": bool(f.now and f.test and f.now["version"] != f.test["version"]), "card": _text_of(f), "lost": f.first["card"] if not f.card else None, "published": f.experiment["release"] is None},
         "checks": {k: {"why_not": _why_not(f, k), "last": _probe(f, k, going, names)} for k in ("text", *CHECKS)}, "times": setting(db, company, "tests.repeat_failure"), "each": _price(f), "engine": _engine(f), "busy": runs.busy(),
         "passed": _passed(f), "runs": _runs(f), "closed": closed and {"how": row["state"], "why": row["closed_why"], "at": row["closed"].isoformat(), "experiment": row["closed_by_experiment"]},
-        "done": _done(f, names)}
+        "done": _done(f, names), "broke": _broke(f, who)}
     if correct == "no":
         chosen = row["cause"] and {"id": row["cause"], "name": CAUSES[row["cause"]], "why": row["cause_why"], "notice": _stays(f, staff, who)}
-        result |= {"cause": chosen, "causes": [{"id": k, "name": v, "against": _against(f, k), "to": (_takes(f, staff, who, k)[0] or types.SimpleNamespace(name="Quality")).name} for k, v in CAUSES.items()],
+        result |= {"proposed": result["broke"] and PROPOSED.get(result["broke"]["layer"]), "cause": chosen, "causes": [{"id": k, "name": v, "against": _against(f, k), "to": (_takes(f, staff, who, k)[0] or types.SimpleNamespace(name="Quality")).name} for k, v in CAUSES.items()],
                    "draft": _piece(f, who) if not closed else None, "opened_draft": db.one("select id, title, state from draft where id = %s", row["draft"]) if row["draft"] else None}
     return result
 
@@ -471,9 +495,13 @@ def close(db, company, who, given):
 
 
 def draft(db, company, who, given):
-    """Opens a draft with the piece that the cause points to. What the failure is about goes with it."""
+    """Opens a draft with the piece that the cause points to or, with `seen`, the one where code sees that it broke. What the failure is about goes with it."""
     with _changing(db, company, who, given) as (c, f):
-        piece = _piece(f, who)
+        if given.get("seen") is True:
+            found = (_broke(f, who) or {}).get("piece")
+            piece = found and _changes(f, who, found["kind"], found["id"])
+        else:
+            piece = _piece(f, who)
         if not piece or "card" not in piece:
             raise NotAllowed("There is no piece here that you can change.")
         last = db.one("select coalesce(max(id), 0) as n from draft")["n"]
