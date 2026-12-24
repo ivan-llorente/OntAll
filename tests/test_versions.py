@@ -7,6 +7,7 @@ import time
 
 import pytest
 from test_drafts import BANK, FEE, PRICE, SHOP, TOPIC, Draft, own
+from test_signing import dated
 
 from assistant import loading, texts
 from assistant.db import as_jsonb
@@ -34,7 +35,7 @@ def desk(db, published, monkeypatch):
 
     def ask(name, /, who="marta", company=BANK, status=200, **given):
         who = who if company == BANK or who != "marta" else SHOPKEEPER
-        got, reply = api.answer(db, name if name.startswith(("review", "version", "history", "content")) else f"draft_{name}", who, json.dumps({"company": company, **given}))
+        got, reply = api.answer(db, name if name.startswith(("review", "version", "history", "content")) else f"draft_{name}", who, json.dumps({"company": company, **dated(db, name, given)}))
         assert got == status, reply
         return reply
     try:

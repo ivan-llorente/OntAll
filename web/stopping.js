@@ -10,6 +10,11 @@ const says = (texts, names, original) => make("dl", "facts", ...Object.entries(t
 
 /** What everybody has to know of a stop. `far`: from another page, so it has the name of the piece and a way to it */
 export function stopped(desk, s, far = false) {
+  if (s.expired) {     // nobody has stopped it: its review date has passed. "Still correct" or another version end it
+    const band = make("div", "notice bad stop-band", make("div", "stack tight", make("div", "row", make("span", "tag bad", s.kind === "policy" ? "Overdue" : "Not used now"), make("p", "", ...(far ? [make("b", "", s.name), ". "] : []), `${s.reason} ${s.kind === "policy" ? "Its condition is still checked, but the chat no longer gives its message" : "The chat does not use it"}${s.where ? ` ${s.where}` : ""}. Customers hear “${s.says}”, and are passed to ${s.department}.`)), make("p", "note", "It is used again when somebody says that it is still correct, or when another version is signed.")));
+    if (far) band.append(link("Open it", desk.address(path(s)), "button"));
+    return band;
+  }
   const what = far ? [make("b", "", s.name), ". "] : s.of ? [make("b", "", `Its topic, “${s.name}”. `)] : [];
   const line = make("p", "", ...what, `Stopped by ${s.by}, ${hour(s.at)}${s.where ? `, ${s.where}` : ""}. Customers are passed to ${s.department}.`);
   const notes = [s.over && "The time that was set has come. It does not come back by itself.", s.taken && `${s.taken.by} is looking at it.`, ...s.requests.map(r => `${r.by} has asked ${r.says}.`)].filter(Boolean);
@@ -124,6 +129,7 @@ function one(desk, s, data, again) {
     }).catch(e => list.replaceChildren(make("p", "wrong", e.message)));
     return boxed(make("h3", "", "Emergency restore"), make("p", "", "It is published at once in every country when somebody who is on call signs it, and it ends the stop. It does not go through the usual review."), list, field, make("div", "row", b, close()));
   }
+  if (s.expired) return stopped(desk, s);
   const inside = [];
   inside.push(make("p", "", "The chat says: ", make("q", "", s.says)));
   if (s.temporary) inside.push(make("p", "note", `A text of ${s.temporary.by} for some hours, signed by ${s.temporary.signed_by}. Until ${when(s.temporary.until)}.`));

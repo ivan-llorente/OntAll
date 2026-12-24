@@ -51,8 +51,9 @@ def _where(who, verb, piece, markets):
     return [m for m in markets if people.may(who, verb, piece["department"], m, piece["kind"])]
 
 
-def _active(db, company, kind=None, card=None):
-    rows = stops.active(db.all, company)
+def _active(db, company, kind=None, card=None, expired=False):
+    """What somebody has stopped. `expired`: also what is stopped because its review date has passed, which only ends with another date or another text (expiry.py)."""
+    rows = [r for r in stops.active(db.all, company) if expired or r["by"] != stops.EXPIRED]
     return [r for r in rows if kind is None or (r["kind"], r["card"]) == (kind, card)]
 
 
@@ -124,7 +125,7 @@ def now(db, company, who, given):
     reason = drafts.clean(reason[:LONG], one_line=False) if isinstance(reason, str) else None
     with db.tx() as t:
         t.execute("select pg_advisory_xact_lock(7264, hashtext(%s))", (f"{company} {piece['kind']} {piece['id']}",))      # two people who press at once take turns
-        there = t.execute("select * from stop where company = %s and kind = %s and card = %s and ended_at is null order by id", (company, piece["kind"], piece["id"])).fetchall()
+        there = t.execute("select * from stop where company = %s and kind = %s and card = %s and by <> %s and ended_at is null order by id", (company, piece["kind"], piece["id"], stops.EXPIRED)).fetchall()
         left = [m for m in piece["markets"] if m in asked and not any(m in s["markets"] for s in there)]
         if not left:
             raise Changed(f"{drafts._names(db, company).get(there[0]['by'], there[0]['by'])} has already stopped it there.")
@@ -185,7 +186,7 @@ class _View:
                 "texts": r["body"].get("texts"), "missing": r["body"].get("missing") or [], "mine": r["asked_by"] == self.who.id, "can": self.who.id in who, "signers": ["You" if p == self.who.id else self.name(p) for p in who]}
 
     def stop(self, s, requests):
-        own, who = s["temporary"], self.who
+        own, who, expired = s["temporary"], self.who, s["by"] == stops.EXPIRED
         dep = self.c.cards["department"].get(s["department"], {}).get("name", s["department"])
         now = own and datetime.datetime.fromisoformat(own["until"]) > self.at
         waits = [r for r in requests if r["stop"] == s["id"]]
@@ -193,7 +194,7 @@ class _View:
                 "until": s["until"] and s["until"].isoformat(), "over": bool(s["until"] and s["until"] <= self.at), "taken": s["taken_by"] and {"by": self.name(s["taken_by"]), "at": s["taken_at"].isoformat()},
                 "says": own["texts"][self.c.model["knowledge_language"]] if now else _says(self.c, s["text_key"] if s["text_key"] in self.c.languages["approved_texts"] else "handover", s["department"])[self.c.model["knowledge_language"]],
                 "temporary": now and {"by": self.name(own["by"]), "signed_by": self.name(own["signed_by"]), "until": own["until"]}, "requests": [self.request(s, r) for r in waits],
-                "can": {"reason": self.may(who, "stop", s), "take": not s["taken_by"] and self.may(who, "resume", s), **{what: self.asks(who, s, what) and not any(r["what"] == what for r in waits) for what in ASKED}}}
+                "expired": expired, "can": {} if expired else {"reason": self.may(who, "stop", s), "take": not s["taken_by"] and self.may(who, "resume", s), **{what: self.asks(who, s, what) and not any(r["what"] == what for r in waits) for what in ASKED}}}
 
 
 def _requests(db, company):
@@ -203,14 +204,14 @@ def _requests(db, company):
 def list_(db, company, who, given):
     """What is stopped now: all of it, or only what stops one piece, which may be its topic. `can`: where this person can stop it."""
     people.need(who, "read")
-    page, rows, piece = _View(db, company, who), _active(db, company), None
+    page, rows, piece = _View(db, company, who), _active(db, company, expired=True), None
     if given.get("kind") is not None:
         piece = _piece(page.c, given)
         row = card_of(page.c, "article", piece["id"]) if piece["kind"] == "article" else None
         topic = row and row["topic"]
         rows = [s for s in rows if (s["kind"], s["card"]) in ((piece["kind"], piece["id"]), ("topic", topic))]
     waits = _requests(db, company) if rows else []
-    can = [m for m in _where(who, "stop", piece, piece["markets"]) if not any(m in s["markets"] for s in rows if s["kind"] == piece["kind"])] if piece else []
+    can = [m for m in _where(who, "stop", piece, piece["markets"]) if not any(m in s["markets"] for s in rows if s["kind"] == piece["kind"] and s["by"] != stops.EXPIRED)] if piece else []
     return {"stops": [page.stop(s, waits) for s in rows], "can": can, "countries": {m: x["name"] for m, x in page.c.info["markets"].items()}, "languages": page.c.languages["languages"], "original": page.c.model["knowledge_language"]}
 
 
@@ -223,6 +224,8 @@ def _locked(c, company, given):
         raise Mistake("There is no such stop.", "stop")
     if s["ended_at"]:
         raise Changed(OVER)
+    if s["by"] == stops.EXPIRED:
+        raise Mistake("Its review date has passed. Say that it is still correct, with another date, or change it.", "stop")
     return s
 
 
@@ -532,7 +535,7 @@ def seen(db, company, who, given):
 
 def history(db, company, kind, id):
     """All the stops of a piece, for whoever controls."""
-    names = drafts._names(db, company)
+    names = {**drafts._names(db, company), stops.EXPIRED: "Its review date had passed"}
     asked = db.all("select r.* from stop_request r join stop s on s.id = r.stop where s.company = %s and s.kind = %s and s.card = %s order by r.id", company, kind, id)
     return [{"by": names.get(s["by"], s["by"]), "at": s["at"], "countries": s["markets"], "reason": s["reason"], "until": s["until"], "ended_at": s["ended_at"], "ended_by": [names.get(p, p) for p in s["ended_by"] or []], "solved_by_release": s["solved_by_release"],
              "requests": [{"what": r["what"], "asked_by": names.get(r["asked_by"], r["asked_by"]), "at": r["at"], "reason": r["reason"], "decision": r["decision"], "decided_by": names.get(r["decided_by"], r["decided_by"]), "decided_at": r["decided_at"], "note": r["note"], **r["body"]}

@@ -14,7 +14,7 @@ NAME = "Words and fixed texts"
 LONGEST_WORD, MOST_WORDS, LONGEST_TEXT = 60, 30, 1000      # letters of a word, words of a concept in a language, letters of a text
 APPROVED = {     # those that the program asks for by name. The rest belong to a rule that passes the case to a person
     "confirm": "Before an action that has no card of its own, to ask whether to go ahead", "verify": "When the identity has to be checked before an action", "handover": "When the conversation passes to a person",
-    "offer_person": "When a rule offers a person"}
+    "offer_person": "When a rule offers a person", "expired": "When it would have to tell something that nobody has reviewed in time, and it passes to a person"}
 PAGE = {     # where each group of the texts of the customer's page is seen
     "The heading of the customer's page and what is always there": "language_name hello assistant you contract write send writing failed language my_language close",
     "The customer's page, when somebody asks for a person": "person ask_person which_team not_sure already hours all_day theft theft_ask yes_now not_now",

@@ -1,9 +1,10 @@
 """What is signed for a day and has to wait for it. It is published when that day begins in the time zone of the company, in all its countries at once.
+What had to be reviewed before today expires then too (desk/expiry.py).
 Somebody has to look at the clock, and here it is the server: when it starts, and every five minutes while it is open."""
 import threading
 import traceback
 
-from . import drafts, people, publishing, signing, suggestions
+from . import drafts, expiry, people, publishing, signing, suggestions
 from .errors import Mistake
 
 EVERY = 300      # seconds
@@ -41,10 +42,11 @@ def begin(db, stop=None):
 
     def go():
         while True:
-            try:
-                due(db)
-            except Exception:      # the database may be down for a moment
-                traceback.print_exc()
+            for work in (due, expiry.due):
+                try:
+                    work(db)
+                except Exception:      # the database may be down for a moment
+                    traceback.print_exc()
             if stop.wait(EVERY):
                 return
     threading.Thread(target=go, daemon=True, name="scheduled").start()

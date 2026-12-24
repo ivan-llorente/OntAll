@@ -4,6 +4,7 @@ import json
 import re
 
 import pytest
+from test_signing import dated
 
 from assistant import guard, loading, tracing
 from assistant.chat import start
@@ -28,7 +29,7 @@ def ask(db, published, monkeypatch):
     last = {t: db.one(f"select coalesce(max(id), 0) as n from {t}")["n"] for t in ("draft", "rule_sound")}
 
     def call(name, who="birgit", status=200, company=BANK, **given):
-        got, reply = api.answer(db, name, who, json.dumps({"company": company, **given}))
+        got, reply = api.answer(db, name, who, json.dumps({"company": company, **dated(db, name, given)}))
         assert got == status, reply
         return reply
     yield call

@@ -17,8 +17,21 @@ from assistant.knowledge import Company
 from assistant.loading import check
 from assistant.settings import setting
 from assistant.systems import Systems
-from desk import api, drafts, evidence, full_check, people, replaying, risk, signing, testing
+from desk import api, drafts, evidence, expiry, full_check, people, replaying, risk, signing, testing
 
+
+def dates(db, draft):
+    """The review dates without which a draft cannot be approved, as the page proposes them."""
+    row = db.one("select * from draft where id = %s", draft) if type(draft) is int else None
+    if not row or row["state"] != "in_review":
+        return {}
+    found = expiry.asked(db, row, signing._now(db, row))["pieces"]
+    return {f"{x['kind']}/{x['card']}": there for x in found if (there := {p["market"]: p["proposed"] for p in x["places"] if p["needed"]})}
+
+
+def dated(db, name, given):
+    """What the page sends, with those dates if it approves something. The dates themselves are in test_expiry.py."""
+    return {"review_by": dates(db, given["draft"]), **given} if name == "review_decide" and given.get("decision") == "approve" else given
 
 
 @pytest.fixture
@@ -32,7 +45,7 @@ def desk(db, published, monkeypatch):
     permissions = db.all("select id, until_date, from_date from permission")
 
     def ask(name, /, who="marta", company=BANK, status=200, **given):
-        got, reply = api.answer(db, name if name.startswith(("review", "inbox")) else f"draft_{name}", who, json.dumps({"company": company, **given}))
+        got, reply = api.answer(db, name if name.startswith(("review", "inbox")) else f"draft_{name}", who, json.dumps({"company": company, **dated(db, name, given)}))
         assert got == status, reply
         return reply
     yield ask
@@ -411,7 +424,7 @@ def test_an_earlier_approval_does_not_count_for_a_new_request(db, desk):
 def test_two_people_at_once_publish_once(db, desk):
     db.run("insert into permission (company, person, key, departments, given_by) values (%s, 'alba', 'owner', '{accounts}', 'tests')", BANK)
     draft, before = sent(desk), db.one("select count(*) as n from release")["n"]
-    given = json.dumps({"company": BANK, "draft": draft.id, "revision": 1, "decision": "approve"})
+    given = json.dumps({"company": BANK, "draft": draft.id, "revision": 1, "decision": "approve", "review_by": dates(db, draft.id)})
     with concurrent.futures.ThreadPoolExecutor(2) as pool:
         replies = list(pool.map(lambda who: api.answer(db, "review_decide", who, given), ["luis", "alba"]))
     assert sorted(r[0] for r in replies) == [200, 409] and db.one("select count(*) as n from release")["n"] == before + 1

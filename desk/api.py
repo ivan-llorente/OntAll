@@ -5,7 +5,7 @@ import traceback
 
 from assistant import loading
 
-from . import autonomy, cases, clashes, complaints, content, conversations, correcting, drafts, excepting, extracting, failing, finding, full_check, inbox, people, policies, proposing, publishing, quality, reorganising, replying, second, settings, settling, shift, signing, sources, stopping, suggestions, testing, updating, variants, versions, words
+from . import autonomy, cases, clashes, complaints, content, conversations, correcting, drafts, excepting, expiry, extracting, failing, finding, full_check, inbox, people, policies, proposing, publishing, quality, reorganising, replying, second, settings, settling, shift, signing, sources, stopping, suggestions, testing, updating, variants, versions, words
 from .errors import Changed, Mistake, NotAllowed
 
 # The pages of the web: the name of each one, which is also its address, and the permissions that open it: any of them, in any place.
@@ -100,7 +100,7 @@ def home(db, company, who, given):
                         else titles.get(r["about_id"]) if r["about_kind"] == "draft" else loaded.get(r["about_id"]) if r["about_kind"] == "source" else suggested.get(r["about_id"]) if r["about_kind"] == "suggestion" else f"case {r['about_id'][:6].upper()}" if r["about_kind"] == "case" else f"{r['about_kind']} {r['about_id']}"} for r in rows]}
 
 
-CALLS = {"me": me, "screen": screen, "home": home, **autonomy.CALLS, **cases.CALLS, **complaints.CALLS, **excepting.CALLS, **shift.CALLS, **second.CALLS, **replying.CALLS, **content.CALLS, **conversations.CALLS, **drafts.CALLS, **finding.CALLS, **failing.CALLS, **correcting.CALLS, **testing.CALLS, **full_check.CALLS, **policies.CALLS, **proposing.CALLS, **reorganising.CALLS, **signing.CALLS, **publishing.CALLS, **quality.CALLS, **inbox.CALLS, **sources.CALLS, **extracting.CALLS, **clashes.CALLS, **updating.CALLS, **settings.CALLS, **settling.CALLS, **stopping.CALLS, **suggestions.CALLS, **variants.CALLS, **versions.CALLS, **words.CALLS}
+CALLS = {"me": me, "screen": screen, "home": home, **autonomy.CALLS, **cases.CALLS, **complaints.CALLS, **excepting.CALLS, **expiry.CALLS, **shift.CALLS, **second.CALLS, **replying.CALLS, **content.CALLS, **conversations.CALLS, **drafts.CALLS, **finding.CALLS, **failing.CALLS, **correcting.CALLS, **testing.CALLS, **full_check.CALLS, **policies.CALLS, **proposing.CALLS, **reorganising.CALLS, **signing.CALLS, **publishing.CALLS, **quality.CALLS, **inbox.CALLS, **sources.CALLS, **extracting.CALLS, **clashes.CALLS, **updating.CALLS, **settings.CALLS, **settling.CALLS, **stopping.CALLS, **suggestions.CALLS, **variants.CALLS, **versions.CALLS, **words.CALLS}
 WITHOUT_PERSON = {"companies", "sign_in"}     # to pick a company, and then who you are in it
 OPTIONAL = {"screen"}     # some pages are open to whoever has not said who they are
 

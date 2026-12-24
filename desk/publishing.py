@@ -7,7 +7,7 @@ import items
 from assistant import hours, loading, texts
 from assistant.loading import FOLDER, check
 
-from . import drafts, languages, people, risk, signing, stopping
+from . import drafts, expiry, languages, people, risk, signing, stopping
 from .content import text
 from .errors import Mistake
 
@@ -87,9 +87,11 @@ def publish(c, db, who, all_):
         drafts.end_request(c, draft["id"], who, "published")
         drafts._clear(c, draft["id"], release)      # those that were built to test it
         people.note(c, company, who, "published a change", "draft", draft["id"], {"release": release, "parent": base, "request": request["id"], "signed by": signers, **({"with": [d["id"] for d, *_ in all_ if d is not draft]} if len(all_) > 1 else {})})
+        expiry.signed(c, company, draft, request, signers)
         for p, keys, _ in told(db, draft, mine, documents, cards, signers):
             c.execute("insert into change_told (draft, person, keys) values (%s, %s, %s)", (draft["id"], p.id, keys))
     stopping.solved(c, company, who, [(request, signers) for _, request, signers in all_], release)
+    expiry.settle(c, db, company, documents, cards, who, list(dict.fromkeys(p for *_, signers in all_ for p in signers)), release)
     for draft, request, _ in reversed(all_):      # which countries have decided with this, and who: first the drafts of the countries
         for (kind, id), e in drafts._edits(db, draft["id"]).items():
             c.execute("""update variant_review set draft = %s, by = %s where publication = (select max(id) from publication where company = %s) and state = 'decided' and draft is null and kind = %s and card = %s and market = any(%s)""",

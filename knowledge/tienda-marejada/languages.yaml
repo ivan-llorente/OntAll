@@ -13,6 +13,7 @@ approved_texts:
   automatic: {en: "Automatic translation", es: "Traducción automática", pt: "Tradução automática"}
   confirm: {en: "Please confirm: {action}. Shall I go ahead?", es: "Confírmalo, por favor: {action}. ¿Lo hago?", pt: "Confirme, por favor: {action}. Posso avançar?"}
   handover: {en: "I'm passing you to {department}. They already have what you told me.", es: "Te paso con {department}. Ya tienen lo que me has contado.", pt: "Vou passar para {department}. Já têm o que me contou."}
+  expired: {en: "I cannot confirm this now. I am passing you to somebody who can.", es: "Ahora no puedo confirmarlo. Te paso con alguien que sí puede.", pt: "Neste momento não posso confirmar isto. Vou passar para alguém que pode."}
 
 # Countries, as the customer's page names them. Drafted by an AI, not reviewed by native speakers.
 markets:

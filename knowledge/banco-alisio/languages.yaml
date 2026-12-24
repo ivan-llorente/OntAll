@@ -62,6 +62,16 @@ approved_texts:
     gl: "Pásote con {department}. Xa teñen o que me contaches, non terás que repetilo."
     eu: "{department} taldearekin jarriko zaitut. Badute kontatu didazuna, ez duzu errepikatu beharko."
     pt: "Vou passar para {department}. Já têm o que me contou, não terá de repetir."
+  expired:      # a piece that states a price, a deadline or a requirement, and whose review date has passed
+    en: "I cannot confirm this now. I am passing you to somebody who can."
+    de: "Das kann ich im Moment nicht bestätigen. Ich verbinde Sie mit jemandem, der es kann."
+    fr: "Je ne peux pas vous le confirmer pour le moment. Je vous transfère à quelqu'un qui le peut."
+    it: "In questo momento non posso confermarlo. Ti passo a qualcuno che può farlo."
+    es: "Ahora no puedo confirmarlo. Te paso con alguien que sí puede."
+    ca: "Ara no ho puc confirmar. Et passo amb algú que sí que pot."
+    gl: "Agora non podo confirmalo. Pásote con alguén que si pode."
+    eu: "Orain ezin dut hori baieztatu. Hori egin dezakeen norbaitekin jarriko zaitut."
+    pt: "Neste momento não posso confirmar isto. Vou passar para alguém que pode."
   offer_person:
     en: "If you prefer, I can pass you to a person."
     de: "Wenn Sie möchten, verbinde ich Sie mit einer Person."

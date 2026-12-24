@@ -99,6 +99,8 @@ def decide(company, state, session, action, target, parameters, confirmed):
     with_the_rest(company.model, state, case, action, steps)
     if rule in company.cards["policy"]:
         say = company.group(session.market, session.assistant, "policy")[rule]["if_fails"]
+        if not session.agent and (stop := stops.of(company.stops, "policy", rule, session.market)):      # its review date has passed: it is still met or not, but what it says is not told
+            return {"result": result, "rule": rule, "say": stops.NOT_SURE, "department": stop["department"], "steps": steps, "stop": stop}
     elif result == "needs_data":
         say = f"Nothing is done yet. Ask the customer for this and nothing else: {rule.replace('_', ' ')}."
     elif rule == "stopped":
@@ -243,7 +245,7 @@ class Gate(HookProvider):
         if d["department"]:
             reason = "policy" if d["rule"] in self.company.cards["policy"] else d["rule"] if d["rule"] in ("not_in_market", "stopped", "not_available") else "reserved_action"
             attempt = {"action": action["id"], "result": d["result"], "rule": d["rule"]}
-            self.hand_over(d["department"], reason, str(given.get("case_in_english") or ""), attempt, target, [d["say"]], stop=state.get("stop"))
+            self.hand_over(d["department"], reason, str(given.get("case_in_english") or ""), attempt, target, [d["say"]], stop=d.get("stop") or state.get("stop"))
             if d["rule"] == "autonomy" and state["autonomy"]["state"] == "shadow":
                 self.systems.propose(self.session, action, target, parameters)
         self.denied = self.denied or d["result"] == "denied" and not d["department"] and d["rule"] not in ("escalated", *OWN)
@@ -337,10 +339,10 @@ class Gate(HookProvider):
                 self.ended("unknown", words.fixed("still_checking"))
             elif d is CHANGED:
                 self.ended("none", " ".join(x for x in (words.fixed("not_done"), changes.is_now(words, action, read, seen)) if x))
-            elif d["rule"] in WITHDRAWN and d["department"]:      # somebody has stopped it, or taken it from the chat, since the gate let it through
+            elif (d["rule"] in WITHDRAWN or d.get("stop")) and d["department"]:      # somebody has stopped it, or taken it from the chat, since the gate let it through
                 self.ended("none", words.fixed("not_done") if asked else "")
-                reason, why = {"stopped": ("stopped", "it was stopped"), "not_available": ("not_available", "it was turned off in the country"), "autonomy": ("reserved_action", "it became something that a person does")}[d["rule"]]
-                self.hand_over(d["department"], reason, f"{action['name']}, and {why} before it was done.", {"action": action["id"], "result": d["result"], "rule": d["rule"]}, target, [d["say"]], stop=stopped["stop"])
+                reason, why = {"stopped": ("stopped", "it was stopped"), "not_available": ("not_available", "it was turned off in the country"), "autonomy": ("reserved_action", "it became something that a person does")}.get(d["rule"], ("policy", "a policy did not let it"))
+                self.hand_over(d["department"], reason, f"{action['name']}, and {why} before it was done.", {"action": action["id"], "result": d["result"], "rule": d["rule"]}, target, [d["say"]], stop=d.get("stop") or stopped["stop"])
                 return {"done": False, "decision": d["result"], "tell_the_customer": d["say"], "passed_to": d["department"], **self.already()}
             return {"done": False, "decision": d["result"], "tell_the_customer": d["say"], **(self.already() if d in (STILL, CHANGED) else {})}
         self.tell(r["state"], action=action["id"], target=target)
@@ -360,7 +362,7 @@ class Gate(HookProvider):
     def hand_over(self, department, reason, summary, attempt=None, target=None, said=(), escalation=None, stop=None):
         """`stop`: what is stopped and brings them here. The customer hears its text, which says that they are being passed, so it does not wait for a button."""
         if stop:
-            reason, summary = "stopped", f"The {stop['kind']} {stop['card']} is stopped, so the chat could not go on with it. {summary}".strip()
+            reason, summary = "stopped", f"The {stop['kind']} {stop['card']} {'had to be reviewed and nobody has done it' if stop['by'] == stops.EXPIRED else 'is stopped'}, so the chat could not go on with it. {summary}".strip()
             if text := self.of_stop(stop, department):
                 self.notices += [x for x in text if x not in self.notices]
         if self.session.kind == "representative" and reason in ("no_answer", "customer_asks"):

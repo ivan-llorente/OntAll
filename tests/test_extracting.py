@@ -2,6 +2,7 @@
 import json
 
 import pytest
+from test_signing import dated
 from scripted import Scripted
 from test_finding import key, until  # noqa: F401
 
@@ -73,7 +74,7 @@ def desk(db, published, key, says):  # noqa: F811
         people.seed(db, company)
 
     def ask(name, /, who="marta", company=BANK, status=200, **given):
-        got, reply = api.answer(db, name, who, json.dumps({"company": company, **given}))
+        got, reply = api.answer(db, name, who, json.dumps({"company": company, **dated(db, name, given)}))
         assert got == status, reply
         return reply
     yield ask

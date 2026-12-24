@@ -1,4 +1,4 @@
-"""What somebody has stopped: a piece whose answer the customer's assistant must not get any more, or an action that must not run.
+"""What is stopped: a piece whose answer the customer's assistant must not get any more, because somebody has stopped it or its review date has passed, or an action that must not run.
 A stop is not in the release. It is looked up in every turn, so it also reaches the conversations that were already open."""
 import datetime
 import json
@@ -8,9 +8,12 @@ from .knowledge import ONE, Company, as_json, check
 
 GONE = "This answer is withdrawn. Do not answer it from anything else: use pass_to_team."
 AGENTS = "Stopped: do not use it with customers"
+EXPIRED = "expired"      # who stops something when its review date passes, and the approved text that customers hear then
+PASSED = "Its review date has passed: check it before you use it with customers"
+NOT_SURE = "What the company says about this has to be checked first, so it is not explained now."
 AGAIN = "This was withdrawn for a while and it can be used again. Open the topic again before you answer."
 SAID = "What was said here rested on an answer that is withdrawn. Do not repeat it."
-HELD = {"article": "answer", "product": "description", "reason": "say"}      # the pieces that a topic brings, and what tells that one is whole
+HELD = {"article": "answer", "product": "description", "service": "description", "reason": "say", "policy": "rule"}      # the pieces that a topic brings, and what tells that one is whole
 KEPT = ("questions", "name")      # what is left of a stopped one, so that nobody fills the gap with a neighbour
 
 
@@ -18,6 +21,11 @@ def active(run, company):
     """The stops of a company that count now, with the texts prepared for them, as they are published now. `run`: what takes a statement and gives its rows."""
     return run("""select s.*, l.body->'approved_texts'->s.text_key as texts from stop s left join release r on r.company = s.company and r.active
                   left join document l on l.release = r.id and l.name = 'languages' where s.company = %s and s.ended_at is null order by s.id""", company)
+
+
+def notice(stop):
+    """What a human agent reads next to it."""
+    return PASSED if stop["by"] == EXPIRED else AGENTS
 
 
 def of(rows, kind, id, market):
@@ -91,11 +99,11 @@ class Stopped(Company):
             for id, piece in (found.get(check.PLURAL[kind]) or {}).items():
                 stop = self.stop_of(kind, id, topic, market)
                 if stop and tells:
-                    piece = {**piece, "notice": AGENTS}
+                    piece = {**piece, "notice": notice(stop)}
                 elif stop:
                     now += [id] if whole in piece else []
                     piece = {**{k: piece[k] for k in KEPT if k in piece}, "notice": GONE}
-                elif piece.get("notice") == AGENTS:
+                elif piece.get("notice") in (AGENTS, PASSED):
                     piece = {k: v for k, v in piece.items() if k != "notice"}
                 elif piece.get("notice") == GONE:
                     piece = {**piece, "notice": AGAIN}
@@ -110,10 +118,10 @@ class Stopped(Company):
         for kind, group in things.items():
             result[kind] = {}
             for key, thing in group.items():
-                code = next((v for f, v in thing.items() if f != "explanation" and isinstance(v, str) and of(self.stops, "reason", v, market)), None)
+                code, stop = next(((v, stop) for f, v in thing.items() if f != "explanation" and isinstance(v, str) and (stop := of(self.stops, "reason", v, market))), (None, None))
                 if "explanation" in thing and code:
                     now += [code] if not tells and thing["explanation"] != GONE else []
-                    thing = {**thing, "explanation_notice": AGENTS} if tells else {**thing, "explanation": GONE}
+                    thing = {**thing, "explanation_notice": notice(stop)} if tells else {**thing, "explanation": GONE}
                 elif thing.get("explanation") == GONE:
                     thing = {**thing, "explanation": AGAIN}
                 result[kind][key] = {k: v for k, v in thing.items() if k != "explanation_notice" or code}

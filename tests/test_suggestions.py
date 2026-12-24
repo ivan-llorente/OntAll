@@ -7,7 +7,7 @@ import time
 
 import pytest
 from test_drafts import BANK, FEE, PRICE, SHOP, Draft, own
-from test_signing import decide, send, sent
+from test_signing import dated, decide, send, sent
 
 from assistant import agents, loading
 from desk import api, drafts, evidence, full_check, suggesting, suggestions, testing
@@ -30,7 +30,7 @@ def desk(db, published, monkeypatch):
     aside, twins = db.all("select id, state, reason, by, at from suggestion where state <> 'open'"), db.all("select company, article_a, article_b from twin")
 
     def ask(name, /, who="marta", company=BANK, status=200, **given):
-        got, reply = api.answer(db, name if name.startswith(("review", "suggestion", "topic", "twin")) else f"draft_{name}", who, json.dumps({"company": company, **given}))
+        got, reply = api.answer(db, name if name.startswith(("review", "suggestion", "topic", "twin")) else f"draft_{name}", who, json.dumps({"company": company, **dated(db, name, given)}))
         assert got == status, reply
         return reply
     yield ask

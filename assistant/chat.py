@@ -535,7 +535,7 @@ class Conversation:
         if self.session.agent:
             company, s = self.gate.company, self.session
             stop = self.gate.met or company.met(s.market, s.assistant, s.looked)
-            return {**result, "verification": s.verification, "trace": trace, "stopped": stop and {"kind": stop["kind"], "id": stop["card"], "says": stops.AGENTS}}
+            return {**result, "verification": s.verification, "trace": trace, "stopped": stop and {"kind": stop["kind"], "id": stop["card"], "says": stops.notice(stop)}}
         about = {"used": used, "looked": looked, "language": self.session.language, "market": self.session.market}       # kept with the reply, so that a report about it says what it rested on
         message = self.systems.log(self.key, {"kind": "reply", "first": first, "results": results, "reply": reply, "notices": notices, "question": result["question"] and result["question"]["kind"], **about})
         question, own = result["question"], (self.gate.company.languages.get("interface_texts") or {}).get("on_behalf", {}).values()
