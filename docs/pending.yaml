@@ -1,98 +1,11 @@
 # What still has no documentation. It only gets shorter: what is new is documented with the change that brings it, never written here.
 # The features of each page of the web are what its documentation has to explain. Whoever writes the page takes it out of here.
-pages:
-  guides/install:
-    title: Install it
-  guides/update:
-    title: Update it
-  guides/migrate:
-    title: Migrate the database
-  guides/back-up-restore:
-    title: Back up and restore
-  guides/job-failed:
-    title: When work in the background fails
-  guides/real-model:
-    title: Use a real model
-  guides/publish-and-go-back:
-    title: Publish and go back from the terminal
-  guides/debug-a-conversation:
-    title: Look into a conversation
-  guides/company:
-    title: Add a company
-  guides/card-kind:
-    title: Add a kind of piece
-  guides/action:
-    title: Add an action
-  guides/setting:
-    title: Add a setting
-  guides/page:
-    title: Add a page
-  guides/language:
-    title: Add a language
-  guides/country:
-    title: Add a country
-  guides/migration:
-    title: Add a migration
-  guides/real-system:
-    title: Connect a real system
-  reference/pages:
-    title: Pages and who opens them
-  reference/calls:
-    title: Calls to the server
-  reference/tables:
-    title: Tables
-  reference/settings:
-    title: Settings
-  reference/permissions:
-    title: Permissions
-  reference/kinds:
-    title: Kinds of piece
-  reference/commands:
-    title: Commands
-  reference/variables:
-    title: Environment variables
-  reference/simulated-systems:
-    title: Simulated systems
-  reference/tests:
-    title: Tests of the program
-  reference/modules:
-    title: Modules
-calls:
-- desk/review_history
+pages: {}
+calls: []
 settings: []
 permissions: []
 tables: []
 kinds: []
-commands:
-- ingest.py --again
-- ingest.py --as
-- ingest.py --check
-- ingest.py --source
-- ingest.py --topic
-- load.py
-- load.py --delete
-- load.py --draft
-- load.py --export
-- load.py --list
-- load.py --note
-- load.py --replace
-- load.py --reserved
-- load.py --sources
-- load.py --use
-- measure.py
-- measure.py --conversations
-- migrate.py
-- migrate.py --list
-- server.py
-variables:
-- ANTHROPIC_API_KEY
-- AWS_BEARER_TOKEN_BEDROCK
-- GEMINI_API_KEY
-- MISTRAL_API_KEY
-- MODEL_ID
-- MODEL_KEY
-- MODEL_PROVIDER
-- MODEL_URL
-- OLLAMA_CONTEXT_LENGTH
-- OPENAI_API_KEY
+commands: []
+variables: []
 jobs: []

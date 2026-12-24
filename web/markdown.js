@@ -40,7 +40,10 @@ export function render(text, path, to) {
       result.push(make("div", "table", make("table", "", make("thead", "", row("th", head)), make("tbody", "", ...rows.map(r => row("td", r))))));
     }
     else if (line.startsWith("- ")) result.push(make("ul", "", ...take(x => x.startsWith("- ")).map(x => make("li", "", ...inside(x.slice(2))))));
-    else if (/^\d+\. /.test(line)) result.push(make("ol", "", ...take(x => /^\d+\. /.test(x)).map(x => make("li", "", ...inside(x.replace(/^\d+\. /, ""))))));
+    else if (/^\d+\. /.test(line)) {
+      const list = make("ol", "", ...take(x => /^\d+\. /.test(x)).map(x => make("li", "", ...inside(x.replace(/^\d+\. /, "")))));
+      list.start = parseInt(line); result.push(list);      // the steps go on after a block of code
+    }
     else if (line.startsWith("> ")) result.push(make("blockquote", "quote", ...inside(take(x => x.startsWith("> ")).map(x => x.slice(2)).join(" "))));
     else result.push(make("p", "", ...inside(take(x => x.trim() && !/^(#|```|\||- |\d+\. |> )/.test(x)).join(" "))));
   }

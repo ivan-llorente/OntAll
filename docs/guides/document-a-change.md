@@ -2,9 +2,9 @@
 title: Document a change
 summary: What to write when a screen, a feature or a rule changes, and how to check that nothing is missing.
 also: [definition of done, contribute, docs, pull request, write documentation]
-code: [docs.py, web/markdown.js, web/how-it-works.js, .github/workflows/tests.yml, .github/pull_request_template.md]
+code: [docs.py, reference.py, web/markdown.js, web/how-it-works.js, .github/workflows/tests.yml, .github/pull_request_template.md]
 tests: [tests/test_docs.py]
-commands: [docs.py, docs.py --affected]
+commands: [docs.py, docs.py --affected, docs.py --write]
 variables: [PULL_REQUEST]
 ---
 ## In short
@@ -23,8 +23,17 @@ If the change alters nothing that a page explains, write in the pull request a l
 2. Read those pages again, and correct what is not true any more.
 3. If you add a screen, copy the headings of another one, such as [Inbox](../screens/inbox.md). Each kind of page has its own headings, always in the same order.
 4. Say in the header of the page what it covers: `pages`, `calls`, `settings`, `permissions`, `tables`, `kinds`, `commands`, `variables` or `jobs`.
-5. Add a new page to `docs/contents.yaml`, and to `docs/README.md`.
-6. Check it: `uv run python docs.py`.
+5. Add a new page to `docs/contents.yaml`.
+6. Write again what is made by itself: `uv run python docs.py --write`.
+7. Check it: `uv run python docs.py`.
+
+### What is made by itself
+
+Nobody writes `docs/README.md`, nor what comes after **The list** in the pages of the reference. They come from the pages and from the code.
+
+- What a list says of something is its comment in the code, so a good comment is enough.
+- If it has no place for a comment, write a sentence in `docs/reference/words.yaml`.
+- If something has neither, the test fails and says which.
 
 ### How to write
 
