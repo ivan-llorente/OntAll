@@ -7,7 +7,7 @@ export type Place = { id: string; name: string; across: boolean; people: { id: s
 export type Me = { name: string; role: string; menu: Group[] } & Record<string, unknown>;
 export type More = Record<string, string | number | null | undefined>;
 export type Model = { provider: string; model: string; ready: boolean; key: string };
-export type Call = <T = any>(name: string, body?: Record<string, unknown>) => Promise<T>;      // what Python answers has no types yet
+export type Call = <T = any>(name: string, body?: object) => Promise<T>;      // what Python answers has no types yet
 
 export type Desk = {
   company: string; companyName: string; me: Me | null; menu: Group[];

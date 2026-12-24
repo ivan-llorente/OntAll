@@ -16,7 +16,7 @@ const open = async (page: Page, path: string) => { await page.goto(path); await 
 const ready = async (page: Page) => { await expect(page.locator("#f-main:not([aria-busy]) h1")).toBeVisible(); };
 const ask = async (request: APIRequestContext, name: string, person?: string) => (await request.post(`/api/desk/${name}`, { data: { company: COMPANY }, headers: person ? { "X-Person": person } : {} })).json();
 
-const IN_REACT = ["history", "settings", "shift", "signatures"];
+const IN_REACT = ["access", "autonomy", "conversations", "history", "settings", "shift", "signatures", "versions"];
 for (const screen of [...Object.keys(SCREENS), ...IN_REACT]) test(`/${screen} opens`, async ({ page, request }) => {
   let who = "alba";
   for (const p of (await ask(request, "sign_in")).people) if ((await ask(request, "me", p.id)).menu.some((g: any) => g.pages.some((x: any) => x.id === screen))) { who = p.id; break; }
@@ -127,6 +127,35 @@ test("a second signature: the opinion comes after the answer", async ({ page, re
   await expect(page.getByText("They are all his")).toBeVisible(); await expect(sign).toBeDisabled();
   await page.getByLabel("Who they are").click();
   await expect(sign).toBeEnabled();
+});
+
+test("the conversations are filtered, and the filters stay in the address", async ({ page, request }) => {
+  let who = "";
+  for (const p of (await ask(request, "sign_in")).people) if (!(await ask(request, "trace_list", p.id)).error) { who = p.id; break; }
+  await as(page, who); await open(page, `/conversations?${AT}`);
+  await page.getByLabel("Piece used").fill("nothing-like-this");
+  await page.getByLabel("Piece used").press("Enter");
+  await expect(page).toHaveURL(/piece=nothing-like-this/);
+  await page.getByRole("button", { name: "Remove the filters" }).click();
+  await expect(page).not.toHaveURL(/piece=/);
+  await expect(page.getByLabel("Piece used")).toHaveValue("");
+});
+
+test("what is wrong in a request for access is said beside it, and nothing is lost", async ({ page, request }) => {      // with answers written here, so that nothing is asked for
+  let who = "", other = "";
+  for (const p of (await ask(request, "sign_in")).people) { const l = await ask(request, "access_list", p.id); if (l.give) { who = p.id; other = l.people.find((x: any) => x.id !== who && x.permissions.length).id; break; } }
+  await page.route("**/api/desk/access_preview", r => r.fulfill({ json: { says: ["It lets them read."], decides: "Somebody else", here: true } }));
+  await page.route("**/api/desk/access_give", r => r.fulfill({ status: 400, json: { error: "Say why." } }));
+  await as(page, who); await open(page, `/access/${other}?${AT}`);
+  await page.getByRole("button", { name: "Give a permission", exact: true }).click();
+  const until = page.getByLabel("Until, a year at most");
+  await page.locator(".boxed:visible label", { hasText: "What" }).locator("select").first().selectOption({ index: 1 });
+  await until.fill("2099-01-01");
+  await page.locator(".boxed:visible textarea").first().fill("They need it");
+  await page.getByRole("button", { name: "Ask for it", exact: true }).first().click();
+  await expect(page.locator(".boxed:visible [role=alert]").first()).toHaveText("Say why.");
+  await expect(until).toHaveValue("2099-01-01");
+  expect(failed.splice(0)).toHaveLength(1);      // the browser notes the refused call, and nothing else has failed
 });
 
 test("another company opens the same page of that company", async ({ page }) => {

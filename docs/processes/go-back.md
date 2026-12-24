@@ -2,7 +2,7 @@
 title: Go back to an earlier version
 summary: How to publish again a text that customers got before.
 also: [undo, restore, rollback, previous version, history]
-code: [desk/versions.py, web/screens/versions.js]
+code: [desk/versions.py, "web/app/(staff)/versions/[[...piece]]/page.tsx", web/parts/dates.tsx, web/parts/exporter.tsx]
 tests: [tests/test_versions.py]
 ---
 ## In short

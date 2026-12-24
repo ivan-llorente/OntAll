@@ -7,7 +7,7 @@ calls: [desk/autonomy_list, desk/autonomy_get, desk/autonomy_propose, desk/auton
 permissions: [actions]
 settings: [signatures.autonomy]
 tables: [autonomy, autonomy_plan, plan_signature, shadow_proposal]
-code: [web/screens/autonomy.js, desk/autonomy.py, assistant/autonomy.py]
+code: ["web/app/(staff)/autonomy/page.tsx", "web/app/(staff)/autonomy/[action]/page.tsx", "web/app/(staff)/autonomy/shared.ts", web/parts/stopping.tsx, desk/autonomy.py, assistant/autonomy.py]
 tests: [tests/test_autonomy.py]
 ---
 ## In short
@@ -64,7 +64,7 @@ Everybody of the staff can read it. The owner of the actions writes the plans an
 | What you read | What it means |
 |---|---|
 | “Not offered” | The action does not exist in that country. |
-| “Stopped. It was in 25 %” | Somebody stopped it. When it is resumed, it goes back to that state. |
+| “Stopped. It was in 25 %” | Somebody stopped it. When it is resumed, it goes back to that state. Press **I will look at it** to tell the others that you take care of it. |
 | “It cannot move on yet” | A condition is not met. The page says which one. |
 | “To know” | The datum is not known, for example because the customer finishes in the app. Think about it before you move. |
 | “There is no approved plan that goes further.” | Write a plan. |

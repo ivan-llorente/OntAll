@@ -2,6 +2,7 @@
 // Pieces that several pages in React show the same way. Those of screens/ have theirs in screens/parts.js.
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { useFrame } from "@/frame/frame";
+import type { Refused } from "@/lib/desk";
 
 /** A few choices, one at a time */
 export function Choices<T>({ label, all, now, pick, cls = "tabs" }: { label: string; all: [T, string][]; now: T; pick: (value: T) => void; cls?: string }) {
@@ -50,3 +51,30 @@ export function useEvery(ms: number, look: () => Promise<void>) {
     return () => { on = false; clearTimeout(t); document.removeEventListener("visibilitychange", back); };
   }, [ms]);
 }
+
+/** A text in pieces, as the server compares two versions: the odd ones are what the other does not have */
+export const Marked = ({ all, tag: Tag }: { all: string[]; tag: "ins" | "del" | "mark" }) => <p className="said-text">{all.map((t, n) => n % 2 ? <Tag key={n}>{t}</Tag> : t)}{!all.join("") && <span className="note">Nothing</span>}</p>;
+
+/** Something to do after the next painting: usually, where to look */
+export function useAfter() {
+  const todo = useRef<(() => void) | null>(null);
+  useEffect(() => { const work = todo.current; todo.current = null; work?.(); });
+  return (work: () => void) => { todo.current = work; };
+}
+
+/** Sends something: `busy` while it goes, and `wrong` says beside the button what failed. If somebody else had changed it meanwhile, `again` brings how it is now */
+export function useAct(again?: () => Promise<unknown>) {
+  const [busy, setBusy] = useState(false), [failed, setFailed] = useState<Refused | null>(null);
+  async function run(work: () => Promise<unknown>) {
+    setBusy(true); setFailed(null);
+    try { await work(); return true; } catch (e) { setFailed(e as Refused); return false; } finally { setBusy(false); }
+  }
+  const wrong = <Wrong>{failed && <>{failed.message}{failed.status === 409 && again && <> <button type="button" onClick={() => again().catch(setFailed)}>See how it is now</button></>}</>}</Wrong>;
+  return { busy, run, wrong, failed, clear: () => setFailed(null) };
+}
+
+export const Fold = ({ title, open, children }: { title: string; open?: boolean; children: ReactNode }) => <details className="fold" open={open}><summary>{title}</summary>{children}</details>;
+
+/** A text of several lines, with its name and what helps to write it */
+export const Area = ({ label, help, value, set, rows = 2, max = 2000, focus }: { label: string; help?: string; value: string; set: (value: string) => void; rows?: number; max?: number; focus?: boolean }) =>
+  <label className="field">{label}<textarea rows={rows} maxLength={max} value={value} autoFocus={focus} onChange={e => set(e.target.value)} />{help && <small>{help}</small>}</label>;

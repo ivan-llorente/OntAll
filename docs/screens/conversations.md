@@ -6,7 +6,7 @@ pages: [conversations]
 calls: [desk/trace_list, desk/trace_get, desk/trace_reveal, desk/trace_hide, desk/trace_remark, desk/trace_draft, desk/trace_export, desk/trace_accesses]
 settings: [trace.days, trace.keep_values]
 tables: [conversation, event, event_text, reveal, should_hide, remark]
-code: [web/screens/conversations.js, desk/conversations.py, desk/masking.py, assistant/tracing.py]
+code: ["web/app/(staff)/conversations/page.tsx", "web/app/(staff)/conversations/[number]/page.tsx", "web/app/(staff)/conversations/result.tsx", web/parts/exporter.tsx, desk/conversations.py, desk/masking.py, assistant/tracing.py]
 tests: [tests/test_tracing.py]
 ---
 ## In short
@@ -47,6 +47,7 @@ Only independent control sees who has looked at hidden data, and exports files.
 | On the screen | What happens | Who may | Can it be undone? |
 |---|---|---|---|
 | The filters <!-- conversations.filters --> | Search by case, piece, action, rule that decided, result, whether it passed to a person, country, language and dates. | Whoever opens the page | Yes, **Remove the filters** |
+| **Earlier ones**, **Later ones** <!-- conversations.pages --> | Go to the next page of the list, or back to the one before. The most recent conversations come first. | Whoever opens the page | Yes |
 | **Show tests** <!-- conversations.tests --> | Adds the conversations that the staff made to try the chat. | Whoever opens the page | Yes, untick it |
 | **See the last ones** | Goes back to the first page. | Whoever opens the page | Nothing changes |
 

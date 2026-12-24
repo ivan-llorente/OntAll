@@ -2,7 +2,7 @@
 title: Rebuild what happened to a customer
 summary: How to find a conversation and know what was said, what was decided and with which rule.
 also: [trace, audit, investigate, evidence, export, what happened]
-code: [desk/conversations.py, desk/masking.py, assistant/tracing.py, web/screens/conversations.js]
+code: [desk/conversations.py, desk/masking.py, assistant/tracing.py, "web/app/(staff)/conversations/page.tsx", "web/app/(staff)/conversations/[number]/page.tsx", "web/app/(staff)/conversations/result.tsx", web/parts/exporter.tsx]
 tests: [tests/test_tracing.py]
 ---
 ## In short

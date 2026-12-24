@@ -1,5 +1,6 @@
 "use client";
 // A page of the staff: it asks the server whether this person may open it, brings its data and shows it, or says why not.
+import { usePathname } from "next/navigation";
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import type { Desk, Me } from "@/lib/desk";
 import { post } from "@/lib/desk";
@@ -7,6 +8,8 @@ import { type State, useFrame } from "./frame";
 
 const DeskContext = createContext<Desk | null>(null);
 export const useDesk = () => useContext(DeskContext)!;
+/** What the address says after the page: /content/article/a.b gives ["article", "a.b"] */
+export const useRest = () => usePathname().split("/").slice(2).filter(Boolean).map(decodeURIComponent);
 type Work = { name: string; run: () => void };
 
 /** A page that cannot be shown says why, and what to do if there is something */
