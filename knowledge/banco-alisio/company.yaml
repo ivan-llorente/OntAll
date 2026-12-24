@@ -11,8 +11,9 @@ markets:
   IE: {name: Ireland,  languages: [en],                 human_languages: [en],         main: en}
 
 # When a formal complaint has to be answered and who to go to next. A program cannot read it from the article `complain-further`, which says it for people.
-# PROPOSALS taken from that article, for whoever is responsible to check: while `signed` is empty, the chat does not use them and gives no date. To sign: signed: {by: Head of Customer Care, on: 2027-01-15}
+# PROPOSALS taken from that article, for whoever is responsible to check: while `signed` is empty, the chat does not use them and gives no date. To sign: signed: {by: Head of Customer Care, "on": "2027-01-15"}, with the quotes
 # answer: without `departments`, it is for everything else. If the chat does not know what the complaint is about and the deadlines differ, it gives no date either.
+# next: without it, no answer to a complaint can be sent, because it has to say where to go. waiting_stops: true, only where the deadline stops while the customer has to answer something.
 # within, until: {number, unit}, with unit working_days, days, months or years, from the day of the complaint.
 complaint_rules:
   ES:

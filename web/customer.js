@@ -121,7 +121,7 @@ async function watch() {
     await new Promise(go => setTimeout(go, wait));
     try {
       const r = await call("news", { after: last });
-      on = r.checking || r.attended; misses = 0; wait = r.checking ? 3000 : 5000;
+      on = r.checking || r.attended; misses = 0; take.status(r.complaints); wait = r.checking ? 3000 : 5000;
       for (const n of r.news) {
         last = n.id;
         if (n.message) { colleague(n); continue; }
@@ -334,6 +334,7 @@ async function begin() {
   text.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); write(); } };
   said.append(simulated(make("span", "", page.as ? "Simulated sign-in: nobody has signed in." : `Simulated sign-in: you are ${page.customer}.`), link("Change", where("/chat")), link("Test bench", where(page.as ? "/bench" : `/bench/${encodeURIComponent(customer)}`))));
   fixedText("hello");
+  take.status(page.complaints ?? [], true);
   if (page.as === "representative") { fixedText("on_behalf"); options(named(button(() => { clear(); person({}); }), "ask_person")); }
 }
 begin();

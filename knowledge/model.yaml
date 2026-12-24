@@ -130,7 +130,7 @@ interface_texts:
    verify_silent: [], cancel: [], your_answer: [answer], not_confirmed: [], read_at: [time],
    not_signed_in: [], sign_in: [], which_country: [], country: [market], on_behalf: [], contact: [], contact_name: [], contact_phone: [], contact_wrong: [], contact_saved: [], happening_now: [], "no": [], what_happened: [], hidden: [],
    by_person: [department], open_now: [time], opens: [day, time], local_time: [market], your_time: [time], how_write: [language], translated: [language], pass_on: [], about: [], you_want: [], explained: [], change: [], send_request: [], sent: [number], answer_before: [day, time], language_noted: [],
-   manager: [], complain: [], wants_answer: [], complaint_review: [], complaint_by: [date], complaint_no_date: [], complaint_next: [body], complaint_until: [date], send_complaint: [], complaint_number: [number], copy: [], copied: [],
+   manager: [], complain: [], wants_answer: [], complaint_review: [], complaint_by: [date], complaint_no_date: [], complaint_next: [body], complaint_until: [date], send_complaint: [], complaint_number: [number], complaint_looking: [], complaint_waiting: [], complaint_answered: [], copy: [], copied: [],
    from_person: [department], auto_translated: [], see_original: [], prepared: [department]}
 
 # The texts of "Theft or fraud" for whoever has not signed in, if the company has them: `urgent` in languages.yaml.

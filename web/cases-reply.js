@@ -8,7 +8,8 @@ const flat = text => text.toLowerCase().match(/[\p{L}\p{N}]+/gu)?.join(" ") ?? "
 const KEEP = 1200;        // ms without writing until it is kept
 const written = new Map();      // what is being written in each case, for whoever goes to another page and comes back
 
-export function conversation({ id, ask, update, lit, address, call, data: first }) {
+/** `own`: what a complaint does in another way: `title`, `before` (what goes above the message), `name(language)` (of the button that sends it) and `send(given)`, which returns nothing if the person thinks better of it. */
+export function conversation({ id, ask, update, lit, address, call, data: first, own: other = null }) {
   let data = first, seen = null, busy = false;
   const now = written.get(id) || { text: "", draft: null, translation: null, before: null }; written.set(id, now);
   const said = make("div", "said"), tools = make("div", "row"), box = make("section", "panel reply"), node = make("div", "stack wide talk", make("h2", "", "The conversation"), tools, said, box);
@@ -54,7 +55,8 @@ export function conversation({ id, ask, update, lit, address, call, data: first 
 
   async function go(given) {
     clearTimeout(clock); await keeping;
-    const got = await ask("case_send", { text: text.value, last: data.last, ...(now.draft ? { draft: now.draft.id } : {}), ...(reason.value.trim() ? { reason: reason.value } : {}), ...given });
+    const message = { text: text.value, last: data.last, ...(now.draft ? { draft: now.draft.id } : {}), ...(reason.value.trim() ? { reason: reason.value } : {}), ...given };
+    const got = await (other ? other.send(message) : ask("case_send", message)); if (!got) return;
     Object.assign(now, { text: "", draft: null, translation: null, before: null }); text.value = ""; reason.value = ""; update(got, "Sent."); text.focus();
   }
   const draft = () => work("The AI is writing a draft…", async () => {
@@ -75,19 +77,20 @@ export function conversation({ id, ask, update, lit, address, call, data: first 
       ...(t.differs ? [make("p", "wrong", "The figures of the translation are not those of your text. Look at them before sending it.")] : []), ...(t.internal.length ? [make("p", "wrong", `It cannot be sent, because it has an internal sentence: “${t.internal[0]}”`)] : []))] : []));
     const press = (name, given, off, cls = "main") => { const b = button(name, () => work("Sending…", () => go(given)), cls); b.disabled = busy || empty || off; return b; };
     const see = button(`See in ${language()} (${price("translation")})`, translate, checked() ? "" : "main"); see.disabled = busy || empty || !ready;
-    send.replaceChildren(...(direct() ? [press(`Send in ${language()}`, {})] : [see, press(`Send in ${language()}`, { translation: now.translation?.id }, !checked(), checked() ? "main" : "")]));
+    const sends = other ? other.name(language()) : `Send in ${language()}`;
+    send.replaceChildren(...(direct() ? [press(sends, {})] : [see, press(sends, { translation: now.translation?.id }, !checked(), checked() ? "main" : "")]));
     asIs.disabled = busy || empty;
   }
   const why = make("label", "field", "Why it can be sent", reason), asIs = button("Send it as it is written", () => work("Sending…", () => go({ written_in: own.value })));
   function paintReply() {
-    if (!data.acts) { box.replaceChildren(make("h2", "", "The reply"), make("p", "note", data.stop)); return; }
+    if (!data.acts) { box.replaceChildren(make("h2", "", other?.title ?? "The reply"), make("p", "note", data.stop)); return; }
     const l = data.language, e = data.help.engine, chosen = own.value || l.to;
     own.replaceChildren(...Object.entries(data.names).map(([k, name]) => { const o = make("option", "", name); o.value = k; return o; })); own.value = chosen;
     const write = button(`Write a draft (${price("draft")})`, draft); write.disabled = busy || !e.ready;
     const recover = data.help.draft && !now.draft && !text.value.trim() ? [button("Use the last draft", () => { now.draft = data.help.draft; now.text = text.value = now.draft.text; paintReply(); text.focus(); }, "plain")] : [];
-    box.replaceChildren(make("header", "", make("h2", "", "The reply"), ...recover, write), ...(e.ready ? [] : [noModel({ key: e.key })]), make("p", "note", `${l.says}. ${direct() ? "They will read it as you write it." : `Write in ${l.mine_name}. It will be sent in ${l.name}, and they will be able to see the original.`}`),
+    box.replaceChildren(make("header", "", make("h2", "", other?.title ?? "The reply"), ...recover, write), ...(other?.before ?? []), ...(e.ready ? [] : [noModel({ key: e.key })]), make("p", "note", `${l.says}. ${direct() ? "They will read it as you write it." : `Write in ${l.mine_name}. It will be sent in ${l.name}, and they will be able to see the original.`}`),
       make("label", "field", "Message to the customer", text), under, check, send, ...(direct() ? [] : [fold(`I have written it in another language`, make("div", "row gap", make("label", "field", "It is written in", own), asIs), make("p", "note", "It is sent without translating it."))]), status, wrong);
     paintUnder();
   }
-  return { node, paint: got => { data = got; load(); paintTools(); paintSaid(); paintReply(); }, news: got => { data = got; if (data.messages.at(-1)?.id === seen) return false; paintTools(); return paintSaid(); } };
+  return { node, again: () => paintUnder(), paint: got => { data = got; load(); paintTools(); paintSaid(); paintReply(); }, news: got => { data = got; if (data.messages.at(-1)?.id === seen) return false; paintTools(); return paintSaid(); } };
 }

@@ -4,7 +4,7 @@ import json
 import re
 import traceback
 
-from . import attending, checking, requests
+from . import attending, checking, complaints, requests
 from . import chat as talk
 from .chat import SAME, Busy, start, to_a_person
 from .db import as_jsonb
@@ -77,7 +77,7 @@ def open_page(app, given):
     systems = app.systems(folder)
     company, customers = systems.company, systems.customers()
     texts, markets = company.languages.get("interface_texts"), company.info["markets"]
-    if not texts or not texts.keys() >= company.model["interface_texts"].keys() or not company.languages.get("action_texts") or "send_request" not in texts:
+    if not texts or not texts.keys() >= company.model["interface_texts"].keys() or not company.languages.get("action_texts") or not {"send_request", "complaint_looking"} <= texts.keys():
         return {"missing": "The published content is from before this page. Run: python load.py"}
     result = {"company": folder, "name": names[folder], "customers": [{"id": k, "name": c["name"], "market": markets[c["market"]]["name"]} for k, c in customers.items()]}
     if given.get("as") in NOBODY:
@@ -87,7 +87,7 @@ def open_page(app, given):
         return result
     market, urgent = markets[customer["market"]], teams(folder).get("urgent")
     first = market["languages"]
-    return {**result, "customer": customer["name"], "main": market["main"], "countries": company.languages["markets"][customer["market"]],
+    return {**result, "customer": customer["name"], "main": market["main"], "countries": company.languages["markets"][customer["market"]], "complaints": complaints.of_customer(app.db, systems.space, given["customer"]),
             "languages": {"here": first, "others": sorted((x for x in company.languages["languages"] if x not in first), key=lambda x: texts["language_name"][x])},
             "texts": {k: v for k, v in texts.items() if k != "native_review"}, "urgent": urgent_team(company, customer["market"], urgent)}
 
@@ -154,7 +154,8 @@ def news(app, given):
     row, on = mine(app, given), attending.attended(app.db, given["id"])      # asked first: what comes meanwhile is asked for again
     found = checking.news(app.db, given["id"], given.get("after"))
     of_person = attending.news(systems_now(app, row), row, given.get("after"))
-    return {"news": sorted([*found["news"], *of_person], key=lambda x: x["id"]), "checking": found["checking"], "attended": on}
+    return {"news": sorted([*found["news"], *of_person], key=lambda x: x["id"]), "checking": found["checking"], "attended": on,
+            "complaints": complaints.of_customer(app.db, row["space"], row["session"]["customer"]) if identified(row) else []}
 
 
 def prepared(app, given):
@@ -209,7 +210,17 @@ def complain(app, given):
         raise ValueError("there is nothing to complain about, or it is too long")
     if (seen := hide(text)) != text:
         return {"hidden": seen[:LONGEST]}
-    return {**talk.complain(app.db, given["id"], text, app.company, language(given)), "checking": systems_of(app, row).checking(given["id"])}
+    return {**talk.complain(app.db, given["id"], text, app.company, language(given), answers=given.get("answers")), "checking": systems_of(app, row).checking(given["id"])}
+
+
+def complaint_reply(app, given):
+    """The customer answers what the desk has asked about one of their complaints. No model takes part."""
+    row, text, number = mine(app, given), words(given, "text", LONGEST), given.get("number")
+    if not identified(row) or not row["session"]["customer"] or not isinstance(number, str) or "\0" in number or not text:
+        raise ValueError("it does not say which complaint, or nothing is written")
+    if not complaints.reply(app.db, systems_now(app, row).company, row["space"], row["session"]["customer"], number, text):
+        raise ValueError("that complaint does not wait for an answer")
+    return {"complaints": complaints.of_customer(app.db, row["space"], row["session"]["customer"])}
 
 
 def urgent(app, given):
@@ -251,7 +262,7 @@ def report(app, given):
     return {}
 
 
-CALLS = {"open": open_page, "start": begin, "message": message, "answer": answer_question, "simpler": simpler, "news": news, "prepared": prepared, "person": person, "country": country, "send": send, "complaint": complaint, "complain": complain, "urgent": urgent, "contact": leave_contact, "report": report}
+CALLS = {"open": open_page, "start": begin, "message": message, "answer": answer_question, "simpler": simpler, "news": news, "prepared": prepared, "person": person, "country": country, "send": send, "complaint": complaint, "complain": complain, "complaint_reply": complaint_reply, "urgent": urgent, "contact": leave_contact, "report": report}
 
 
 def answer(app, name, body):

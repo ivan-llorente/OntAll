@@ -1,14 +1,17 @@
 """What is written to the customer from a case. The person writes it or asks the AI for a draft, sees it in the customer's language if it has to be translated, and presses the button: nothing is sent by itself.
 Code looks for internal sentences before sending. What could promise something that must never be promised is pointed out by the model, and it is only sent if the person says why."""
 
+import dataclasses
+
 from pydantic import BaseModel, Field
 from strands import Agent
 
 import evaluate
 import wording as reading
-from assistant import attending
+from assistant import attending, complaints
 from assistant.agents import provider
 from assistant.db import as_jsonb
+from assistant.deadlines import COMPLAINT
 from assistant.hiding import hide
 from assistant.knowledge import as_json
 
@@ -17,6 +20,7 @@ from .content import number, one_of
 from .errors import Changed, Mistake
 
 LONGEST, REASON = 4000, 500       # letters of a message and of why it is sent anyway
+OUTCOMES = {"right": "The customer is right", "in_part": "In part", "not_right": "Not right"}      # of a complaint
 TURNS = 3                         # calls to the model, if it has to correct the form of its reply
 SHOWN, AT_ONCE = 40, 40           # messages of the conversation that the model reads, and that are translated together
 
@@ -35,6 +39,11 @@ Rules
 - Two to five short sentences, without Markdown, with the treatment that the conversation already uses.
 - In `english`, put the same sentence in English.
 {common}"""
+
+ANSWER = """
+- It answers a formal complaint, `complaint`: what the customer says, word for word, and what the person has decided about it. Answer each thing that they complain of, and say what was decided and why, as `based_on` says it. It is what applied that day.
+- Never go further than what was decided. If nothing is decided yet, do not say who is right.
+- Where they can go next, and until when, is added by code after your text. Do not write it."""
 
 TRANSLATE = """You translate a message from a person of {company} to a customer, from {written} into {to}.
 
@@ -142,6 +151,11 @@ def draft(db, company, who, given):
             "can_be_done": [{"what": x["name"], "on": x["thing"], "how": x["says"], "needs": [f["label"] for f in x["fields"]]} for x in can if x["fields"] or x["result"] in cases.NEXT],
             "already_told": cases._told(case, events), "never_promise": _never(every), "do_not_say": secret}
 
+    more = ""
+    if case.row["kind"] == COMPLAINT:
+        about, more = db.one("select text, outcome, outcome_why from complaint where case_id = %s", case.id), ANSWER
+        asks["complaint"] = {"says": about["text"], "decided": OUTCOMES.get(about["outcome"]), "why": about["outcome_why"]}
+
     def read(reply):
         sentences, known = [], {b["n"]: b for b in stands}
         for s in reply.sentences:
@@ -153,7 +167,7 @@ def draft(db, company, who, given):
         whole = " ".join(s["text"] for s in sentences)
         return whole and {"text": whole, "language": case.language, "sentences": sentences, "basis": [{k: b[k] for k in ("n", "kind", "card", "version", "name")} for b in stands], "breaks": _copied(reply.breaks, whole)}
 
-    id, result = _ask(case, "draft", DRAFT.format(company=case.now.info["name"], language=language, common=COMMON), asks, Draft, read)
+    id, result = _ask(case, "draft", DRAFT.format(company=case.now.info["name"], language=language, common=COMMON + more), asks, Draft, read)
     return {"id": id, **result}
 
 
@@ -174,7 +188,7 @@ def translate(db, company, who, given):
         return {"text": message, "to": to, "translated": reply.translated.strip(), "back": reply.back.strip(), "english": reply.english, "breaks": _copied(reply.breaks, message), "differs": differs}
 
     id, result = _ask(case, "translation", TRANSLATE.format(company=case.now.info["name"], written=name(case.language), to=name(to), common=COMMON), {"message": message, "never_promise": _never(stands)}, Translation, read)
-    return {"id": id, **result, "internal": leaks.found(case.now, [message, result["translated"], result["back"], result["english"]])}
+    return {"id": id, **result, "internal": internal(case, [message, result["translated"], result["back"], result["english"]])}
 
 
 def conversation(db, company, who, given):
@@ -225,35 +239,77 @@ def _sources(result, message):
     return [{"text": s["text"], "refs": [{k: known[n][k] for k in ("kind", "card", "version")} for n in s["refs"]]} for s in result["sentences"] if s["refs"] and leaks.flat(s["text"]) in said]
 
 
-def send(db, company, who, given):
-    """The person presses the button. `last`: the last message to the customer that they had seen, so that two presses are one message. `translation`: the one that they have checked; without it, it goes as they wrote it."""
-    case, message = cases.Case(db, company, who, given).mine(), _message(given)
+def internal(case, texts):
+    """The internal sentences that they have, of now and, for a complaint, of that day too."""
+    return leaks.found(case.now, texts) or (leaks.found(case.that_day(), texts) if case.row["kind"] == COMPLAINT else [])
+
+
+@dataclasses.dataclass
+class Message:
+    text: str               # what the person wrote
+    written: str            # in which language
+    to: str                 # the language in which the customer reads it
+    translated: str | None
+    sources: list
+    reason: str | None      # why it can be sent although it may go against what must never be promised
+    breaks: list
+
+
+def checked(case, given):
+    """The message of the page, once code has looked at everything that it can look at. Nothing is sent."""
+    message = _message(given)
     result, translation = _help(case, given, "draft", "draft"), _help(case, given, "translation", "translation")
     to = cases.reply_language(case)["to"]
     if translation and (translation["text"] != message or translation["to"] != to):
         raise Changed(f"The text has changed since it was translated. See it in {case.says.language(to)} again.")
     texts = [message, *([translation["translated"], translation["back"], translation["english"]] if translation else [])]
     english = " ".join(s["english"] for s in (result or {}).get("sentences", []) if leaks.flat(s["text"]) in leaks.flat(message))
-    if found := leaks.found(case.now, [*texts, english]):
+    if found := internal(case, [*texts, english]):
         raise Mistake(f"It cannot be sent, because it has an internal sentence: “{found[0]}”", "text")
     reason = given.get("reason") or ""
     if not isinstance(reason, str) or "\0" in reason or len(reason) > REASON:
         raise Mistake(f"Write why in {REASON} letters at most.", "reason")
-    breaks = [s for r in db.all("select result->'breaks' as breaks from case_help where case_id = %s and kind in ('draft', 'translation') and jsonb_typeof(result->'breaks') = 'array'", case.id) for s in r["breaks"] if leaks.flat(s) in leaks.flat(message)]
+    breaks = [s for r in case.db.all("select result->'breaks' as breaks from case_help where case_id = %s and kind in ('draft', 'translation') and jsonb_typeof(result->'breaks') = 'array'", case.id) for s in r["breaks"] if leaks.flat(s) in leaks.flat(message)]
     if breaks and not reason.strip():
         raise Mistake(f"This may promise what must never be promised: “{breaks[0]}” Change it, or say why it can be sent.", "reason")
     # What is not a translation is in the language in which the person says that they have written it
     written = case.language if translation else one_of(given, "written_in", case.now.languages["languages"], "There is no such language.") or case.language
+    return Message(message, written, to if translation else written, translation and translation["translated"], _sources(result, message), reason.strip() if breaks else None, breaks)
+
+
+def locked(c, case, given):
+    """Nobody else writes in the case until the transaction ends. `last`: the last message to the customer that they had seen, so that two presses are one message."""
+    c.execute("select 1 from support_case where id = %s for update", (case.id,))
+    now = c.execute("select assigned, closed, (select coalesce(max(id), 0) from case_message where case_id = support_case.id) as last from support_case where id = %s", (case.id,)).fetchone()
+    if now["closed"] or now["assigned"] != case.who.id:
+        raise Changed("Somebody has changed this case meanwhile. Open it again.")
+    if now["last"] != number(given, "last"):
+        raise Changed("This case has a newer message. Look at it before sending another one.")
+    if c.execute("select 1 from complaint where case_id = %s and answer is not null", (case.id,)).fetchone():
+        raise Changed("This complaint is already answered.")
+
+
+def write(c, case, m, after=None):
+    """Sends it. `after`: what code adds at the end, as (as the customer reads it, in the language in which it was written)."""
+    def ended(text, end):
+        return "\n\n".join([text, *([end] if end else [])])
+    here, there = after or (None, None)
+    text, translated = (ended(m.text, there), ended(m.translated, here)) if m.translated else (ended(m.text, here), None)
+    id = attending.write(c, case.systems, case.session, {"id": case.id, "body": case.body}, case.who.id, text, m.written, m.to, translated, m.sources, m.reason)
+    c.execute("update support_case set reply = null where id = %s", (case.id,))
+    return id, translated or text, text if translated else None
+
+
+def send(db, company, who, given):
+    """The person presses the button. `translation`: the one that they have checked; without it, it goes as they wrote it. In a complaint, it asks the customer for something: the answer is sent from complaints.py."""
+    case = cases.Case(db, company, who, given).mine()
+    m = checked(case, given)
     with db.tx() as c:
-        c.execute("select 1 from support_case where id = %s for update", (case.id,))
-        now = c.execute("select assigned, closed, (select coalesce(max(id), 0) from case_message where case_id = support_case.id) as last from support_case where id = %s", (case.id,)).fetchone()
-        if now["closed"] or now["assigned"] != who.id:
-            raise Changed("Somebody has changed this case meanwhile. Open it again.")
-        if now["last"] != number(given, "last"):
-            raise Changed("This case has a newer message. Look at it before sending another one.")
-        id = attending.write(c, case.systems, case.session, {"id": case.id, "body": case.body}, who.id, message, written, to if translation else written, translation and translation["translated"], _sources(result, message), reason.strip() if breaks else None)
-        c.execute("update support_case set reply = null where id = %s", (case.id,))
-        people.note(c, company, who, "wrote to a customer", "case", case.id, {"message": id, **({"why": reason.strip(), "in_spite_of": breaks} if breaks else {})})
+        locked(c, case, given)
+        id = write(c, case, m)[0]
+        if case.row["kind"] == COMPLAINT:
+            complaints.waits(c, case.now, case.id)
+        people.note(c, company, who, "wrote to a customer", "case", case.id, {"message": id, **({"why": m.reason, "in_spite_of": m.breaks} if m.breaks else {})})
     return cases.get(db, company, who, given)
 
 

@@ -3,7 +3,7 @@ The order is worked out each time that the page asks, so it changes by itself. W
 import datetime
 import zoneinfo
 
-from assistant import hours, requests
+from assistant import complaints, hours, requests
 from assistant.deadlines import COMPLAINT
 from assistant.loading import about
 
@@ -27,14 +27,6 @@ def _spoken(staff, department, market, info):
     """The languages that somebody of the team speaks there. If nobody has written them, those that the country says that its people speak."""
     known = [p.speaks for p in _team(staff, department, market, info["markets"]) if p.speaks is not None]
     return {x for speaks in known for x in speaks} if known else {x for m in ([market] if market else info["markets"]) for x in info["markets"][m]["human_languages"]}
-
-
-def _took_part(db, conversation):
-    """Whoever did something in the cases of a conversation that are not the complaint itself."""
-    return {r["person"] for r in db.all("""with own as (select id, assigned from support_case where conversation = %s and kind <> %s and not waiting)
-        select assigned as person from own union select m.by from case_message m join own on own.id = m.case_id union select a.by from case_action a join own on own.id = a.case_id
-        union select x from exception_request r join own on own.id = r.case_id cross join lateral unnest(array[r.asked_by, r.decided_by]) x
-        union select x from case_moved v join own on own.id = v.case_id cross join lateral unnest(array[v.from_person, v.to_person]) x""", conversation, COMPLAINT) if r["person"]}
 
 
 # ---- The page
@@ -81,6 +73,18 @@ def _language(row, spoken, says):
     return (f"{name}, no speaker", True) if lacks else (name, False)
 
 
+def _review(db, company, systems, row, names):
+    """What stops a complaint, if it is that nobody can review it, or that whoever has it cannot any more."""
+    if row["kind"] != COMPLAINT:
+        return None
+    able = _able(db, company, systems, row)[0]
+    if not able:
+        return "Nobody can review this complaint"
+    if row["assigned"] and row["assigned"] not in {p.id for p in able}:
+        return f"{names.get(row['assigned'], row['assigned'])} cannot review it any more. Give it to somebody else"
+    return None
+
+
 def _turn(row, who, decisions, names, model, actions):
     """Who has to do the next thing."""
     asked = next((r for r in decisions if r["case_id"] == row["id"]), None)
@@ -108,10 +112,11 @@ def get(db, company, who, given):
     if not base["supervises"]:
         return {**base, "heading": "The shift", "cases": [], "decisions": [], "gaps": [], "gap": GAP}
     says, names, staff = conversations.Says(db, company, systems.company.release, cases.Open), drafts._names(db, company), people.staff(db, company)
+    complaints.settle(db, systems.company, systems.space)
     rows = db.all("""select s.*, t.body->>'name' as name, c.session->>'kind' as writes, c.session->>'verification' as verification, c.test, p.prepared from support_case s join conversation c on c.id = s.conversation
                      left join thing t on t.space = s.space and t.kind = 'customer' and t.id = s.body->>'customer'
                      left join lateral (select jsonb_build_object('action', action, 'verified', verified) as prepared from case_action where case_id = s.id and state = 'waiting' order by id desc limit 1) p on true
-                     where s.space = %s and not s.waiting and s.closed is null""", systems.space)
+                     where s.space = %s and not s.waiting and s.closed is null and not exists (select 1 from complaint where case_id = s.id and answer is not null)""", systems.space)
     mine = order([r for r in rows if excepting.supervises(who, r["body"]["department"], r["body"]["market"], info["markets"])], now)
     if late := [r["id"] for r in mine if r["answer_by"] and r["answer_by"] < now and r["late"] != r["answer_by"]]:
         db.run("update support_case set late = answer_by where id = any(%s) and answer_by < %s", late, now)
@@ -126,8 +131,9 @@ def get(db, company, who, given):
             gap = gaps.setdefault((b["customer_language"], *place), {"language": says.language(b["customer_language"]), "team": says.team(place[0]), "country": says.country(place[1]), "cases": 0, "complaints": 0})
             gap["cases"] += 1
             gap["complaints"] += r["kind"] == COMPLAINT
-        out.append({"id": r["id"], "number": requests.number(r["id"]), "customer": cases.name_of(r), "needs": b["summary_en"], "by_model": not cases._by_code(b), "team": says.team(b["department"]), "country": says.country(b["market"]), "kind": r["kind"], "test": r["test"],
-                    "language": language, "lacks": lacks, "turn": _turn(r, who, decisions, names, systems.company.model, systems.company.cards["action"]), "assigned": r["assigned"], "due": cases.term(r, where, now), "hurry": bool(r["hurry"] and r["hurry"] <= now and r["answer_by"])})
+        blocked = _review(db, company, systems, r, names)
+        out.append({"id": r["id"], "complaint": (b["complaint"] or {}).get("number"), "blocked": bool(blocked), "no_term": "No term" if r["kind"] != COMPLAINT else "Stopped while they answer" if r["due"] else cases.UNKNOWN, "number": requests.number(r["id"]), "customer": cases.name_of(r), "needs": b["summary_en"], "by_model": not cases._by_code(b), "team": says.team(b["department"]), "country": says.country(b["market"]), "kind": r["kind"], "test": r["test"],
+                    "language": language, "lacks": lacks, "turn": blocked or _turn(r, who, decisions, names, systems.company.model, systems.company.cards["action"]), "assigned": r["assigned"], "due": cases.term(r, where, now), "hurry": bool(r["hurry"] and r["hurry"] <= now and r["answer_by"])})
     to_me = [excepting.to_decide(db, company, who, r) for r in decisions]
     return {**base, "heading": _heading(mine, sum(not d["yours"] for d in to_me), now), "cases": out, "decisions": to_me, "gaps": sorted(gaps.values(), key=lambda g: (-g["cases"], g["language"])), "gap": GAP}
 
@@ -147,7 +153,7 @@ def _one(db, company, who, given):
 
 def _able(db, company, systems, row):
     """Those who may have it. Whoever took part in what somebody complains of cannot review the complaint."""
-    apart = _took_part(db, row["conversation"]) if row["kind"] == COMPLAINT else set()
+    apart = cases.apart(db, row["conversation"]) if row["kind"] == COMPLAINT else {}
     team = _team(people.staff(db, company), row["body"]["department"], row["body"]["market"], systems.company.info["markets"])
     return [p for p in team if p.id not in apart and systems.agent(p.human_agent)], len([p for p in team if p.id in apart])
 
@@ -185,6 +191,7 @@ def assign(db, company, who, given):
         if now["closed"] or now["assigned"] != had:
             raise Changed("This case is closed." if now["closed"] else "Somebody else has this case now. Look at it again.")
         c.execute("update support_case set assigned = %s where id = %s", (to, row["id"]))
+        complaints.looked_into(c, row["id"])
         c.execute("insert into case_moved (case_id, from_person, to_person, by, at) values (%s, %s, %s, %s, %s)", (row["id"], had, to, who.id, hours.clock()))
         people.note(c, company, who, "gave a case to somebody", "case", row["id"], {"from": had, "to": to})
     names = drafts._names(db, company)

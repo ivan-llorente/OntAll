@@ -3,9 +3,10 @@ What code has checked, what the customer has said and what the AI writes never g
 import datetime
 import math
 
-from assistant import attending, changes, exceptions, hours, requests, stops
+from assistant import attending, changes, complaints, exceptions, hours, requests, stops, tracing
 from assistant.agents import provider
 from assistant.db import as_jsonb
+from assistant.deadlines import COMPLAINT
 from assistant.hiding import hide
 from assistant.loading import check
 from assistant.systems import Systems
@@ -23,6 +24,7 @@ CODE = ("urgent_visitor", "complaint", "unconfirmed")      # reasons whose summa
 WRITTEN_BY_CODE = ("Nobody has summed up the conversation.", "Last message: ")
 IDENTITY = {"strong": "Identity: strong", "basic": "Identity: signed in", "none": "Without identification"}
 FIXED = ("approved_text", "interface")
+UNKNOWN = "Deadline not known. Ask Risk"      # of a complaint, if the rules of its country do not give it or nobody has signed them
 
 
 def systems_of(db, company):
@@ -40,6 +42,26 @@ class Open:
 def handles(who, department, market, markets):
     """Whether it is of their team and country. If nobody knows the country, it is of that team in any of them."""
     return any(people.may(who, "handle_case", department, m) for m in ([market] if market else markets))
+
+
+def apart(db, conversation):
+    """Who took part in what a conversation is about, so they cannot review a complaint about it: {person: what they did and when}. What is done in the complaint itself does not count."""
+    rows = db.all("""with own as (select id, assigned, at from support_case where conversation = %s and kind <> %s and not waiting)
+        select x.person, bool_or(x.decided) as decided, min(x.at) as at from (
+            select o.assigned as person, false as decided, coalesce((select min(r.at) from record r where r.about_kind = 'case' and r.about_id = o.id and r.person = o.assigned and r.what = 'took a case'), o.at) as at from own o
+            union all select m.by, false, m.at from case_message m join own on own.id = m.case_id
+            union all select a.by, false, a.at from case_action a join own on own.id = a.case_id
+            union all select r.asked_by, false, r.at from exception_request r join own on own.id = r.case_id
+            union all select r.decided_by, true, r.decided_at from exception_request r join own on own.id = r.case_id
+            union all select v.from_person, false, v.at from case_moved v join own on own.id = v.case_id
+            union all select v.to_person, false, v.at from case_moved v join own on own.id = v.case_id) x
+        where x.person is not null group by x.person""", conversation, COMPLAINT)
+    return {r["person"]: r for r in rows}
+
+
+def apart_says(company, market, did):
+    at = did["at"].astimezone(hours.zone(company, market) if market else None)
+    return f"You {'authorised or refused something in' if did['decided'] else 'attended'} this case on {at.day} {at:%B}."
 
 
 def _row(db, systems, given):
@@ -69,6 +91,8 @@ class Case:
         self.says = conversations.Says(db, company, self.now.release, Open)
         self.then = conversations.Says(db, company, self.row["release"], Open)      # what the chat went by
         self.names, self.at = drafts._names(db, company), hours.clock()
+        did = apart(db, self.row["conversation"]).get(who.id) if self.row["kind"] == COMPLAINT else None
+        self.apart = did and apart_says(self.now.folder, self.market, did)      # why this person cannot review it, if it is a complaint about what they did
         self.language = self.markets[self.market]["main"] if self.market else self.now.model["knowledge_language"]      # of whoever attends it
 
     def hour(self, moment):
@@ -80,9 +104,15 @@ class Case:
             raise Changed("This case is closed.")
         if not self.agent:
             raise NotAllowed("You are not a human agent in the company's systems, so you can only read the case.")
+        if self.apart:
+            raise NotAllowed(f"{self.apart} Somebody who did not take part has to review the complaint.")
         if self.row["assigned"] != self.who.id:
             raise NotAllowed(f"{self.names.get(self.row['assigned'], self.row['assigned'])} has this case." if self.row["assigned"] else "Take the case first.")
         return self
+
+    def that_day(self):
+        """The company as it was for the customer in that conversation, with the pieces of then."""
+        return release_of(self.db, self.company, self.row["release"])
 
     def customer(self):
         """How to call whoever it is. A name that they said themselves does not say who they are."""
@@ -121,10 +151,11 @@ def list_(db, company, who, given):
     people.need_somewhere(who, "handle_case")
     asked = one_of(given, "show", ["mine", "free"], drafts.ODD)
     systems = systems_of(db, company)
+    complaints.settle(db, systems.company, systems.space)
     markets, says, names = systems.company.info["markets"], conversations.Says(db, company, systems.company.release, Open), drafts._names(db, company)
     rows = db.all("""select s.*, t.body->>'name' as name, c.session->>'kind' as writes, c.test from support_case s join conversation c on c.id = s.conversation
                      left join thing t on t.space = s.space and t.kind = 'customer' and t.id = s.body->>'customer'
-                     where s.space = %s and not s.waiting and s.closed is null order by s.kind <> 'urgent', s.answer_by nulls last, s.at""", systems.space)
+                     where s.space = %s and not s.waiting and s.closed is null and not exists (select 1 from complaint where case_id = s.id and answer is not null) order by s.kind <> 'urgent', s.answer_by nulls last, s.at""", systems.space)
     seen = [r for r in rows if handles(who, r["body"]["department"], r["body"]["market"], markets)]
     chosen = [r for r in seen if not asked or (r["assigned"] == who.id if asked == "mine" else r["assigned"] is None)]
     now = hours.clock()
@@ -133,8 +164,8 @@ def list_(db, company, who, given):
     def one(r):
         b, due, exception = r["body"], term(r, hours.zone(company, r["body"]["market"]), now), asked_for.get(r["id"])
         return {"id": r["id"], "number": requests.number(r["id"]), "customer": name_of(r), "needs": b["summary_en"], "by_model": not _by_code(b), "words": b["customer_note"] or b["original_words"],
-                "language": says.language(b["customer_language"]), "country": says.country(b["market"]), "team": says.team(b["department"]), "kind": r["kind"], "state": r["state"], "state_says": STATES[r["state"]], "assigned": names.get(r["assigned"], r["assigned"]),
-                "mine": r["assigned"] == who.id, "test": r["test"], "due": due and due["says"], "overdue": bool(due and due["late"]), "exception": exception and excepting.STATES[excepting._state(exception)], "at": r["at"].isoformat()}
+                "language": says.language(b["customer_language"]), "country": says.country(b["market"]), "team": says.team(b["department"]), "kind": r["kind"], "complaint": (b["complaint"] or {}).get("number"), "state": r["state"], "state_says": STATES[r["state"]], "assigned": names.get(r["assigned"], r["assigned"]),
+                "mine": r["assigned"] == who.id, "test": r["test"], "due": due_says(r, due), "overdue": bool(due and due["late"]), "exception": exception and excepting.STATES[excepting._state(exception)], "at": r["at"].isoformat()}
     return {"cases": [one(r) for r in chosen], "totals": {"all": len(seen), "mine": sum(r["assigned"] == who.id for r in seen), "free": sum(r["assigned"] is None for r in seen)}, "elsewhere": len(rows) - len(seen), "moved": _moved(db, who, systems, names), "reports": _my_reports(db, company, who, says)}
 
 
@@ -162,6 +193,11 @@ def term(row, where, now):
         return {"says": _day(row["due"]), "late": False}
     there, today = due.astimezone(where), now.astimezone(where).date()
     return {"says": f"{there:%H:%M}" if there.date() == today else f"{there.day} {there:%B}, {there:%H:%M}", "late": False}
+
+
+def due_says(row, due):
+    """The same, for the page. That of a complaint is always told, also when it is not known."""
+    return due["says"] if due else UNKNOWN if row["kind"] == COMPLAINT and not row["due"] else None
 
 
 def _moved(db, who, systems, names):
@@ -317,36 +353,49 @@ def _prepared(case):
 # ---- What it is based on
 
 def basis(case, events):
-    """The pieces with which this case can be answered, numbered: the thing as it was read, the rules that refused, the internal guides and what the chat opened. Each one has the version that there is now, and says if somebody has stopped it: no draft rests on it."""
-    found, market, target = [], case.market, case.target()
-    assistant = {k: case.now.group(market, "agent", k) for k in ("policy", "procedure", "article", "product", "topic")}
+    """The pieces with which this case can be answered, numbered: the thing as it was read, the rules that refused, the internal guides and what the chat opened. For a complaint, what applied that day: the pieces of then, also those of each action that was tried, with what they say now if it is not the same. Each one has the version that there is now, and says if somebody has stopped it: no draft rests on it."""
+    found, market, target, complaint = [], case.market, case.target(), case.row["kind"] == COMPLAINT
+    company = case.that_day() if complaint else case.now
+    assistant = {k: company.group(market, "agent", k) for k in ("policy", "procedure", "article", "product", "topic", "action")}
     if target:
         kind, id, thing = target
         own = case.internal() | case.written()
         data = "; ".join(f"{_named(f)}: {_value(case, kind, f, v)}" for f, v in thing.items() if f != "owner" and f"{kind}.{f}" not in own)
         found.append({"kind": "data", "card": id, "name": f"State of the {case.says.piece('concept', kind).lower()}, read at {case.hour(case.at)}", "text": data, "internal": False})
 
-    def add(kind, id, card, words, internal=False):
-        found.append({"kind": kind, "card": id, "name": title(kind, {**card, "id": id}), "text": words, "internal": internal, **({"never": card["never_promise"]} if card.get("never_promise") else {}), **({"steps": card["steps"]} if kind == "procedure" else {})})
+    def says(kind, card):
+        return {"policy": lambda: card["rule"], "procedure": lambda: ". ".join(card["steps"]), "article": lambda: card["answer"], "product": lambda: card["description"], "action": lambda: ". ".join(x for x in (card["effect"], card.get("say_if_not")) if x)}[kind]()
+
+    def add(kind, id, card, internal=False):
+        words = says(kind, card)
+        if complaint:
+            today = case.now.group(market, "agent", kind).get(id)
+            now = says(kind, today) if today else None
+            card = {**card, **({"since": now} if now != words else {})}
+        found.append({"kind": kind, "card": id, "name": title(kind, {**card, "id": id}), "text": words, "internal": internal, **({"since": card["since"]} if "since" in card else {}), **({"never": card["never_promise"]} if card.get("never_promise") else {}), **({"steps": card["steps"]} if kind == "procedure" else {})})
     rules = [e["body"]["rule"] for e in events if e["body"]["kind"] == "decision" and e["body"]["result"] == "denied"] + [(case.body["attempt"] or {}).get("rule")]
+    if complaint:
+        tried = [a for a in dict.fromkeys(e["body"]["action"] for e in events if e["body"]["kind"] == "decision") if a in assistant["action"]]
+        rules += [p for a in tried for p in assistant["action"][a]["policies"]]
+        for id in tried:
+            add("action", id, assistant["action"][id], assistant["action"][id].get("only") == "agent")
     for id in dict.fromkeys(r for r in rules if r in assistant["policy"]):
-        card = assistant["policy"][id]
-        add("policy", id, card, card["rule"], card.get("only") == "agent")
+        add("policy", id, assistant["policy"][id], assistant["policy"][id].get("only") == "agent")
     for id in case.body["procedures"]:
         if card := assistant["procedure"].get(id):
-            add("procedure", id, card, ". ".join(card["steps"]), True)
+            add("procedure", id, card, True)
     halted, under = case.systems.stops(), {}
     used = [(u["kind"], u["id"]) for e in events if e["body"]["kind"] == "reply" for u in e["body"].get("used", [])]
     for topic in case.session.looked:
-        opened = case.now.topic(market, "agent", topic) if topic in assistant["topic"] else None
+        opened = company.topic(market, "agent", topic) if topic in assistant["topic"] else None
         under |= {id: topic for id in (opened or {}).get("articles", {})}
         used += [("article", id) for id in (opened or {}).get("articles", {})] + [("product", id) for id in (opened or {}).get("products", {})]
-    for kind, id in list(dict.fromkeys(used))[:8]:
-        if card := assistant[kind].get(id):
-            add(kind, id, card, card["answer" if kind == "article" else "description"])
+    for kind, id in list(dict.fromkeys(used))[:None if complaint else 8]:
+        if card := assistant.get(kind, {}).get(id):
+            add(kind, id, card)
     for x in found:
         x["stopped"] = bool(stops.of(halted, x["kind"], x["card"], market) or x["kind"] == "article" and x["card"] in under and stops.of(halted, "topic", under[x["card"]], market))
-    versions = {(r["kind"], r["card"]): r["version"] for r in case.db.all("select kind, card, max(version) as version from piece_version where company = %s and (kind, card) in (select * from unnest(%s::text[], %s::text[])) group by kind, card",
+    versions = {(k, i): v for k, i, v in tracing.pieces(case.db, case.company, company.release, [(x["kind"], x["card"]) for x in found if x["kind"] != "data"])} if complaint else {(r["kind"], r["card"]): r["version"] for r in case.db.all("select kind, card, max(version) as version from piece_version where company = %s and (kind, card) in (select * from unnest(%s::text[], %s::text[])) group by kind, card",
                                                                           case.company, [x["kind"] for x in found], [x["card"] for x in found])}
     country = case.says.country(market) if market else None
     return [{"n": n, "version": versions.get((x["kind"], x["card"])), "country": country if x["kind"] != "data" else None, **x} for n, x in enumerate(found, 1)]
@@ -424,6 +473,8 @@ def reply_language(case):
         return {"to": chosen, "says": f"They chose {name(chosen)}", "accepted": False}
     if not isinstance(body["human_language"], list):
         return {"to": writes, "says": f"They write in {name(writes)}", "accepted": False}
+    if case.row["kind"] == COMPLAINT:      # it has a deadline, so it cannot wait for them to choose: they get both
+        return {"to": writes, "says": f"They write in {name(writes)}, which the team does not speak, and have not chosen how to go on. They get the translation with the original beside it", "accepted": False}
     return {"to": case.language, "says": f"They write in {name(writes)}, which the team does not speak, and have not said yet how they want to go on", "accepted": False}
 
 
@@ -442,9 +493,9 @@ def view(case, given):
     due = None if row["closed"] else term(row, hours.zone(case.company, case.market), case.at)
     kept = row["reply"] if mine and not row["closed"] else None
     labels = [x for x in (case.says.country(case.market), f"Writes in {case.says.language(body['customer_language'])}", IDENTITY["none" if not case.known else case.session.verification], target and case.called(*target)) if x]
-    stop = "This case is closed." if row["closed"] else "You are not a human agent in the company's systems, so you can only read the case." if not case.agent else None if mine else f"{case.names.get(row['assigned'], row['assigned'])} has this case." if row["assigned"] else "Take the case to answer it."
-    return {"id": case.id, "number": requests.number(case.id), "title": _title(case), "labels": labels, "kind": row["kind"], "state": row["state"], "state_says": STATES[row["state"]], "team": case.says.team(case.department), "due": due and due["says"], "overdue": bool(due and due["late"]), "outcome": row["outcome"],
-            "assigned": case.names.get(row["assigned"], row["assigned"]), "mine": mine, "acts": stop is None, "stop": stop, "can_take": not row["assigned"] and not row["closed"] and bool(case.agent), "known": case.known, "contact": body["contact"], "complaint": body["complaint"],
+    stop = "This case is closed." if row["closed"] else f"{case.apart} Somebody who did not take part has to review it." if case.apart else "You are not a human agent in the company's systems, so you can only read the case." if not case.agent else None if mine else f"{case.names.get(row['assigned'], row['assigned'])} has this case." if row["assigned"] else "Take the case to answer it."
+    return {"id": case.id, "number": requests.number(case.id), "title": _title(case), "labels": labels, "kind": row["kind"], "state": row["state"], "state_says": STATES[row["state"]], "team": case.says.team(case.department), "due": None if row["closed"] else due_says(row, due), "overdue": bool(due and due["late"]), "outcome": row["outcome"],
+            "assigned": case.names.get(row["assigned"], row["assigned"]), "mine": mine, "acts": stop is None, "stop": stop, "can_take": not row["assigned"] and not row["closed"] and bool(case.agent) and not case.apart, "known": case.known, "contact": body["contact"], "complaint": body["complaint"],
             "talk": row["talk"], "last": case.db.one("select coalesce(max(id), 0) as n from case_message where case_id = %s", case.id)["n"], "asks": {"text": body["summary_en"], "by_model": not _by_code(body)}, "read_at": case.hour(case.at), "read": read, "checked": checked, "changed": _changed(case, read, given.get("before")),
             "said": [{"what": "", "text": x} for x in words] + wrote, "tried": _tried(case, events), "told": _told(case, events), "earlier": _earlier(case), "messages": talk(case, events), "prepared": [a for a in _prepared(case) if a["case"] == case.id], "exceptions": excepting.of_case(case), "kept": kept and {"text": kept["text"], "by": None if kept["by"] == case.who.id else case.names.get(kept["by"], kept["by"])},
             "secret": [f"{case.says.datum(x)}: Yes. Do not say the cause." for x in sorted(hidden)], "basis": stands, "can": can_do(case), "services": _services(case),
@@ -477,10 +528,13 @@ def take(db, company, who, given):
     case = Case(db, company, who, given)
     if not case.agent:
         raise NotAllowed("You are not a human agent in the company's systems, so you can only read the case.")
+    if case.apart:
+        raise NotAllowed(f"{case.apart} Somebody who did not take part has to review the complaint.")
     with db.tx() as c:
         if not c.execute("update support_case set assigned = %s where id = %s and assigned is null and closed is null", (who.id, case.id)).rowcount:
             now = c.execute("select assigned, closed from support_case where id = %s", (case.id,)).fetchone()
             raise Changed("This case is closed." if now["closed"] else "You already have this case." if now["assigned"] == who.id else f"{case.names.get(now['assigned'], now['assigned'])} has already taken it.")
+        complaints.looked_into(c, case.id)
         people.note(c, company, who, "took a case", "case", case.id)
     return get(db, company, who, given)
 
@@ -552,6 +606,8 @@ def _sentence(given, name, says, most=SENTENCE):
 def close(db, company, who, given):
     """Solved, passed to another team or waiting for the customer, with a sentence of what was agreed."""
     case = Case(db, company, who, given).mine()
+    if case.row["kind"] == COMPLAINT:
+        raise Mistake("A complaint ends with its answer. Open it in Complaints.")
     how = one_of(given, "how", ["solved", "passed", "for_customer"], drafts.ODD) or text(given, "how")
     sentence, to = _sentence(given, "sentence", "Write in a sentence what was done." if how == "passed" else "Write in a sentence what was agreed with the customer."), None
     if how == "passed":
