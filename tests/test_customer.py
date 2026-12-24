@@ -104,7 +104,7 @@ def test_every_text_is_in_every_language(companies):
 
 
 def test_the_page_uses_only_texts_that_exist(companies):
-    code = "".join((server.HERE / "web/screens" / x).read_text(encoding="utf-8") for x in ("customer.js", "customer-person.js"))
+    code = "".join(f.read_text(encoding="utf-8") for f in (server.HERE / "web/app/(customer)").rglob("*.ts*"))
     known = set(companies[BANK].model["interface_texts"])
     used = {m for m in re.findall(r'"([a-z_]+)"', code)} & known
     assert used == known, known - used

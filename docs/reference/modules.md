@@ -136,8 +136,14 @@ The web is in Next.js, in `web/`. In Python, `assistant/` is what customers use,
 
 | File | What it does | Explained in |
 |---|---|---|
-| `web/app/(customer)/chat/[[...customer]]/chat.tsx` | `/chat/<customer>`: the customer's page. screens/customer.js fills it, and it is not in React yet. | [The customer's chat](../screens/chat.md) |
+| `web/app/(customer)/chat/[[...customer]]/chat.tsx` | The customer's page: the header with the language and the person, what has been said, and the box to write. Its fixed texts come from the company's cards, in every language, and never from the model. | [The customer's chat](../screens/chat.md) |
+| `web/app/(customer)/chat/[[...customer]]/complaints.tsx` | A formal complaint: the form, what is kept once it is sent, and how it goes, also on another day. The team writes the answer, and it stays here. | [The customer's chat](../screens/chat.md), [A formal complaint](../processes/complaint.md) |
+| `web/app/(customer)/chat/[[...customer]]/messages.tsx` | Each thing that is said in the conversation of a customer. What has been said stays in its language, and what is of the page changes with it. | [The customer's chat](../screens/chat.md) |
 | `web/app/(customer)/chat/[[...customer]]/page.tsx` | `/chat/<customer>`: the address of the customer's page. | — |
+| `web/app/(customer)/chat/[[...customer]]/request.tsx` | What a person will take, as the customer sees it before and after sending it. | [The customer's chat](../screens/chat.md) |
+| `web/app/(customer)/chat/[[...customer]]/shared.tsx` | What the parts of the customer's page share: the conversation, the language of now, and how somebody's message looks. | [The customer's chat](../screens/chat.md) |
+| `web/app/(customer)/chat/[[...customer]]/speech.ts` | How the page speaks: the fixed texts of the company in the language of now, and dates, hours and languages as they are said in it. Nothing here is written by the model. | [The customer's chat](../screens/chat.md) |
+| `web/app/(customer)/chat/[[...customer]]/talk.ts` | The conversation of a customer: what is said in it, and what each button asks of the server. Nothing is decided here: the server says what there is to show, and only what a customer may read. | [The customer's chat](../screens/chat.md), [A theft reported by somebody not signed in](../processes/theft.md) |
 | `web/app/(customer)/layout.tsx` | What a customer sees: no menu, and nothing about how it works inside. | — |
 | `web/app/(staff)/[...nothing]/page.tsx` | Any address that is not of this web, so that it says so inside the frame of the staff. | — |
 | `web/app/(staff)/access/[person]/page.tsx` | One person, `/access/<person>`: their permissions and what can be done with them. | [Access](../screens/access.md), [Give, cover and suspend access](../processes/give-access.md) |
@@ -268,7 +274,7 @@ The web is in Next.js, in `web/`. In Python, `assistant/` is what customers use,
 | `web/lib/search.ts` | A page is found by what it is called, and by what its headings, its bold names and its features say. The best first, 20 at most. | [How it works](../screens/how-it-works.md) |
 | `web/lib/server.ts` | How the web reaches the program in Python, server.py: only from here, and never from the browser. | [Home](../screens/home.md), [Add a page](../guides/page.md) |
 | `web/lib/words.ts` | How things are said on every page: numbers, dates, lists and the names of what the program calls in its own way. | [Add a page](../guides/page.md) |
-| `web/parts/change.tsx` | The card of a change: what there is now and what there will be, before it is confirmed. The test bench and the customer's page show it. | [Test bench](../screens/bench.md) |
+| `web/parts/change.tsx` | The card of a change: what there is now and what there will be, before it is confirmed. The test bench and the customer's page show it. | [Test bench](../screens/bench.md), [The customer's chat](../screens/chat.md) |
 | `web/parts/checked.tsx` | What came out of a question of the tests with two versions of the content. The full check of a draft and its review say it the same way. | [Drafts](../screens/drafts.md), [Review](../screens/reviews.md) |
 | `web/parts/clash.tsx` | "The documents do not agree": the question, a button for each value with who says it, and what the answer means. Whoever answers does not write the pieces: the server does. | [Inbox](../screens/inbox.md), [Two documents do not agree](../processes/documents-that-disagree.md) |
 | `web/parts/dates.tsx` | Before which day a piece has to be reviewed. The same parts in the page of the piece, in the inbox and in the list of what has no date. "Still correct" keeps the text and gives it another date: it publishes nothing. | [Content](../screens/content.md), [Inbox](../screens/inbox.md) |
@@ -283,6 +289,3 @@ The web is in Next.js, in `web/`. In Python, `assistant/` is what customers use,
 | `web/parts/to.tsx` | A link to another page of the staff, with the company of this one. more: what else goes in the address. | [Add a page](../guides/page.md) |
 | `web/parts/told.tsx` | What the editor of the rules and the review of a change say the same way: where a rule is, which way it goes, and a decision that would be another. | [Policies](../screens/policies.md) |
 | `web/parts/trace.tsx` | What happened inside a conversation: one row for each event, with who did it. The same list for the chat and for the experiments. | [Test bench](../screens/bench.md), [Experiments](../screens/experiments.md) |
-| `web/screens/customer-person.js` | What a person will take, as the customer sees it before and after sending it, and the form of a complaint. The texts are those of the company's cards, and nothing is decided here. | [The customer's chat](../screens/chat.md), [A formal complaint](../processes/complaint.md) |
-| `web/screens/customer.js` | The customer's page: `/chat/<customer>`. Its fixed texts come from the company's cards, in every language, and never from the model. Here nothing is decided: the server says what there is to show, and only what a customer may read. | [The customer's chat](../screens/chat.md) |
-| `web/screens/dom.js` | Making an element with what goes inside, and the card of a change. Only the customer's page uses it. | [The customer's chat](../screens/chat.md) |

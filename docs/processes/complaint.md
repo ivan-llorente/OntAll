@@ -2,7 +2,7 @@
 title: A formal complaint
 summary: From the words of the customer to an answer with its deadline and its next step.
 also: [claim, dispute, ombudsman, deadline, formal, answer in writing]
-code: [assistant/complaints.py, desk/complaints.py, "web/app/(staff)/complaints/[complaint]/page.tsx", web/screens/customer-person.js]
+code: [assistant/complaints.py, desk/complaints.py, "web/app/(staff)/complaints/[complaint]/page.tsx", "web/app/(customer)/chat/[[...customer]]/complaints.tsx"]
 tests: [tests/test_complaints.py, tests/test_requests.py]
 ---
 ## In short

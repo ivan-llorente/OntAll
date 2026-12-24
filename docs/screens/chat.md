@@ -5,7 +5,7 @@ also: [customer, visitor, representative, theft, fraud, person, complaint, langu
 pages: [chat]
 calls: [chat/open, chat/start, chat/message, chat/answer, chat/simpler, chat/news, chat/prepared, chat/person, chat/country, chat/send, chat/complaint, chat/complain, chat/complaint_reply, chat/urgent, chat/contact, chat/report]
 tables: [urgent_warning]
-code: [web/screens/customer.js, web/screens/customer-person.js, "web/app/(customer)/chat/[[...customer]]/chat.tsx", web/screens/dom.js, assistant/front.py, assistant/requests.py, assistant/complaints.py, assistant/hiding.py]
+code: ["web/app/(customer)/chat/[[...customer]]/chat.tsx", "web/app/(customer)/chat/[[...customer]]/talk.ts", "web/app/(customer)/chat/[[...customer]]/speech.ts", "web/app/(customer)/chat/[[...customer]]/messages.tsx", "web/app/(customer)/chat/[[...customer]]/request.tsx", "web/app/(customer)/chat/[[...customer]]/complaints.tsx", "web/app/(customer)/chat/[[...customer]]/shared.tsx", web/parts/change.tsx, assistant/front.py, assistant/requests.py, assistant/complaints.py, assistant/hiding.py]
 tests: [tests/test_customer.py, tests/test_visitors.py, tests/test_requests.py, tests/test_confirm.py]
 ---
 ## In short
@@ -125,6 +125,8 @@ One form at a time. When the first is sent, you can write another. <!-- chat.com
 
 - <!-- chat-pick.missing -->`open_page` in `assistant/front.py` says what the page needs, and what is missing if the published content is too old for it.
 - `CALLS` in the same file is all that a customer can ask for. It never returns rules, steps or reasons of a failure.
+- Its folder is `web/app/(customer)/chat/`. `talk.ts` is the conversation and all that it asks of the server. `speech.ts` says the fixed texts, the dates and the hours in the language of now. The other files show each thing.
+- What has already been said stays in its language. What is of the page itself, such as its buttons, changes when the customer picks another one.
 - The fixed texts are `interface_texts` in `languages.yaml`. A new one is needed in the nine languages.
 - The page asks for news every 3 seconds while something is being checked, and every 5 while a person has the case.
 - `assistant/hiding.py` is a net and not a guarantee: a number written in words goes through.
