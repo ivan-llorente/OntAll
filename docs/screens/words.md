@@ -16,7 +16,7 @@ Two things live here. The words of customers help the assistant to know what the
 
 ## Who can open it
 
-Everybody of the staff can read them. To write you need permission to propose changes. A reviewer of a language can also write in that language, and is the only one who can say that a text is well said.
+Everybody with a permission in the company can read them. To write you need permission to propose changes. A reviewer of a language can also write in that language, and is the only one who can say that a text is well said.
 
 ## What you see
 

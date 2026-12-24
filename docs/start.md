@@ -27,6 +27,7 @@ Three ideas explain almost everything:
 
 | If you | Begin with | And then |
 |---|---|---|
+| Have just arrived | [Content](screens/content.md): you can read all that is published, without asking | [Permissions](mechanisms/permissions.md), for when you need to do something |
 | Answer customers | [Cases](screens/cases.md) | [The gate](mechanisms/gate.md), to know why something is blocked |
 | Write or sign content | [Change what customers read](processes/change-an-answer.md) | [Inbox](screens/inbox.md) |
 | Look after the product | [Change what customers read](processes/change-an-answer.md) | [The gate](mechanisms/gate.md) |
