@@ -7,7 +7,7 @@ calls: [desk/policy_list, desk/policy_get, desk/policy_save, desk/policy_replay,
 settings: [policies.country_may_tighten]
 tables: [replay, replay_case, replay_check, rule_sound]
 kinds: [policy]
-code: [web/screens/policies.js, desk/policies.py, desk/rules.py, desk/replaying.py]
+code: ["web/app/(staff)/policies/page.tsx", "web/app/(staff)/policies/[...rule]/page.tsx", "web/app/(staff)/policies/[...rule]/conditions.tsx", "web/app/(staff)/policies/[...rule]/shared.ts", web/parts/told.tsx, desk/policies.py, desk/rules.py, desk/replaying.py]
 tests: [tests/test_policies.py]
 ---
 ## In short

@@ -99,3 +99,11 @@ export const Crumbs = ({ children }: { children: ReactNode }) => <nav className=
 /** Opens the draft that this person has with a piece, or a new one. `path` and `more`: which of its pages, and what it needs to know */
 export const OpenDraft = ({ desk, act, piece: { kind, id }, path = "", more, cls, children }: { desk: Desk; act: ReturnType<typeof useAct>; piece: { kind: string; id: string }; path?: string; more?: More; cls?: string; children: ReactNode }) =>
   <button type="button" className={cls} disabled={act.busy} onClick={() => act.run(async () => desk.visit(`/drafts/${(await desk.call("draft_open", { kind, card: id })).id}${path}`, more ?? { kind, card: id }))}>{children}</button>;
+
+/** Two texts beside each other, with what one has and the other does not */
+export const Versus = ({ before, after, names = ["Before", "After"] }: { before: string[]; after: string[]; names?: [string, string] }) => <div className="versus"><div><h4>{names[0]}</h4><Marked all={before} tag="del" /></div><div><h4>{names[1]}</h4><Marked all={after} tag="ins" /></div></div>;
+
+export type Engine = { model: string; ready: boolean; key: string };
+export const NoModel = ({ engine }: { engine: Engine }) => <div className="notice"><p>{engine.key} is not set, so the model cannot be called. Stop the server, set it and start it again.</p></div>;
+/** What a call to the model may cost */
+export const price = (n?: number | null) => n == null ? "price not known yet" : n < 0.01 ? "less than $0.01" : `about $${n.toFixed(2)}`;

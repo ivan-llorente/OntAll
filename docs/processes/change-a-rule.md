@@ -2,7 +2,7 @@
 title: Change a policy or an action
 summary: How to change what is allowed and see, before signing, what would have happened with real customers.
 also: [rule, policy, condition, limit, refuse, new action, compliance, risk]
-code: [desk/policies.py, desk/rules.py, desk/replaying.py, web/screens/policies.js]
+code: [desk/policies.py, desk/rules.py, desk/replaying.py, "web/app/(staff)/policies/[...rule]/page.tsx"]
 tests: [tests/test_policies.py]
 settings: [signatures.policy]
 ---

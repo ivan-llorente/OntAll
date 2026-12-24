@@ -116,12 +116,3 @@ export async function show(box, desk, id) {
   }
   paint(); box.append(trail, head, wrong, page);
 }
-
-/** What whoever signs has to know of it, for the review */
-export function forSigner({ make, address }, c) {
-  if (!c) return make("section", "panel", make("h2", "", "The full check"), make("p", "", "It was not done: this change does not need it."));
-  const f = c.figures, verb = (n, one, several) => `${n} ${n === 1 ? one : several}`;
-  return make("section", "panel", make("h2", "", "The full check"), make("p", "", `Of ${many(f.questions, "question")}, ${verb(f.better, "improves", "improve")}, ${verb(f.same, "comes out the same", "come out the same")}, ${verb(f.unclear, "is not clear", "are not clear")} and ${verb(f.worse, "gets worse", "get worse")}.`),
-    ...(c.rows.length ? [make("ul", "rows", ...c.rows.map(r => make("li", "stack tight", ...question(make, r), make("p", "", `${passes(r.before)} today, ${passes(r.after)} with the change.`), make("p", r.reason ? "quote" : "note", r.reason ? `${r.reason.by} accepts it: “${r.reason.text}”` : "Nobody has said why it is accepted."))))] : []),
-    make("p", "note", `Asked to ${c.model}, ${when(c.at)}, ${c.repeat} ${c.repeat === 1 ? "time" : "times"} each version, against release ${c.against}.`), ...(c.experiments.every(Boolean) ? [make("p", "", link("Read all the replies", address(`/experiments/${c.experiments[1]}`, { against: c.experiments[0] })))] : []));
-}

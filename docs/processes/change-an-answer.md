@@ -2,7 +2,7 @@
 title: Change what customers read
 summary: From noticing that an answer could be better to seeing whether the change helped.
 also: [edit content, publish, sign, article, wording, draft, approve, correct]
-code: [web/screens/drafts-ask.js, web/screens/reviews.js, desk/drafts.py, desk/testing.py, desk/full_check.py, desk/signing.py, desk/publishing.py, desk/scheduled.py]
+code: [web/screens/drafts-ask.js, "web/app/(staff)/reviews/[[...draft]]/page.tsx", desk/drafts.py, desk/testing.py, desk/full_check.py, desk/signing.py, desk/publishing.py, desk/scheduled.py]
 tests: [tests/test_drafts.py, tests/test_testing.py, tests/test_full_check.py, tests/test_signing.py]
 settings: [signatures.content.low, signatures.content.medium, signatures.content.high, signatures.country]
 calls: [desk/draft_ask, desk/draft_withdraw, desk/draft_risk, desk/draft_raise_risk, desk/draft_alone, desk/review_get, desk/review_decide]

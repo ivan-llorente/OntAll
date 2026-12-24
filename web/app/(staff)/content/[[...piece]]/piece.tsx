@@ -3,7 +3,7 @@
 import { type ReactNode, useRef, useState } from "react";
 import type { Desk } from "@/lib/desk";
 import { and, capital, moment } from "@/lib/words";
-import { dates, type Dated, Dates, day } from "@/parts/dates";
+import { dates, type Dated, day, NextReview } from "@/parts/dates";
 import { Crumbs, Facts, OpenDraft, Origin, type Source, Table, useAct, useAfter } from "@/parts/parts";
 import { Ask, One, short, type Suggestion, useFollow, useOpened } from "@/parts/suggested";
 import { To } from "@/parts/to";
@@ -54,8 +54,7 @@ async function rest(desk: Desk, kind: string, id: string) {
     <span className="note">{c.reason} Written by {c.asked_by}, signed by {and(c.signed)}.</span><span className="note push">{moment(c.at)}</span></li>)}</ul></Panel> };
 }
 /** Before which day it has to be reviewed. After "Still correct" the whole page is read again, because it may have been stopped */
-const Next = ({ desk, kind, id, first }: { desk: Desk; kind: string; id: string; first: Dated | string }) => typeof first !== "string" && !first.places.length ? null
-  : <Panel title="Next review"><Dates desk={desk} kind={kind} card={id} first={first} then={() => desk.visit(location.pathname, Object.fromEntries(new URLSearchParams(location.search)))} /></Panel>;
+const Next = (given: { desk: Desk; kind: string; id: string; first: Dated | string }) => <NextReview desk={given.desk} kind={given.kind} card={given.id} first={given.first} then={() => given.desk.visit(location.pathname, Object.fromEntries(new URLSearchParams(location.search)))} />;
 
 // ---- What the assistant sees: the only part that depends on the country chosen, so it changes by itself
 const NAMES: Record<string, string> = { product: "Products", reason: "Reasons", policy: "Policies", action: "Actions" };

@@ -64,19 +64,23 @@ export function StillCorrect({ desk, places, about, done, cancel }: { desk: Desk
 /** The dates of a piece. The page does not fail if this does */
 export const dates = (desk: Desk, kind: string, card: string): Promise<Dated | string> => desk.call<Dated>("expiry_get", { kind, card }).catch(e => (e as Error).message);
 
-/** The dates of a piece, with "Still correct" for whoever may say it. `first`: what `dates` brought. `then`: what the page does once it is noted, because the piece may have been stopped */
-export function Dates({ desk, kind, card, first, then }: { desk: Desk; kind: string; card: string; first: Dated | string; then: () => Promise<unknown> }) {
+/** The dates of a piece, with "Still correct" for whoever may say it. `first`: what `dates` brought. `then`: what the page does once it is noted, if more than the dates may have changed */
+export function Dates({ desk, kind, card, first, then }: { desk: Desk; kind: string; card: string; first: Dated | string; then?: () => Promise<unknown> }) {
   const [data, setData] = useState(first), [open, setOpen] = useState<number | null>(null), box = useRef<HTMLDivElement>(null), after = useAfter();
-  if (typeof data === "string") return <div className="stack"><p className="notice">Its review date could not be read. {data}</p><button type="button" onClick={async () => { const got = await dates(desk, kind, card); if (desk.alive()) setData(got); }}>Try again</button></div>;
+  const again = async () => { const got = await dates(desk, kind, card); if (desk.alive()) { setData(got); setOpen(null); after(() => box.current?.querySelector("button")?.focus({ preventScroll: true })); } };
+  if (typeof data === "string") return <div className="stack"><p className="notice">Its review date could not be read. {data}</p><button type="button" onClick={again}>Try again</button></div>;
   const one = (p: Dated["places"][number], n: number): ReactNode => {
     const place = { ...p, kind, card, topic: data.topic };
     return <div key={p.market ?? ""} className="stack tight">
       <p className="row">{(p.name || data.places.length > 1) && <b>{p.name ?? "The common text"}</b>}<Before p={place} /></p>
       {p.checked_against ? <p className="note">{p.by} said that it was correct. Checked against: {p.checked_against}</p> : p.by && <p className="note">The date of {p.by}, who signed it.</p>}
-      <div className="stack tight" data-place={n}>{open === n ? <StillCorrect desk={desk} places={[place]} about={data} done={then} cancel={() => { setOpen(null); after(() => box.current?.querySelector<HTMLElement>(`[data-place="${n}"] button`)?.focus()); }} />
+      <div className="stack tight" data-place={n}>{open === n ? <StillCorrect desk={desk} places={[place]} about={data} done={then ?? again} cancel={() => { setOpen(null); after(() => box.current?.querySelector<HTMLElement>(`[data-place="${n}"] button`)?.focus()); }} />
         : p.can && <div className="row"><button type="button" onClick={() => setOpen(n)}>{p.review_by ? "Still correct" : "Give it a date"}</button></div>}</div>
       {!p.can && p.passed && <p className="note">{cannot(p)}</p>}
     </div>;
   };
   return <div className="stack" ref={box}>{data.places.map(one)}</div>;
 }
+
+/** The dates of a piece in a panel of their own, or nothing if it has no places */
+export const NextReview = (given: Parameters<typeof Dates>[0]) => typeof given.first !== "string" && !given.first.places.length ? null : <section className="panel"><h2>Next review</h2><Dates {...given} /></section>;
