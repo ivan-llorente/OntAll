@@ -1,6 +1,6 @@
 # Documentation
 
-What the assistant is, what each screen does, how each process goes and how the system decides. It reads better in the web, at `/how-it-works`, with its contents and a search.
+What OntAll is, what each screen does, how each process goes and how the system decides. It reads better in the web, at `/how-it-works`, with its contents and a search.
 
 - [How it works](start.md)
 - [Glossary](glossary.md)

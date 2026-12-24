@@ -67,6 +67,7 @@ uv run python server.py
 | `The database does not answer` | Start Docker, and then `docker compose up -d --wait` |
 | `is not set: the page opens, but nobody will answer` | Set the key in the same terminal, and start the web again |
 | The home page says how to begin | Nothing is loaded: `uv run python load.py` |
+| Your data is gone after renaming the folder | Docker names the database after the folder. Give it its earlier name, and the data is there again |
 | It does not open from another computer | It only answers on its own. It has no real sign-in, so do not open it to others |
 
 ## How to go back
