@@ -18,7 +18,7 @@ SECTIONS = {
     "policies": ("Policies", ["read"]), "autonomy": ("Autonomy", ["read"]), "access": ("Access", ["give_access", "export"]), "settings": ("Settings", ["read"]),
     "how-it-works": ("How it works", None)}
 INSIDE = {"drafts": ("Drafts", ["read"], "content"), "finding": ("How topics are found", ["read"], "content"), "reviews": ("Review", ["read"], "inbox"), "versions": ("Versions", ["read"], "content"), "tests": ("Tests", ["read"], "experiments")}     # pages inside another one, that is the last value. They are not in the menu
-READY = {"access", "autonomy", "bench", "cases", "complaints", "shift", "signatures", "content", "topics", "words", "markets", "sources", "inbox", "history", "quality", "experiments", "conversations", "policies", "settings", "how-it-works"}     # each one needs its folder in web/app/(staff), or its module in web/screens
+READY = {"access", "autonomy", "bench", "cases", "complaints", "shift", "signatures", "content", "topics", "words", "markets", "sources", "inbox", "history", "quality", "experiments", "conversations", "policies", "settings", "how-it-works"}     # each one needs its folder in web/app/(staff)
 
 # The menu of the header, in its order. A group with more than one page built shows them at the side of each of them
 MENU = {"Test bench": ["bench"], "Cases": ["cases", "complaints", "shift", "signatures"], "Content": ["content", "topics", "words", "markets", "sources"], "Review": ["inbox", "history"], "Quality": ["quality", "experiments", "conversations"],

@@ -377,6 +377,37 @@ test("the customer's page", async ({ page }) => {
   await expect(page.locator(".nav")).toHaveCount(0);
 });
 
+test("a customer confirms a change, picks another language and loses nothing when an answer fails", async ({ page }) => {      // with answers written here, because no test calls a model
+  const said: any[] = [], reply = { message: 1, language: "es", first: [], results: [], checking: false, attended: false, requests: [], options: false, notices: [], sources: [], looked: [] }, text = page.locator("#text");
+  const answers: any[] = [{ ...reply, question: { kind: "confirm", text: "¿Lo subo?", card: { title: "Subir el límite", rows: [["Límite", "de 500 € a 700 €"]], go: "Subir a 700 €" } } }, { ...reply, results: [{ state: "done", text: "Tu límite es de 700 €." }], reply: "Ya está." }];
+  await page.route("**/api/chat/start", r => r.fulfill({ json: { id: "abc" } }));
+  await page.route(/\/api\/chat\/(message|answer)$/, r => { said.push(r.request().postDataJSON()); const json = answers.shift(); return json ? r.fulfill({ json }) : r.fulfill({ status: 500, json: { error: "x" } }); });
+  await page.goto(`/chat/lucia?${AT}`);
+  await text.fill("Súbeme el límite"); await text.press("Enter");
+  await page.getByRole("button", { name: "Subir a 700 €" }).click();
+  await expect(page.getByText("Tu límite es de 700 €.", { exact: true })).toBeVisible(); await expect(page.getByRole("button", { name: "Subir a 700 €" })).toHaveCount(0); await expect(text).toBeFocused();
+  const send = page.locator("#send"), before = await send.innerText();
+  await page.locator("#language").click(); await page.getByRole("dialog").getByRole("button", { name: "English" }).click();
+  await expect(send).not.toHaveText(before); await expect(page.locator("html")).toHaveAttribute("lang", "en"); await expect(page.locator("#language")).toBeFocused(); await expect(page.getByText("Ya está.", { exact: true })).toBeVisible();
+  await text.fill("And now?"); await text.press("Enter");
+  await expect(text).toHaveValue("And now?"); expect(failed.splice(0)).toHaveLength(1);
+  expect(said).toMatchObject([{ id: "abc", language: null, text: "Súbeme el límite" }, { yes: true }, { language: "en", text: "And now?" }]);
+});
+
+test("a complaint is sent as the customer reads it", async ({ page }) => {      // with answers written here, so that nothing is sent
+  let sent: any; const dates = { due: "2027-01-19", next: "Banco de España", until: "2027-12-24" };
+  await page.route("**/api/chat/start", r => r.fulfill({ json: { id: "abc" } }));
+  await page.route("**/api/chat/message", r => r.fulfill({ json: { message: 1, language: "es", first: [], results: [], checking: false, attended: false, requests: [], options: true, notices: [], sources: [], looked: [], reply: "No puedo." } }));
+  await page.route("**/api/chat/complaint", r => r.fulfill({ json: { text: "Me cobraron", language: "es", languages: null, ...dates } }));
+  await page.route("**/api/chat/complain", r => { sent = r.request().postDataJSON(); return r.fulfill({ json: { number: "Q-77", text: sent.text, at: "2026-12-24T10:00:00Z", ...dates } }); });
+  await page.route("**/api/chat/news", r => r.fulfill({ json: { checking: false, attended: false, complaints: [], news: [] } }));
+  await page.goto(`/chat/lucia?${AT}`); await page.locator("#text").fill("Me cobraron"); await page.locator("#text").press("Enter");
+  await page.locator(".ways button").last().click();
+  const box = page.locator(".change textarea"); await expect(box).toBeFocused(); await expect(box).toHaveValue("Me cobraron");
+  await box.fill("Me cobraron 30 €\ndos veces"); await page.locator(".change button.main").click();
+  await expect(page.locator(".change").last()).toContainText("Q-77"); expect(sent.text).toBe("Me cobraron 30 €\ndos veces"); await expect(page.locator(".change [tabindex]").first()).toBeFocused();
+});
+
 test("on a phone, the menu opens and nothing is wider than the screen", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await as(page, "alba");

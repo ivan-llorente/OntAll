@@ -30,7 +30,7 @@ TEMPLATE = {      # the headings of each kind of page, in their order
 OF_THE_WEB = {"home": "Home", "profile": "Profile", "chat": "Customer's chat"}      # pages that are not in the menu
 EVERYWHERE = {"Cancel", "Try again", "Undo", "See how it is now", "Remove the filters", "Got it"}      # buttons that say by themselves what they do
 NOTE = re.compile(r"<!--\s*(.*?)\s*-->")
-BUTTON = re.compile(r"""\b(?:button|opener|sender)\("([^"]+)"|>([^<>{}]+)</button>""")      # in web/screens, and in React
+BUTTON = re.compile(r">([^<>{}]+)</button>")
 LINK = re.compile(r"(!?)\[([^\]]*)\]\(([^)\s]+)\)")
 
 
@@ -196,7 +196,7 @@ def _of_a_screen(page):
     where, code = f"docs/{page['path']}.md", {f: (HERE / f).read_text(encoding="utf-8") for f in page["header"].get("code", []) if f.startswith("web/") and (HERE / f).is_file()}
     said = set(re.findall(r"\*\*(.+?)\*\*", page["body"]))
     for file, text in code.items():
-        for label in dict.fromkeys(made or painted for made, painted in BUTTON.findall(text)):
+        for label in dict.fromkeys(BUTTON.findall(text)):
             if label not in said and label not in EVERYWHERE:
                 yield f"{where}: it does not explain the button “{label}”, of {file}. Write it in bold where it says what it does"
     everything = "\n".join(f.read_text(encoding="utf-8") for f in [*reference.of_the_web(), *(f for folder in ("desk", "assistant") for f in (HERE / folder).glob("*.*")),
