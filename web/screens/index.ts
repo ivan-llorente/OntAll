@@ -3,9 +3,8 @@ type Page = { show: (box: HTMLElement, desk: object, ...rest: string[]) => Promi
 const all = {
   bench: () => import("./bench.js"), cases: () => import("./cases.js"), complaints: () => import("./complaints.js"),
   experiments: () => import("./experiments.js"), finding: () => import("./finding.js"),
-  markets: () => import("./markets.js"), quality: () => import("./quality.js"),
-  sources: () => import("./sources.js"),
-  tests: () => import("./tests.js"), words: () => import("./words.js"),
+  quality: () => import("./quality.js"),
+  tests: () => import("./tests.js"),
 };
 export type ScreenName = keyof typeof all;
 export const SCREENS = all as unknown as Record<ScreenName, () => Promise<Page>>;

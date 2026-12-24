@@ -31,7 +31,7 @@ type Asks = { extra: string[] | null; heeds: boolean };
 /** What the draft does for the panel. `changed` is another each time that the draft is. ready() saves what is being typed and says whether it could; act() changes the draft, and goes to a part of the page; painted() knows that the result may be another */
 type Page = { changed: unknown; ready: () => Promise<boolean>; revision: () => number; act: (name: string, args: object, focus?: string) => Promise<unknown>; painted: () => void };
 
-export function Improve({ desk, id, changed, ready, revision, act, painted }: Page & { desk: Desk; id: number }) {
+export function Improve({ desk, id, title = "Does it improve?", changed, ready, revision, act, painted }: Page & { desk: Desk; id: number; title?: string }) {
   const [data, setData] = useState<Tested | null>(null), [error, setError] = useState(""), [busy, setBusy] = useState(false), [typed, setTyped] = useState<Record<string, string>>({}), [open, setOpen] = useState<string[]>([]), [{ extra, heeds }, setAsks] = useState<Asks>({ extra: null, heeds: false });
   const box = useRef<HTMLElement>(null), hold = useHold(box), asks = useRef<Asks>({ extra, heeds }), on = useRef({ turn: 0, was: false, seen: "", timer: undefined as ReturnType<typeof setTimeout> | undefined }).current;
   const given = () => ({ id, ...(asks.current.extra ? { extra_topics: asks.current.extra } : {}), ...(asks.current.heeds ? { stops: true } : {}) });
@@ -142,5 +142,5 @@ export function Improve({ desk, id, changed, ready, revision, act, painted }: Pa
       {d.earlier && result(d.earlier, "", false)}
       {!!d.try.length && !!(tried || d.earlier) && <div className="stack"><div className="row">{d.try.map(t => <button key={t.id} type="button" disabled={busy} onClick={() => change({ do: "try", card: t.id }, "topic-covers")}>Try another wording of “{t.name}”</button>)}</div><p className="note">It keeps this wording as version A and you write B. Both are tested, and you choose one.</p></div>}</>;
   }
-  return <section className="panel improve" id="improve" tabIndex={-1} ref={box}><h2>Does it improve?</h2><div className="stack wide">{data && shown(data)}</div><Wrong>{error}</Wrong></section>;
+  return <section className="panel improve" id="improve" tabIndex={-1} ref={box}><h2>{title}</h2><div className="stack wide">{data && shown(data)}</div><Wrong>{error}</Wrong></section>;
 }
