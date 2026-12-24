@@ -1,0 +1,194 @@
+# The contents of the documentation, in the order in which How it works shows them. Each page is docs/<section>/<page>.md
+alone:
+- start
+- glossary
+sections:
+- id: screens
+  name: Screens
+  says: What each page of the web is, what it is for and everything that can be done in it.
+  groups:
+  - name: For everybody
+    pages:
+    - home
+    - profile
+    - how-it-works
+  - name: The customer
+    pages:
+    - chat
+    - bench
+  - name: Cases
+    pages:
+    - cases
+    - complaints
+    - shift
+    - signatures
+  - name: Content
+    pages:
+    - content
+    - drafts
+    - versions
+    - topics
+    - finding
+    - words
+    - markets
+    - sources
+  - name: Review
+    pages:
+    - inbox
+    - reviews
+    - history
+  - name: Quality
+    pages:
+    - quality
+    - experiments
+    - tests
+    - conversations
+  - name: Rules
+    pages:
+    - policies
+    - autonomy
+    - access
+    - settings
+- id: processes
+  name: Processes
+  says: How something is done from beginning to end, and through which screens.
+  groups:
+  - name: Content
+    pages:
+    - document-to-answer
+    - new-version-of-a-document
+    - documents-that-disagree
+    - change-an-answer
+    - write-a-new-piece
+    - move-split-join
+    - a-country-says-it-differently
+    - go-back
+    - wrong-topic
+    - review-date
+    - review-a-language
+  - name: Rules
+    pages:
+    - change-a-rule
+    - more-autonomy
+    - change-a-setting
+  - name: Quality
+    pages:
+    - problem-to-fix
+    - failed-test-to-fix
+    - correct-a-test
+    - rebuild-a-conversation
+  - name: Something is wrong now
+    pages:
+    - emergency-stop
+    - report-a-fault
+  - name: Customers
+    pages:
+    - a-question
+    - a-change
+    - to-a-person
+    - exception
+    - two-people
+    - complaint
+    - theft
+  - name: People and setting up
+    pages:
+    - give-access
+    - six-month-review
+    - bring-a-company
+- id: mechanisms
+  name: Mechanisms
+  says: How the system decides, and why it works that way.
+  groups:
+  - name: How it answers
+    pages:
+    - turn
+    - cards
+    - topics
+    - countries
+    - words-texts
+  - name: What it may do
+    pages:
+    - gate
+    - interrupts
+    - running-actions
+    - policies
+    - autonomy
+    - exceptions
+    - second-signature
+  - name: When a person comes in
+    pages:
+    - signals-escalation
+    - people-outside
+    - cases
+    - complaints
+  - name: How content changes
+    pages:
+    - sources-extraction
+    - clashes
+    - bringing
+    - drafts
+    - risk-signatures
+    - releases
+    - stops
+    - expiry
+    - suggestions
+  - name: How we know that it works
+    pages:
+    - evaluation
+    - diagnosis
+    - what-to-fix
+    - tracing
+  - name: The base
+    pages:
+    - permissions
+    - settings
+    - hiding
+    - jobs
+    - database
+  - name: To place it
+    pages:
+    - vector-rag
+    - limits
+- id: guides
+  name: Guides
+  says: How to install it, keep it running and add to it.
+  groups:
+  - name: Keep it running
+    pages:
+    - install
+    - update
+    - migrate
+    - back-up-restore
+    - job-failed
+    - real-model
+    - publish-and-go-back
+    - debug-a-conversation
+  - name: Add to it
+    pages:
+    - company
+    - card-kind
+    - action
+    - setting
+    - page
+    - language
+    - country
+    - migration
+    - real-system
+    - document-a-change
+- id: reference
+  name: Reference
+  says: 'Lists made from the code: they are always up to date.'
+  groups:
+  - name: Lists
+    pages:
+    - pages
+    - calls
+    - tables
+    - settings
+    - permissions
+    - kinds
+    - commands
+    - variables
+    - simulated-systems
+    - tests
+    - modules

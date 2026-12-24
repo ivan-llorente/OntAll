@@ -12,6 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import psycopg
 
 import diagnosis
+import docs
 import evaluate
 import experiments
 import failures
@@ -30,10 +31,11 @@ from desk import access, finding, people, reserved, runs, scheduled, signals, su
 
 HERE = pathlib.Path(__file__).parent
 WEB = HERE / "web"
-KINDS = {".html": "text/html", ".js": "text/javascript", ".css": "text/css"}
+KINDS = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".md": "text/markdown", ".png": "image/png"}
 BIGGEST = 30_000_000     # bytes of what a page sends: a document of 20 MB, as it travels
 CUSTOMER = "chat"     # the customer's page: /chat/<customer>. It is apart, because customers do not get the menu of the staff
 PAGES = {"", *desk.SECTIONS, *desk.INSIDE, "profile"}     # the first part of each address. The home page has none. web/frame.js shows the page of the rest of it
+CALLS = ("info", "customer", "start", "message", "answer", "news", "reset", "tests", "test_run", "test_stop", "test_report")     # POST /api/<name>, apart from those of the customer's chat and of the staff
 MOVED = {"agent": "/cases", "console": "/profile", "how-it-works.html": "/how-it-works", "reviews": "/inbox"}     # addresses that somebody may have saved
 
 
@@ -152,6 +154,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(404, {"error": "not found"})
         if path.startswith("/static/"):
             return self.static(path.removeprefix("/static/"))
+        if path.startswith("/docs/"):
+            return self.documentation(path.removeprefix("/docs/"))
         first, _, rest = path.strip("/").partition("/")
         if first == "console" and rest:      # everything that was in the console is now a page like the others
             to = f"/{rest.strip('/')}"
@@ -167,6 +171,15 @@ class Handler(BaseHTTPRequestHandler):
         """The files of the web, by name. how-it-works.html is not with them because it is also opened by itself."""
         file = HERE / name if name == "how-it-works.html" else WEB / name
         if not re.fullmatch(r"[a-z-]+\.(js|css|html)", name) or not file.is_file():
+            return self.reply(404, {"error": "not found"})
+        self.reply(200, file.read_bytes(), KINDS[file.suffix])
+
+    def documentation(self, name):
+        """The files of docs/ that How it works shows, and index.json, what there is in them."""
+        if name == "index.json":
+            return self.reply(200, docs.index())
+        file = docs.FOLDER / name
+        if not re.fullmatch(r"([a-z]+/)?[a-z0-9-]+\.(md|png)", name) or not file.is_file():
             return self.reply(404, {"error": "not found"})
         self.reply(200, file.read_bytes(), KINDS[file.suffix])
 
@@ -189,7 +202,7 @@ class Handler(BaseHTTPRequestHandler):
         if name.startswith("desk/"):
             body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
             return self.reply(*desk.answer(self.app.db, name.removeprefix("desk/"), self.headers.get("X-Person"), body))
-        if name not in ("info", "customer", "start", "message", "answer", "news", "reset", "tests", "test_run", "test_stop", "test_report"):
+        if name not in CALLS:
             return self.reply(404, {"error": "not found"})
         try:
             given = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or "{}")

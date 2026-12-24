@@ -9,6 +9,8 @@ The company is an invented bank, Banco Alisio, with customers in six countries w
 
 **New here? Open `how-it-works.html` in a browser.** It needs no installation and no key. It follows real messages step by step and lets you explore the cards, the graph that links them and the rules.
 
+**The whole documentation** is in [docs](docs/README.md): each screen, each process and how the system decides. With the server on it is at `/how-it-works`, with a search, and **Help** in the header opens the page about what you have in front.
+
 This is an experiment, not a product. Everything around the model is tested. With a real model there is only a first partial run: 36 of 38 questions came out as expected.
 
 ## Run it
@@ -97,7 +99,7 @@ Every page has the same header, with the menu, the company and who you are. When
 | **Autonomy** | `/autonomy`, `/autonomy/<action>?market=` | What the chat does by itself, country by country: nothing, collecting the data for a person, the same while noting apart what it would have done (shadow), or doing it for 5 %, 25 % or all of the customers. It never goes beyond the level of the action. It grows by the phases of a plan that another person signs, if the cases, the days, the changes not applied and the complaints allow it. Going back is one click. A notice says when a criterion is exceeded; nothing stops by itself |
 | **Access** | `/access`, `/access/<person>` | Who may do what, where, until when and how much they use it. Whoever gives access asks for a permission, or for a deputy while somebody is away, and whoever is responsible for that person accepts it: until then nothing changes. Suspending somebody is immediate, and what waited for their signature is asked of others. Every six months each responsible says of each permission whether to keep, reduce or remove it, and what nobody answers in ten working days is suspended. What cannot go together (giving access and signing, auditing and changing) is refused here, in the API and in `people.yaml`. Everything stays in a record |
 | **Settings** | `/settings` | The rules that each company decides: how many people sign, how often a test is repeated, how long there is to sign, how long data are kept. Everybody reads them; Risk and compliance proposes a change, another person signs it, and it counts at once. It says what each change does, refuses to ask for more signatures than there are people to give, and keeps the history. |
-| **How it works** | `/how-it-works` | Explains the design to somebody new, follows a request through every call to the model and every SQL statement, and compares it with a vector RAG that does the same. It is one file, `how-it-works.html`, that also opens on its own. Run `uv run python explain.py` after changing the cards, the code or `web/style.css` |
+| **How it works** | `/how-it-works` | The documentation of `docs/`, with its contents and a search. `/how-it-works/tour` is the interactive tour: it follows a request through every call to the model and every SQL statement, and compares it with a vector RAG that does the same. The tour is one file, `how-it-works.html`, that also opens on its own. Run `uv run python explain.py` after changing the cards, the code or `web/style.css` |
 | **Profile** | `/profile` | What the person you picked may do, and what they did |
 
 Content, Words and texts, Countries, Drafts, Inbox, Review, Versions, History, How topics are found, Conversations, Access, Settings and Profile depend on who you are. The sign-in is simulated: you pick somebody of the staff in the header. These invented people are in `knowledge/<company>/people.yaml`.
@@ -163,7 +165,7 @@ When the chat refuses something, or the customer does not agree, the page also o
 - **Releases.** `load.py` checks the cards and publishes them all at once, or none. `uv run python load.py banco-alisio --use 1` goes back with everything at once; the page does it piece by piece. With `--draft` it builds one that customers do not get, so that it can be tested first. An open conversation keeps the release it began with.
 - **The database is the truth once somebody edits.** When a change has been published from the page, the files are behind: `load.py` stops and lists what it would undo. `--export` takes those changes to files, without the comments and the layout of the originals; put them in the place of the old ones and it loads again.
 - **Each reader has its own rows.** Every card is saved as each assistant sees it in each market. Internal content is not in the rows of the customer's assistant.
-- **Other customers are out of reach.** Reading and changing data happens under a role that only sees the customer of the conversation (row level security). It is not up to the model, nor to our queries.
+- **Other customers are out of reach.** Reading and changing data happens under a role that only sees the customer of the conversation (row level security on the table `thing`). It is not up to the model, nor to our queries. What the staff's pages read, such as cases and conversations, is guarded by the permissions of each person, not by this.
 - **Safe actions.** Data is locked, the gate checks it again and the request is written down, in one transaction. Then the company's system is asked and read again. Each request has a key, so the same action sent twice runs once, and a server that dies halfway leaves a trace that another one picks up.
 - **No memory in the server.** Every message rebuilds the conversation from the database, so a restart loses nothing and several servers can share the work.
 - **Room to grow.** Above `INDEX_LIMIT` topics, the prompt lists only the teams and the agent gets `find_topics`. It searches names and questions of topics to know which one to open. It is still not RAG: no loose fragments reach the model, only whole topics with their rules.
@@ -237,6 +239,7 @@ About 110 actions per second, ten at a time, each one asked for and read again. 
 | `web/` | The pages, in plain JavaScript: `customer.html`, `customer.js` and `customer-person.js` are the customer's, and the others are for the staff: `frame.js` is the header and what they share, `style.css` the design of all of them, and each page is a module with the name of its address |
 | `server.py`, `how-it-works.html` | The local web server, and the page that explains it all |
 | `explain.py` | Plays the messages of `how-it-works.html`, records each step and statement, and writes it into the page |
+| `docs/`, `docs.py` | The documentation, and what checks that it says everything and that it is still so |
 | `evaluate.py` | The tests with a real model, for the page and for the terminal |
 | `bring.py` | Makes a company, its pieces and its tests from loose documents. In `desk/`, `understanding.py` proposes the ontology, `founding.py` writes the company and `examining.py` the tests |
 | `ingest.py` | Turns documents into drafts from the terminal and, with `--check`, measures how well |
@@ -301,9 +304,8 @@ Loading cards and "Reset data" do not touch the history. Deleting the Docker vol
 - Knowing how well a real model turns documents into pieces: only its surroundings are tested. Two sources that disagree are only noticed if the model says that they speak of the same thing. Images are not read, and a PDF loses the shape of its tables.
 - Finding every name in a document. It looks for patterns, so whoever loads one has to look at it first.
 - Real sign-in and identity checks. You choose the customer, or the person of the console, in a list, and a button imitates the app.
-- Real company systems, or what publishing needs: users, encryption, backups, how long data is kept. The page only answers on your own computer.
+- Real company systems, or what publishing needs: real users, encryption, backups that make themselves. The page only answers on your own computer.
 - Stopping something by itself when too many replies go wrong. A person stops it, and people are told in the console: there are no emails.
-- Policies, actions and escalations cannot be written in a draft yet, only taken back to an earlier version. Of a policy, **Countries** changes the numbers and the words of one country.
+- Escalations cannot be written in a draft yet, only taken back to an earlier version. Policies and actions can, in **Policies**.
 - Review of the escalation rules by people who know about vulnerable customers and fraud.
-- A page to read what customers report with "Not right". It is kept in the table `fault_report`.
 - Native review of the fixed texts in eight languages: an AI wrote them. **Words and texts** says which ones nobody has reviewed.

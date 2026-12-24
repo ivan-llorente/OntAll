@@ -1,0 +1,59 @@
+# The tests of the program and of its documentation. They need PostgreSQL and no key: no model is called.
+name: Tests
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]      # edited: the description says why no documentation changes
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:      # what was running for an earlier commit of the same pull request is not needed any more
+  group: tests-${{ github.event.pull_request.number || github.sha }}-${{ github.event.action == 'edited' }}
+  cancel-in-progress: true
+jobs:
+  documentation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv venv --python 3.13 && uv pip install -r requirements.txt
+      - run: uv run python docs.py
+      - if: github.event_name == 'pull_request'
+        run: uv run python docs.py --affected "origin/$BASE"
+        env:
+          BASE: ${{ github.base_ref }}
+          PULL_REQUEST: ${{ github.event.pull_request.body }}
+  program:
+    if: github.event.action != 'edited'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: assistant
+          POSTGRES_PASSWORD: assistant
+          POSTGRES_DB: assistant
+        ports: ["5433:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv venv --python 3.13 && uv pip install -r requirements.txt
+      - run: uv run python load.py
+      - name: The tests, in four parts at once, each one in a copy of the database
+        env:
+          PGPASSWORD: assistant
+        run: |
+          for n in 0 1 2 3; do
+            createdb -h localhost -p 5433 -U assistant -T assistant "part$n"
+            ls tests/test_*.py | awk "NR % 4 == $n" > "/tmp/part$n"
+          done
+          for n in 0 1 2 3; do
+            DATABASE_URL="postgresql://assistant:assistant@localhost:5433/part$n" uv run python -m pytest -q $(cat "/tmp/part$n") > "/tmp/out$n" 2>&1 &
+            running[$n]=$!
+          done
+          bad=0
+          for n in 0 1 2 3; do wait "${running[$n]}" || bad=1; cat "/tmp/out$n"; done
+          exit $bad

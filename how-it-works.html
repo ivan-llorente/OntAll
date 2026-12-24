@@ -75,7 +75,7 @@ a{color:var(--main);text-underline-offset:3px}
 .who{display:flex;align-items:center;gap:var(--s2);margin-left:auto}
 .who label{position:relative}.who label span{position:absolute;left:12px;top:4px;font-size:12px;line-height:16px;color:var(--on-band-soft);pointer-events:none;white-space:nowrap}
 .who select{width:100%;min-height:46px;padding:19px 34px 3px 11px;line-height:20px;background-color:transparent;border-color:#7fa89d;color:#fff}.who option{color:var(--ink);background:var(--paper)}
-#f-l-company{width:160px}#f-l-person{width:240px}
+#f-l-company{width:160px}#f-l-person{width:212px}
 .who a{display:flex;align-items:center;min-height:44px;padding:0 var(--s2);color:var(--on-band-soft);text-decoration:none}.who a:hover{color:#fff;text-decoration:underline}.who a[aria-current]{color:#fff;font-weight:650;box-shadow:inset 0 -3px #cdea92}
 #f-open{display:none;margin:6px 0 6px auto;background:none;border-color:#7fa89d;color:#fff}
 
@@ -200,7 +200,7 @@ progress::-webkit-progress-bar{background:var(--line)}progress::-webkit-progress
 @media(prefers-reduced-motion:no-preference){.loading::before,.loading::after{animation:breathe 1.4s ease-in-out infinite alternate}@keyframes breathe{to{opacity:.4}}}
 
 /* 11. Narrow screens ---------------------------------------------------- */
-@media(max-width:1240px){.brand span{display:none}.top{gap:var(--s3)}.bar{gap:var(--s3)}#f-l-person{width:190px}#f-l-company{width:145px}.columns{grid-template-columns:minmax(0,1fr);gap:var(--s5)}}
+@media(max-width:1240px){.brand span{display:none}.top{gap:var(--s3)}.bar{gap:var(--s3)}#f-l-person{width:172px}#f-l-company{width:145px}.columns{grid-template-columns:minmax(0,1fr);gap:var(--s5)}}
 @media(max-width:1040px){      /* the header folds under a button */
   .top{flex-wrap:wrap;gap:0 var(--s4)}.brand span{display:inline}#f-open{display:inline-flex}
   .bar{flex:1 0 100%;display:none;gap:var(--s3);padding-bottom:var(--s4);max-height:calc(100dvh - var(--bar));overflow-y:auto}.top.open .bar{display:grid}
@@ -398,6 +398,12 @@ tr.opened>td.whole{width:auto!important;padding:var(--s4);background:var(--groun
 @media(max-width:1040px){.hero,.yours{grid-template-columns:minmax(0,1fr)}.way{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.way{grid-template-columns:minmax(0,1fr)}.way>li{padding:0 0 var(--s5) var(--s5);border-top:0;border-left:2px solid var(--main)}.way>li::before{left:-7px;top:5px}.way>li:last-child::after{content:none}.page.front>*{padding-block:var(--s6)}}
 .top:not(:has(.nav a,.who label:not([hidden]))) #f-open{display:none}     /* nothing is loaded: there is nothing in the menu */
+/* the documentation: read like a book, so its lines are short */
+.doc{display:grid;gap:var(--s4);justify-items:start}.doc>:is(.table,.facts,pre,.notice){width:100%;max-width:960px}.doc>h2{margin-top:var(--s4);font-size:20px}.doc>h3{margin-top:var(--s2);font-size:var(--t2)}
+.doc :is(ul,ol){display:grid;gap:var(--s2)}.doc td{min-width:9em}.doc img{max-width:100%;height:auto;border:1px solid var(--line);border-radius:var(--r2)}.doc code{font:.93em/1.4 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.doc .mark{scroll-margin-top:calc(var(--bar) + 16px)}.side .fold p{padding:var(--s2) var(--s2) 0}
+.page>.cover{width:auto;max-width:none;margin:calc(-1*var(--s5)) calc(-1*var(--gutter)) 0;padding:var(--s4) var(--gutter) var(--s5);background:light-dark(#dff0e6,#12332b)}     /* its title has a ground of its own, so it is never taken for that of a section */
+.cover h1{font-size:clamp(32px,3.4vw,46px);line-height:1.1;letter-spacing:-.025em;color:light-dark(#00463c,#e8f1ec)}.cover .note{padding-top:var(--s1);font-size:var(--t3)}.cover .button{background:none}.cover .button:hover{background:var(--paper)}
 </style>
 <style id="own">
 .how{
@@ -496,7 +502,7 @@ table{border-bottom:1px solid var(--line)}td{overflow-wrap:anywhere}thead th{whi
     <tr><td><b>3. Look for warning signs</b></td><td>The message and up to six earlier ones</td><td>A small, separate call to the model, with a fixed form to fill in</td><td>Signals, language and a summary in English</td></tr>
     <tr><td><b>4. Apply the handover rules</b></td><td>The signals and two counters</td><td>Code adds up and compares with the escalation cards. No model</td><td>Go on, or write a case for a person first</td></tr>
     <tr><td><b>5. Agent loop</b></td><td>Rules, map, tools and messages</td><td>The model answers with text or asks for tools. Code runs them, one at a time, and calls the model again with the results</td><td>Text for the customer, or a request to act</td></tr>
-    <tr><td><b>6. The gate</b></td><td>The action, its target and its values</td><td>A hook stops the tool before it runs. Seven checks against data read at that moment</td><td>Run it, refuse it, ask for something, or pause</td></tr>
+    <tr><td><b>6. The gate</b></td><td>The action, its target and its values</td><td>A hook stops the tool before it runs. It goes through its checks, against data read at that moment</td><td>Run it, refuse it, ask for something, or pause</td></tr>
     <tr><td><b>7. Act</b></td><td>A permit from the gate, valid once</td><td>With the data locked, code checks again and writes down that the action is on its way. It asks the bank's system for the change, and then reads the data again</td><td>How it ended: done, not done, or not known yet. The sentence that says it is written by code</td></tr>
     <tr><td><b>8. Close</b></td><td>The model's text</td><td>Code puts first how each action ended, and leaves out what the model wrote if it was not done or is not known. It counts whether the request was left without a solution, adds the approved texts, saves everything and frees the conversation</td><td>The reply, as JSON</td></tr>
   </tbody></table>
@@ -561,7 +567,7 @@ table{border-bottom:1px solid var(--line)}td{overflow-wrap:anywhere}thead th{whi
 
 <section class="band" id="gate"><div>
   <h2>The gate: try to raise a card limit</h2>
-  <p class="lead">The model can ask for anything. Before an action runs, code stops it and goes through nine checks in a fixed order. The first one that fails decides. Change the situation and see what happens. The card's maximum is 1,500 €.</p>
+  <p class="lead">The model can ask for anything. Before an action runs, code stops it and goes through its checks in a fixed order. The first one that fails decides. Change the situation and see what happens. The card's maximum is 1,500 €.</p>
   <div class="two">
     <div class="g"><div class="row" id="g-place" role="group" aria-label="Country"></div><div class="row" id="g-amount" role="group" aria-label="New limit"></div><div class="g" id="g-facts" style="gap:14px;padding-top:8px"></div>
       <p class="note">These 192 situations were computed with the real gate. This page only shows its answers.</p></div>
@@ -609,7 +615,7 @@ table{border-bottom:1px solid var(--line)}td{overflow-wrap:anywhere}thead th{whi
   <div class="two">
     <div class="g"><h3>Where the vector RAG is better</h3><ul>
       <li><b>Nobody has to organise topics.</b> A new card can be found as soon as it has its vector. Here it needs a topic, and the topic a good description.</li>
-      <li><b>It can start from raw documents.</b> It can search passages of a manual as they are. This design needs cards, and making them from documents is not built.</li>
+      <li><b>It can start from raw documents.</b> It can search passages of a manual as they are. This design needs cards. An AI can write them from the documents, but somebody has to read and sign them before customers get anything.</li>
       <li><b>It finds what is in an unexpected place.</b> It searches all the topics at once. Here, if the model opens the wrong topic, the answer is out of sight.</li>
       <li><b>It reads less.</b> It has no map in each call, and brings a few cards instead of a whole topic.</li>
       <li><b>It grows without changing.</b> Here, above 150 topics the map no longer fits, and the model has to search topics by words.</li>
@@ -650,16 +656,17 @@ table{border-bottom:1px solid var(--line)}td{overflow-wrap:anywhere}thead th{whi
   <h2>What we know, what we estimate and what we do not know</h2>
   <p class="note">On 23 December 2026.</p>
   <div class="three">
-    <div class="g"><h3>Checked</h3><ul><li>More than 150 automatic tests cover the rules, the handovers and the database, without a model.</li><li>With a million invented articles, opening a topic takes 0.4 ms and searching topics 3.4 ms.</li><li>The first 38 questions with a real model: 36 came out as expected. One was marked as answered in the wrong language and one as missing a deadline.</li></ul></div>
+    <div class="g"><h3>Checked</h3><ul><li>Automatic tests cover the rules, the handovers, the pages and the database, without a model.</li><li>With a million invented articles, opening a topic takes 0.4 ms and searching topics 3.4 ms.</li><li>The first 38 questions with a real model: 36 came out as expected. One was marked as answered in the wrong language and one as missing a deadline.</li></ul></div>
     <div class="g"><h3>Estimated</h3><ul><li>Every figure of tokens on this page, and the comparison with RAG.</li><li>That a small model such as Claude Haiku 5.5 may be enough, because it reads few articles and does not decide the rules.</li></ul></div>
     <div class="g"><h3>Not known yet</h3><ul><li>How well a real model asks for actions and notices warning signs.</li><li>Whether it is right more often than a vector RAG that does the same.</li><li>How much each layer adds. Removing one at a time would tell.</li><li>How natural it sounds. The approved texts were drafted by an AI, and native speakers have not reviewed them.</li></ul></div>
   </div>
   <h3>What is not built</h3>
-  <p>Turning messy documents into cards, which is the next phase. Real sign-in and real company systems, which are imitated. Users, encryption, backups and rules on how long to keep data, which a public service needs.</p>
+  <p>Real sign-in and real company systems, which are imitated. Encryption, and backups that make themselves, which a public service needs.</p>
 </div></section>
 
 <section class="band" id="change"><div>
   <h2>If you want to change something</h2>
+  <p>Most changes are made on the pages of the web: somebody writes a draft, tests it, and another person signs it. This is what changes underneath, for whoever works with the files.</p>
   <table class="s"><thead><tr><th>To</th><th>Change</th><th>Code?</th></tr></thead><tbody>
     <tr><td><b>Correct an answer</b></td><td>The article's <code>answer</code>, or the country's under <code>by_market</code></td><td>No</td></tr>
     <tr><td><b>Make a topic easier to find</b></td><td>What the topic says it <code>covers</code></td><td>No</td></tr>
@@ -669,7 +676,7 @@ table{border-bottom:1px solid var(--line)}td{overflow-wrap:anywhere}thead th{whi
     <tr><td><b>Add a country</b></td><td>The list of markets, and the answers that must differ there</td><td>No</td></tr>
     <tr><td><b>Use it in another business</b></td><td>Another folder of cards. A small invented shop already runs on the same code</td><td>Only to connect its systems</td></tr>
   </tbody></table>
-  <p>Then <code>uv run python load.py</code> checks the cards and publishes them.</p>
+  <p>With files, <code>uv run python load.py</code> checks the cards and publishes them. If somebody has already published changes from the web, it stops and lists what it would undo.</p>
 </div></section>
 
 <section class="band" id="faq"><div>
@@ -721,7 +728,7 @@ const STEP = {
   data: x => ["Reads the customer's data", "As it is right now, and only this customer's. The database hides the others. If something is marked as internal, it is left out: the model does not know that it exists.", Object.entries(x.found).flatMap(([kind, group]) => Object.entries(group).map(([id, o]) => el("div", "qa", el("b", "", `${cap(words(kind))} ${id}`), kv(o)))), ["Customer data"]],
   topic: x => [`Opens “${C.topic[x.topic].name}”`, "Code follows the links of the topic and brings its articles with the products, reasons, actions and policies that belong with them, in this country's version.", opened(x.found), ["Ontology", "Knowledge", "Policies", "Actions"]],
   sources: x => ["Checks what the answer rests on", "Only what was opened in this conversation counts. The customer can open each piece under the reply, as it is written for their country.", [kv({ shown: x.used.map(u => u.id).join(", ") || "none", refused: x.refused.join(", ") || "none" })], ["Knowledge", "Conversation"]],
-  decision: x => [`Decides: ${RESULT[x.result][0].toLowerCase()}`, x.result === "denied" ? "The first check that fails decides, and the rest are not asked." : x.result === "allowed" ? "Everything has been asked again from the beginning, because the data may have changed since." : "Seven checks, always in this order.", [stamp(x.result), list(x.checks, x.result), ...(x.to ? [el("p", "", `The rule names a team to pass it to: ${name("department", x.to)}.`)] : [])], ["Policies", "Actions", "Customer data", "Conversation"]],
+  decision: x => [`Decides: ${RESULT[x.result][0].toLowerCase()}`, x.result === "denied" ? "The first check that fails decides, and the rest are not asked." : x.result === "allowed" ? "Everything has been asked again from the beginning, because the data may have changed since." : "The checks, always in this order.", [stamp(x.result), list(x.checks, x.result), ...(x.to ? [el("p", "", `The rule names a team to pass it to: ${name("department", x.to)}.`)] : [])], ["Policies", "Actions", "Customer data", "Conversation"]],
   done: x => ["Changes the data, and reads it again", "It locks the data and passes the gate once more, asks the bank's system for the change, and reads the data again. Only because it is now as it was asked for does it count as done. Sent twice, it would run once.", [kv(x.now)], ["Actions", "Customer data"]],
   verified: () => ["Notes the identity check", "It is written in the conversation, where the model can neither read it nor change it.", [], ["Conversation"]],
   signals: x => ["Counts the warning signs", "The model only pointed them out. From here on it is counting and rules.", [el("div", "words", ...x.signals.map(s => el("span", "word", name("escalation", s))))], ["Policies", "Conversation"]],
@@ -908,7 +915,7 @@ const DUEL = [
   ["Code finds it", ["It turns the text into a vector, with a call to the embedding model, and asks for the closest cards of that country.", "select kind, id, body from card\nwhere release = … and market = 'ES' and assistant = 'customer'\norder by embedding <=> …  limit 8;"], ["It reads the topic and its articles by key, and follows the links to the rest.", "select kind, id, body from card\nwhere release = … and market = 'ES' and assistant = 'customer'\n  and (kind = 'topic' and id = 'declined-payments'\n    or kind = 'article' and topic = 'declined-payments');"]],
   ["What comes back", ["The eight closest cards, from any topic. They are probably about declined payments. Whether the limit's policy is among them depends on how alike the words are."], [`The whole topic, always the same: ${came}.`]],
   ["The customer's data", "Both read the payment and its reason code, and code adds the card that explains it: the limit was 500 €. This does not depend on the search."],
-  ["The model asks to raise the limit", "The same tool with the same values. The gate goes through the same nine checks and stops for the identity check and the yes."],
+  ["The model asks to raise the limit", "The same tool with the same values. The gate goes through the same checks and stops for the identity check and the yes."],
   ["The change and the reply", "The same way of asking for it and reading it again, and the same call to word the answer."]];
 $("duel").append(...DUEL.map(([title, a, b]) => b ? el("div", "duel differs", el("h3", "", title), ...[["Vector RAG", a], ["This design", b]].map(([who, [text, c]]) => el("div", "", el("span", "whose", who), el("p", "", text), c ? code(c) : null))) : el("div", "duel", el("h3", "", title), el("p", "both", "The same in both. " + a))));
 const COL = { signals: "#ff8a73", rules: "#5f7fd6", tools: "#8fd9b6", map: "#e3c04a", content: "#00856f" }, NAMES = { signals: "Warning signs", rules: "Rules", tools: "Actions and other tools", map: "Map and topic tool, or search tool", content: "Content that was found" };
