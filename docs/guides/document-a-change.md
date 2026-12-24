@@ -1,10 +1,10 @@
 ---
 title: Document a change
 summary: What to write when a screen, a feature or a rule changes, and how to check that nothing is missing.
-also: [definition of done, contribute, docs, pull request, write documentation]
-code: [docs.py, reference.py, web/lib/markdown.ts, web/lib/docs.ts, .github/workflows/tests.yml, .github/pull_request_template.md]
-tests: [tests/test_docs.py]
-commands: [docs.py, docs.py --affected, docs.py --write]
+also: [definition of done, contribute, docs, pull request, write documentation, screenshots, readme]
+code: [docs.py, reference.py, pictures.py, web/lib/markdown.ts, web/lib/docs.ts, .github/workflows/tests.yml, .github/pull_request_template.md]
+tests: [tests/test_docs.py, tests/test_pictures.py]
+commands: [docs.py, docs.py --affected, docs.py --write, pictures.py, pictures.py --browser]
 variables: [PULL_REQUEST]
 ---
 ## In short
@@ -34,6 +34,23 @@ Nobody writes `docs/README.md`, nor what comes after **The list** in the pages o
 - What a list says of something is its comment in the code, so a good comment is enough.
 - If it has no place for a comment, write a sentence in `docs/reference/words.yaml`.
 - If something has neither, the test fails and says which.
+
+### The pictures of the README
+
+The first page of the repository shows some screens. If one of them looks different after your change, take its picture again:
+
+```bash
+(cd web && npm install)                                  # only the first time
+uv run --with playwright playwright install chromium     # only the first time
+uv run --with playwright python pictures.py              # all of them
+uv run --with playwright python pictures.py chat case    # only these two
+```
+
+- It needs the database and Node, and no key. It builds the web of `web/` first, as it is now. A stand-in says what the model would say, which is written in `pictures.py`.
+- It works in a database of its own and deletes it at the end. Your data are neither touched nor shown.
+- With `--browser` and a path, it uses a Chromium that you already have.
+- Each picture is a function of `pictures.py`, with the name of its file in `docs/pictures`. To add one, write its function, put it in `SCENES` and show it in `README.md`.
+- Look at each picture before you send it. The README also says that the bank is invented and that the replies were written for the picture: keep it so.
 
 ### How to write
 

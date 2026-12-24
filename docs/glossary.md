@@ -9,6 +9,7 @@ also: [words, terms, vocabulary, meaning]
 |---|---|
 | OntAll | The name of this product. It joins ontology and all: any company can bring its own content. |
 | Ontology | The pieces, the topics and the links between them: what the assistant knows, in order. |
+| Knowledge graph | The same pieces seen as a network: each one leads to those it depends on, and the assistant follows those links. It is kept in PostgreSQL, without a graph database. |
 | Piece | The smallest thing that is signed and published: an answer, a rule, an action. In the code it is a card. |
 | Article | A piece with a question and its answer. |
 | Topic | A group of articles that the chat opens together. |

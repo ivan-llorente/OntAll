@@ -62,7 +62,7 @@ export default function Home() {
 const Hero = ({ doors, children }: { doors: ReactNode; children: ReactNode }) => <section className="hero">
   <div className="pitch">
     <h1>Turn what your company knows into an assistant that answers and acts</h1>
-    <p>OntAll is customer support that runs on your own content. Put in your documents: AI puts them in order, your people sign them, and each customer gets the answer of their country in their language. Before anything is done, code checks it against your rules.</p>
+    <p>OntAll makes assistants built on your ontology and knowledge graph. Put in your documents: AI puts them in order and links them, your people sign them, and the assistant answers and acts with them. Before anything is done, code checks it against your rules. Customer support is the first use.</p>
     <div className="row">{doors}</div>
   </div>
   {children}

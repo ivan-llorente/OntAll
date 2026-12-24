@@ -9,7 +9,7 @@ tests: [tests/test_overview.py, tests/test_web.py, tests/test_people.py]
 ---
 ## In short
 
-The home page explains the product with a real published answer and shows how much there is in each part. This page of the documentation also explains the header, which is the same everywhere: the company, the person and the menu.
+The home page says what OntAll is for: assistants built on your ontology and knowledge graph, with customer support as the first use. It explains it with a real published answer and shows how much there is in each part. This page also explains the header, which is the same everywhere: the company, the person and the menu.
 
 ## Who can open it
 
