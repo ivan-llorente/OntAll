@@ -26,6 +26,7 @@ KEYS = {
 }
 CONVERSATIONS = ("see_conversation", "reveal")      # whoever gives the permissions never has these, whatever else they were given. `reveal`: read them masked, and see one datum with a reason
 VERBS = {verb for verbs in KEYS.values() for verb in verbs}
+SIGNS_PIECES = ("owner", "market", "risk")
 NO = "You do not have permission to do this. Ask the access administrator."
 
 
@@ -39,6 +40,12 @@ class Person:
     responsible: str | None
     permissions: tuple      # only those that count today
     speaks: list | None = None      # the languages in which they attend customers. None: nobody has written them
+    answers: bool = False           # whether somebody has them as responsible for their permissions
+
+
+def clock():
+    """The day for which the permissions are looked at. None: that of the database, which is also the one that dates each permission. The tests put another one."""
+    return None
 
 
 def person(db, company, id):
@@ -47,14 +54,15 @@ def person(db, company, id):
 
 
 def staff(db, company, id=None):
-    """Everybody of the company, or only one, with today's permissions. Today is the database's, which is also the one that dates each permission."""
-    permissions = {}
-    for p in db.all("""select person, key, departments, markets, kinds, languages, from_date, until_date, deputy_of from permission
-                       where company = %s and (%s::text is null or person = %s) and from_date <= current_date and (until_date is null or until_date >= current_date) order by id""", company, id, id):
+    """Everybody of the company, or only one, with the permissions that count today: active, and between their dates."""
+    permissions, day = {}, clock()
+    for p in db.all("""select id, person, key, departments, markets, kinds, languages, from_date, until_date, deputy_of from permission
+                       where company = %s and (%s::text is null or person = %s) and state = 'active' and from_date <= coalesce(%s, current_date) and (until_date is null or until_date >= coalesce(%s, current_date)) order by id""", company, id, id, day, day):
         permissions.setdefault(p.pop("person"), []).append(p)
     # Whoever audits changes nothing, whatever else they were given
     return [Person(**row, permissions=tuple([p for p in mine if p["key"] == "audit"] or mine))
-            for row in db.all("select company, id, name, active, human_agent, responsible, speaks from person where company = %s and (%s::text is null or id = %s) order by name", company, id, id)
+            for row in db.all("""select company, id, name, active, human_agent, responsible, speaks, exists (select 1 from person x where x.company = p.company and x.responsible = p.id) as answers
+                                 from person p where company = %s and (%s::text is null or id = %s) order by name""", company, id, id)
             for mine in [permissions.get(row["id"], [])]]
 
 
@@ -105,6 +113,40 @@ def need_somewhere(person, verb):
         raise NotAllowed(NO)
 
 
+def forbidden(keys):
+    """Why nobody may have all these permissions at once: a sentence for each reason. That nobody signs what they wrote is looked at in each change, whoever they are."""
+    keys, found = set(keys), []
+    if "audit" in keys and len(keys) > 1:
+        found.append("Whoever audits cannot change anything, so independent control goes with no other permission.")
+    if "access" in keys and (signs := [k for k in SIGNS_PIECES if k in keys]):
+        found.append(f"Whoever gives access cannot sign pieces, so the access administrator cannot also be {listed([NAMES[k].lower() if k != 'risk' else NAMES[k] for k in signs])}.")
+    return found
+
+
+def within(small, big):
+    """Whether a permission allows no more than another one of the same kind. An empty list is all of them."""
+    return small["key"] == big["key"] and all(not big[s] or small[s] and set(small[s]) <= set(big[s]) for s in SCOPES)
+
+
+def of_file(company):
+    """The invented people of the company's folder, checked: what the console refuses is not let in through the file either."""
+    people = read(company, "people", missing={}) or {}
+    all_ = {id: [{**x, **{s: x.get(s, []) for s in SCOPES}} for x in p["permissions"]] for id, p in people.items()}
+    for id, p in people.items():
+        def wrong(why, name=p["name"]):
+            raise ValueError(f"people.yaml of {company}, {name}: the system does not allow it. {why}")
+        if unknown := [x["key"] for x in all_[id] if x["key"] not in KEYS]:
+            wrong(f"There is no permission called {listed(unknown)}.")
+        if why := forbidden(x["key"] for x in all_[id]):
+            wrong(" ".join(why))
+        if p.get("responsible") == id:
+            wrong("Nobody decides on their own permissions.")
+        for x in all_[id]:
+            if (covers := x.get("deputy_of")) and (covers == id or not any(within(x, own) for own in all_.get(covers, ()) if not own.get("deputy_of"))):
+                wrong("A deputy covers another person with the same permissions as theirs, or fewer, and does not pass on those of somebody else.")
+    return people
+
+
 def note(c, company, person, what, kind, id, body=None):
     """Writes in the record, inside the caller's transaction. `what` is what the person did, as the console will say it: "signed a change"."""
     c.execute("insert into record (company, person, what, about_kind, about_id, body) values (%s, %s, %s, %s, %s, %s)",
@@ -113,12 +155,17 @@ def note(c, company, person, what, kind, id, body=None):
 
 def seed(db, company):
     """The invented people of the company's folder, only if it has nobody. Returns how many came in."""
-    people = read(company, "people", missing={})
+    people = of_file(company)
     with db.tx() as c:
         c.execute("select pg_advisory_xact_lock(7263, hashtext(%s))", (company,))     # two at once take turns
-        for k, p in (people or {}).items():      # databases seeded before there were languages lack them. What somebody has written stays
+        for k, p in people.items():      # databases seeded before there were languages lack them. What somebody has written stays
             c.execute("update person set speaks = %s where company = %s and id = %s and name = %s and speaks is null", (p.get("speaks"), company, k, p["name"]))
-        if not people or c.execute("select 1 from person where company = %s limit 1", (company,)).fetchone():
+        if c.execute("select 1 from person where company = %s limit 1", (company,)).fetchone():
+            # Companies from before had nobody to give access. Those who do it come in, and the rest stay as they are
+            missing = not c.execute("select 1 from permission where company = %s and key = 'access' limit 1", (company,)).fetchone()
+            there = {r["id"] for r in c.execute("select id from person where company = %s", (company,)).fetchall()}
+            people = {k: p for k, p in people.items() if missing and k not in there and any(x["key"] == "access" for x in p["permissions"])}
+        if not people:
             return 0
         with c.cursor() as cur:
             cur.executemany("insert into person (company, id, name, human_agent, responsible, speaks) values (%s, %s, %s, %s, %s, %s)",
@@ -138,6 +185,12 @@ def seed(db, company):
 
 def listed(names):
     return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+
+
+SCOPES = ("departments", "markets", "kinds", "languages")
+NAMES = {"owner": "Head of a department", "market": "Market reviewer", "risk": "Risk and compliance", "quality": "Quality", "actions": "Owner of actions", "access": "Access administrator", "audit": "Independent control",
+         "care": "Human agent", "on_call": "On call", "second_signer": "Second signer", "language_reviewer": "Language reviewer", "supervisor": "Supervisor"}
+
 
 
 def role(person, names):

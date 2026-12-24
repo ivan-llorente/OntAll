@@ -5,8 +5,9 @@ import datetime
 from assistant import texts
 from assistant.settings import setting
 
-from . import autonomy, clashes, conversations, correcting, drafts, evidence, expiry, failing, full_check, people, publishing, quality, risk, settings, signing, stopping, variants, wording
+from . import access, autonomy, clashes, conversations, correcting, drafts, evidence, expiry, failing, full_check, people, publishing, quality, risk, settings, signing, stopping, variants, wording
 from .content import number, one_of, text
+from .days import in_words, later
 from .errors import Changed, Mistake, NotAllowed
 
 GRACE = 2                     # working days overdue until whoever is responsible for the area has to be told
@@ -16,21 +17,8 @@ WRONG = {"missing": "Information is missing", "not_true": "It is not true", "no_
 
 # ---- When it is due
 
-def later(day, n):
-    """That many working days after a day. Without holidays: each country has its own, and nobody has written them."""
-    while n:
-        day += datetime.timedelta(1)
-        n -= day.weekday() < 5
-    return day
-
-
 def _today(db):
     return db.one("select current_date as d")["d"]      # the database's, as for permissions
-
-
-def in_words(day, today):
-    far = (day - today).days
-    return "today" if not far else "tomorrow" if far == 1 else f"{day.day} {day:%B}" + (f" {day.year}" if day.year != today.year else "")
 
 
 # ---- Whose it is
@@ -249,7 +237,7 @@ def list_(db, company, who, given):
     asked = {"market": one_of(given, "market", info["markets"], "There is no such country."), "kind": one_of(given, "kind", [*evidence.check.PLURAL, texts.KIND, "setting", "autonomy"], "There is no such kind of piece."), "risk": one_of(given, "risk", risk.LEVELS, "There is no such risk.")}
     waiting = [_proposal(db, company, who, d, today) for d in db.all("select * from draft where company = %s and state = 'in_review' order by id", company)] + list(_settings(db, company, who, info["markets"], today)) + list(_autonomy(db, company, who, today)) + list(_stops(db, company, who, today))
     tabs = {"sign": [r for r in waiting if r["mine"]], "sent": [r for r in waiting if r["sent"]], "back": sorted([*_back(db, company, who, today), *full_check.returned(db, company, who), *_back_settings(db, company, who, info["markets"], today), *_back_autonomy(db, company, who, today), *stopping.rejected(db, company, who)], key=lambda r: r["at"], reverse=True),
-            "expiring": expiry.soon(db, company, who), "look": list(stopping.to_look_at(db, company, who)) + list(expiry.notices(db, company, who)) + list(_late(db, company, who)) + list(_clashes(db, company, who)) + list(_lost(db, company, who)) + sorted(_reports(db, company, who), key=lambda r: (not r["harm"], -r["n"])) + list(_questions(db, company, who)) + list(_changes(db, company, who)) + list(full_check.waiting(db, company, who)) + list(failing.waiting(db, company, who)) + list(correcting.waiting(db, company, who)) + list(conversations.findings(db, company, who)) + list(quality.waiting(db, company, who)) + list(variants.waiting(db, company, who, later, today))}
+            "expiring": expiry.soon(db, company, who), "look": list(stopping.to_look_at(db, company, who)) + list(access.waiting(db, company, who)) + list(expiry.notices(db, company, who)) + list(_late(db, company, who)) + list(_clashes(db, company, who)) + list(_lost(db, company, who)) + sorted(_reports(db, company, who), key=lambda r: (not r["harm"], -r["n"])) + list(_questions(db, company, who)) + list(_changes(db, company, who)) + list(full_check.waiting(db, company, who)) + list(failing.waiting(db, company, who)) + list(correcting.waiting(db, company, who)) + list(conversations.findings(db, company, who)) + list(quality.waiting(db, company, who)) + list(variants.waiting(db, company, who, later, today))}
     chosen = {name: [r for r in rows if _fits(r, asked)] for name, rows in tabs.items()}
     chosen |= {name: ordered(chosen[name]) for name in ("sign", "sent")}
     return {**chosen, "totals": {name: len(rows) for name, rows in tabs.items()}, "markets": {k: m["name"] for k, m in info["markets"].items()}, "review": expiry.about(db, company), "kinds": sorted({k for rows in tabs.values() for r in rows for k in r["kinds"]}),

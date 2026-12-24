@@ -367,6 +367,9 @@ tr.opened>td.whole{width:auto!important;padding:var(--s4);background:var(--groun
 @media(max-width:900px){.ruled :is(th,td){width:100%!important}.ruled th.title{display:block;border:0;padding:0}.ruled tr{padding-block:var(--s3)}}.ruled th.title>a,.policy+.panel li>.tag{vertical-align:middle}.ruled th.title>a{display:inline-flex;align-items:center;min-height:44px;margin-block:-11px}
 /* the complaints: the number is never broken in two, and what the customer says has the most room */
 .complaints th.title>a{white-space:nowrap}@media(min-width:901px){.complaints :is(th,td):nth-child(2){width:auto}.complaints :is(th,td):nth-child(3){width:36%}}.complaints td>.row{gap:var(--s1) var(--s2)}dialog.giving .said-text{margin:0}
+/* who may do what: the person first, and the state beside who decides */
+.access :is(th,td):nth-child(1){width:20%}.access :is(th,td):nth-child(3){width:24%}.access th.title>a{display:flex;align-items:center;min-height:44px;margin-top:-11px;font-weight:650}.access th.title .note{display:block;font-weight:400}
+@media(max-width:900px){.access :is(th,td){width:100%!important}.access th.title{display:block;border:0;padding:0}.access th.title>a{margin-top:0}.access tr{padding-block:var(--s3)}}
 </style>
 <style id="own">
 .how{

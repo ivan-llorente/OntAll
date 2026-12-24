@@ -1,5 +1,6 @@
-# Invented people who use the console, as in the bank. A small shop: two people in charge of everything, one for its countries and one for risk.
+# Invented people who use the console, as in the bank. A small shop: two people in charge of everything, one for its countries, one for risk and one who gives the permissions.
 olga:  {name: Olga Prats, responsible: Management, permissions: [{key: owner}]}
 tomas: {name: Tomás Leal, responsible: Management, permissions: [{key: owner}, {key: on_call}]}
 sofia: {name: Sofia Nunes, responsible: Management, permissions: [{key: market, markets: [ES, PT]}]}
 bea:   {name: Bea Soler, responsible: Management, permissions: [{key: risk}, {key: on_call}]}
+iria:  {name: Iria Soto, responsible: Management, permissions: [{key: access}]}
