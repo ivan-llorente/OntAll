@@ -1,11 +1,11 @@
 ---
 title: Home
 summary: What the product does, how much there is in each part, and the way to every page.
-also: [start, header, menu, sign in, company, permissions, vendors, install, first time]
+also: [start, header, menu, sign in, sign out, choose a person, role, department, staff, company, permissions, vendors, install, first time]
 pages: [home]
 calls: [desk/overview, desk/screen, desk/sign_in, desk/companies, info]
-code: [web/home.js, web/frame.js, desk/overview.py, desk/api.py]
-tests: [tests/test_overview.py, tests/test_web.py]
+code: [web/home.js, web/frame.js, web/who.js, desk/overview.py, desk/api.py, desk/people.py]
+tests: [tests/test_overview.py, tests/test_web.py, tests/test_people.py]
 ---
 ## In short
 
@@ -22,7 +22,7 @@ Everybody, also without having chosen a person. It shows only what customers can
 - <!-- frame.brand -->**OntAll**, the name of the product, which brings you here. On a window of medium width only its symbol is left.
 - <!-- frame.menu -->The menu: **Test bench**, **Cases**, **Content**, **Review**, **Quality**, **Rules** and **How it works**. You see only what your person may open. A group with several pages shows them at the side.
 - <!-- frame.company -->**Company**. It is hidden if there is only one. When you change it, you stay in the same section.
-- <!-- frame.person -->**Staff (simulated sign-in)**. You choose who you are. It is remembered for each company in your browser.
+- <!-- frame.person -->**Staff (simulated sign-in)**. You choose who you are, in two steps: first the department and then the person. It is remembered for each company in your browser. [How to find somebody](#how-do-i-find-the-person-that-i-need) says what is in each group.
 - <!-- frame.profile-link -->**Profile**, once you have chosen a person.
 - **Help**, which opens the documentation of the screen where you are.
 
@@ -61,6 +61,9 @@ Four steps with what there is now in each one:
 |---|---|---|---|
 | **Talk to it as a customer** <!-- home.try --> | Opens the [test bench](bench.md). | Everybody | Nothing changes |
 | **See how it works** <!-- home.how --> | Opens this documentation. | Everybody | Nothing changes |
+| **Staff (simulated sign-in)**, and a department <!-- frame.person-department --> | Shows the people of that department. You are still who you were. | Everybody | Nothing changes |
+| A person of the list | You are that person at once, and the page opens again for them. | Everybody | Choose another one |
+| **Sign out** <!-- frame.sign-out --> | You are nobody again: **Nobody yet**. | Whoever has chosen a person | Choose a person again |
 | A question or a country | Shows that published answer. It calls no model. | Everybody | Nothing changes |
 | A vendor, and **Copy** | Copies the line to run where the server is. | Everybody | Nothing changes |
 | **Try it with your own documents** <!-- home.bring --> | Gives the command that reads your folder. Running it calls the model and costs money. | Everybody sees it. It is run in a terminal | Everything stays in drafts until somebody signs |
@@ -86,6 +89,24 @@ From here the usual way is the [test bench](bench.md) to see an answer, and the 
 
 ## Common questions
 
+### How do I find the person that I need?
+
+Open **Staff (simulated sign-in)** and choose where to look. The figure beside each group is how many people it has.
+
+| Group | Who is there |
+|---|---|
+| Each department | Those with a permission for that department. Below, those who work in every department. |
+| **Every department** | Heads, human agents and supervisors without a department of their own. |
+| **Countries** | Those who review the content of a country. |
+| **Risk and compliance** | Those who sign policies, actions and settings. |
+| **Quality, control and support** | Everybody else, such as quality, audit, access and on call. |
+| **Everyone, by name** | All the staff, also those with no permissions now. |
+
+- Somebody who does several jobs is in several groups. Under each name you read what they do there.
+- <!-- frame.person-recent -->**Recent** has the last 3 people that you were, to go back to one of them quickly.
+- <!-- frame.person-few -->A company with 8 people or fewer has no groups: you see everybody.
+- The Escape key, or a click outside, closes the list and changes nothing.
+
 ### Is the sign-in real?
 
 No. You choose a person from a list, without a password. The permissions of that person are real: the server checks each one.
@@ -101,6 +122,7 @@ Yes, to somebody who uses the same computer. <!-- frame.address -->The address c
 ## For whoever maintains it
 
 - `web/frame.js` paints the header and opens the module of each page. A page exports `show(box, desk, ...rest)`.
+- `web/who.js` paints the list of people. Its groups come from `groups()` in `desk/people.py`, which looks only at the permissions of today. A new kind of permission without a department goes to the last group, unless `GROUP` says another one.
 - `MENU` and `INSIDE` in `desk/api.py` say which pages there are, and which permission each one needs.
 - <!-- frame.size -->`server.py` refuses a request of more than 20 MB.
 - <!-- frame.announce -->What changes without a new page is also said to screen readers, through `desk.say`. <!-- frame.skip -->The first link of each page jumps to the content.
