@@ -1,6 +1,5 @@
 """What the web asks of the program in Python, and that every page of the menu exists in it. No key. The web has tests of its own, in web/."""
 import http.client
-import re
 import threading
 
 import pytest
@@ -35,12 +34,9 @@ def test_it_only_gives_what_the_web_asks_for(get):
 
 def test_every_page_of_the_menu_is_in_the_web():
     web = server.HERE / "web"
-    listed = set(re.findall(r'(\w+): \(\) => import\("\./\1\.js"\)', (web / "screens/index.ts").read_text(encoding="utf-8")))
     folders = {f.name for f in (web / "app/(staff)").iterdir() if f.is_dir()}
     for name in {*api.READY, *api.INSIDE, "profile"}:
-        assert (name in listed) != (name in folders), f"{name} has to be in web/screens/index.ts or in web/app/(staff), and only in one"
-    for name in listed:
-        assert "export async function show(" in (web / f"screens/{name}.js").read_text(encoding="utf-8"), name
+        assert name in folders, f"{name} has no folder in web/app/(staff)"
 
 
 def test_how_it_works_alone_looks_like_the_web():

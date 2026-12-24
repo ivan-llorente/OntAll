@@ -33,8 +33,9 @@ function told(e: Event): Told {
 }
 
 /** `cases`: with a link to the case that somebody has now */
-export function Trace({ all, cases }: { all: Event[]; cases?: boolean }) {
-  return <ol className="trace">{all.map((e, n) => { const [by, title, text, tag] = told(e);
+export const Trace = (given: { all: Event[]; cases?: boolean }) => <ol className="trace"><Rows {...given} /></ol>;
+export function Rows({ all, cases }: { all: Event[]; cases?: boolean }) {
+  return all.map((e, n) => { const [by, title, text, tag] = told(e);
     return <li key={n}><span className={`by by-${by}`}>{capital(by)}</span><div><div className="row"><b>{title}</b>{tag && <span className={`tag ${tag[0]}`}>{tag[1]}</span>}</div>{text && <p>{text}</p>}
-      {cases && (e.kind === "handover" && !e.waiting || e.kind === "sent") && <To className="small" href={`/cases/${encodeURIComponent(e.case)}`}>Open the case</To>}</div></li>; })}</ol>;
+      {cases && (e.kind === "handover" && !e.waiting || e.kind === "sent") && <To className="small" href={`/cases/${encodeURIComponent(e.case)}`}>Open the case</To>}</div></li>; });
 }

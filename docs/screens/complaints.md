@@ -6,7 +6,7 @@ pages: [complaints]
 calls: [desk/complaint_list, desk/complaint_get, desk/complaint_take, desk/complaint_note, desk/complaint_translate, desk/complaint_decide, desk/complaint_see, desk/complaint_ask_reading, desk/complaint_read, desk/complaint_answer, desk/complaint_close]
 permissions: [language_reviewer]
 tables: [complaint, complaint_note, complaint_reading]
-code: [web/screens/complaints.js, desk/complaints.py, assistant/complaints.py]
+code: ["web/app/(staff)/complaints/page.tsx", "web/app/(staff)/complaints/shared.tsx", "web/app/(staff)/complaints/[complaint]/page.tsx", "web/app/(staff)/complaints/[complaint]/own.tsx", "web/app/(staff)/complaints/[complaint]/confirm.tsx", desk/complaints.py, assistant/complaints.py]
 tests: [tests/test_complaints.py]
 ---
 ## In short
@@ -94,7 +94,7 @@ No. They read only the answer. The decision and the notes stay with the staff.
 
 ## For whoever maintains it
 
-- A complaint is also a case, so the conversation and the actions are those of `web/screens/cases-reply.js` and `web/screens/cases-do.js`.
+- A complaint is also a case, so the conversation and the actions are those of `reply.tsx` and `doing.tsx`, in `web/app/(staff)/cases/`.
 - `complaint_rules` in `company.yaml` has the deadlines and the next step of each country. They count only with `signed` filled in.
 - `cases.apart` says who took part, and `shift._able` who can have it.
 - `_order` in `desk/complaints.py` is the order of the list.
