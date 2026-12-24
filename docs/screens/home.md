@@ -1,0 +1,108 @@
+---
+title: Home
+summary: What the product does, how much there is in each part, and the way to every page.
+also: [start, header, menu, sign in, company, permissions, vendors, install, first time]
+pages: [home]
+calls: [desk/overview, desk/screen, desk/sign_in, desk/companies, info]
+code: [web/home.js, web/frame.js, desk/overview.py, desk/api.py]
+tests: [tests/test_overview.py, tests/test_web.py]
+---
+## In short
+
+The home page explains the product with a real published answer and shows how much there is in each part. This page of the documentation also explains the header, which is the same everywhere: the company, the person and the menu.
+
+## Who can open it
+
+Everybody, also without having chosen a person. It shows only what customers can read and plain counts. The links to other pages appear only if the person chosen may open them.
+
+## What you see
+
+### The header
+
+- <!-- frame.brand -->The name of the web, which brings you here.
+- <!-- frame.menu -->The menu: **Test bench**, **Cases**, **Content**, **Review**, **Quality**, **Rules** and **How it works**. You see only what your person may open. A group with several pages shows them at the side.
+- <!-- frame.company -->**Company**. It is hidden if there is only one. When you change it, you stay in the same section.
+- <!-- frame.person -->**Staff (simulated sign-in)**. You choose who you are. It is remembered for each company in your browser.
+- <!-- frame.profile-link -->**Profile**, once you have chosen a person.
+- **Help**, which opens the documentation of the screen where you are.
+
+<!-- frame.menu-narrow -->On a narrow screen the menu folds behind a button. The Escape key closes it.
+
+### One question, the answer of each country
+
+- <!-- home.example-question -->Up to 3<!-- = desk.overview.EXAMPLES --> published questions, each of a different department. None of them is stopped now.
+- <!-- home.example-country -->The same question with the answer of each country.
+- <!-- home.example-changes -->When you change country, the words that are different are marked for a moment.
+- <!-- home.example-steps -->Who does each step: the model, the code or a person.
+- <!-- home.example-reviewed -->When a person last reviewed it. It is the published text, not a reply of the model.
+
+### From a document to an answer
+
+Four steps with what there is now in each one:
+
+| Step | What it counts |
+|---|---|
+| Bring what you know <!-- home.step-documents --> | Documents, and those that wait for a weight. |
+| Turn it into signed content <!-- home.step-content --> | Articles, topics, and drafts to sign or still open. |
+| Answer customers <!-- home.step-talks --> | Conversations of customers and open cases. |
+| Find what fails <!-- home.step-tests --> | Tests, and how many passed the last time. |
+
+<!-- home.step-links -->Under each step are the pages where that work is done, if you may open them.
+
+<!-- home.rules -->**Your rules hold at every step** says how many rules and actions there are, with links to change them.
+
+### Use the vendor you prefer
+
+<!-- home.vendors -->Which model answers now, and what to set in the server to use another vendor. Your content, rules and tests are the same with any of them.
+
+## What you can do
+
+| On the screen | What happens | Who may | Can it be undone? |
+|---|---|---|---|
+| **Talk to it as a customer** <!-- home.try --> | Opens the [test bench](bench.md). | Everybody | Nothing changes |
+| **See how it works** <!-- home.how --> | Opens this documentation. | Everybody | Nothing changes |
+| A question or a country | Shows that published answer. It calls no model. | Everybody | Nothing changes |
+| A vendor, and **Copy** | Copies the line to run where the server is. | Everybody | Nothing changes |
+| **Try it with your own documents** <!-- home.bring --> | Gives the command that reads your folder. Running it calls the model and costs money. | Everybody sees it. It is run in a terminal | Everything stays in drafts until somebody signs |
+
+## States and messages
+
+| What you read | What to do |
+|---|---|
+| **Nothing is loaded yet** <!-- home.nothing-loaded --> | Run one of the two commands of the page and press **Look again**. |
+| **Customers get no answers yet** <!-- home.no-answers --> | Nothing is published. Sign what is in drafts, or write the first article. |
+| “Pick one, set it in the terminal of the server and start it again” <!-- home.no-key --> | There is no key of a model, so nobody can chat. The other pages already work. |
+| **Who are you?** <!-- frame.who-page --> | The page depends on what each person may do. Press **Choose** and pick somebody. |
+| “You do not have permission to see this.” <!-- frame.not-allowed --> | Choose another person, or ask whoever administers access for the permission. |
+| “Your access is not active” <!-- frame.inactive --> | The person is suspended. Somebody has to give the access back. |
+| **There is no such company**, **Nothing is loaded** <!-- frame.no-company --> | Choose another company in the header, or load one. |
+| **Nobody works here yet** <!-- frame.nobody --> | The company has no staff. The page says how to add it. |
+| “The server does not answer” <!-- frame.server-down --> | Start the server and press **Try again**. |
+| “See how it is now” <!-- frame.changed --> | Somebody changed the same thing before you. Look at it again before you decide. |
+
+## What happens next
+
+From here the usual way is the [test bench](bench.md) to see an answer, and the [inbox](inbox.md) to see what waits for you.
+
+## Common questions
+
+### Is the sign-in real?
+
+No. You choose a person from a list, without a password. The permissions of that person are real: the server checks each one.
+
+### Can I send somebody the address of a page?
+
+Yes, to somebody who uses the same computer. <!-- frame.address -->The address carries the company and the filters. <!-- frame.back -->Going back leaves you where you were on the page. <!-- frame.old-addresses -->The addresses of earlier versions lead to the new ones.
+
+### Why can nobody else on the network open it?
+
+<!-- frame.local-only -->The server answers only on the computer where it runs. There is no real sign-in yet, so it must stay like that.
+
+## For whoever maintains it
+
+- `web/frame.js` paints the header and opens the module of each page. A page exports `show(box, desk, ...rest)`.
+- `MENU` and `INSIDE` in `desk/api.py` say which pages there are, and which permission each one needs.
+- <!-- frame.size -->`server.py` refuses a request of more than 20 MB.
+- <!-- frame.announce -->What changes without a new page is also said to screen readers, through `desk.say`. <!-- frame.skip -->The first link of each page jumps to the content.
+- `COUNTS` in `desk/overview.py` has every count of the page. An answer longer than 180<!-- = desk.overview.SHORT --> characters is not an example.
+- The vendors of `web/home.js` follow those of `assistant/providers.py`. A test compares them.

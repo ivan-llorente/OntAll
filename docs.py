@@ -193,7 +193,8 @@ def _of_a_screen(page):
         for label in dict.fromkeys(BUTTON.findall(text)):
             if label not in said and label not in EVERYWHERE:
                 yield f"{where}: it does not explain the button “{label}”, of {file}. Write it in bold where it says what it does"
-    everything = "\n".join(f.read_text(encoding="utf-8") for folder in ("web", "desk", "assistant") for f in (HERE / folder).glob("*.*"))
+    everything = "\n".join(f.read_text(encoding="utf-8") for f in [*(f for folder in ("web", "desk", "assistant") for f in (HERE / folder).glob("*.*")),
+                                                                  *HERE.glob("knowledge/*/languages.yaml")])      # the buttons of the customer's chat are texts of the company
     table = page["body"].partition("\n## What you can do\n")[2].partition("\n## ")[0]
     for row in re.findall(r"^\| (.+?) \|", table, re.M):
         for label in re.findall(r"\*\*(.+?)\*\*", row):

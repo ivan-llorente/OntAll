@@ -73,8 +73,8 @@ def test_a_button_without_its_explanation_is_found(folder):
 
 
 def test_a_page_that_is_written_leaves_the_list(folder):
-    (folder / "screens" / "shift.md").write_text((folder / "screens" / "inbox.md").read_text(encoding="utf-8").replace("pages: [inbox]", "pages: [shift]"), encoding="utf-8")
-    assert "docs/screens/shift.md is written: take it out of docs/pending.yaml" in docs.problems()
+    change(folder / "pending.yaml", "\npages:", "\npages:\n  screens/inbox: {title: Inbox}")
+    assert "docs/screens/inbox.md is written: take it out of docs/pending.yaml" in docs.problems()
 
 
 def test_a_page_that_nobody_can_find(folder):
