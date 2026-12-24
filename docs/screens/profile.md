@@ -13,7 +13,7 @@ Your profile says in plain words what you may do, where and until when. Below it
 
 ## Who can open it
 
-Everybody, once they have chosen who they are in the header. Each person only sees their own.
+Everybody. It is in the menu of your name, in the header. Each person only sees their own.
 
 ## What you see
 
@@ -29,7 +29,7 @@ Nothing changes here. To ask for another permission, talk to whoever gives acces
 
 | What you read | What it means |
 |---|---|
-| **You have no permissions now.** | You can open the web, but not work in it. Ask the access administrator. |
+| “You can read what is published” | Nobody has given you a permission. You can read, but not write, sign or decide. |
 | **Nothing yet.** | You have not done anything that is noted. |
 
 ## What happens next
@@ -49,4 +49,4 @@ Whoever gives access proposes it, and whoever is responsible for you accepts it.
 ## For whoever maintains it
 
 - The sentences are written by `desk/people.py`, from the permissions of the database.
-- The sign-in is simulated: a list in the header, with no password. A real one is not built.
+- Who you are comes from [the company's sign-on](../mechanisms/sign-in.md). Somebody without a permission is not in the table `person`: `employee`, in `desk/people.py`, makes them for that call.

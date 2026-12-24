@@ -1,0 +1,66 @@
+{
+  "realm": "ontall",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "displayName": "The company's sign-in (invented)",
+  "clients": [
+    {
+      "clientId": "ontall",
+      "name": "Company knowledge",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "only-for-your-computer",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": [
+        "http://localhost:3000/sign-in/callback",
+        "http://127.0.0.1:3000/sign-in/callback"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:3000/signed-out##http://127.0.0.1:3000/signed-out"
+      },
+      "defaultClientScopes": [
+        "profile",
+        "basic"
+      ]
+    }
+  ],
+  "users": [
+    {"id": "marta", "username": "marta", "enabled": true, "firstName": "Marta", "lastName": "Ríos", "email": "marta@ontall.test", "emailVerified": true, "credentials": [{"type": "password", "value": "ontall", "temporary": false}]},
+    {"id": "nuria", "username": "nuria", "enabled": true, "firstName": "Nuria", "lastName": "Vega", "email": "nuria@ontall.test", "emailVerified": true, "credentials": [{"type": "password", "value": "ontall", "temporary": false}]},
+    {"id": "luis", "username": "luis", "enabled": true, "firstName": "Luis", "lastName": "Otero", "email": "luis@ontall.test", "emailVerified": true, "credentials": [{"type": "password", "value": "ontall", "temporary": false}]},
+    {"id": "rui-a", "username": "rui-a", "enabled": true, "firstName": "Rui", "lastName": "Antunes", "email": "rui-a@ontall.test", "emailVerified": true, "credentials": [{"type": "password", "value": "ontall", "temporary": false}]},
+    {"id": "teresa", "username": "teresa", "enabled": true, "firstName": "Teresa", "lastName": "Mota", "email": "teresa@ontall.test", "emailVerified": true, "credentials": [{"type": "password", "value": "ontall", "temporary": false}]},
+    {"id": "nerea", "username": "nerea", "enabled": true, "firstName": "Nerea", "lastName": "Etxeberria", "email": "nerea@ontall.test", "emailVerified": true, "credentials": [{"type": "password", "value": "ontall", "temporary": false}]},
+    {"id": "diego", "username": "diego", "enabled": true, "firstName": "Diego", "lastName": "Lara", "email": "diego@ontall.test", "emailVerified": true, "credentials": [{"type": "password", "value": "ontall", "temporary": false}]},
+    {"id": "alba", "username": "alba", "enabled": true, "firstName": "Alba", "lastName": "Rey", "email": "alba@ontall.test", "emailVerified": true, "credentials": [{"type": "password", "value": "ontall", "temporary": false}]},
+    {"id": "joana", "username": "joana", "enabled": true, "firstName": "Joana", "lastName": "Pires", "email": "joana@ontall.test", "emailVerified": true, "credentials": [{"type": "password", "value": "ontall", "temporary": false}]},
+    {"id": "paula", "username": "paula", "enabled": true, "firstName": "Paula", "lastName": "Reis", "email": "paula@ontall.test", "emailVerified": true, "credentials": [{"type": "password", "value": "ontall", "temporary": false}]},
+    {"id": "elena", "username": "elena", "enabled": true, "firstName": "Elena", "lastName": "Sarti", "email": "elena@ontall.test", "emailVerified": true, "credentials": [{"type": "password", "value": "ontall", "temporary": false}]},
+    {"id": "julien", "username": "julien", "enabled": true, "firstName": "Julien", "lastName": "Morel", "email": "julien@ontall.test", "emailVerified": true, "credentials": [{"type": "password", "value": "ontall", "temporary": false}]},
+    {"id": "karl", "username": "karl", "enabled": true, "firstName": "Karl", "lastName": "Brandt", "email": "karl@ontall.test", "emailVerified": true, "credentials": [{"type": "password", "value": "ontall", "temporary": false}]},
+    {"id": "andres", "username": "andres", "enabled": true, "firstName": "Andrés", "lastName": "Vidal", "email": "andres@ontall.test", "emailVerified": true, "credentials": [{"type": "password", "value": "ontall", "temporary": false}]},
+    {"id": "birgit", "username": "birgit", "enabled": true, "firstName": "Birgit", "lastName": "Lang", "email": "birgit@ontall.test", "emailVerified": true, "credentials": [{"type": "password", "value": "ontall", "temporary": false}]},
+    {"id": "lena", "username": "lena", "enabled": true, "firstName": "Lena", "lastName": "Weber", "email": "lena@ontall.test", "emailVerified": true, "credentials": [{"type": "password", "value": "ontall", "temporary": false}]},
+    {"id": "iker", "username": "iker", "enabled": true, "firstName": "Iker", "lastName": "Sola", "email": "iker@ontall.test", "emailVerified": true, "credentials": [{"type": "password", "value": "ontall", "temporary": false}]},
+    {"id": "gorka", "username": "gorka", "enabled": true, "firstName": "Gorka", "lastName": "Ibarra", "email": "gorka@ontall.test", "emailVerified": true, "credentials": [{"type": "password", "value": "ontall", "temporary": false}]},
+    {"id": "claire", "username": "claire", "enabled": true, "firstName": "Claire", "lastName": "Roux", "email": "claire@ontall.test", "emailVerified": true, "credentials": [{"type": "password", "value": "ontall", "temporary": false}]},
+    {"id": "carmen", "username": "carmen", "enabled": true, "firstName": "Carmen", "lastName": "Gil", "email": "carmen@ontall.test", "emailVerified": true, "credentials": [{"type": "password", "value": "ontall", "temporary": false}]},
+    {"id": "ines-p", "username": "ines-p", "enabled": true, "firstName": "Inés", "lastName": "Prado", "email": "ines-p@ontall.test", "emailVerified": true, "credentials": [{"type": "password", "value": "ontall", "temporary": false}]},
+    {"id": "oscar", "username": "oscar", "enabled": true, "firstName": "Óscar", "lastName": "Rey", "email": "oscar@ontall.test", "emailVerified": true, "credentials": [{"type": "password", "value": "ontall", "temporary": false}]},
+    {"id": "hugo", "username": "hugo", "enabled": true, "firstName": "Hugo", "lastName": "Lima", "email": "hugo@ontall.test", "emailVerified": true, "credentials": [{"type": "password", "value": "ontall", "temporary": false}]},
+    {"id": "pablo", "username": "pablo", "enabled": true, "firstName": "Pablo", "lastName": "Sanz", "email": "pablo@ontall.test", "emailVerified": true, "credentials": [{"type": "password", "value": "ontall", "temporary": false}]},
+    {"id": "uxia", "username": "uxia", "enabled": true, "firstName": "Uxía", "lastName": "Castro", "email": "uxia@ontall.test", "emailVerified": true, "credentials": [{"type": "password", "value": "ontall", "temporary": false}]},
+    {"id": "olga", "username": "olga", "enabled": true, "firstName": "Olga", "lastName": "Prats", "email": "olga@ontall.test", "emailVerified": true, "credentials": [{"type": "password", "value": "ontall", "temporary": false}]},
+    {"id": "tomas", "username": "tomas", "enabled": true, "firstName": "Tomás", "lastName": "Leal", "email": "tomas@ontall.test", "emailVerified": true, "credentials": [{"type": "password", "value": "ontall", "temporary": false}]},
+    {"id": "sofia", "username": "sofia", "enabled": true, "firstName": "Sofia", "lastName": "Nunes", "email": "sofia@ontall.test", "emailVerified": true, "credentials": [{"type": "password", "value": "ontall", "temporary": false}]},
+    {"id": "bea", "username": "bea", "enabled": true, "firstName": "Bea", "lastName": "Soler", "email": "bea@ontall.test", "emailVerified": true, "credentials": [{"type": "password", "value": "ontall", "temporary": false}]},
+    {"id": "iria", "username": "iria", "enabled": true, "firstName": "Iria", "lastName": "Soto", "email": "iria@ontall.test", "emailVerified": true, "credentials": [{"type": "password", "value": "ontall", "temporary": false}]},
+    {"id": "jon", "username": "jon", "enabled": true, "firstName": "Jon", "lastName": "Arana", "email": "jon@ontall.test", "emailVerified": true, "credentials": [{"type": "password", "value": "ontall", "temporary": false}]}
+  ]
+}

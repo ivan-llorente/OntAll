@@ -1,5 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
+const SIGN_ON = "http://localhost:8012", ENV = { SIGN_ON_ISSUER: SIGN_ON, SIGN_ON_CLIENT_ID: "ontall", SIGN_ON_CLIENT_SECRET: "x" };
+
 // It opens every page in a browser, with the real program and database behind and without calling any model. It only reads: nothing of what you have loaded changes.
 // First: uv run python load.py, at the root, and npm run build, here. It uses ports of its own, so it can run while you work.
 export default defineConfig({
@@ -7,7 +9,8 @@ export default defineConfig({
   timeout: 15_000,
   use: { baseURL: "http://localhost:3010", viewport: { width: 1440, height: 900 } },
   webServer: [
-    { command: "uv run python server.py 8010", cwd: "..", url: "http://localhost:8010/docs/index.json" },
-    { command: "npm start -- --port 3010", env: { API_URL: "http://127.0.0.1:8010" }, url: "http://localhost:3010/icon.svg" },
+    { command: "node e2e/sign-on.ts 8012 http://localhost:3010", url: `${SIGN_ON}/keys` },      // the company's sign-on, in small
+    { command: "uv run python server.py 8010", cwd: "..", env: ENV, port: 8010 },
+    { command: "npm start -- --port 3010", env: { API_URL: "http://127.0.0.1:8010", WORK_URL: SIGN_ON, ...ENV }, url: "http://localhost:3010/icon.svg" },
   ],
 });

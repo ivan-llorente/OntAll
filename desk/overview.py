@@ -1,11 +1,11 @@
 """What the home page says: how much there is in each part of the system, and some published questions whose answer depends on the country.
-Everybody can open that page, also without having said who they are, so only what customers get and plain counts leave here."""
+Everybody who works in the company can open that page, so only what customers get and plain counts leave here, and the counts only for whoever has a permission."""
 import functools
 
 import experiments
 from assistant import stops
 
-from . import content
+from . import content, people
 
 EXAMPLES = 3       # questions on the page
 SHORT = 180        # characters: a longer answer does not fit beside the title
@@ -47,6 +47,8 @@ def _examples(db, company, c):
 
 def overview(db, company, who, given):
     c = content.release_of(db, company, db.one("select id from release where company = %s and active", company)["id"])
+    if people.only_reads(who):      # not even how many drafts there are
+        return {"examples": _examples(db, company, c), "counts": None, "last": None}
     pieces = {r["kind"]: r["n"] for r in db.all("select kind, count(*) as n from source_card where release = %s group by kind", c.release)}
     last = next((r for r in experiments.history(db, company) if r["finished"] and r["done"] and r["purpose"] == "run"), None)
     return {"examples": _examples(db, company, c),

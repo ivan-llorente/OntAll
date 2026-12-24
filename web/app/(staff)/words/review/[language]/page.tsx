@@ -43,7 +43,7 @@ function OneByOne({ desk, language, data, all }: { desk: Desk; language: string;
     <Others drafts={x.drafts} />
     {x.asked && <p className="notice">{x.asked.answer ? `Somebody asked: “${x.asked.note}” ${x.asked.answered_by} answered: “${x.asked.answer}”` : `Somebody has asked about the original: “${x.asked.note}” There is no answer yet.`}</p>}
     {data.may && <Ways key={x.path} desk={desk} x={x} name={data.name}
-      well={() => { setDone(done + 1); next(1, { finished: true }); }} wrote={got => next(1, { finished: !!got.draft, ...(got.draft ? { drafts: [{ id: got.draft, mine: true, state: "open", by: desk.me!.name, value: got.value }] } : {}) }, <Saved draft={got.draft} />)}
+      well={() => { setDone(done + 1); next(1, { finished: true }); }} wrote={got => next(1, { finished: !!got.draft, ...(got.draft ? { drafts: [{ id: got.draft, mine: true, state: "open", by: desk.me.name, value: got.value }] } : {}) }, <Saved draft={got.draft} />)}
       asked={(note, department) => next(1, { asked: { note } }, <div className="notice good"><p>Sent to {department}.</p></div>)} />}</section></div>;
 }
 

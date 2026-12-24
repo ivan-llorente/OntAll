@@ -15,7 +15,7 @@ Here are the rules that each company can choose: how many people sign, how often
 
 ## Who can open it
 
-Everybody of the staff can read them. Only Risk and compliance asks for changes. Another person of Risk signs them. If there is nobody else in Risk, an owner signs.
+Everybody with a permission in the company can read them. Only Risk and compliance asks for changes. Another person of Risk signs them. If there is nobody else in Risk, an owner signs.
 
 ## What you see
 

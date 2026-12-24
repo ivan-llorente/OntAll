@@ -202,17 +202,22 @@ def _requests(db, company):
 
 
 def list_(db, company, who, given):
-    """What is stopped now: all of it, or only what stops one piece, which may be its topic. `can`: where this person can stop it."""
-    people.need(who, "read")
+    """What is stopped now: all of it, or only what stops one piece, which may be its topic. `can`: where this person can stop it.
+    Whoever only reads what is published has to know it too, but not why, nor what has been asked for."""
+    people.need(who, people.PUBLISHED)
     page, rows, piece = _View(db, company, who), _active(db, company, expired=True), None
     if given.get("kind") is not None:
         piece = _piece(page.c, given)
         row = card_of(page.c, "article", piece["id"]) if piece["kind"] == "article" else None
         topic = row and row["topic"]
         rows = [s for s in rows if (s["kind"], s["card"]) in ((piece["kind"], piece["id"]), ("topic", topic))]
-    waits = _requests(db, company) if rows else []
+    outside = people.only_reads(who)
+    waits = _requests(db, company) if rows and not outside else []
     can = [m for m in _where(who, "stop", piece, piece["markets"]) if not any(m in s["markets"] for s in rows if s["kind"] == piece["kind"] and s["by"] != stops.EXPIRED)] if piece else []
-    return {"stops": [page.stop(s, waits) for s in rows], "can": can, "countries": {m: x["name"] for m, x in page.c.info["markets"].items()}, "languages": page.c.languages["languages"], "original": page.c.model["knowledge_language"]}
+    found = [page.stop(s, waits) for s in rows]
+    if outside:
+        found = [{**s, "reason": None if not s["expired"] else s["reason"], "taken": None} for s in found]
+    return {"stops": found, "can": can, "countries": {m: x["name"] for m, x in page.c.info["markets"].items()}, "languages": page.c.languages["languages"], "original": page.c.model["knowledge_language"]}
 
 
 # ---- What can be done with a stop
@@ -491,7 +496,8 @@ def solved(c, company, who, signed, release):
 def to_look_at(db, company, who):
     """What is stopped, for whoever has to correct it: its owners at once and, if nobody takes it on in some minutes, those who cover them. And the versions that came back without the usual door."""
     rows, page = _active(db, company), _View(db, company, who)
-    waits = _requests(db, company) if rows else []
+    outside = people.only_reads(who)
+    waits = _requests(db, company) if rows and not outside else []
     for s in rows:
         def theirs(who, s=s):
             return any(people.may(who, verb, s["department"], m, s["kind"]) for verb in ("sign_as_owner", "sign_as_actions") for m in s["markets"]) and page.may(who, "resume", s)

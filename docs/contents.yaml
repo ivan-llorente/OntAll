@@ -119,6 +119,7 @@ sections:
     pages:
     - signals-escalation
     - people-outside
+    - sign-in
     - cases
     - complaints
   - name: How content changes

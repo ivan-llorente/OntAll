@@ -14,7 +14,7 @@ The assistant chooses a topic by its name, its description and its concepts. If 
 
 ## Who can open it
 
-Everybody of the staff. Only whoever may propose changes sees the buttons to act.
+Everybody with a permission in the company. Only whoever may propose changes sees the buttons to act.
 
 ## What you see
 

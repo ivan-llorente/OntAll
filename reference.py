@@ -93,7 +93,7 @@ def calls(where, said):
     groups = {}
     for key, f in api.CALLS.items():
         groups.setdefault(inspect.getsourcefile(inspect.unwrap(f)) if not isinstance(f, functools.partial) else f.func.__code__.co_filename, []).append((f"desk/{key}", f))
-    parts = [("From the customer's chat", [(f"chat/{k}", f) for k, f in front.CALLS.items()]), ("From the test pages and the start", [*((k, getattr(server.App, k)) for k in server.CALLS), *((f"desk/{k}", None) for k in sorted(api.WITHOUT_PERSON))]),
+    parts = [("From the customer's chat", [(f"chat/{k}", f) for k, f in front.CALLS.items()]), ("From the test pages and the start", [*((k, getattr(server.App, k)) for k in server.CALLS), *((f"desk/{k}", None) for k in sorted(api.WITHOUT_COMPANY))]),
              *((f"`{pathlib.Path(file).relative_to(HERE).as_posix()}`", all_) for file, all_ in sorted(groups.items()))]
     return "\n\n".join(f"### {title}\n\n" + table(["Call", "What it does", "Explained in"], [
         (f"`{key}`", short(said.get(key) or inspect.getdoc(f)), where("calls", key)) for key, f in all_]) for title, all_ in parts)

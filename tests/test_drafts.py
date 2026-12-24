@@ -235,7 +235,7 @@ def test_a_market_reviewer_changes_only_their_country(desk):
 
 
 def test_who_may_open_and_what(desk):
-    for who in ("claire", "andres", "iker", "carmen", None):
+    for who in ("claire", "andres", "iker", "carmen", "jon"):
         desk("open", who, status=403, **FEE)
     for who in ("nuria", "lena"):      # an owner of another department proposes too, and Quality
         assert Draft(desk, who, **FEE).now["piece"]["can"]["common"]

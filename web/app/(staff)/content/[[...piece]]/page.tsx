@@ -84,13 +84,14 @@ const Plain = ({ head, body }: { head: ReactNode; body: ReactNode }) => <>{head}
 
 const figure = (n: number, name: string) => <div><dt>{name}</dt><dd>{n.toLocaleString("en-GB")}</dd></div>;
 function Home({ desk, tree, stopped }: { desk: Desk; tree: Tree; stopped: Stop[] }) {
-  return <div className="columns"><div className="stack wide">
-    <div className="head"><div><h1>Content</h1><p className="note">{many(tree.articles, "article")} in {many(tree.topics, "topic")}. Open any of them to change it.</p></div>
-      <div className="row"><To className="button" href="/finding">See how it is found</To><To className="button" href="/drafts">Drafts</To><To className="button" href={HOME} more={{ undated: 1 }}>Without a review date</To>{tree.write && <To className="button main" href="/drafts/new">Write a new one</To>}</div></div>
+  const only = desk.me.only_reads;
+  return <div className={only ? undefined : "columns"}><div className="stack wide">
+    <div className="head"><div><h1>Content</h1><p className="note">{many(tree.articles, "article")} in {many(tree.topics, "topic")}.{!only && " Open any of them to change it."}</p></div>
+      {!only && <div className="row"><To className="button" href="/finding">See how it is found</To><To className="button" href="/drafts">Drafts</To><To className="button" href={HOME} more={{ undated: 1 }}>Without a review date</To>{tree.write && <To className="button main" href="/drafts/new">Write a new one</To>}</div>}</div>
     {!!stopped.length && <section className="stack"><h2 className="only-read">Stopped now</h2>{stopped.map((s, n) => <Stopped key={n} s={s} far />)}</section>}
     <dl className="metrics">{figure(tree.articles, "articles")}{figure(tree.topics, "topics")}{figure(tree.departments.length, "departments")}{figure(Object.keys(tree.markets).length, "countries")}</dl>
     <section className="panel"><h2>Other pieces</h2><p className="note">What the articles and the actions rest on.</p><ul className="links">{tree.kinds.filter(k => k.total).map(k => <li key={k.id}><Open path={HOME} kind={k.id}>{k.name} ({k.total})</Open></li>)}</ul></section>
-  </div><Suggests desk={desk} /></div>;
+  </div>{!only && <Suggests desk={desk} />}</div>;
 }
 
 function Suggests({ desk }: { desk: Desk }) {

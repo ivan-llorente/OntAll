@@ -15,7 +15,7 @@ Each test is a question, as a customer would write it, and what the reply has to
 
 ## Who can open it
 
-Everybody of the staff can read the tests, except the reserved ones. You arrive from **See the tests** in [Experiments](experiments.md).
+Everybody with a permission in the company can read the tests, except the reserved ones. You arrive from **See the tests** in [Experiments](experiments.md).
 
 - **Quality** changes how a test is written, withdraws questions and writes new ones.
 - **The owner of the piece** changes the fact that a test asks for.

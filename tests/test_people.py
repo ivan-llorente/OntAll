@@ -60,16 +60,16 @@ def seeded(db, published):
 
 
 @pytest.fixture
-def ask(seeded):
+def ask(seeded, named):
     """Calls to a real server, as the page makes them."""
-    web = server.serve(server.App(seeded), 0)
+    web = server.serve(server.App(seeded, entry=named), 0)
     threading.Thread(target=web.serve_forever, daemon=True).start()
 
     def request(name, person=None, company=BANK, body=None, **given):
         c = http.client.HTTPConnection("127.0.0.1", web.server_port)
         try:
             c.request("POST", f"/api/desk/{name}", body if body is not None else json.dumps({"company": company, **given}),
-                      {"Content-Type": "application/json", **({"X-Person": person} if person else {})})
+                      {"Content-Type": "application/json", **({"Authorization": f"Bearer {person}"} if person else {})})
             r = c.getresponse()
             return r.status, json.loads(r.read())
         finally:
@@ -267,63 +267,98 @@ def test_the_note_goes_with_the_change(db, firm):
 
 # ---- The API and its pages
 
-def test_without_a_valid_person_nothing_is_answered(ask, seeded):
-    for person in (None, "nobody", "olga", "' or 1=1 --"):       # olga is from the shop
-        for name in api.CALLS.keys() - (api.OPTIONAL if person is None else set()):
-            assert ask(name, person) == (403, {"error": "Pick who you are first."})
+def test_without_signing_in_nothing_is_answered(ask, seeded):
+    for name in api.CALLS.keys() | api.WITHOUT_COMPANY:
+        assert ask(name) == (401, {"error": "Sign in to go on."}), name
+    assert ask("sign_in", "marta")[0] == 404      # there is no list of people to pick from
     seeded.run("update person set active = false where company = %s and id = 'marta'", BANK)
     status, said = ask("home", "marta")
     assert status == 403 and "not active" in said["error"]
-    assert "marta" not in [p["id"] for p in ask("sign_in")[1]["people"]]
 
 
-def test_who_there_is_to_pick(ask):
-    found = {p["id"]: f"{p['name']} · {p['role']}" for p in ask("sign_in")[1]["people"]}
-    assert found.keys() == SEEDS[BANK].keys() and found["nuria"] == "Nuria Vega · Head of Savings"
-    assert (found["luis"], found["joana"], found["carmen"], found["uxia"]) == ("Luis Otero · Head of Accounts and Savings", "Joana Pires · Market reviewer, Portugal",
-                                                                            "Carmen Gil · Supervisor, Spain", "Uxía Castro · Human agent, Spain")
-    assert ask("companies")[1] == {"companies": {BANK: "Banco Alisio", SHOP: "Tienda Marejada"}}
+def test_whoever_works_here_reads_what_is_published_without_asking(ask):
+    for person in ("jon", "olga", "' or 1=1 --"):       # nobody has given them anything here. olga works in the shop
+        status, me = ask("me", person)
+        assert status == 200 and me["role"] == "Reads what is published" and me["only_reads"] and me["name"] == person.capitalize()
+        assert [p["id"] for g in me["menu"] for p in g["pages"]] == ["content", "how-it-works"]
+    assert ask("companies", "jon")[1] == {"companies": {BANK: "Banco Alisio", SHOP: "Tienda Marejada"}, "id": "jon", "name": "Jon"}
+    article = ask("content_search", "jon", words="card limit")[1]["articles"]["items"][0]["id"]
+    status, found = ask("content_article", "jon", article=article)
+    assert status == 200 and found["article"]["answer"] and not found["article"]["change"]
+    assert ask("home", "jon")[1] == {"can": [], "record": []}
+    seen = ask("overview", "jon")[1]
+    assert seen["examples"] and seen["counts"] is seen["last"] is None
 
 
-def test_people_are_found_by_department_or_by_what_they_do(ask):
-    said = ask("sign_in")[1]
-    groups = {g["name"]: {p["id"]: p["does"] for p in g["people"]} for g in said["groups"]}
-    assert list(groups) == ["Accounts", "Cards", "Customer Care", "Lending", "Payments and transfers", "Savings", "Security and fraud",
-                            "Every department", "Countries", "Risk and compliance", "Quality, control and support"]
-    assert [g["across"] for g in said["groups"]] == [False] * 7 + [True] * 4
-    assert groups["Accounts"] == {"luis": "Head, covering for Marta Ríos", "marta": "Head"} and groups["Savings"]["luis"] == "Head"
-    assert list(groups["Security and fraud"]) == ["diego", "nerea", "hugo", "pablo"]      # heads first
-    assert groups["Security and fraud"]["nerea"] == "Head · Human agent, Spain · On call"
-    assert groups["Every department"] == {"carmen": "Supervisor, Spain"}
-    assert "paula" in groups["Countries"] and "paula" in groups["Risk and compliance"]
-    assert {p["id"] for p in said["people"]} == {id for g in groups.values() for id in g}
-    assert next(p["does"] for p in said["people"] if p["id"] == "hugo") == "Human agent of Security and fraud, Spain · Second signer of Security and fraud, Spain"
+def test_whoever_only_reads_gets_nothing_else(ask):
+    assert api.EVERYBODY == {"me", "screen", "home", "overview", "stop_list", "content_tree", "content_topic", "content_article", "content_card", "content_search"}
+    for name in api.CALLS.keys() - api.EVERYBODY:
+        assert ask(name, "jon") == (403, {"error": "You do not have permission to do this. Ask the access administrator."}), name
+    for screen in {**api.SECTIONS, **api.INSIDE}:
+        assert (ask("screen", "jon", screen=screen)[0] == 200) == (screen in ("content", "how-it-works")), screen
 
 
-def test_whoever_has_no_permissions_is_only_among_everyone(ask, seeded):
-    seeded.run("update permission set until_date = current_date - 1, from_date = current_date - 2 where company = %s and person = 'marta'", BANK)
-    said = ask("sign_in")[1]
-    assert next(p["does"] for p in said["people"] if p["id"] == "marta") == "No permissions now"
-    assert "marta" not in {p["id"] for g in said["groups"] for p in g["people"]}
+def test_a_draft_is_not_found_by_whoever_only_reads(ask, seeded):
+    word = "zarzaparrilla"
+    seeded.run("insert into draft (company, title, kind, card, author) values (%s, %s, 'topic', 'card-limits', 'marta')", BANK, word)
+    try:
+        found = ask("content_search", "jon", words=word)[1]
+        assert found["topics"]["total"] == found["articles"]["total"] == 0 and not any(g["total"] for g in found["others"])
+        assert ask("draft_list", "jon")[0] == 403 and ask("draft_list", "marta")[0] == 200
+    finally:
+        seeded.run("delete from draft where title = %s", word)
 
 
-def test_the_groups_of_a_company_without_departments_of_their_own(ask):
-    assert [(g["name"], [p["id"] for p in g["people"]]) for g in ask("sign_in", company=SHOP)[1]["groups"]] == [
-        ("Every department", ["olga", "tomas"]), ("Countries", ["sofia"]), ("Risk and compliance", ["bea"]), ("Quality, control and support", ["iria", "bea", "tomas"])]
+def test_what_is_stopped_is_said_to_whoever_only_reads_but_not_why(ask, seeded):
+    id = seeded.one("insert into stop (company, kind, card, department, markets, reason, by, text_key) values (%s, 'topic', 'card-limits', 'cards', '{ES}', 'a secret', 'diego', 'handover') returning id", BANK)["id"]
+    try:
+        (mine,), (theirs,) = ask("stop_list", "jon")[1]["stops"], ask("stop_list", "diego")[1]["stops"]
+        assert theirs["reason"] == "a secret" and mine == {**theirs, "reason": None, "can": mine["can"]} and not any(mine["can"].values())
+    finally:
+        seeded.run("delete from stop where id = %s", id)
+
+
+def test_the_bench_and_the_experiments_need_a_permission(seeded, named):
+    web = server.serve(server.App(seeded, entry=named), 0)
+    threading.Thread(target=web.serve_forever, daemon=True).start()
+
+    def call(name, person=None, **given):
+        c = http.client.HTTPConnection("127.0.0.1", web.server_port)
+        try:
+            c.request("POST", f"/api/{name}", json.dumps(given), {"Content-Type": "application/json", **({"Authorization": f"Bearer {person}"} if person else {})})
+            r = c.getresponse()
+            return r.status, json.loads(r.read())
+        finally:
+            c.close()
+    try:
+        for name in server.CALLS:
+            assert call(name)[0] == 401, name
+        for person in ("jon", "olga"):
+            assert call("start", person, company=BANK, customer="laura")[0] == call("tests", person, company=BANK)[0] == call("reset", person, company=BANK)[0] == 403
+        about = call("info", "olga")[1]
+        assert about["model"] and not about["companies"][BANK]["customers"] and about["companies"][SHOP]["customers"]
+        customer = next(iter(call("info", "marta")[1]["companies"][BANK]["customers"]))
+        status, begun = call("start", "marta", company=BANK, customer=customer)
+        assert status == 200
+        assert call("news", "marta", id=begun["id"])[0] == 200 and call("news", "olga", id=begun["id"])[0] == call("message", "jon", id=begun["id"], text="hello")[0] == 403
+        assert call("chat/begin", company=BANK)[0] != 401      # customers do not sign in with the company
+    finally:
+        web.shutdown()
+        web.server_close()
 
 
 def test_the_menu_changes_with_the_person(ask, monkeypatch):
     seen = lambda person: [p["id"] for g in ask("me", person)[1]["menu"] for p in g["pages"]]  # noqa: E731
     assert seen("iker") == ["bench", "content", "topics", "words", "markets", "sources", "inbox", "history", "experiments", "policies", "autonomy", "access", "settings", "how-it-works"] and set(seen("nuria")) - set(seen("claire")) == {"inbox", "quality"} and "conversations" in seen("claire") and "conversations" not in seen("nuria")        # what is built. Iker maintains the assistant, so failures reach their inbox
     monkeypatch.setattr(api, "READY", set())
-    assert seen("nuria") == ask("sign_in")[1]["menu"] == []
+    assert seen("nuria") == []
     monkeypatch.setattr(api, "READY", {"content", "inbox", "access"})
     assert (seen("nuria"), seen("iker"), seen("carmen"), seen("claire")) == (["content", "inbox"], ["content", "inbox", "access"], ["content"], ["content", "access"])
     assert ask("screen", "nuria", screen="access") == (403, {"error": "You do not have permission to see this. Ask the access administrator."})
-    assert ask("screen", "iker", screen="access") == (200, {"name": "Access", "ready": True, "person": True})
-    assert ask("screen", "iker", screen="autonomy") == (200, {"name": "Autonomy", "ready": False, "person": True})
+    assert ask("screen", "iker", screen="access") == (200, {"name": "Access", "ready": True})
+    assert ask("screen", "iker", screen="autonomy") == (200, {"name": "Autonomy", "ready": False})
     for screen in ("nothing", None, ["access"], "__class__"):
-        assert ask("screen", "iker", screen=screen)[0] == ask("screen", None, screen=screen)[0] == 400
+        assert ask("screen", "iker", screen=screen)[0] == 400
 
 
 def test_the_groups_of_the_menu(ask, monkeypatch):
@@ -333,13 +368,6 @@ def test_the_groups_of_the_menu(ask, monkeypatch):
     assert ("Quality", 1) in names("nuria") and ("Quality", 2) in names("claire") and ("Rules", 3) in names("nuria")      # one that is alone in its group gives it its name
     monkeypatch.setattr(api, "READY", {*api.READY, "quality"})
     assert ("Quality", 2) in names("nuria") and ("Quality", 2) in names("claire") and ("Quality", 1) in names("iker")      # the name does not depend on who looks
-
-
-def test_what_is_open_to_whoever_has_not_said_who_they_are(ask):
-    assert ask("screen", None, screen="bench") == (200, {"name": "Test bench", "ready": True, "person": False})
-    assert ask("screen", None, screen="content") == (200, {"name": "Content", "ready": True, "person": True})      # the page asks who they are, and the content does not come
-    assert ask("screen", "nobody", screen="bench")[0] == 403
-    assert [g["name"] for g in ask("sign_in")[1]["menu"]] == ["Test bench", "Cases", "Content", "Review", "Quality", "Rules", "How it works"]
 
 
 def test_the_home_page_says_what_they_can_do(ask, seeded):
@@ -356,7 +384,7 @@ def test_the_home_page_says_what_they_can_do(ask, seeded):
     seeded.run("update permission set until_date = '2999-01-07' where company = %s and person = 'nuria'", BANK)
     assert can("nuria")[0].endswith("Until 7 January 2999, that day included.")
     seeded.run("delete from permission where company = %s and person = 'nuria'", BANK)
-    assert can("nuria") == [] and ask("me", "nuria")[1]["role"] == "No permissions now"
+    assert can("nuria") == [] and ask("me", "nuria")[1]["role"] == "Reads what is published"
 
 
 def test_the_last_things_in_the_record_about_them(db, firm, monkeypatch):
@@ -388,6 +416,5 @@ def test_calls_that_make_no_sense(ask, monkeypatch, capsys):
 
 
 def test_the_shop_opens_too(ask):
-    assert [p["name"] for p in ask("sign_in", company=SHOP)[1]["people"]] == ["Bea Soler", "Iria Soto", "Olga Prats", "Sofia Nunes", "Tomás Leal"]
     for id in SEEDS[SHOP]:
         assert ask("me", id, SHOP)[0] == ask("home", id, SHOP)[0] == 200

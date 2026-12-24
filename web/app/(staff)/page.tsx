@@ -12,7 +12,8 @@ import { Choices, Command, Step } from "@/parts/parts";
 type Answer = { market: string; name: string; text: string };
 type Question = { question: string; topic: string; reviewed?: string; answers: Answer[] };
 type Counts = Record<"documents" | "unweighed" | "topics" | "articles" | "to_sign" | "drafts" | "talks" | "cases" | "tests" | "policies" | "actions", number>;
-type Overview = { counts: Counts; last?: { good: number; done: number }; examples: Question[] };
+/** `counts`: null for whoever only reads */
+type Overview = { counts: Counts | null; last?: { good: number; done: number }; examples: Question[] };
 
 const STEPS: { name: string; what: string; now: (c: Counts, last?: Overview["last"]) => string; pages: [string, string][] }[] = [     // the way of the knowledge, in its order. Each page is [address, what one does there]
   { name: "Bring what you know", what: "Documents as they are: PDF, Word, web pages, tables, emails. Your teams say how much each one weighs.",
@@ -40,22 +41,21 @@ const RULES: [string, string][] = [["policies", "Policies"], ["autonomy", "Auton
 export default function Home() {
   return <Screen name="home" kind="front" empty={<><Hero doors={<Link className="button" href="/how-it-works">See how it works</Link>}><Begin /></Hero><Way /></>}
     load={async desk => ({ found: await desk.call<Overview>("overview"), model: (await desk.info()).model })}>{(desk, { found, model }) => {
-      const open = new Set(["bench", "chat", ...desk.menu.flatMap(g => g.pages.map(p => p.id))]), vendors = <Vendors key="vendors" model={model} />;     // what this person may open
+      const open = new Set(["chat", ...desk.menu.flatMap(g => g.pages.map(p => p.id))]), only = desk.me.only_reads, vendors = <Vendors key="vendors" model={model} />;     // what this person may open
       return <>
-        <Hero doors={<><Link className="button main" href={desk.address("/bench")} prefetch={false}>Talk to it as a customer</Link><Link className="button" href={desk.address("/how-it-works")} prefetch={false}>See how it works</Link></>}>
+        <Hero doors={<>{only ? <Link className="button main" href={desk.address("/content")} prefetch={false}>Read what is published</Link> : <Link className="button main" href={desk.address("/bench")} prefetch={false}>Talk to it as a customer</Link>}<Link className="button" href={desk.address("/how-it-works")} prefetch={false}>See how it works</Link></>}>
           {found.examples.length ? <Example all={found.examples} /> : <div className="sheet">
             <h2>Customers get no answers yet</h2>
-            <p>{found.counts.drafts + found.counts.to_sign ? "What is written is still in drafts. Somebody has to sign it." : "Write the first article, or bring your documents."}</p>
+            <p>{!found.counts ? "Nothing is published yet." : found.counts.drafts + found.counts.to_sign ? "What is written is still in drafts. Somebody has to sign it." : "Write the first article, or bring your documents."}</p>
             {open.has("content") && <Link className="button" href={desk.address("/content")} prefetch={false}>Open the content</Link>}
           </div>}
         </Hero>
-        {!model.ready && vendors}
+        {!only && !model.ready && vendors}
         <Way desk={desk} open={open} found={found} />
-        {model.ready && vendors}
-        <section className="yours">
+        {!only && <>{model.ready && vendors}<section className="yours">
           <div><h2>Try it with your own documents</h2><p>{desk.companyName} can stay: yours is another company, and you change from one to the other in the header. Nothing reaches customers until somebody signs it.</p></div>
           <Bring />
-        </section>
+        </section></>}
       </>;
     }}</Screen>;
 }

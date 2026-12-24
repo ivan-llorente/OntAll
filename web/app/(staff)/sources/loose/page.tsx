@@ -45,7 +45,7 @@ function One({ desk, r, p }: { desk: Desk; r: Loose; p: Passage }) {
   const existing = () => { const x = r.pieces.find(x => called(x) === which); if (!x) return setMissing("Choose one of the list."); send("existing", { kind: x.kind, card: x.id }); };
   const may = !!(r.topics.length || r.pieces.length || p.settles);
   return <li ref={li}><div className="note small"><To href={`/sources/${p.source}`}>{p.source_name}</To><div>{placed(p.place)}</div><div>{WEIGHTS[p.weight][0]}</div></div><div className="stack tight">
-    {p.asked && <p><span className="tag wait">{p.asked.id === desk.me!.id ? `${p.asked.by} asks you` : `Asked to ${p.asked.name}`}</span></p>}{p.no_kind && <p><span className="tag other">No kind of piece fits</span></p>}
+    {p.asked && <p><span className="tag wait">{p.asked.id === desk.me.id ? `${p.asked.by} asks you` : `Asked to ${p.asked.name}`}</span></p>}{p.no_kind && <p><span className="tag other">No kind of piece fits</span></p>}
     {p.cells ? <Row cells={p.cells} /> : <p className="said-text">{p.text}</p>}
     {!may ? <p className="note">Somebody of its department decides.</p> : <><div className="row">
         {!!r.topics.length && opens("piece", "Create a piece")}{!!r.pieces.length && opens("existing", "Add it to an existing one")}{p.settles && <button type="button" disabled={busy} onClick={() => send("not_knowledge")}>It is not knowledge</button>}

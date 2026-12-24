@@ -1,4 +1,4 @@
-"""The home page: what it says of each company, to anybody, and that nothing leaves with it that customers do not get. No key."""
+"""The home page: what it says of each company, to whoever works there, and that nothing leaves with it that customers do not get. No key."""
 import json
 
 import pytest
@@ -10,7 +10,7 @@ BANK, SHOP = "banco-alisio", "tienda-marejada"
 
 @pytest.fixture
 def ask(db, published):
-    def one(company=BANK, person=None):
+    def one(company=BANK, person="nuria"):
         status, found = api.answer(db, "overview", person, json.dumps({"company": company}).encode())
         assert status == 200, found
         return found
@@ -18,9 +18,9 @@ def ask(db, published):
 
 
 def test_anybody_can_open_it(db, ask):
-    assert api.answer(db, "screen", None, json.dumps({"company": BANK, "screen": ""}).encode()) == (200, {"name": "Home", "ready": True, "person": False})
-    assert ask() == ask(person="nuria")
-    assert api.answer(db, "overview", None, b'{"company": "nothing"}')[0] == 400
+    assert api.answer(db, "screen", "jon", json.dumps({"company": BANK, "screen": ""}).encode()) == (200, {"name": "Home", "ready": True})
+    assert ask(person="jon") == {**ask(), "counts": None, "last": None}
+    assert api.answer(db, "overview", "jon", b'{"company": "nothing"}')[0] == 400
 
 
 def test_the_examples_change_with_the_country(ask):
@@ -32,7 +32,7 @@ def test_the_examples_change_with_the_country(ask):
 
 
 def test_a_company_without_topics(ask):
-    found = ask(SHOP)
+    found = ask(SHOP, "olga")
     assert found["examples"] and all(x["topic"] for x in found["examples"]) and found["counts"]["topics"] == 0 and found["counts"]["markets"] == 2
 
 

@@ -31,6 +31,19 @@ def now(monkeypatch):
     return put
 
 
+class Named:
+    """The company's sign-on for the tests: whoever says a name comes in with it. The real one is tried in test_sign_on.py."""
+
+    def who(self, header):
+        id = (header or "").removeprefix("Bearer ")
+        return (id, id.capitalize()) if id else None
+
+
+@pytest.fixture(scope="session")
+def named():
+    return Named()
+
+
 @pytest.fixture(scope="session")
 def db():
     db = Database()

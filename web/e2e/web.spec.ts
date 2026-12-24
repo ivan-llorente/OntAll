@@ -10,25 +10,31 @@ test.beforeEach(({ page }) => {      // no page may fail in silence
 });
 test.afterEach(() => expect(failed).toEqual([]));
 
-const as = (page: Page, person: string) => page.addInitScript(([key, who]) => { if (!localStorage.getItem(key)) localStorage.setItem(key, who); }, [`person-${COMPANY}`, person]);
+/** The sign-on already knows who is in this browser, so it does not ask */
+const as = (page: Page, person: string) => page.context().addCookies([{ name: "who", value: person, domain: "localhost", path: "/" }]);
 const open = async (page: Page, path: string) => { await page.goto(path); await ready(page); };
 const ready = async (page: Page) => { await expect(page.locator("#f-main:not([aria-busy]) h1")).toBeVisible(); };
 /** Answers written here, so that nothing of what is loaded changes */
 const stub = async (page: Page, answers: Record<string, unknown>) => { for (const [name, json] of Object.entries(answers)) await page.route(`**/api/desk/${name}`, r => r.fulfill({ json })); };
 /** A draft that has not been tested, and that nobody has sent to be signed */
 const UNTESTED = { draft_test_get: { can: true, changed: false, stopped: false, busy: false, engine: { model: "x", ready: false, key: "KEY" }, problems: [], versions: [], try: [] }, draft_risk: { state: "open", pieces: 1, risk: "low", why: [], raise: [], signers: [], reason: "", left: [], again: [], originals: [], ask: true } };
-const ask = async (request: APIRequestContext, name: string, person?: string) => (await request.post(`/api/desk/${name}`, { data: { company: COMPANY }, headers: person ? { "X-Person": person } : {} })).json();
+/** What the web would send of somebody who has signed in, to ask without a browser */
+const signed = async (request: APIRequestContext, person: string) => ({ Cookie: `ontall-who=${await (await request.get(`http://localhost:8012/as/${person}`)).text()}` });
+const ask = async (request: APIRequestContext, name: string, person: string) => (await request.post(`/api/desk/${name}`, { data: { company: COMPANY }, headers: await signed(request, person) })).json();
+/** Everybody to whom somebody has given a permission */
+const staff = async (request: APIRequestContext): Promise<{ id: string }[]> => (await ask(request, "access_list", "claire")).people;
 
 const SCREENS = ["access", "autonomy", "bench", "cases", "complaints", "content", "conversations", "drafts", "experiments", "finding", "history", "inbox", "markets", "policies", "quality", "reviews", "settings", "shift", "signatures", "sources", "tests", "topics", "versions", "words"];
 for (const screen of SCREENS) test(`/${screen} opens`, async ({ page, request }) => {
   let who = "alba";
-  for (const p of (await ask(request, "sign_in")).people) if ((await ask(request, "me", p.id)).menu.some((g: any) => g.pages.some((x: any) => x.id === screen))) { who = p.id; break; }
+  for (const p of await staff(request)) if ((await ask(request, "me", p.id)).menu.some((g: any) => g.pages.some((x: any) => x.id === screen))) { who = p.id; break; }
   await as(page, who); await open(page, `/${screen}?${AT}`);
-  await expect(page.locator("#f-main h1")).not.toHaveText(/did not open|Who are you|no such/);
+  await expect(page.locator("#f-main h1")).not.toHaveText(/did not open|no such/);
   expect((await page.locator("#f-main").innerText()).length).toBeGreaterThan(40);
 });
 
 test("the home page, and what each country answers", async ({ page }) => {
+  await as(page, "alba");
   await open(page, "/");
   await expect(page).toHaveURL(/company=banco-alisio/);
   await expect(page).toHaveTitle("OntAll, Banco Alisio");
@@ -39,39 +45,102 @@ test("the home page, and what each country answers", async ({ page }) => {
   await expect(page.getByText("export GEMINI_API_KEY=...", { exact: true })).toBeVisible();
 });
 
-test("a page that needs a person asks who you are, and then opens", async ({ page }) => {
-  await open(page, `/content?${AT}`);
-  await expect(page.locator("#f-main h1")).toHaveText("Who are you?");
-  await expect(page).toHaveTitle("Content, Banco Alisio");
-  await page.getByRole("button", { name: "Choose", exact: true }).click();
-  await page.getByLabel("Department").selectOption("*all");
-  await page.locator("#f-picker").getByRole("button", { name: "Alba Rey" }).click();
-  await expect(page.locator("#f-main h1")).toHaveText("Content");
-  await page.getByRole("link", { name: "Profile" }).click();
-  await expect(page.locator("#f-main h1")).toHaveText("Alba Rey");
-  await page.reload();
-  await expect(page.locator("#f-main h1")).toHaveText("Alba Rey");      // it is remembered
+test("somebody who has not come in signs in with the company, and gets to the page that they wanted", async ({ page }) => {
+  await page.goto(`/content?${AT}`);
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();      // the company did not know them, so it was not asked twice
+  await expect(page.locator("body")).not.toContainText("Marta");      // nobody to pick
+  await page.getByRole("link", { name: "Sign in" }).click();
+  await page.getByLabel("Name").fill("alba"); await page.getByRole("button", { name: "Go on" }).click();
+  await ready(page);
+  await expect(page).toHaveURL(`/content?${AT}`); await expect(page.locator("#f-main h1")).toHaveText("Content");
+  await page.locator("#f-person").click(); await page.getByRole("link", { name: "Profile" }).click();
+  await expect(page.locator("#f-main h1")).toHaveText("Alba Rey"); await expect(page.locator("#f-account")).toBeHidden();
+  await page.reload(); await expect(page.locator("#f-main h1")).toHaveText("Alba Rey");
 });
 
-test("who you are, by department and then the person", async ({ page }) => {
-  await open(page, `/?${AT}`);
-  const button = page.locator("#f-person"), list = page.locator("#f-picker");
-  await button.click();
-  await expect(page.getByLabel("Department")).toBeFocused();
-  await page.getByLabel("Department").selectOption("cards");
-  await expect(list.getByRole("heading")).toHaveText(["Person", "Also works in every department"]);
-  const one = list.locator("section").first().getByRole("button").first(), name = await one.locator("b").innerText();
-  await one.click();
-  await expect(list).toBeHidden(); await expect(button).toBeFocused(); await expect(button).toContainText(name);
-  await button.click();
-  await expect(list.locator("select option:checked")).toHaveText(/^Cards/);      // it opens where they were found
-  await expect(list.locator("[aria-current]")).toContainText(name);
-  await page.keyboard.press("Escape"); await expect(list).toBeHidden();
-  await button.click(); await page.locator("#f-main h1").click(); await expect(list).toBeHidden();
-  await button.click(); await list.getByRole("button", { name: "Sign out" }).click();
-  await expect(button).toContainText("Nobody yet");
-  await button.click(); await expect(list.getByRole("heading").first()).toHaveText("Recent");
-  await list.getByRole("button", { name }).first().click(); await expect(button).toContainText(name);
+test("whoever has signed in to another product is not asked again", async ({ page }) => {
+  await as(page, "marta");
+  const seen: string[] = []; page.on("framenavigated", f => seen.push(new URL(f.url()).pathname));
+  await open(page, `/content/topic/card-limits?${AT}`);
+  await expect(page.locator("#f-person")).toContainText("Marta"); expect(new Set(seen)).toEqual(new Set(["/content/topic/card-limits"]));
+});
+
+test("whoever has no permission reads what is published, and sees nothing of how it is made", async ({ page, request }) => {
+  await as(page, "jon"); await open(page, "/");
+  await expect(page.locator(".nav a")).toHaveText(["Content", "How it works"]); await expect(page.locator("#f-person")).toContainText("Jon Arana");
+  await expect(page.locator("#f-main")).not.toContainText(/draft waiting|drafts? to sign/);
+  await page.getByRole("link", { name: "Read what is published" }).click(); await ready(page);
+  for (const name of ["Drafts", "Without a review date", "See how it is found", "Write a new one"]) await expect(page.getByRole("link", { name })).toHaveCount(0);
+  await page.getByLabel("Search the content").fill("card limit"); await page.getByRole("search").getByRole("button", { name: "Search" }).click();
+  await page.locator(".found a").first().click(); await expect(page).toHaveURL(/\/content\/topic\//); await ready(page);
+  await page.locator(".questions a").first().click(); await expect(page).toHaveURL(/\/content\/article\//); await ready(page);
+  await expect(page.locator("#f-main")).toContainText("By country");
+  await expect(page.locator("#f-main")).not.toContainText(/do not have permission|could not be read/);
+  for (const name of ["Change", "Stop now"]) await expect(page.getByRole("button", { name })).toHaveCount(0);
+  await expect(page.locator("#f-main").getByRole("link", { name: "Versions" })).toHaveCount(0);
+  await open(page, `/profile?${AT}`); await expect(page.locator("#f-main")).toContainText("You can read what is published");
+  for (const path of ["/drafts", "/inbox", "/bench/lucia", "/experiments"]) {
+    await open(page, `${path}?${AT}`); await expect(page.locator("#f-main")).toContainText("You do not have permission to see this.");
+    expect(failed.splice(0), path).toHaveLength(1);      // the browser notes the refused call
+  }
+  expect((await ask(request, "draft_list", "jon")).error).toContain("You do not have permission");
+});
+
+test("signing out is out of everything in this browser, and going back shows nothing", async ({ page }) => {
+  await as(page, "alba"); await open(page, `/content?${AT}`); await page.goto(`/inbox?${AT}`); await ready(page);
+  const button = page.locator("#f-person"), menu = page.locator("#f-account");
+  await button.click(); await expect(menu).toBeVisible(); await page.keyboard.press("Escape"); await expect(menu).toBeHidden(); await expect(button).toBeFocused();
+  await button.click(); await page.locator("#f-main h1").click(); await expect(menu).toBeHidden();
+  await button.click(); await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL("/signed-out"); await expect(page.getByRole("status")).toHaveText("You are out of Work, Team knowledge and Company knowledge in this browser.");
+  const left = (await page.context().cookies()).map(c => c.name); expect(left).toContain("work"); expect(left).not.toContain("who"); expect(left).not.toContain("ontall-who"); expect(left).not.toContain("ontall-bye");
+  await page.goBack(); await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible(); await expect(page.locator("#f-main")).toHaveCount(0);
+  await page.goto(`/content?${AT}`); await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+});
+
+test("a page left open does not stay for the next one: it asks to sign in, or opens again as theirs", async ({ page }) => {
+  await as(page, "alba"); await open(page, `/profile?${AT}`); await expect(page.locator("#f-main h1")).toHaveText("Alba Rey");
+  const other = await page.context().newPage(); await as(page, "marta"); await other.goto("/sign-in/start?to=/profile"); await ready(other);      // somebody else comes in, in another tab
+  await page.evaluate(() => dispatchEvent(new Event("focus"))); await expect(page.locator("#f-main h1")).not.toHaveText("Alba Rey"); await ready(page);
+  await other.locator("#f-person").click(); await other.getByRole("button", { name: "Sign out" }).click(); await expect(other).toHaveURL("/signed-out");
+  await page.evaluate(() => dispatchEvent(new Event("focus"))); await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  expect(failed.splice(0).length).toBeGreaterThan(0);      // the browser notes the answer 401
+  await page.goto("/sign-in/callback?code=x&state=used"); await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible(); await expect(page.locator("[role=alert]:not(#__next-route-announcer__)")).toHaveCount(0);      // going back to it after signing out is no fault
+});
+
+test("signing out in the other web forgets them here, and goes back to it", async ({ page, request }) => {
+  await as(page, "alba"); await open(page, `/content?${AT}`);
+  const r = await page.request.get("/sign-out/next", { maxRedirects: 0 });
+  expect([r.status(), r.headers().location]).toEqual([303, "http://localhost:8012/sign-out/end"]);
+  expect((await page.context().cookies()).map(c => c.name)).not.toContain("ontall-who");
+  expect((await request.post("/sign-out", { headers: { Origin: "http://example.com" }, maxRedirects: 0 })).status()).toBe(403);      // no other page can sign somebody out
+});
+
+test("what could not be done when signing out is said, and nobody comes in with the name of the last one", async ({ page }) => {
+  await as(page, "alba"); await page.context().addCookies([{ name: "ontall-out", value: "work,sign-on", domain: "localhost", path: "/" }]);      // as they would be left if neither answered
+  await page.goto("/signed-out");
+  await expect(page.getByRole("status")).toHaveText("You are out of Company knowledge in this browser.");
+  await expect(page.locator("[role=alert]")).toContainText([/^Work and Team knowledge did not answer/, /^The company's sign-in did not answer/]);
+  await page.goto(`/content?${AT}`); await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();      // although the sign-on would say that it is Alba
+});
+
+test("somebody whom the company does not let in is told", async ({ page }) => {
+  await as(page, "nobody"); await page.goto(`/content?${AT}`);
+  await expect(page.getByRole("alert").filter({ hasText: "The company does not let you in here" })).toBeVisible();
+});
+
+test("when the working day is over, they sign in and come back to the same page", async ({ page }) => {
+  await as(page, "alba"); await open(page, `/content?${AT}`);
+  await page.context().addCookies([{ name: "ontall-who", value: "too.old.now", domain: "localhost", path: "/" }]);
+  await page.locator(".nav").getByRole("link", { name: "Rules" }).click();
+  await expect(page.locator("#f-main h1")).toHaveText("Policies"); expect(failed.splice(0).length).toBeGreaterThan(0);      // the browser notes the answer 401
+});
+
+test("nothing is read without having come in", async ({ request }) => {
+  for (const path of ["/", "/content", "/how-it-works", "/how-it-works/screens/inbox"]) expect((await request.get(path, { maxRedirects: 0 })).headers().location, path).toContain("/sign-in/start?to=");
+  for (const name of ["desk/companies", "desk/content_tree", "info", "tests"]) expect((await request.post(`/api/${name}`, { data: { company: COMPANY }, headers: { "X-Person": "marta" } })).status(), name).toBe(401);
+  expect((await request.get("/docs/index.json")).status()).toBe(401);
+  for (const to of ["//example.com", "/\\example.com", "https://example.com", "/%09/example.com"]) expect(await (await request.get(`/sign-in?to=${to}`)).text(), to).not.toContain("example.com%");
 });
 
 test("from page to page without loading the web again, and back to where one was", async ({ page }) => {
@@ -94,8 +163,9 @@ test("from page to page without loading the web again, and back to where one was
 });
 
 test("a link pressed while the company is being read is not lost", async ({ page }) => {
+  await as(page, "alba");
   let go = () => {}; const wait = new Promise<void>(r => { go = r; });
-  await page.route("**/api/desk/sign_in", async r => { await wait; await r.continue(); });
+  await page.route("**/api/desk/companies", async r => { await wait; await r.continue(); });
   await page.route(/\/how-it-works\/screens\/inbox/, async r => { go(); await new Promise(r => setTimeout(r, 600)); await r.continue(); });      // the company arrives while the page is on its way
   await page.goto("/how-it-works");
   await page.getByLabel("Search the documentation").fill("inbox");
@@ -106,7 +176,7 @@ test("a link pressed while the company is being read is not lost", async ({ page
 
 test("what is chosen in the settings is not sent until it is asked for", async ({ page, request }) => {
   let who = "";
-  for (const p of (await ask(request, "sign_in")).people) if ((await ask(request, "settings_get", p.id)).can) { who = p.id; break; }
+  for (const p of await staff(request)) if ((await ask(request, "settings_get", p.id)).can) { who = p.id; break; }
   await as(page, who); await open(page, `/settings?${AT}`);
   await page.locator("li.setting").first().locator("button[aria-pressed=false]:enabled").first().click();
   await expect(page.getByText("1 change not sent yet")).toBeVisible();
@@ -119,7 +189,7 @@ test("what is chosen in the settings is not sent until it is asked for", async (
 
 test("a second signature: the opinion comes after the answer", async ({ page, request }) => {      // with answers written here, so that nothing is signed
   let who = "";
-  for (const p of (await ask(request, "sign_in")).people) if ((await ask(request, "me", p.id)).menu.some((g: any) => g.pages.some((x: any) => x.id === "signatures"))) { who = p.id; break; }
+  for (const p of await staff(request)) if ((await ask(request, "me", p.id)).menu.some((g: any) => g.pages.some((x: any) => x.id === "signatures"))) { who = p.id; break; }
   let one: any = { name: "Close the alert", customer: "Bruno", country: "Spain", by: "Nerea Etxeberria", number: "AB12", team: "Security", state: "asked", expires: "x", seconds: 1200, changes: [], values: [], facts: [], against: [], options: [{ id: "identity", text: "Who they are" }, { id: "nothing", text: "None is sufficient" }], asked: [] };
   await page.route("**/api/desk/second_get", r => r.fulfill({ json: one }));
   await page.route("**/api/desk/second_answer", r => { one = { ...one, answer: r.request().postDataJSON().answer, opinion: { reason: "They are all his", proof: [], wrote: [], answers: [] } }; return r.fulfill({ json: one }); });
@@ -134,7 +204,7 @@ test("a second signature: the opinion comes after the answer", async ({ page, re
 
 test("the conversations are filtered, and the filters stay in the address", async ({ page, request }) => {
   let who = "";
-  for (const p of (await ask(request, "sign_in")).people) if (!(await ask(request, "trace_list", p.id)).error) { who = p.id; break; }
+  for (const p of await staff(request)) if (!(await ask(request, "trace_list", p.id)).error) { who = p.id; break; }
   await as(page, who); await open(page, `/conversations?${AT}`);
   await page.getByLabel("Piece used").fill("nothing-like-this");
   await page.getByLabel("Piece used").press("Enter");
@@ -146,7 +216,7 @@ test("the conversations are filtered, and the filters stay in the address", asyn
 
 test("what is wrong in a request for access is said beside it, and nothing is lost", async ({ page, request }) => {      // with answers written here, so that nothing is asked for
   let who = "", other = "";
-  for (const p of (await ask(request, "sign_in")).people) { const l = await ask(request, "access_list", p.id); if (l.give) { who = p.id; other = l.people.find((x: any) => x.id !== who && x.permissions.length).id; break; } }
+  for (const p of await staff(request)) { const l = await ask(request, "access_list", p.id); if (l.give) { who = p.id; other = l.people.find((x: any) => x.id !== who && x.permissions.length).id; break; } }
   await page.route("**/api/desk/access_preview", r => r.fulfill({ json: { says: ["It lets them read."], decides: "Somebody else", here: true } }));
   await page.route("**/api/desk/access_give", r => r.fulfill({ status: 400, json: { error: "Say why." } }));
   await as(page, who); await open(page, `/access/${other}?${AT}`);
@@ -258,13 +328,14 @@ test("what is typed in a draft is saved by itself, and nothing is lost when two 
 });
 
 test("another company opens the same page of that company", async ({ page }) => {
-  await open(page, `/experiments?${AT}`);
+  await as(page, "alba");
+  await open(page, `/content?${AT}`);
   await page.locator("#f-l-company select").selectOption("tienda-marejada");
-  await expect(page).toHaveURL(/\/experiments\?company=tienda-marejada/);
-  await expect(page).toHaveTitle("Experiments, Tienda Marejada");
+  await expect(page).toHaveURL(/\/content\?company=tienda-marejada/);
+  await expect(page).toHaveTitle("Content, Tienda Marejada");
   await page.goBack();
-  await expect(page).toHaveTitle("Experiments, Banco Alisio");
-  await open(page, "/experiments?company=nobody");
+  await expect(page).toHaveTitle("Content, Banco Alisio");
+  await open(page, "/content?company=nobody");
   await expect(page.locator("#f-main h1")).toHaveText("There is no such company");
 });
 
@@ -289,7 +360,7 @@ test("a country writes its own text in a draft, and nothing is sent to be tested
   const box = page.locator("#market-0"), save = page.locator("#market-save");
   await expect(save).toBeDisabled(); await stub(page, UNTESTED);
   await page.route("**/api/desk/market_save", async r => {      // as it would be with the draft
-    const { do: _, texts, version: __, revision: ___, ...piece } = r.request().postDataJSON(), now = await (await request.post("/api/desk/market_get", { data: piece, headers: { "X-Person": "elena" } })).json();
+    const { do: _, texts, version: __, revision: ___, ...piece } = r.request().postDataJSON(), now = await (await request.post("/api/desk/market_get", { data: piece, headers: await signed(request, "elena") })).json();
     return r.fulfill({ json: { ...now, draft: { id: 1, written: true, revision: 1, state: "open" }, texts: now.texts.map((t: { field: string }) => ({ ...t, value: texts.find((x: { field: string }) => x.field === t.field)?.text })) } });
   });
   await box.fill("What this country says now."); await save.click();
@@ -317,7 +388,7 @@ test("a document is read, a customer's data is hidden, and it is sent as a sourc
 });
 
 test("a phrase is added, corrected, removed and brought back", async ({ page, request }) => {      // with answers written here: nothing is saved
-  const real = await (await request.post("/api/desk/finding_topic", { data: { company: COMPANY, topic: "account-fees" }, headers: { "X-Person": "marta" } })).json(), one = { id: 1, text: "Fees of Vela", state: "kept", origin: "person", language: "English", market: "Ireland", change: true };
+  const real = await (await request.post("/api/desk/finding_topic", { data: { company: COMPANY, topic: "account-fees" }, headers: await signed(request, "marta") })).json(), one = { id: 1, text: "Fees of Vela", state: "kept", origin: "person", language: "English", market: "Ireland", change: true };
   let phrases: object[] = [];
   await page.route("**/api/desk/finding_topic", route => route.fulfill({ json: { ...real, phrases } }));
   await page.route("**/api/desk/phrase_add", route => { phrases = [one]; return route.fulfill({ json: { added: 1, already: 1 } }); });
@@ -351,8 +422,9 @@ test("an experiment that is not there, and the address of a failure that is not 
   await open(page, `/experiments/abc/something?${AT}`); await expect(page.locator("#f-main")).toContainText("There is no such experiment");
 });
 
-test("the documentation is painted by the server, and is searched at the side", async ({ page, request }) => {
-  expect(await (await request.get("/how-it-works/screens/inbox")).text()).toContain('<h2 id="in-short">In short</h2>');
+test("the documentation is painted by the server, and is searched at the side", async ({ page }) => {
+  await as(page, "alba");
+  expect(await (await page.request.get("/how-it-works/screens/inbox")).text()).toContain('<h2 id="in-short">In short</h2>');
   await open(page, `/how-it-works?${AT}`);
   await page.getByLabel("Search the documentation").fill("inbox");
   await expect(page).toHaveURL(/q=inbox/);
@@ -365,6 +437,7 @@ test("the documentation is painted by the server, and is searched at the side", 
 });
 
 test("the interactive tour runs inside the web", async ({ page }) => {
+  await as(page, "alba");
   await open(page, `/how-it-works?${AT}#gate`);
   await expect(page).toHaveURL(/\/how-it-works\/tour\?.*#gate$/);
   await expect(page.locator("#stories button").first()).toBeVisible();
@@ -420,7 +493,8 @@ test("on a phone, the menu opens and nothing is wider than the screen", async ({
   await expect(page).toHaveURL(/\/policies/);
 });
 
-test("addresses", async ({ request }) => {
+test("addresses", async ({ page: { request }, page }) => {
+  await as(page, "alba");
   for (const [old, now] of [["/agent", "/cases"], ["/console", "/profile"], ["/console?company=x", "/profile?company=x"], ["/console/content/topic/a.b?company=x&market=ES", "/content/topic/a.b?company=x&market=ES"], ["/how-it-works.html", "/how-it-works"], ["/reviews?company=x", "/inbox?company=x"]]) {
     const r = await request.get(old, { maxRedirects: 0 });
     expect([r.status(), r.headers().location], old).toEqual([307, now]);
@@ -429,7 +503,8 @@ test("addresses", async ({ request }) => {
   for (const path of ["/nothing", "/server.py", "/how-it-works/nothing", "/docs/..%2fserver.py", "/docs/pending.yaml"]) expect((await request.get(path)).status(), path).toBe(404);
 });
 
-test("only this computer can use it", async ({ request }) => {
+test("only this computer can use it", async ({ page: { request }, page }) => {
+  await as(page, "alba"); await request.get("/");
   const data = {}, other = await request.post("/api/desk/companies", { data, headers: { Host: "example.com" } });
   expect(other.status()).toBe(404);
   expect((await request.post("/api/desk/companies", { data: "{}", headers: { "Content-Type": "text/plain" } })).status()).toBe(403);      // what a form of another web can send
@@ -487,7 +562,7 @@ test("the test bench keeps a conversation while another page is open", async ({ 
   await page.route("**/api/start", r => r.fulfill({ json: { id: "abc" } }));
   await page.route("**/api/message", r => { said.push(r.request().postDataJSON()); return r.fulfill({ json: { ...reply, question: { kind: "confirm", action: "change-limit", target: "c", parameters: { limit: 700 }, card: { title: "Raise the limit", rows: [["Limit", "from 500 € to 700 €"]], go: "Raise it", change: { label: "Another amount", value: 700, number: true } } } } }); });
   await page.route("**/api/answer", r => { said.push(r.request().postDataJSON()); return r.fulfill({ json: { ...reply, reply: "It is 650 € now" } }); });
-  await open(page, `/bench/lucia?${AT}`);
+  await as(page, "alba"); await open(page, `/bench/lucia?${AT}`);
   const text = page.getByLabel("Message", { exact: true });
   await text.fill("Raise my limit"); await text.press("Enter"); await expect(page.getByRole("heading", { name: "Raise the limit" })).toBeVisible(); await expect(text).toBeFocused();
   await page.getByRole("link", { name: /^Bruno/ }).click(); await expect(page.locator("#f-main h1")).toHaveText("Chat as Bruno"); await expect(page.getByText("Raise my limit")).toHaveCount(0);

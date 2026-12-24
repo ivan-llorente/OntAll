@@ -24,10 +24,10 @@ def release_of(db, company, release):
     return Company(db, company, release)     # it never changes
 
 
-def on_published(work):
+def on_published(work, verb="read"):
     """Makes a call of the API from a function that reads one release."""
     def call(db, company, who, given):
-        people.need(who, "read")
+        people.need(who, verb)
         c = release_of(db, company, db.one("select id from release where company = %s and active", company)["id"])
         return {"release": c.release, **work(c, who, given)}
     return call
@@ -352,4 +352,4 @@ def search(c, who, given):
             "others": [{"kind": k, "name": check.PLURAL[k].capitalize(), **groups[k]} for k in KINDS if k in groups]}
 
 
-CALLS = {f"content_{f.__name__}": on_published(f) for f in (tree, topic, article, card, search)}
+CALLS = {f"content_{f.__name__}": on_published(f, people.PUBLISHED) for f in (tree, topic, article, card, search)}

@@ -24,23 +24,20 @@ export const Loading = () => <main className="page" id="f-main" tabIndex={-1} ar
 type Trouble = { title: string; text: string; work?: Work; name?: string };
 type Frame = ReturnType<typeof useFrame>;
 
-/** Opens the page `screen` for the person chosen: its desk and its name, or what to say if it does not open. null: it is no longer wanted */
+/** Opens the page `screen`: its desk and its name, or what to say if it does not open. null: it is no longer wanted */
 async function enter(frame: Frame, state: Extract<State, { kind: "ready" }>, screen: string, exact: boolean, alive: () => boolean): Promise<{ desk: Desk; name: string } | Trouble | null> {
-  const { company, person } = state, me: Me | null = person ? await post("desk/me", { company }, person) : null, menu = me?.menu ?? state.everything;
+  const { company } = state, me: Me = await post("desk/me", { company }), { menu } = me;
   if (!alive()) return null;
   frame.arrive({ screen, group: screen, exact, menu }, me);
-  const found = screen === "profile" ? { name: "Profile", ready: true, person: true } : await post("desk/screen", { company, screen }, person);
+  const found = screen === "profile" ? { name: "Profile", ready: true } : await post("desk/screen", { company, screen });
   if (!alive()) return null;
   if (found.inside) frame.arrive({ screen, group: found.inside, exact: false, menu }, me);      // a page inside another one is marked in the menu as that one
   if (!found.ready) return { title: found.name, text: "This page is not built yet." };
-  if (found.person && !me) return state.people.length
-    ? { name: found.name, title: "Who are you?", text: `${found.name} depends on what each person may do. Pick somebody of the staff in the header: the sign-in is simulated.`, work: { name: "Choose", run: frame.choose } }
-    : { title: "Nobody works here yet", text: "This company has no staff. Add them in people.yaml, in its folder, and run: uv run python load.py" };
   const { address, visit, move, begin, say } = frame;
   return { name: found.name, desk: {
     company, companyName: frame.companies[company], me, menu, address, visit, begin, say, alive,
     move: (path, more) => { if (alive()) move(path, more); },
-    call: (name, body = {}) => post(`desk/${name}`, { company, ...body }, person), api: (name, body = {}) => post(name, { company, ...body }, person),
+    call: (name, body = {}) => post(`desk/${name}`, { company, ...body }), api: (name, body = {}) => post(name, { company, ...body }),
     info: async () => { const about = await frame.info(); return { model: about.model, ...about.companies[company] }; } } };
 }
 
@@ -90,15 +87,15 @@ export function Screen<T>({ name, exact = true, kind, load, empty, children }: {
   return <main className={cls} id="f-main" tabIndex={-1} aria-busy={busy || undefined}><DeskContext key={now.turn} value={now.desk!}>{children(now.desk!, now.data!)}</DeskContext></main>;
 }
 
-/** For the pages that do not need permission nor data, as the documentation: only the menu has to know where it is */
+/** For the pages that need neither a permission nor data, as the documentation: only the menu has to know where it is */
 export function Arrive({ screen, exact }: { screen: string; exact: boolean }) {
   const { state, arrive } = useFrame();
   useEffect(() => {
     if (state.kind !== "ready") return;
     let on = true;
-    const { company, person, everything } = state, t = setTimeout(async () => {
-      const me: Me | null = person ? await post("desk/me", { company }, person).catch(() => null) : null;
-      if (on) arrive({ screen, group: screen, exact, menu: me?.menu ?? everything }, me);
+    const { company } = state, t = setTimeout(async () => {
+      const me: Me | null = await post("desk/me", { company }).catch(() => null);
+      if (on && me) arrive({ screen, group: screen, exact, menu: me.menu }, me);
     });
     return () => { on = false; clearTimeout(t); };
   }, [state, screen, exact, arrive]);

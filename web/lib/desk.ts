@@ -1,17 +1,15 @@
-// What every page of the staff gets: who asks, in which company, and how to call the server and to go to another page.
+// What every page of the staff gets: who has signed in, in which company, and how to call the server and to go to another page.
 export type Page = { id: string; name: string };
 export type Group = { name: string; pages: Page[] };
-export type Person = { id: string; name: string; role: string; does: string };
-/** Where to look for somebody: a department, or a kind of work. `across`: it is not of one department */
-export type Place = { id: string; name: string; across: boolean; people: { id: string; does: string }[] };
-export type Me = { name: string; role: string; menu: Group[] } & Record<string, unknown>;
+/** `only_reads`: they have no permission, so they see what is published and nothing of how it is made */
+export type Me = { id: string; name: string; role: string; only_reads: boolean; menu: Group[] };
 export type More = Record<string, string | number | null | undefined>;
 export type Model = { provider: string; model: string; ready: boolean; key: string };
 export type Call = <T = any>(name: string, body?: object) => Promise<T>;      // what Python answers has no types yet
 
 export type Desk = {
-  company: string; companyName: string; me: Me | null; menu: Group[];
-  /** POST /api/desk/<name>, as the person chosen */ call: Call;
+  company: string; companyName: string; me: Me; menu: Group[];
+  /** POST /api/desk/<name> */ call: Call;
   /** POST /api/<name> */ api: Call;
   info: () => Promise<{ model: Model } & Record<string, any>>;
   /** An address of the web, with the company. `more`: what else the page needs to open the same again */ address: (path: string, more?: More) => string;
@@ -25,12 +23,22 @@ export class Refused extends Error {      // the server said no, and why
   constructor(text: string, readonly status?: number, readonly field?: string, readonly now?: unknown) { super(text); }
 }
 
-export async function post(path: string, body: object, as?: string | null) {
+const SENT = "sent-to-sign-in", TWICE = 10_000;
+/** The working day is over, or they have signed out in another page: they sign in, and come back to this one. false if they have just done it, and it would go on for ever */
+function toSignIn() {
+  if (Date.now() - Number(sessionStorage.getItem(SENT)) < TWICE) return false;
+  sessionStorage.setItem(SENT, String(Date.now()));
+  location.assign(`/sign-in/start?${new URLSearchParams({ to: location.pathname + location.search + location.hash, quietly: "1" })}`);
+  return true;
+}
+
+export async function post(path: string, body: object) {
   let r: Response;
   try {
-    r = await fetch(`/api/${path}`, { method: "POST", headers: { "Content-Type": "application/json", ...(as ? { "X-Person": as } : {}) }, body: JSON.stringify(body) });
+    r = await fetch(`/api/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   } catch { throw new Refused("The web does not answer. Is it still running?"); }
   const data = await r.json().catch(() => ({ error: "The server gave an answer that this page does not understand." }));
+  if (r.status === 401) { if (toSignIn()) return new Promise<never>(() => {}); throw new Refused("You have signed in, but the server does not accept it. Whoever runs it has to see that it uses the same sign-on as the web.", 401); }
   if (!r.ok) throw new Refused(data.error, r.status, data.field, data.now);
   return data;
 }
