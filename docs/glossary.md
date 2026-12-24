@@ -7,6 +7,8 @@ also: [words, terms, vocabulary, meaning]
 
 | Word | What it means |
 |---|---|
+| OntAll | The name of this product. It joins ontology and all: any company can bring its own content. |
+| Ontology | The pieces, the topics and the links between them: what the assistant knows, in order. |
 | Piece | The smallest thing that is signed and published: an answer, a rule, an action. In the code it is a card. |
 | Article | A piece with a question and its answer. |
 | Topic | A group of articles that the chat opens together. |
