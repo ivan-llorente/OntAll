@@ -1,6 +1,7 @@
 // The rules of the assistant: /policies (all of them), /policies/<id> (a policy) and /policies/actions/<id> (an action), with ?market= (what one country asks for) and ?draft=.
 // Its three forms side by side, whether they say the same, and what would have happened with it. Code works all of that out; the AI is only called by the button that says how much it costs.
 import { signature } from "./drafts-ask.js";
+import { dates } from "./review-dates.js";
 import { and, button, capital, fold, link, many, noModel, origin, table, when } from "./parts.js";
 
 const price = n => n == null ? "price not known yet" : n < 0.01 ? "less than $0.01" : `about $${n.toFixed(2)}`;
@@ -30,7 +31,7 @@ async function list(box, desk) {
 async function rule(box, desk, kind, id) {
   const { call, make, address, visit, move, options, say, alive } = desk, asked = Object.fromEntries(new URLSearchParams(location.search)), where = at(kind, id);
   const piece = { kind, card: id, ...(asked.market ? { market: asked.market } : {}), ...(Number(asked.draft) ? { draft: Number(asked.draft) } : {}) };
-  const head = make("div", "head"), top = make("div", "stack"), form = make("form", "panel policy"), notes = make("section", "panel"), past = make("section", "panel"), after = make("div"), trail = make("nav", "crumbs", link("Policies", address("/policies")));
+  const head = make("div", "head"), top = make("div", "stack"), form = make("form", "panel policy"), notes = make("section", "panel"), past = make("section", "panel"), due = make("section", "panel"), after = make("div"), trail = make("nav", "crumbs", link("Policies", address("/policies")));
   trail.setAttribute("aria-label", "Where you are"); notes.setAttribute("aria-live", "polite");
   let data = await call("policy_get", piece), panel = null, typed = null, trying = false, tryingFailed = "";
   const checks = kind === "policy" ? "checks" : "conditions", hears = kind === "policy" ? "if_fails" : "say_if_not";
@@ -206,7 +207,8 @@ async function rule(box, desk, kind, id) {
   /** `keep`: nothing of the rule has changed, so what is being typed stays */
   function paint(keep) { paintTop(); if (keep !== true) paintForm(); paintNotes(); paintPast(); paintAfter(); }
   fresh(); paint();
-  box.append(make("div", "", trail, head), top, make("div", "stack wide", form, notes, past, after));
+  box.append(make("div", "", trail, head), top, make("div", "stack wide", form, notes, due, past, after));
+  const next = await dates(desk, kind, id); if (next.hidden) due.remove(); else due.append(make("h2", "", "Next review"), next);
   attempt();
 }
 

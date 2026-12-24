@@ -6,6 +6,7 @@ import yaml
 from scripted import Scripted
 from test_drafts import BANK, SHOP
 from test_testing import FEES, Model, add, until
+from test_signing import dated
 
 import evaluate
 from assistant import loading, texts
@@ -29,7 +30,7 @@ def desk(db, published, monkeypatch):
     release = db.one("select max(id) as id from release")["id"]
 
     def ask(name, /, who="marta", company=BANK, status=200, **given):
-        got, reply = api.answer(db, name, who, json.dumps({"company": company, **given}))
+        got, reply = api.answer(db, name, who, json.dumps({"company": company, **dated(db, name, given)}))
         assert got == status, reply
         return reply
     ask.needs_test = lambda: on.update(test=True)

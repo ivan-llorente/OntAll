@@ -3,6 +3,7 @@
 import { improve } from "./drafts-test.js";
 import { signature } from "./drafts-ask.js";
 import { show as check } from "./drafts-check.js";
+import { dates } from "./review-dates.js";
 import { wish } from "./drafts-propose.js";
 import { organise, steps } from "./drafts-organise.js";
 import { button, facts, fold, link, marked, sort, words } from "./parts.js";
@@ -360,11 +361,12 @@ async function edit(box, desk, id) {
   function head() {
     const p = data.piece, d = data.draft;
     if (!p) return make("div", "", crumbs(desk), make("div", "head", make("div", "", make("h1", "", d.title), make("p", "note", "Nothing is left in this draft."))));
+    const due = make("div"); if (p.kind !== "document" && p.state !== "new") dates(desk, p.kind, p.id, { short: true }).then(x => due.append(x));
     const line = make("p", "row"), there = p.body.markets ? and(p.body.markets.map(m => data.markets[m])) || "No country" : "All countries";
     watch.push(() => { const now = data.piece, s = STATE[now.state]; line.replaceChildren(make("span", s[1], s[0]), make("span", "note", [sort(p.kind), p.kind === "article" ? `Topic: ${data.topic?.name ?? p.topic?.name ?? "none"}` : p.department, ...(["topic", "document"].includes(p.kind) ? [] : [there])].join(". "))); });
     const undo = button(p.state === "new" ? "Take it out of the draft" : "Undo everything in this piece", () => act("undo", { kind: p.kind, card: p.id }, null, gone)), out = button(`Remove this ${p.kind}`, () => act("remove", { kind: p.kind, card: p.id }, null, refers), "danger"), row = make("div", "row");
     watch.push(() => { const now = data.piece; row.replaceChildren(...(p.kind === "document" ? [link("Words and texts", address("/words/texts"), "button")] : now.state === "new" && !data.draft.goes_back ? [] : [link("Versions", address(`/versions/${p.kind}/${encodeURIComponent(p.id)}`), "button")]), ...(p.kind === "article" && now.state !== "removed" && !data.draft.says && (now.can.common || now.can.markets.length) ? [link("Move, split or join", address(`/drafts/${id}/reorganise`, { card: p.id }), "button")] : []), ...(now.undo ? [undo] : []), ...(now.can.common && ["article", "topic"].includes(p.kind) && now.state !== "new" ? [out] : [])); });
-    return make("div", "", crumbs(desk, link(d.title, address(`/drafts/${id}`))), make("div", "head", make("div", "", make("h1", "", p.name), line), row));
+    return make("div", "", crumbs(desk, link(d.title, address(`/drafts/${id}`))), make("div", "head", make("div", "", make("h1", "", p.name), line, due), row));
   }
   function gone(reply) {     // a new piece that was taken out leaves nothing to show here
     if (reply.piece) return false;

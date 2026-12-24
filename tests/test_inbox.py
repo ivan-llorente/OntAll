@@ -4,7 +4,7 @@ import json
 
 import pytest
 from test_drafts import BANK, FEE, PRICE, SHOP, TOPIC, Draft, own
-from test_signing import choose, decide, send, sent, state
+from test_signing import dated, choose, decide, send, sent, state
 
 from assistant import loading
 from assistant.db import as_jsonb
@@ -26,7 +26,7 @@ def desk(db, published, monkeypatch):
     dates = db.all("select id, until_date, from_date from permission")
 
     def ask(name, /, who="marta", company=BANK, status=200, **given):
-        got, reply = api.answer(db, name if name.startswith(("review", "inbox")) else f"draft_{name}", who, json.dumps({"company": company, **given}))
+        got, reply = api.answer(db, name if name.startswith(("review", "inbox")) else f"draft_{name}", who, json.dumps({"company": company, **dated(db, name, given)}))
         assert got == status, reply
         return reply
     yield ask

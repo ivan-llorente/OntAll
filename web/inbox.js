@@ -1,11 +1,12 @@
 // The inbox: the proposals that wait for this person, in the order in which the server says that they should be looked at, those they sent,
 // and what they have to look at without signing. Nothing can be approved from here.
 import { and, button, link, many, or, risk, sort, table, when } from "./parts.js";
+import { expiring, notice } from "./review-dates.js";
 import { clash } from "./sources-clashes.js";
 import { stopped } from "./stopping.js";
 
-const TABS = [["sign", "For me"], ["sent", "Sent by me"], ["back", "Sent back"], ["look", "To look at"]];
-const NONE = { sent: "Nothing of yours waits for a signature.", back: "Nobody has sent back or rejected anything of yours.", look: "Nothing new to look at." };
+const TABS = [["sign", "For me"], ["sent", "Sent by me"], ["back", "Sent back"], ["expiring", "Expiring soon"], ["look", "To look at"]];
+const NONE = { sent: "Nothing of yours waits for a signature.", back: "Nobody has sent back or rejected anything of yours.", expiring: "Nothing that you look after has to be reviewed in the next 30 days.", look: "Nothing new to look at." };
 const AS = { owner: "you are an owner of its department", market: "it changes in a country of yours", risk: "it is high risk", language_reviewer: "you review its language" };
 
 export async function show(box, desk) {
@@ -70,6 +71,7 @@ export async function show(box, desk) {
   const seen = r => make("li", "stack tight", make("div", "row found", make("h3", "", link(r.title, address(`/quality/${r.signal}`))), make("span", "tag other", "Seen in conversations"), ...(r.invented ? [make("span", "tag", "Invented")] : [])), make("p", "", `${r.says}. ${r.known}`),
     ...(r.source ? [make("p", "", "There is a draft with what customers asked, and nobody has written the answer. You are asked which source has it.")] : []), make("p", "note", `${r.self ? "You took it" : `${r.by} gave it to you`}, ${when(r.at)}.`), ...(r.draft ? [make("div", "row", link(r.source ? "Write the answer, with its source" : "See the draft", address(`/drafts/${r.draft}`), "button"))] : []));
   function item(r) {
+    if (r.what === "expires") return notice(desk, r, async () => { await load(); say("Noted."); focus(); });
     if (r.what === "signal") return seen(r);
     if (r.what === "variant") return variant(r);
     if (r.what === "failure") return failure(r);
@@ -114,9 +116,9 @@ export async function show(box, desk) {
     if (focused) tabs.querySelector(`[data-tab=${focused}]`).focus();
     move("/inbox", { tab: tab === "sign" ? "" : tab, ...filters });
     const none = filtered && totals[tab] ? "Nothing with these filters." : tab !== "sign" ? NONE[tab] : data.signs ? "Nothing waits for your signature." : "You do not sign changes. Ask the access administrator if you should.";
-    rows.replaceChildren(...(tab === "look" && all.length ? [make("p", "note", all.some(r => r.what === "test" && r.refused === null) ? "Some tests wait for you to accept them. The rest are things that are yours to know, or that somebody says are wrong." : all.some(r => r.what === "variant" && r.decides) ? "Where an original has changed, you decide what your country says. The rest are things that are yours to know, or that somebody says are wrong." : "Nobody waits for you here: these are things that are yours to know, or that somebody says are wrong.")] : tab === "sign" && all.length ? [make("p", "note", "Each proposal is decided in its own page, with the before and after in front of you. Nothing can be approved from this list.")] : []),
+    rows.replaceChildren(...(tab === "look" && all.length ? [make("p", "note", all.some(r => r.what === "test" && r.refused === null) ? "Some tests wait for you to accept them. The rest are things that are yours to know, or that somebody says are wrong." : all.some(r => r.what === "variant" && r.decides) ? "Where an original has changed, you decide what your country says. The rest are things that are yours to know, or that somebody says are wrong." : "Nobody waits for you here: these are things that are yours to know, or that somebody says are wrong.")] : tab === "expiring" && all.length ? [make("p", "note", "What customers ask about most goes first. “Still correct” keeps the text and gives it another date.")] : tab === "sign" && all.length ? [make("p", "note", "Each proposal is decided in its own page, with the before and after in front of you. Nothing can be approved from this list.")] : []),
       !all.length ? make("div", "empty", make("p", "", none), ...(filtered ? [button("Remove the filters", async () => { for (const k in filters) filters[k] = ""; for (const s of bar.querySelectorAll("select")) s.value = ""; await load().catch(e => { wrong.textContent = e.message; }); })] : []))
-        : tab === "look" ? make("ul", "rows", ...all.map(item)) : tab === "back" ? table(["Change", "What happened", "Why", "Who decided", "When"], all.map(back), "inbox") : proposals(all));
+        : tab === "look" ? make("ul", "rows", ...all.map(item)) : tab === "back" ? table(["Change", "What happened", "Why", "Who decided", "When"], all.map(back), "inbox") : tab === "expiring" ? make("ul", "rows", ...all.map(r => expiring(desk, r, () => data.review, async () => { await load(); focus(); }))) : proposals(all));
   }
 
   await load();

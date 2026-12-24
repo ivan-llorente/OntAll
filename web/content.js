@@ -1,6 +1,7 @@
 // The content as customers get it: the search and the departments at the side; a topic, an article, another piece or what a search found in the page.
-// Addresses: /content, /content/<kind>/<id>, and ?words=, ?market=, ?department= and ?kind= after them.
+// Addresses: /content, /content/<kind>/<id>, and ?words=, ?market=, ?department=, ?kind= and ?undated= after them.
 import { facts as fields, origin } from "./parts.js";
+import { dates, undated } from "./review-dates.js";
 import { stopped, stopper } from "./stopping.js";
 import { improvements, suggested } from "./suggested.js";
 
@@ -61,6 +62,9 @@ export async function show(box, desk, kind, id) {
   }
   const versions = () => go("Versions", `/versions/${kind}/${encodeURIComponent(id)}`);
   const columns = (parts, about) => make("div", "columns", make("div", "stack wide", ...parts), make("aside", "boxed", fields(about)));
+
+  /** Before which day it has to be reviewed. After "Still correct" the whole page is read again, because it may have been stopped */
+  const reviewed = async () => { const inside = await dates(desk, kind, id, { then: () => visit(location.pathname, asked) }); return inside.hidden ? [] : [make("section", "panel", make("h2", "", "Next review"), inside)]; };
 
   const columnsWith = (aside, ...parts) => make("div", "columns", make("div", "stack wide", ...parts), aside);
 
@@ -136,7 +140,7 @@ export async function show(box, desk, kind, id) {
     return [withButtons(heading([t.department], t.name, make("p", "note", "Topic")), go("See how it is found", `/finding/${encodeURIComponent(id)}`), ...(t.made ? [] : [versions()]), ...(t.write ? [go("Write a new article here", "/drafts/new", { kind: "article", topic: id })] : []), ...(t.change ? [change("topic", id)] : [])), columns([
       make("section", "panel", make("h2", "", "Description"), make("p", "quote", t.covers), make("p", "note", "It is what the assistant reads to decide which topic to open.")),
       make("section", "panel", make("h2", "", "Articles"), data.total ? table : make("p", "", "This topic has no articles."), more),
-      panels(data, m => get("topic", { topic: id, market: m })), ...await past()],
+      ...await reviewed(), panels(data, m => get("topic", { topic: id, market: m })), ...await past()],
     [["Department", t.department], ["Articles", String(data.total)], ["Concepts", links(t.concepts)], ...(t.made ? [["Origin", make("span", "tag other", "Made from the concept")]] : [])])];
   }
 
@@ -152,7 +156,7 @@ export async function show(box, desk, kind, id) {
         make("section", "panel", make("h2", "", applies.length ? "Common answer" : "Answer"), ...applies, ...(a.answer ? [make("p", "quote", a.answer)] : [])),
         ...(a.questions.length > 1 ? [make("section", "panel", make("h2", "", "Other ways to ask it"), lines(a.questions.slice(1)))] : []),
         make("section", "panel", make("h2", "", "By country"), fields(data.by_country.map(country))),
-        panels(data, m => get("article", { article: id, market: m })), ...await past()],
+        ...await reviewed(), panels(data, m => get("article", { article: id, market: m })), ...await past()],
       [["Topic", link("topic", a.topic.id, a.topic.name), ...(a.topic.made ? [make("p", "", make("span", "tag other", "Made from the concept"))] : [])], ["Concepts", links(a.concepts)], ["Last review", day(a.reviewed)], ["Source", origin(a.sources)], ["Id", a.id]])];
   }
 
@@ -164,7 +168,7 @@ export async function show(box, desk, kind, id) {
     return [
       withButtons(heading([c.department], c.title, make("p", "note", `${kind[0].toUpperCase()}${kind.slice(1)}`), ...(c.internal ? [make("p", "", make("span", "tag other", INTERNAL))] : [])), versions(), ...(c.change ? [change(kind, id)] : []), ...(["policy", "action"].includes(kind) ? [go("Open its editor", `/policies/${kind === "action" ? "actions/" : ""}${encodeURIComponent(id)}`)] : [])), columns([
         make("section", "panel", make("h2", "", "What it says"), fields(parts(c.fields))),
-        make("section", "panel", make("h2", "", "By country"), fields(by_country.map(country))), ...await past()],
+        make("section", "panel", make("h2", "", "By country"), fields(by_country.map(country))), ...await reviewed(), ...await past()],
       [["Department", c.department], ["Source", origin(c.sources)], ["Id", c.id]])];
   }
 
@@ -188,7 +192,7 @@ export async function show(box, desk, kind, id) {
   async function home() {
     const [tree, now] = await Promise.all([treeCome, call("stop_list").catch(() => ({ stops: [] }))]), figure = (n, name) => make("div", "", make("dt", "", name), make("dd", "", n.toLocaleString("en-GB")));
     return [columnsWith(suggested({ call, make, address, visit, say, alive }), make("div", "head", make("div", "", make("h1", "", "Content"), make("p", "note", `${plural(tree.articles, "article")} in ${plural(tree.topics, "topic")}. Open any of them to change it.`)),
-      make("div", "row", go("See how it is found", "/finding"), go("Drafts", "/drafts"), ...(tree.write ? [go("Write a new one", "/drafts/new", {}, "button main")] : []))),
+      make("div", "row", go("See how it is found", "/finding"), go("Drafts", "/drafts"), go("Without a review date", HOME, { undated: 1 }), ...(tree.write ? [go("Write a new one", "/drafts/new", {}, "button main")] : []))),
       ...(now.stops.length ? [make("section", "stack", make("h2", "only-read", "Stopped now"), ...now.stops.map(s => stopped(desk, s, true)))] : []),
       make("dl", "metrics", figure(tree.articles, "articles"), figure(tree.topics, "topics"), figure(tree.departments.length, "departments"), figure(Object.keys(tree.markets).length, "countries")),
       make("section", "panel", make("h2", "", "Other pieces"), make("p", "note", "What the articles and the actions rest on."),
@@ -201,7 +205,7 @@ export async function show(box, desk, kind, id) {
       return [page[0], stop.node, ...page.slice(1)];
     }
     if (kind) return !id ? [make("p", "notice", "The address does not say which piece. Pick one from the list.")] : kind === "topic" ? topicPage() : kind === "article" ? articlePage() : piecePage();
-    return asked.words ? searchPage() : home();
+    return asked.undated ? undated(desk) : asked.words ? searchPage() : home();
   }
 
   // ---- The left column

@@ -4,6 +4,7 @@ import random
 
 import pytest
 from scripted import Scripted
+from test_signing import dated
 
 import evaluate
 import items
@@ -31,7 +32,7 @@ def desk(db, published, monkeypatch):
     phrases, tests = db.all("select id, article, topic from phrase"), db.all("select company, id, version, current from test_item")
 
     def ask(name, /, who="marta", company=BANK, status=200, **given):
-        got, reply = api.answer(db, name, who, json.dumps({"company": company, **given}))
+        got, reply = api.answer(db, name, who, json.dumps({"company": company, **dated(db, name, given)}))
         assert got == status, reply
         return reply
     yield ask

@@ -3,7 +3,7 @@ Also all the publications of the company. loading.activate() saves the versions.
 import collections
 import datetime
 
-from . import drafts, finding, people, proposing, risk, words
+from . import drafts, expiry, finding, people, proposing, risk, words
 from .content import READER, number, text, title
 from .errors import Mistake, NotAllowed
 from .languages import CARD, KIND
@@ -202,7 +202,7 @@ def list_(db, company, who, given):
     documents, cards = drafts._cards(db, drafts.active(db, company))
     markets, last, t = documents["company"]["markets"], rows[-1], drafts.texts_of(db, company, drafts.active(db, company))
     now, signed = last["body"], _people_of(db, company, {r["draft"] for r in rows if r["draft"]})
-    result = []
+    result, dates = [], expiry.by_version(db, company, kind, id)
     for n, (r, (found, helped)) in enumerate(zip(rows, _measured(db, company, kind, rows, bool(cards["topic"])), strict=True)):
         before, d = rows[n - 1]["body"] if n else None, signed.get(r["draft"])
         back = None if not r["body"] or r is last else (r["body"] if now else None) if kind == KIND else _back(cards, r["body"], now)
@@ -210,7 +210,8 @@ def list_(db, company, who, given):
         can = bool(back) and not equal and (drafts.may_write(who, id, documents) and not t.wrong(id, back[id]) if kind == KIND else _can(who, kind, back, now, markets))
         result.append({"version": r["version"], "at": r["at"].isoformat(), "release": r["release"], "draft": r["draft"], "who": _who(r, signed), "asked": proposing.history(db, r["draft"], kind, id, r["body"]) if r["draft"] else [], "removed": not r["body"], "in_use": r is last and bool(r["body"]),
                        "what": [REMOVED] if not r["body"] else ["First version"] if not n else ["It is added again"] if not before else _differs(before, r["body"], markets),
-                       "reason": d["reason"] if d else r["note"] or None, "found": found, "helped": helped, "same": equal, "back": can})
+                       "reason": d["reason"] if d else r["note"] or None, "found": found, "helped": helped, "same": equal, "back": can,
+                       "review": [{**x, "country": markets[x["market"]]["name"] if x["market"] in markets else None} for x in dates.get(r["version"], [])]})
     shown = next(r["body"] for r in reversed(rows) if r["body"])
     return {"kind": kind, "id": id, "name": t.named(id) if kind == KIND else title(kind, shown), "department": cards["department"].get(last["department"], {}).get("name", last["department"]), "removed": not now, "control": people.somewhere(who, "export"), "organised": _organised(db, company, kind, id), "versions": result[::-1]}
 

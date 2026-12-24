@@ -2,6 +2,7 @@
 import json
 
 import pytest
+from test_signing import dated
 from scripted import Scripted
 
 import evaluate
@@ -23,7 +24,7 @@ def desk(db, published, monkeypatch):
     monkeypatch.delenv("MODEL_ID", raising=False)
 
     def ask(name, /, who="marta", company=BANK, status=200, **given):
-        got, reply = api.answer(db, name, who, json.dumps({"company": company, **given}))
+        got, reply = api.answer(db, name, who, json.dumps({"company": company, **dated(db, name, given)}))
         assert got == status, reply
         return reply
     yield ask
