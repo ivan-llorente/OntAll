@@ -2,7 +2,7 @@
 title: Change a setting
 summary: How to change a rule of the console, such as how many people sign.
 also: [configuration, options, parameter, signatures needed, how many sign]
-code: [desk/settings.py, assistant/settings.py, web/screens/settings.js]
+code: [desk/settings.py, assistant/settings.py, "web/app/(staff)/settings/page.tsx"]
 tests: [tests/test_settings.py, tests/test_settings_page.py]
 ---
 ## In short

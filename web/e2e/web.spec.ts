@@ -16,7 +16,8 @@ const open = async (page: Page, path: string) => { await page.goto(path); await 
 const ready = async (page: Page) => { await expect(page.locator("#f-main:not([aria-busy]) h1")).toBeVisible(); };
 const ask = async (request: APIRequestContext, name: string, person?: string) => (await request.post(`/api/desk/${name}`, { data: { company: COMPANY }, headers: person ? { "X-Person": person } : {} })).json();
 
-for (const screen of Object.keys(SCREENS)) test(`/${screen} opens`, async ({ page, request }) => {
+const IN_REACT = ["history", "settings", "shift", "signatures"];
+for (const screen of [...Object.keys(SCREENS), ...IN_REACT]) test(`/${screen} opens`, async ({ page, request }) => {
   let who = "alba";
   for (const p of (await ask(request, "sign_in")).people) if ((await ask(request, "me", p.id)).menu.some((g: any) => g.pages.some((x: any) => x.id === screen))) { who = p.id; break; }
   await as(page, who); await open(page, `/${screen}?${AT}`);
@@ -98,6 +99,34 @@ test("a link pressed while the company is being read is not lost", async ({ page
   await page.locator("#f-side").getByRole("link", { name: /^Inbox/ }).first().click();
   await expect(page.locator("#f-main h1")).toHaveText("Inbox");
   await expect(page).toHaveURL(`/how-it-works/screens/inbox?${AT}`);
+});
+
+test("what is chosen in the settings is not sent until it is asked for", async ({ page, request }) => {
+  let who = "";
+  for (const p of (await ask(request, "sign_in")).people) if ((await ask(request, "settings_get", p.id)).can) { who = p.id; break; }
+  await as(page, who); await open(page, `/settings?${AT}`);
+  await page.locator("li.setting").first().locator("button[aria-pressed=false]:enabled").first().click();
+  await expect(page.getByText("1 change not sent yet")).toBeVisible();
+  await expect(page.locator("#your-changes")).toContainText(/From «.+» to «.+»/);
+  await page.getByRole("button", { name: /^Ask for the signature of/ }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Say why" })).toBeVisible();
+  await page.getByRole("button", { name: "Discard" }).click();
+  await expect(page.getByText("You have not changed anything.")).toBeVisible();
+});
+
+test("a second signature: the opinion comes after the answer", async ({ page, request }) => {      // with answers written here, so that nothing is signed
+  let who = "";
+  for (const p of (await ask(request, "sign_in")).people) if ((await ask(request, "me", p.id)).menu.some((g: any) => g.pages.some((x: any) => x.id === "signatures"))) { who = p.id; break; }
+  let one: any = { name: "Close the alert", customer: "Bruno", country: "Spain", by: "Nerea Etxeberria", number: "AB12", team: "Security", state: "asked", expires: "x", seconds: 1200, changes: [], values: [], facts: [], against: [], options: [{ id: "identity", text: "Who they are" }, { id: "nothing", text: "None is sufficient" }], asked: [] };
+  await page.route("**/api/desk/second_get", r => r.fulfill({ json: one }));
+  await page.route("**/api/desk/second_answer", r => { one = { ...one, answer: r.request().postDataJSON().answer, opinion: { reason: "They are all his", proof: [], wrote: [], answers: [] } }; return r.fulfill({ json: one }); });
+  await as(page, who); await open(page, `/signatures/7?${AT}`);
+  const sign = page.getByRole("button", { name: "Sign it" });
+  await expect(sign).toBeDisabled(); await expect(page.getByText("They are all his")).toBeHidden();
+  await page.getByLabel("None is sufficient").click();
+  await expect(page.getByText("They are all his")).toBeVisible(); await expect(sign).toBeDisabled();
+  await page.getByLabel("Who they are").click();
+  await expect(sign).toBeEnabled();
 });
 
 test("another company opens the same page of that company", async ({ page }) => {

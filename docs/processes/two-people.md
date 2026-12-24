@@ -2,7 +2,7 @@
 title: An action that needs two people
 summary: How a second person signs an action on the data of a customer before it runs.
 also: [second signature, four eyes, dual control, fraud alert, approve]
-code: [desk/second.py, assistant/signatures.py, web/screens/signatures.js]
+code: [desk/second.py, assistant/signatures.py, "web/app/(staff)/signatures/page.tsx", "web/app/(staff)/signatures/[id]/page.tsx"]
 tests: [tests/test_second.py]
 ---
 ## In short

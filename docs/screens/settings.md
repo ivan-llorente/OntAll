@@ -6,7 +6,7 @@ pages: [settings]
 calls: [desk/settings_get, desk/setting_preview, desk/setting_ask, desk/setting_decide, desk/setting_withdraw]
 settings: [review.high, review.medium, review.when_expired, signatures.policy, unsourced_figure, tests.repeat_check]
 tables: [setting_request, setting_change]
-code: [web/screens/settings.js, desk/settings.py, assistant/settings.py]
+code: ["web/app/(staff)/settings/page.tsx", desk/settings.py, assistant/settings.py]
 tests: [tests/test_settings.py, tests/test_settings_page.py]
 ---
 ## In short

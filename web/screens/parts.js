@@ -1,9 +1,9 @@
 // Pieces that several pages show the same way.
+import { capital, words } from "@/lib/words";
 import { make } from "./dom.js";
 
-export const words = x => String(x).replaceAll("_", " ").replaceAll("-", " ");
-export const capital = x => x.charAt(0).toUpperCase() + x.slice(1);
-export const sort = kind => kind === "document" ? "Words and fixed texts" : kind === "setting" ? "Settings" : kind === "autonomy" ? "Autonomy" : capital(words(kind));     // what a piece is
+export { and, capital, many, or, sort, when, words } from "@/lib/words";
+
 export const button = (text, work, cls = "") => { const b = make("button", cls, text); b.type = "button"; b.onclick = work; return b; };
 export const fold = (title, ...inside) => make("details", "fold", make("summary", "", title), ...inside);
 
@@ -16,10 +16,6 @@ export function marked(all, tag) {
   return p;
 }
 
-export const when = at => new Date(at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
-export const and = names => new Intl.ListFormat("en-GB").format(names);
-export const or = names => new Intl.ListFormat("en-GB", { type: "disjunction" }).format(names);
-export const many = (n, word) => `${n.toLocaleString("en-GB")} ${word}${n === 1 ? "" : "s"}`;
 
 /** A table that is a block for each row on a narrow screen. rows: [[title, ...cells]] */
 export function table(heads, rows, cls = "") {

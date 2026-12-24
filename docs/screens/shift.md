@@ -6,7 +6,7 @@ pages: [shift]
 calls: [desk/shift_get, desk/shift_people, desk/shift_assign, desk/exception_decide]
 permissions: [supervisor]
 tables: [exception_request]
-code: [web/screens/shift.js, desk/shift.py, desk/excepting.py, assistant/exceptions.py, assistant/deadlines.py]
+code: ["web/app/(staff)/shift/page.tsx", desk/shift.py, desk/excepting.py, assistant/exceptions.py, assistant/deadlines.py]
 tests: [tests/test_shift.py]
 ---
 ## In short
