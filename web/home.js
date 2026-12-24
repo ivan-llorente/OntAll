@@ -34,7 +34,7 @@ export async function show(box, desk) {
   const doors = company ? [link("Talk to it as a customer", address("/bench"), "button main"), link("See how it works", address("/how-it-works"), "button")] : [link("See how it works", "/how-it-works", "button")];
   const hero = make("section", "hero",
     make("div", "pitch", make("h1", "", "Turn what your company knows into an assistant that answers and acts"),
-      make("p", "", "OntAll is customer support that runs on your own content. Put in your documents: AI puts them in order, your people sign them, and each customer gets the answer of their country in their language. Before anything is done, code checks it against your rules."),
+      make("p", "", "OntAll makes assistants built on your ontology and knowledge graph. Put in your documents: AI puts them in order and links them, your people sign them, and the assistant answers and acts with them. Before anything is done, code checks it against your rules. Customer support is the first use."),
       make("div", "row", ...doors)),
     !company ? begin(desk) : found.examples.length ? example(desk, found.examples) : make("div", "sheet", make("h2", "", "Customers get no answers yet"), make("p", "", found.counts.drafts + found.counts.to_sign ? "What is written is still in drafts. Somebody has to sign it." : "Write the first article, or bring your documents."), ...(open.has("content") ? [link("Open the content", address("/content"), "button")] : [])));
 

@@ -1,6 +1,6 @@
 # For whoever changes this repository
 
-OntAll is a customer service assistant that answers with signed content, and where code decides what may be done. Python 3.13 with the HTTP server of its library, PostgreSQL 16, Strands Agents, and a web of plain JavaScript modules without a build. How it all works is in `docs/`, or at `/how-it-works` in the web.
+OntAll makes assistants built on a company's ontology and knowledge graph: they answer with signed content, and code decides what may be done. Customer support is the first use, and the only one built. Python 3.13 with the HTTP server of its library, PostgreSQL 16, Strands Agents, and a web of plain JavaScript modules without a build. How it all works is in `docs/`, or at `/how-it-works` in the web.
 
 ## Commands
 
@@ -9,6 +9,7 @@ OntAll is a customer service assistant that answers with signed content, and whe
 - Web: `uv run python server.py`, at http://localhost:8000
 - Tests: `uv run python -m pytest -q`. They need the database, and no key: no test calls a model.
 - Documentation: `uv run python docs.py`, `uv run python docs.py --write` for the lists that are made from the code, and `uv run python docs.py --affected main` for what a change touches.
+- Pictures of `README.md`, when a screen in them looks different: `uv run --with playwright python pictures.py`.
 - After changing `web/style.css`, the pieces of `knowledge/` or a rule: `uv run python explain.py`.
 
 ## What must always be so
