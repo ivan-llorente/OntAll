@@ -1,4 +1,4 @@
-strands-agents[anthropic,openai]>=1.70,<2
+strands-agents[anthropic,openai,gemini,mistral,ollama]>=1.70,<2
 psycopg[binary,pool]>=3.2,<4
 yoyo-migrations>=9,<10
 PyYAML>=6

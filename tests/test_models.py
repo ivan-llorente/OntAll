@@ -15,7 +15,7 @@ SHOP = "tienda-marejada"
 
 @pytest.fixture
 def key(monkeypatch):
-    for name, value in (("ANTHROPIC_API_KEY", "not-a-key"), ("OPENAI_API_KEY", "not-a-key"), ("MODEL_PROVIDER", "anthropic")):
+    for name, value in (("ANTHROPIC_API_KEY", "not-a-key"), ("OPENAI_API_KEY", "not-a-key"), ("GEMINI_API_KEY", "not-a-key"), ("MISTRAL_API_KEY", "not-a-key"), ("MODEL_PROVIDER", "anthropic")):
         monkeypatch.setenv(name, value)
     monkeypatch.delenv("MODEL_ID", raising=False)
 
@@ -27,7 +27,7 @@ def test_the_provider_comes_from_the_name_of_the_model(key, monkeypatch):
         assert agents.make_model(model).get_config()["model_id"] == model
     monkeypatch.delenv("OPENAI_API_KEY")
     assert not agents.provider("gpt-6-luna")["ready"] and agents.provider("claude-haiku-5-5")["ready"]
-    with pytest.raises(ValueError, match="must begin with claude- or gpt-"):
+    with pytest.raises(ValueError, match="must begin with claude-, gpt-, .*as in ollama/llama"):
         agents.provider("llama")
 
 
@@ -100,8 +100,8 @@ def test_two_models_side_by_side(db, published, key, monkeypatch):
 def test_the_choices_without_history_and_with_a_model_of_ones_own(key, monkeypatch):
     monkeypatch.setenv("MODEL_ID", "my-own")
     first, *others = evaluate.choices()
-    assert (first["model"], first["provider"], first["each"]) == ("my-own", "anthropic", None) and [m["model"] for m in others] == list(evaluate.PRICES)
-    assert evaluate.choices([{"model": "my-own", "cost": None, "talks": 3, "used": {}}])[0]["each"] is None
+    assert (first["model"], first["provider"], first["each"]) == ("anthropic/my-own", "anthropic", None) and [m["model"] for m in others] == list(evaluate.PRICES)
+    assert evaluate.choices([{"model": "anthropic/my-own", "cost": None, "talks": 3, "used": {}}])[0]["each"] is None
 
 
 def test_the_terminal_takes_the_model(db, published, key, monkeypatch, capsys):

@@ -28,6 +28,7 @@ from assistant.chat import Conversation, start
 from assistant.db import Database
 from assistant.knowledge import Company
 from assistant.loading import clear, companies, seed
+from assistant.providers import cached_apart
 from assistant.settings import setting
 from assistant.systems import Systems
 from items import about, asked
@@ -36,12 +37,14 @@ from wording import named, says
 WAITS = (1, 4)      # seconds before asking again when no answer came. After the last one, it is left without a result
 
 
-# Dollars per million tokens, looked up on 2026-12-23. Only to give an idea: the provider's bill is what counts.
+# Dollars per million tokens, looked up on 2026-12-23 and 24, for each provider's own service. Only to give an idea: the provider's bill is what counts.
 # These are also the models that the page offers. Any other can be used with --model or MODEL_ID, without its cost.
 KINDS = ("inputTokens", "cacheWriteInputTokens", "cacheReadInputTokens", "outputTokens")
 PRICES = {model: dict(zip(KINDS, prices)) for model, prices in {
     "claude-fable-5-2": (8, 10, 0.2, 40), "claude-opus-5-6": (4, 5, 0.2, 20), "claude-sonnet-5-6": (2, 2.5, 0.1, 10), "claude-haiku-5-5": (0.1, 0.125, 0.01, 0.5),
-    "gpt-6.3-astra": (8, 10, 0.4, 40), "gpt-6.2-sol": (2, 2.5, 0.1, 10), "gpt-6.1-terra": (0.5, 0.625, 0.025, 2.5), "gpt-6-luna": (0.05, 0.0625, 0.005, 0.25)}.items()}
+    "gpt-6.3-astra": (8, 10, 0.4, 40), "gpt-6.2-sol": (2, 2.5, 0.1, 10), "gpt-6.1-terra": (0.5, 0.625, 0.025, 2.5), "gpt-6-luna": (0.05, 0.0625, 0.005, 0.25),
+    "gemini-4-neon": (3, 3, 0.15, 15), "gemini-3.8-flash": (1.5, 1.5, 0.15, 7.5), "gemini-3.5-flash-lite": (0.3, 0.3, 0.03, 2.5),      # 3.8 Flash costs half until 31 December 2026
+    "mistral-large-4": (0.7, 0.7, 0.07, 2.1), "mistral-5-flash": (0.21, 0.21, 0.025, 0.6)}.items()}
 
 
 class Counted:
@@ -64,7 +67,7 @@ class Counted:
         return model
 
     def add(self, usage):
-        if self.provider["provider"] == "openai":     # it counts the cached ones inside the input, and Anthropic apart: here, always apart
+        if not cached_apart(self.provider["provider"]):     # here, always apart
             usage = {**usage, "inputTokens": usage.get("inputTokens", 0) - usage.get("cacheReadInputTokens", 0) - usage.get("cacheWriteInputTokens", 0)}
         with self.lock:
             self.used["calls"] += 1
@@ -438,7 +441,7 @@ def main():
     options.add_argument("--parallel", type=int, default=4, help="conversations at once; lower it if the provider complains")
     options.add_argument("--note", default="", help="what you are trying, to recognise it later")
     options.add_argument("--release", type=int, help="the cards to test. Without it, the published ones")
-    options.add_argument("--model", help="the model to test, such as claude-haiku-5-5 or gpt-6.2-sol. Without it, the one that the chat uses")
+    options.add_argument("--model", help="the model to test, such as claude-haiku-5-5, gemini-3.8-flash or ollama/qwen3. Without it, the one that the chat uses")
     options.add_argument("--no-repeat", action="store_true", help="do not ask again what fails")
     options.add_argument("--history", action="store_true")
     options.add_argument("--import", dest="folder", type=pathlib.Path)
