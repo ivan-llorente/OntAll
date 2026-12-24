@@ -49,7 +49,7 @@ def known():
         for how, name in re.findall(r"^\s*(create|drop) table (?:if (?:not )?exists )?(\w+)", f.read_text(encoding="utf-8"), re.M | re.I):
             (tables.add if how.lower() == "create" else tables.discard)(name)
     return {"pages": {*api.SECTIONS, *api.INSIDE, *OF_THE_WEB},
-            "calls": {*(f"desk/{x}" for x in {*api.CALLS, *api.WITHOUT_PERSON}), *(f"chat/{x}" for x in front.CALLS), *server.CALLS},
+            "calls": {*(f"desk/{x}" for x in {*api.CALLS, *api.WITHOUT_COMPANY}), *(f"chat/{x}" for x in front.CALLS), *server.CALLS},
             "settings": set(settings.SETTINGS), "permissions": set(people.KEYS), "tables": tables, "kinds": set(model["types"]),
             "commands": {*own, *(f"{name} {option}" for name, text in own.items() for option in re.findall(r"""add_argument\("(--[\w-]+)\"""", text))},
             "variables": {x for text in programs.values() for x in [*re.findall(r"\"(\w+_API_KEY)\"", text), *re.findall(r"""os\.environ(?:\.get\(|\[)"(\w+)\"""", text)]},

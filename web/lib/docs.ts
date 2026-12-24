@@ -1,13 +1,15 @@
 // The documentation of docs/, asked of Python: its index, as docs.py makes it, and each page in Markdown.
 import { cache } from "react";
-import { PYTHON } from "./server";
+import { redirect } from "next/navigation";
+import { PYTHON, signed } from "./server";
 
 export type Doc = { path: string; title: string; summary?: string; also?: (string | number)[]; headings?: { id: string; text: string }[]; labels?: string[]; pending?: boolean; features?: string[]; covers?: Record<string, string[]> };
 export type Section = { id: string; name: string; groups: { name: string; pages: Doc[] }[] };
 export type Index = { alone: Doc[]; sections: Section[] };
 
 async function get(name: string) {
-  const answer = await fetch(`${PYTHON}/docs/${name}`, { cache: "no-store" });
+  const answer = await fetch(`${PYTHON}/docs/${name}`, { headers: await signed(), cache: "no-store" });
+  if (answer.status === 401) redirect("/sign-in?to=/how-it-works");
   if (!answer.ok) throw new Error(`The documentation did not come: ${name}`);
   return answer;
 }

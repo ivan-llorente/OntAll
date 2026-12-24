@@ -15,7 +15,7 @@ Here is all that the assistant knows, as customers get it now: topics, articles 
 
 ## Who can open it
 
-Everybody of the staff can read everything. The buttons to change, to date and to stop appear only for whoever may do it.
+Everybody who works in the company can read all of it, without asking. Drafts are never here. Whoever has no permission does not see how it is made either: the links to drafts, versions and phrases, the suggestions, the review dates and the published changes. Of what is stopped they see that it is, but not why. The buttons to change, to date and to stop appear only for whoever may do it.
 
 ## What you see
 
@@ -62,9 +62,9 @@ Everybody of the staff can read everything. The buttons to change, to date and t
 |---|---|---|---|
 | **Change** <!-- topic.actions --><!-- article.actions --> | Opens your draft of that piece, or a new one. Customers notice nothing. | Whoever may propose changes there | Yes, discard the draft |
 | **Write a new article here** | Opens an empty article of that topic. | Whoever may propose articles there | Yes, discard the draft |
-| **Versions** | Opens [its history](versions.md). | Everybody | Nothing changes |
-| **See how it is found** | Opens [the phrases of the topic](finding.md). | Everybody | Nothing changes |
-| **Open its editor** <!-- piece.editor --> | Opens the editor of the policy or of the action. | Everybody | Nothing changes |
+| **Versions** | Opens [its history](versions.md). | Whoever has a permission | Nothing changes |
+| **See how it is found** | Opens [the phrases of the topic](finding.md). | Whoever has a permission | Nothing changes |
+| **Open its editor** <!-- piece.editor --> | Opens the editor of the policy or of the action. | Whoever has a permission | Nothing changes |
 
 ### Say that it is still correct
 
@@ -72,7 +72,7 @@ Everybody of the staff can read everything. The buttons to change, to date and t
 |---|---|---|---|
 | **Still correct** <!-- dates.still-correct --> | Asks what you checked it against and the next date. The text stays as it is and nothing is published. | Whoever signs that piece | Give it another date |
 | **It is still correct** | Saves the date and what you wrote. | The same | Give it another date |
-| **Without a review date** <!-- undated.list --> | Opens the list of what has no date, by department and topic. | Everybody can read it | Nothing changes |
+| **Without a review date** <!-- undated.list --> | Opens the list of what has no date, by department and topic. | Whoever has a permission can read it | Nothing changes |
 | Tick the pieces <!-- undated.choose --> | Chooses several, or all of a group. | Whoever signs them | Yes |
 | “Still correct” for all of them <!-- undated.save --> | Gives them the same date at once. | Whoever signs them | Give them another date |
 | **Change it** | Opens a draft of the piece, from the lists of dates. | Whoever may propose there | Yes, discard the draft |

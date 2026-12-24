@@ -10,13 +10,13 @@ from desk import api
 
 
 @pytest.fixture(scope="module")
-def get(db):
-    web = server.serve(server.App(db), 0)
+def get(db, named):
+    web = server.serve(server.App(db, entry=named), 0)
     threading.Thread(target=web.serve_forever, daemon=True).start()
 
-    def one(path, host=None):
+    def one(path, host=None, person="jon"):
         c = http.client.HTTPConnection("localhost", web.server_address[1])
-        c.request("GET", path, headers={"Host": host} if host else {})
+        c.request("GET", path, headers={**({"Host": host} if host else {}), **({"Authorization": f"Bearer {person}"} if person else {})})
         r = c.getresponse()
         return r.status, r.headers.get("Location") or r.headers["Content-Type"].split(";")[0], r.read().decode()
     yield one
@@ -50,6 +50,12 @@ def test_the_documentation(get):
     assert "screens/inbox" in get("/docs/index.json")[2] and "The model talks." in get("/docs/tour.html")[2]
     for path in ("/docs/../server.py", "/docs/..%2fserver.py", "/docs/pending.yaml", "/docs/screens/nothing.md", "/docs/screens/../../README.md", "/docs/"):
         assert get(path)[0] == 404, path
+
+
+def test_the_documentation_is_only_for_who_works_here(get):
+    for path in ("/docs/index.json", "/docs/screens/inbox.md", "/docs/tour.html", "/docs/nothing.md"):
+        status, _, text = get(path, person=None)
+        assert status == 401 and "Sign in" in text, path
 
 
 def test_the_product_has_one_name():

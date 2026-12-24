@@ -5,7 +5,7 @@ also: [url, address, routes, menu, sitemap]
 ---
 ## How to read it
 
-The server checks each permission again in every call, so opening a page does not mean that you may do everything in it. The pages of the customer and the test bench ask for no permission.
+The server checks each permission again in every call, so opening a page does not mean that you may do everything in it. **Everybody** is everybody who works in the company, once they have signed in. The customer's chat is open.
 
 After the address may come the number or the name of something, such as `/drafts/12`. Each screen says which ones it has.
 
@@ -16,12 +16,12 @@ After the address may come the number or the name of something, such as `/drafts
 | [Home](../screens/home.md) | `/` | Everybody |
 | [Profile](../screens/profile.md) | `/profile` | Everybody |
 | [Customer's chat](../screens/chat.md) | `/chat` | Everybody |
-| [Test bench](../screens/bench.md) | `/bench` | Everybody |
+| [Test bench](../screens/bench.md) | `/bench` | Whoever has any permission |
 | [Cases](../screens/cases.md) | `/cases` | Human agent |
 | [Complaints](../screens/complaints.md) | `/complaints` | Human agent, Language reviewer |
 | [The shift](../screens/shift.md) | `/shift` | Quality, Supervisor |
 | [Second signatures](../screens/signatures.md) | `/signatures` | Second signer |
-| [Content](../screens/content.md) | `/content` | Whoever has any permission |
+| [Content](../screens/content.md) | `/content` | — |
 | [Topic map](../screens/topics.md) | `/topics` | Whoever has any permission |
 | [Words and texts](../screens/words.md) | `/words` | Whoever has any permission |
 | [Countries](../screens/markets.md) | `/markets` | Whoever has any permission |
@@ -33,7 +33,7 @@ After the address may come the number or the name of something, such as `/drafts
 | [History](../screens/history.md) | `/history` | Whoever has any permission |
 | [Review](../screens/reviews.md) | `/reviews` | Whoever has any permission |
 | [What to fix](../screens/quality.md) | `/quality` | Head of a department, Quality, Language reviewer |
-| [Experiments](../screens/experiments.md) | `/experiments` | Everybody |
+| [Experiments](../screens/experiments.md) | `/experiments` | Whoever has any permission |
 | [Conversations](../screens/conversations.md) | `/conversations` | Risk and compliance, Quality, Independent control, Human agent |
 | [Tests](../screens/tests.md) | `/tests` | Whoever has any permission |
 | [Policies](../screens/policies.md) | `/policies` | Whoever has any permission |

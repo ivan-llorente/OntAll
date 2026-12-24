@@ -11,8 +11,7 @@ calls:
   test_run: Runs some tests with the real model.
   test_stop: Stops the tests that are running.
   test_report: The result of an experiment.
-  desk/sign_in: The people who can be chosen, and the menu until somebody is.
-  desk/companies: The companies that are loaded.
+  desk/companies: The companies that are loaded, and who has signed in.
   desk/access_reduce: Asks to leave a permission with fewer places or days.
   desk/access_remove: Asks to take a permission away.
   desk/access_record: What was done with the permissions, by whom and why.

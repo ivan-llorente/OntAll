@@ -15,7 +15,7 @@ An experiment asks the assistant many prepared questions and checks each reply w
 
 ## Who can open it
 
-Everybody can see the experiments and run them. To look into one failure you have to pick who you are in the header. Only Quality, the owner of the piece and whoever has the failure can decide on it.
+Whoever has any permission in the company can see the experiments and run them. Only Quality, the owner of the piece and whoever has the failure can decide on it.
 
 Running anything here calls the model, so **it costs money**.
 

@@ -13,7 +13,7 @@ The test bench is where you try the assistant without any risk. You write as an 
 
 ## Who can open it
 
-Everybody, also without having chosen a person. It works with invented customers, never with real ones.
+Whoever has any permission in the company. It works with invented customers, never with real ones.
 
 ## What you see
 
@@ -27,16 +27,16 @@ Everybody, also without having chosen a person. It works with invented customers
 
 | On the screen | What happens | Who may | Can it be undone? |
 |---|---|---|---|
-| **Send** <!-- bench.send --> | The assistant answers. It calls the model and costs money. | Everybody | No |
-| **Verify in the app (simulated)**, **Fail the check (simulated)**, **The service does not answer (simulated)** | Imitates what the customer would do in the app. | Everybody | You can ask again |
-| **Confirm**, **Do nothing** <!-- bench.confirm --> | Says yes or no to the change of the card. If the card allows it, you can correct the value first. | Everybody | Only with another change |
-| **Simulation: when asked, the company's system** <!-- bench.system --> | Chooses how the simulated system behaves: it answers, it refuses, or it stays silent, having done it or not. | Everybody | Yes |
-| **Send request**, **Choose the language** <!-- bench.request --> | Sends to a person what the assistant prepared, in the language chosen. | Everybody | No |
-| **New conversation** <!-- bench.new --> | Begins again with the same customer. The data stays as it is. | Everybody | No |
+| **Send** <!-- bench.send --> | The assistant answers. It calls the model and costs money. | Whoever opens it | No |
+| **Verify in the app (simulated)**, **Fail the check (simulated)**, **The service does not answer (simulated)** | Imitates what the customer would do in the app. | Whoever opens it | You can ask again |
+| **Confirm**, **Do nothing** <!-- bench.confirm --> | Says yes or no to the change of the card. If the card allows it, you can correct the value first. | Whoever opens it | Only with another change |
+| **Simulation: when asked, the company's system** <!-- bench.system --> | Chooses how the simulated system behaves: it answers, it refuses, or it stays silent, having done it or not. | Whoever opens it | Yes |
+| **Send request**, **Choose the language** <!-- bench.request --> | Sends to a person what the assistant prepared, in the language chosen. | Whoever opens it | No |
+| **New conversation** <!-- bench.new --> | Begins again with the same customer. The data stays as it is. | Whoever opens it | No |
 | **Write a test with it** <!-- bench.write-test --> | Opens a new test with the questions of this conversation. | Whoever may write tests | Yes, until it is saved |
-| **See it as the customer** <!-- bench.as-customer --> | Opens the [customer's chat](chat.md), without what happens inside. | Everybody | Nothing changes |
-| **Reset data**, **Delete and reset** <!-- bench.reset --> | Deletes all the conversations, cases and customers' reports of the company. The data of its customers goes back to the beginning. | Everybody | No |
-| **Keep everything** | Closes the warning without deleting. | Everybody | Nothing changes |
+| **See it as the customer** <!-- bench.as-customer --> | Opens the [customer's chat](chat.md), without what happens inside. | Whoever opens it | Nothing changes |
+| **Reset data**, **Delete and reset** <!-- bench.reset --> | Deletes all the conversations, cases and customers' reports of the company. The data of its customers goes back to the beginning. | Whoever opens it | No |
+| **Keep everything** | Closes the warning without deleting. | Whoever opens it | Nothing changes |
 
 ## States and messages
 

@@ -10,6 +10,11 @@ class Mistake(Exception):
         self.field = field
 
 
+class NotSignedIn(Exception):
+    """The web takes them to sign in."""
+    status = 401
+
+
 class NotAllowed(Exception):
     status = 403
 

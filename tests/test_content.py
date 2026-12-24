@@ -257,8 +257,8 @@ def test_a_piece_of_another_company_is_not_found(ask):
 
 def test_the_calls_need_a_person_and_say_which_release(db, published):
     for name in content.CALLS:
-        assert api.answer(db, name, None, json.dumps({"company": BANK})) == (403, {"error": "Pick who you are first."})
-        for who in (person(), person({}, active=False)):
+        assert api.answer(db, name, None, json.dumps({"company": BANK})) == (401, {"error": "Sign in to go on."})
+        for who in (person({}, active=False),):
             with pytest.raises(NotAllowed):
                 content.CALLS[name](db, BANK, who, {})
     release = lambda: content.CALLS["content_tree"](db, SHOP, person({}), {})["release"]  # noqa: E731

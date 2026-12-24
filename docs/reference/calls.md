@@ -8,8 +8,8 @@ also: [api, endpoints, rest, http, requests, post]
 All of them are `POST /api/` and the name, with JSON. The server only answers to the same computer.
 
 - Those that begin with `chat/` are the only ones that a customer can make.
-- Those that begin with `desk/` say who asks, in the header `X-Person`. The server looks at their permissions in each one.
-- A mistake of whoever asks is a 400, without permission a 403, not there a 404, and something that changed meanwhile a 409.
+- All the others say who asks, in the header `Authorization`, with what [the company's sign-on](../mechanisms/sign-in.md) has signed. The server looks at their permissions in each one.
+- A mistake of whoever asks is a 400, without having signed in a 401, without permission a 403, not there a 404, and something that changed meanwhile a 409.
 
 ## The list
 
@@ -49,8 +49,7 @@ All of them are `POST /api/` and the name, with JSON. The server only answers to
 | `test_run` | Runs some tests with the real model. | [Experiments](../screens/experiments.md) |
 | `test_stop` | Stops the tests that are running. | [Experiments](../screens/experiments.md) |
 | `test_report` | The result of an experiment. | [Experiments](../screens/experiments.md) |
-| `desk/companies` | The companies that are loaded. | [Home](../screens/home.md) |
-| `desk/sign_in` | The people who can be chosen, and the menu until somebody is. | [Home](../screens/home.md) |
+| `desk/companies` | The companies that are loaded, and who has signed in. | [Home](../screens/home.md) |
 
 ### `desk/access.py`
 
@@ -76,7 +75,7 @@ All of them are `POST /api/` and the name, with JSON. The server only answers to
 | Call | What it does | Explained in |
 |---|---|---|
 | `desk/me` | The person of the header and their menu. | [Profile](../screens/profile.md) |
-| `desk/screen` | Whether the page of an address may be opened. person: it depends on who they are, so without one it cannot be shown yet. | [Home](../screens/home.md) |
+| `desk/screen` | Whether the page of an address may be opened. | [Home](../screens/home.md) |
 | `desk/home` | What the person can do, and the last things in the record that they did or that were done to them. | [Profile](../screens/profile.md) |
 
 ### `desk/autonomy.py`
@@ -394,7 +393,7 @@ All of them are `POST /api/` and the name, with JSON. The server only answers to
 |---|---|---|
 | `desk/stop_preview` | What will happen if it is stopped. The page does not wait for this to let somebody stop it. | [Content](../screens/content.md) |
 | `desk/stop_now` | Stops it at once. Only what is stopped and where can be wrong: everything else is optional. | [Content](../screens/content.md) |
-| `desk/stop_list` | What is stopped now: all of it, or only what stops one piece, which may be its topic. can: where this person can stop it. | [Content](../screens/content.md) |
+| `desk/stop_list` | What is stopped now: all of it, or only what stops one piece, which may be its topic. can: where this person can stop it. Whoever only reads what is published has to know it too, but not why, nor what has been asked for. | [Content](../screens/content.md) |
 | `desk/stop_reason` | Why it was stopped, when there is time to write it. | [Content](../screens/content.md) |
 | `desk/stop_take` | Somebody says that they are looking at it. | [Content](../screens/content.md) |
 | `desk/stop_resume` | Asks to use again something stopped, as it was. | [Content](../screens/content.md) |

@@ -20,11 +20,11 @@ const STATE = { new: ["Nobody has looked at it", "tag"], watching: ["It did not 
 
 export default function Page() {
   const [experiment, item] = useRest(), key = { experiment: Number(experiment), item };
-  return <Screen name="experiments" exact={false} load={async (desk): Promise<Failure | null> => {
+  return <Screen name="experiments" exact={false} load={async (desk): Promise<Failure> => {
     if (!/^\d{1,9}$/.test(experiment)) throw new Refused("There is no such experiment. Go back to Experiments.", 400);
-    return desk.me && desk.call<Failure>("failure_get", key);
+    return desk.call<Failure>("failure_get", key);
   }}>{(desk, data) => <><Crumbs><To href="/experiments">Experiments</To><To href={`/experiments/${experiment}`}>Experiment {experiment}</To></Crumbs>
-    {data ? <Broken desk={desk} key_={key} first={data} /> : <><div className="head"><h1>Who are you?</h1></div><p className="notice">Looking for where a failure broke depends on what each person may do. Pick somebody of the staff in the header: the sign-in is simulated.</p></>}</>}</Screen>;
+    <Broken desk={desk} key_={key} first={data} /></>}</Screen>;
 }
 
 const running = (d: Failure) => Object.entries(d.checks).find(([, c]) => c.last?.running)?.[0] as keyof Failure["checks"] | undefined;

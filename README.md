@@ -70,7 +70,7 @@ git clone https://github.com/ivan-llorente/OntAll.git
 cd OntAll
 uv venv --python 3.13                # makes .venv. There is no need to activate it: uv run uses it
 uv pip install -r requirements.txt
-docker compose up -d --wait          # PostgreSQL 16, only reachable from this computer
+docker compose up -d --wait          # PostgreSQL 16 and a small sign-on, only reachable from this computer
 uv run python load.py                # loads the cards and the invented customers
 export ANTHROPIC_API_KEY=...         # or the vendor you prefer: see "Choose your model"   (Windows PowerShell: $env:ANTHROPIC_API_KEY="...")
 uv run python server.py              # what the web asks for its data. Leave it running
@@ -81,7 +81,7 @@ And the web, in another terminal, with [Node](https://nodejs.org) 22.18 or later
 ```bash
 cd web
 npm install                          # only the first time, and after each update
-npm run dev                          # open http://localhost:3000
+npm run dev                          # open http://localhost:3000 and sign in as marta, with the password ontall
 ```
 
 | Variable | Use |
@@ -158,9 +158,9 @@ Every page has the same header, with the menu, the company and who you are. When
 | **Access** | `/access`, `/access/<person>` | Who may do what, where, until when and how much they use it. Whoever gives access asks for a permission, or for a deputy while somebody is away, and whoever is responsible for that person accepts it: until then nothing changes. Suspending somebody is immediate, and what waited for their signature is asked of others. Every six months each responsible says of each permission whether to keep, reduce or remove it, and what nobody answers in ten working days is suspended. What cannot go together (giving access and signing, auditing and changing) is refused here, in the API and in `people.yaml`. Everything stays in a record |
 | **Settings** | `/settings` | The rules that each company decides: how many people sign, how often a test is repeated, how long there is to sign, how long data are kept. Everybody reads them; Risk and compliance proposes a change, another person signs it, and it counts at once. It says what each change does, refuses to ask for more signatures than there are people to give, and keeps the history. |
 | **How it works** | `/how-it-works` | The documentation of `docs/`, with its contents and a search. `/how-it-works/tour` is the interactive tour: it follows a request through every call to the model and every SQL statement, and compares it with a vector RAG that does the same. The tour is one file, `how-it-works.html`, that also opens on its own. Run `uv run python explain.py` after changing the cards, the code or `web/style.css` |
-| **Profile** | `/profile` | What the person you picked may do, and what they did |
+| **Profile** | `/profile` | What you may do, and what you did |
 
-Content, Words and texts, Countries, Drafts, Inbox, Review, Versions, History, How topics are found, Conversations, Access, Settings and Profile depend on who you are. The sign-in is simulated: you pick somebody of the staff in the header, first the department and then the person. These invented people are in `knowledge/<company>/people.yaml`.
+Content, Words and texts, Countries, Drafts, Inbox, Review, Versions, History, How topics are found, Conversations, Access, Settings and Profile depend on who you are. You sign in with your company, through OpenID Connect, and whoever has no permission reads what is published. On your computer, `docker compose` starts a small sign-on with the invented staff of `knowledge/<company>/people.yaml`: their id, such as `marta`, and the password `ontall`. [Sign in and out](docs/mechanisms/sign-in.md) says how to use the one of your company.
 
 An address can be saved or shared with its company (`?company=`), and the earlier ones, such as `/agent` or `/console/content`, lead to the new ones. A chat is still there when you come back from another page, until you reload.
 
