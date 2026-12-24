@@ -7,8 +7,14 @@ import pytest
 
 sys.path[:0] = [str(pathlib.Path(__file__).parent), str(pathlib.Path(__file__).parent.parent)]
 
+from assistant import loading  # noqa: E402
+
+# Those that somebody has brought from documents of their own (bring.py) are not for the tests. Before the other modules take the function
+_all, _brought = loading.companies, {p.parent.name for p in loading.FOLDER.glob("*/.gitignore")}
+loading.companies = lambda: [c for c in _all() if c not in _brought]
+
 import items  # noqa: E402
-from assistant import hours, loading  # noqa: E402
+from assistant import hours  # noqa: E402
 from assistant.db import Database  # noqa: E402
 from assistant.knowledge import Company  # noqa: E402
 

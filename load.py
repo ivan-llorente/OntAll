@@ -59,6 +59,22 @@ def show(db):
         print(f"{'*' if r['active'] else ' '} {r['company']} release {r['id']}, {r['loaded']:%Y-%m-%d %H:%M}, {r['articles']} articles{'' if r['activated'] else ', test'} {r['note']}")
 
 
+def bring(db, company, note="", replace=False):
+    """Publishes a company from its files and brings in, if they are not there, its invented customers and people and its tests. Returns why its cards were not published, if they were not."""
+    stopped = None
+    try:
+        load(db, company, note, replace)
+    except Edited as error:      # it keeps what it has
+        stopped = str(error)
+    if not db.one("select 1 from thing where space = %s limit 1", company):
+        seed(db, company)
+    people.seed(db, company)
+    items.seed(db, company)
+    finding.questions(db, company)
+    suggestions.compute(db, company)
+    return stopped
+
+
 def main():
     options = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     options.add_argument("company", nargs="?", choices=companies())
@@ -101,16 +117,7 @@ def main():
                 activate(c, options.company, options.use)
         elif not options.list:
             for company in [options.company] if options.company else companies():
-                try:
-                    load(db, company, options.note, options.replace)
-                except Edited as error:      # the others go on, and this one keeps what it has
-                    stopped.append(str(error))
-                if not db.one("select 1 from thing where space = %s limit 1", company):
-                    seed(db, company)
-                people.seed(db, company)
-                items.seed(db, company)
-                finding.questions(db, company)
-                suggestions.compute(db, company)
+                stopped += filter(None, [bring(db, company, options.note, options.replace)])      # the others go on
         show(db)
         if stopped:
             raise SystemExit("\n" + "\n\n".join(stopped))

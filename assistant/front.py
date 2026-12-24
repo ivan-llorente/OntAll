@@ -64,6 +64,7 @@ def team(company, market, department):
     """How a team is called in each language, and when there are people: now, and in the words of the card. Without a country, only if it is the same in all of them."""
     every = {company.group(m, "customer", "department")[department]["human_hours"] for m in ([market] if market else company.info["markets"]) if department in company.group(m, "customer", "department")}
     hours = every.pop() if len(every) == 1 else ""
+    hours = "" if hours.startswith("[Missing") else hours      # nobody has said it yet
     return {"names": requests.names(company, department), "when": requests.when(company, department, market), "hours": hours, "all_day": hours.strip().lower() in ALL_DAY}
 
 

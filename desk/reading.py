@@ -219,6 +219,26 @@ def _text(out, content, kind="paragraph", **where):
     flush()
 
 
+def _markdown(out, content):
+    """The same, without what a page of Markdown does not show: its comments and, at the top, the lines about the page itself. Of those, its title and its dates say something."""
+    text = _decoded(content).lstrip("\ufeff\n\r ")
+    if found := re.match(r"---[ \t]*\r?\n(.*?)\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)", text, re.S):
+        lines = dict(re.findall(r"^([\w -]{1,40}):[ \t]*(\S.*?)[ \t]*$", found[1], re.M))
+        if lines:      # a line on top, and a text between two of them, is only that
+            text = "\n" * found[0].count("\n") + text[found.end():]      # each passage keeps its line
+            for name, value in lines.items():
+                value = value.strip("'\"")
+                if name.lower() == "title":
+                    out.add("heading", value, line=1)
+                elif re.search(r"\d{4}", value) and re.search(r"date|updated|review|valid|fecha|expir|effective", name, re.I):
+                    out.add("paragraph", f"{name}: {value}", line=1)
+    fences = re.split(r"(^[ \t]*```.*?(?:^[ \t]*```|\Z))", text, flags=re.S | re.M)      # in an example of code a comment is part of it
+    shown = "".join(x if n % 2 else re.sub(r"<!--.*?(?:-->|\Z)", lambda m: "\n" * m[0].count("\n"), x, flags=re.S) for n, x in enumerate(fences))
+    if shown != text:
+        out.notices.append("The comments of the page, which its readers do not see, are left out.")
+    _text(out, shown)
+
+
 def _cells(line):
     return [x.strip().replace("\\|", "|") for x in re.split(r"(?<!\\)\|", re.sub(r"(?<!\\)\|$", "", line.strip().removeprefix("|")))]
 
@@ -652,7 +672,7 @@ def _shown(cell):
     return f"{round(value, 6):.12g}" + (f" {(coin[1] or coin[2]).strip()}" if coin else "")
 
 
-READERS = {"pdf": _pdf, "docx": _docx, "html": _html, "md": _text, "txt": _text, "csv": _csv, "xlsx": _xlsx, "eml": _eml, "vtt": _vtt, "json": _json}
+READERS = {"pdf": _pdf, "docx": _docx, "html": _html, "md": _markdown, "txt": _text, "csv": _csv, "xlsx": _xlsx, "eml": _eml, "vtt": _vtt, "json": _json}
 
 
 # ---- What a document says of itself. It is only proposed: a person confirms it

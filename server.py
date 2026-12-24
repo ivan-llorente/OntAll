@@ -17,7 +17,7 @@ from assistant.agents import provider
 from assistant.chat import SAME, Conversation, start
 from assistant.db import Database
 from assistant.knowledge import Company
-from assistant.loading import FOLDER, check, companies, seed
+from assistant.loading import about, companies, seed
 from assistant.noticing import notice
 from assistant.settings import setting
 from assistant.systems import Systems
@@ -47,14 +47,14 @@ class App:
         return Systems(self.db, self.company(company, row["id"]))
 
     def info(self, _):
-        result, settings = {}, check.read(FOLDER / "settings.yaml")
+        result = {}
         for row in self.db.all("select company from release where active and company not like '%%~check' order by company"):
             systems = self.systems(row["company"])
             c, markets = systems.company, systems.company.info["markets"]
             result[row["company"]] = {
                 "name": c.info["name"],
                 "customers": {k: {"name": x["name"], "market": markets[x["market"]]["name"]} for k, x in systems.customers().items()},
-                "examples": settings.get(row["company"], {}).get("examples", {}),
+                "examples": about(row["company"]).get("examples", {}),
                 "tests": self.sets(row["company"])}
         if not result:
             raise ValueError("Nothing is loaded. Run: python load.py")

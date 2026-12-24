@@ -4,7 +4,7 @@ import copy
 import dataclasses
 import json
 
-from .loading import FOLDER, check
+from .loading import FOLDER, check, read
 
 
 @dataclasses.dataclass(frozen=True)
@@ -67,7 +67,7 @@ def checked(key, value):
 
 def of_file(company):
     """The starting values that the company changes in knowledge/settings.yaml. Fails if one is not valid."""
-    own = (check.read(FOLDER / "settings.yaml").get(company) or {}).get("settings") or {}
+    own = (check.read(FOLDER / "settings.yaml").get(company) or read(company, "settings", missing={}) or {}).get("settings") or {}
     try:
         if not isinstance(own, dict):
             raise ValueError("The settings go one on each line, as key: value")
