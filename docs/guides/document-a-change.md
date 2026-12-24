@@ -30,7 +30,7 @@ If the change alters nothing that a page explains, write in the pull request a l
 
 - Begin with the shortest answer. In short has 60 words at most.
 - One idea in each sentence, and about 20 words at most.
-- Buttons and names of the screen in bold, exactly as they are on it.
+- Buttons and names of the screen in bold, exactly as they are on it. Those of the customer's chat are in `languages.yaml`: write the English ones.
 - For each action, say who may do it, whether customers notice and whether it can be undone.
 - Names of the code only in the last section.
 - Use the words of the [glossary](../glossary.md).
