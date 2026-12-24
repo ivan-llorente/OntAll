@@ -67,3 +67,10 @@ def test_the_documentation(get):
     assert "screens/inbox" in get("/docs/index.json")[2]
     for path in ("/docs/../server.py", "/docs/..%2fserver.py", "/docs/pending.yaml", "/docs/screens/nothing.md", "/docs/screens/../../README.md", "/docs/"):
         assert get(path)[0] == 404, path
+
+
+def test_the_product_has_one_name():
+    pages = {name: (server.WEB / name).read_text(encoding="utf-8") for name in ("index.html", "frame.js", "home.js")}
+    pages["tour"] = explain.PAGE.read_text(encoding="utf-8")
+    assert "<title>OntAll</title>" in pages["index.html"] and "<span>OntAll</span>" in pages["index.html"]
+    assert all("OntAll" in text and "Service assistant" not in text for text in pages.values())

@@ -1,6 +1,8 @@
-# Customer service assistant on an ontology of cards
+# OntAll
 
-A proof of concept of a customer service chat that answers and gets things done, built with [Strands Agents](https://strandsagents.com) and PostgreSQL. An AI model understands the customer and writes. Code, reading the company's rules, decides what may happen.
+**Customer support that runs on your own content.** The name joins *ontology*, the way in which the content is ordered inside, and *all*: any company can bring its own.
+
+OntAll is a proof of concept of a customer service chat that answers and gets things done, built with [Strands Agents](https://strandsagents.com) and PostgreSQL. An AI model understands the customer and writes. Code, reading the company's rules, decides what may happen.
 
 The company is an invented bank, Banco Alisio, with customers in six countries who write in nine languages. Nothing in the assistant is specific to banks: a small invented shop runs on the same code. There are two assistants:
 
@@ -18,8 +20,8 @@ This is an experiment, not a product. Everything around the model is tested. Wit
 Needs [uv](https://docs.astral.sh/uv/getting-started/installation/), Docker, and a model of the vendor you prefer: Anthropic, OpenAI, Google Gemini, Mistral, Amazon Bedrock, any service compatible with OpenAI, or one on your own computer with Ollama. uv brings Python if you do not have it: it has to be 3.12 or later.
 
 ```bash
-git clone https://github.com/ivan-llorente/poc-chatbot-ontology-context-layer.git
-cd poc-chatbot-ontology-context-layer
+git clone https://github.com/ivan-llorente/OntAll.git
+cd OntAll
 uv venv --python 3.13                # makes .venv. There is no need to activate it: uv run uses it
 uv pip install -r requirements.txt
 docker compose up -d --wait          # PostgreSQL 16, only reachable from this computer
@@ -33,6 +35,8 @@ uv run python server.py              # open http://localhost:8000
 | `MODEL_PROVIDER`, `MODEL_ID`, `MODEL_URL`, `MODEL_KEY` | Whose model answers, and which one: see [Choose your model](#choose-your-model) |
 | `DATABASE_URL` | Another PostgreSQL, instead of the one in Docker |
 | `INDEX_LIMIT` | Number of topics up to which the prompt lists them all. 150 by default |
+
+If your copy is from when the repository was called `poc-chatbot-ontology-context-layer`, it goes on working. To use the new address: `git remote set-url origin https://github.com/ivan-llorente/OntAll.git`. Keep the name of its folder, because Docker names the database after it: in a folder with another name you begin with an empty one.
 
 To update a copy you already had: `git pull`, `uv pip install -r requirements.txt`, `uv run python load.py` and `uv run python server.py`. The database updates itself without losing anything, and `load.py` publishes the cards again, because the customer's page and the confirmation cards need their texts, and visitors need their own rows. Press **Reset data** in the test bench to give the cards of the invented customers their names.
 

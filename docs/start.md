@@ -1,12 +1,12 @@
 ---
 title: How it works
-summary: What the assistant is, how its parts fit together and where to begin reading.
+summary: What OntAll is, how its parts fit together and where to begin reading.
 also: [documentation, help, overview, introduction, manual]
 code: [desk/api.py]
 ---
 ## In short
 
-A company puts in what it knows. People sign it. A chat then answers customers with it, and does things for them.
+OntAll is customer support that runs on your own content. A company puts in what it knows. People sign it. A chat then answers customers with it, and does things for them.
 
 Three ideas explain almost everything:
 

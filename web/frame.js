@@ -67,7 +67,7 @@ async function welcome(now) {     // what opens when there is no company yet: th
   await page.show(box, { make, begin, address, move, say: text => { $("said").textContent = text; }, side: (title, nodes, open) => { side = { title, nodes, open }; } }, ...rest);
   if (now !== turn) return;
   paintSide(null, name, side); $("main").className = page.front ? "page front" : "page"; $("main").removeAttribute("aria-busy"); $("main").replaceChildren(...box.childNodes);
-  document.title = "Service assistant"; page.shown?.();
+  document.title = "OntAll"; page.shown?.();
   document.getElementById(location.hash.slice(1))?.scrollIntoView();
 }
 const move = (path, more) => { history.replaceState(history.state, "", address(path, more)); seen = location.pathname + location.search; };
@@ -136,7 +136,7 @@ async function show(y = 0) {     // the page of the address, for the person chos
     paintSide(menu.find(g => g.pages.some(p => p.id === group)), group, side);
     $("main").className = page.fill ? "page fill" : page.front ? "page front" : "page"; $("main").removeAttribute("aria-busy"); $("main").replaceChildren(...box.childNodes);
     const name = $("main").querySelector("h1")?.textContent || title;
-    document.title = `${name}, ${companies[company]}`; $("said").textContent = name;
+    document.title = `${page.front ? "OntAll" : name}, ${companies[company]}`; $("said").textContent = name;
     page.shown?.();     // what can only be done once it is in the document
     const to = location.hash && document.getElementById(location.hash.slice(1));
     to ? to.scrollIntoView() : scrollTo(0, y);
