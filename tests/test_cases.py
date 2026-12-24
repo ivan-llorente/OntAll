@@ -114,7 +114,7 @@ def test_what_code_checked_and_what_the_customer_said_are_never_together(desk, c
     assert got["asks"] == {"text": "Defer another instalment of 180 €", "by_model": True}
     assert WORDS not in json.dumps([got["checked"], got["read"]], ensure_ascii=False) and got["said"] == [{"what": "", "text": WORDS}]
     loan = got["checked"][0]
-    assert loan["target"] and [(r["name"], r["value"]) for r in loan["rows"]] == [("State", "up to date"), ("Missed instalments", "0"), ("Deferrals this year", "1")]
+    assert loan["target"] and [(r["name"], r["value"]) for r in loan["rows"]] == [("State", "up to date"), ("Charge day", "5"), ("Instalment", "185"), ("Outstanding", "4,200"), ("Missed instalments", "0"), ("Deferrals this year", "1")]
     assert got["tried"][0]["says"] == "Refused" and "per calendar year" in got["tried"][0]["rule"] and len(got["told"]) == 2
 
 
@@ -294,7 +294,7 @@ def prepared(page):
 
 def test_the_customer_confirms_what_a_person_prepares(page, desk, taken):
     got = desk("prepare", case=taken, action="change-charge-day", target="l-lucia", parameters={"day": 12})
-    assert got["prepared"][0]["state"] == "waiting" and "charge_day" not in page.app.systems(BANK).customer_things("lucia")["loan"]["l-lucia"]
+    assert got["prepared"][0]["state"] == "waiting" and page.app.systems(BANK).customer_things("lucia")["loan"]["l-lucia"]["charge_day"] == 5
     n = prepared(page)
     if n["question"]["kind"] == "verify":
         r = page.do("prepared", prepared=n["prepared"], kind="verify", yes=True)
@@ -315,7 +315,7 @@ def test_no_and_a_failed_check_change_nothing(page, desk, taken):
         n = prepared(page)
         r = page.do("prepared", prepared=n["prepared"], kind=n["question"]["kind"], **given)
         assert r["results"][0]["state"] == "none" and desk("get", case=taken)["prepared"][-1]["state"] == "declined"
-    assert "charge_day" not in page.app.systems(BANK).customer_things("lucia")["loan"]["l-lucia"]
+    assert page.app.systems(BANK).customer_things("lucia")["loan"]["l-lucia"]["charge_day"] == 5
     late = page.do("prepared", prepared=n["prepared"], kind="confirm", yes=True)["results"][0]
     assert late["state"] == "none" and "espera" in late["text"]
 
@@ -529,7 +529,7 @@ def test_a_stopped_action_cannot_be_prepared_nor_confirmed(page, desk, taken, ha
     for kind in ("verify", "confirm"):
         r = page.do("prepared", prepared=n["prepared"], kind=kind, yes=True)
         assert not r["question"] and r["results"][0]["state"] == "none"
-    assert "charge_day" not in page.app.systems(BANK).customer_things("lucia")["loan"]["l-lucia"]
+    assert page.app.systems(BANK).customer_things("lucia")["loan"]["l-lucia"]["charge_day"] == 5
     assert not db.one("select 1 from action_done where key like %s", f"{page.id}%")
 
 

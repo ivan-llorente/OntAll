@@ -5,7 +5,7 @@ products:
   - {id: marea, name: Marea, description: "Personal loan without changing accounts", concept: loan, terms: {amount: "1,000 € to 30,000 €", yearly_interest: "from 6.9 %", term: "12 to 84 months", early_repayment: "no fee"}, by_market: {DE: {terms: {yearly_interest: "from 5.9 %"}}, PT: {terms: {yearly_interest: "from 7.9 %"}}, IE: {terms: {amount: "1,000 € to 20,000 €", yearly_interest: "from 8.4 %"}}}}
   - {id: vela-advance, name: Vela Advance, description: "Invoice advance for freelancers with a Vela account", concept: loan, terms: {amount: "up to 5,000 €", cost: "2 % of the invoice", term: "90 days"}, markets: [ES, PT]}
 services:
-  - {id: loan-review, name: Loan review, description: "A person reviews the application", channels: [app, phone], hours: "Answer in 2 working days"}
+  - {id: loan-review, name: Loan review, description: "A person reviews the application", channels: [app, phone, chat], hours: "Answer in 2 working days"}
 reasons:
   - {id: missed-instalment, concept: loan, means: "There was not enough balance on the charge day", say: "The instalment could not be charged because the balance was too low. We try again after 3 days.", actions: []}
 articles:
