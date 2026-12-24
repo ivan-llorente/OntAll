@@ -38,11 +38,75 @@ What the assistant is, what each screen does, how each process goes and how the 
 
 ## Processes
 
+- [From a document to a published answer](processes/document-to-answer.md): how the text of a document becomes answers that customers get, and who checks each step.
+- [A document has a new version](processes/new-version-of-a-document.md): how to bring the new text of a document and correct only the answers that it touches.
+- [Two documents do not agree](processes/documents-that-disagree.md): who decides which value is right when two documents contradict each other.
 - [Change what customers read](processes/change-an-answer.md): from noticing that an answer could be better to seeing whether the change helped.
+- [Write a new article or topic](processes/write-a-new-piece.md): how to add an answer that does not exist yet, so that the assistant finds it.
+- [Move, split or join](processes/move-split-join.md): how to put order in articles and topics without losing anything that they say.
+- [A country says it differently](processes/a-country-says-it-differently.md): how one country gets its own answer, and what happens when the common one changes.
+- [Go back to an earlier version](processes/go-back.md): how to publish again a text that customers got before.
+- [Customers do not reach the right topic](processes/wrong-topic.md): what to do when the answer exists but the assistant opens another topic.
+- [A piece reaches its review date](processes/review-date.md): what happens when the date comes on which somebody has to look at a text again.
+- [Review the texts of a language](processes/review-a-language.md): how a native speaker checks the fixed texts that customers read.
+- [Change a policy or an action](processes/change-a-rule.md): how to change what is allowed and see, before signing, what would have happened with real customers.
+- [Give more autonomy to an action](processes/more-autonomy.md): how the chat begins to do an action by itself, a few customers at a time.
+- [Change a setting](processes/change-a-setting.md): how to change a rule of the console, such as how many people sign.
+- [From a problem in the conversations to its fix](processes/problem-to-fix.md): how to find what goes wrong most often, correct it and know whether it was solved.
+- [From a failed test to its fix](processes/failed-test-to-fix.md): how to find where a reply went wrong, who has to correct it and how to close it.
+- [Correct or write a test](processes/correct-a-test.md): how to change what a test asks for without making it useless.
+- [Rebuild what happened to a customer](processes/rebuild-a-conversation.md): how to find a conversation and know what was said, what was decided and with which rule.
+- [Stop something at once](processes/emergency-stop.md): how one person takes an answer or an action away from customers, and how it comes back.
+- [Somebody reports a fault](processes/report-a-fault.md): what happens when a customer or a human agent says that an answer is not right.
+- [A customer asks and gets an answer](processes/a-question.md): what happens between the question of a customer and the reply, seen from outside.
+- [A customer changes something](processes/a-change.md): from a request to act until it is known that it was really done.
+- [A request reaches a person](processes/to-a-person.md): how a conversation passes to a human agent, how it is attended and how it goes back to the chat.
+- [An exception to a rule](processes/exception.md): how a supervisor lets a human agent pass one rule, once.
+- [An action that needs two people](processes/two-people.md): how a second person signs an action on the data of a customer before it runs.
+- [A formal complaint](processes/complaint.md): from the words of the customer to an answer with its deadline and its next step.
+- [A theft reported by somebody not signed in](processes/theft.md): how somebody warns of a theft when they cannot sign in, and what the chat does and does not do.
+- [Give, cover and suspend access](processes/give-access.md): how somebody gets a permission, who covers them when they are away and how access is taken away at once.
+- [Review permissions every six months](processes/six-month-review.md): how whoever is responsible says again whether each person still needs what they may do.
+- [Bring a new company](processes/bring-a-company.md): from a folder of documents without order to an assistant that can answer with them.
 
 ## Mechanisms
 
+- [The way of a message](mechanisms/turn.md): everything that happens between a message of a customer and the reply, in order.
+- [Pieces and their links](mechanisms/cards.md): the small parts in which everything that the assistant knows is written, and how they point to each other.
+- [The map of topics](mechanisms/topics.md): how the assistant finds an answer without searching inside the texts.
+- [Countries](mechanisms/countries.md): how each customer gets the answer of their country, and why the language does not decide it.
+- [Words and fixed texts](mechanisms/words-texts.md): the words with which customers name things, and the sentences that code says without the model.
 - [The gate](mechanisms/gate.md): how code decides whether an action may run, whatever the model says.
+- [Pauses to confirm and to identify](mechanisms/interrupts.md): how the assistant stops in the middle of an action, waits for the customer and goes on.
+- [Running an action and checking it](mechanisms/running-actions.md): how a change is done only once, and how it is known that it was really done.
+- [Policies](mechanisms/policies.md): how a rule of the company is written so that people read it and code checks it.
+- [Autonomy](mechanisms/autonomy.md): how much of an action the chat does without a person, country by country.
+- [Exceptions](mechanisms/exceptions.md): how one rule can be passed once, without opening a hole for the rest.
+- [The second signature](mechanisms/second-signature.md): why some actions of the staff need two people, and what is checked when the second one signs.
+- [Signals and passing to a person](mechanisms/signals-escalation.md): how it is known that a person has to come in, and who decides it.
+- [Visitors and representatives](mechanisms/people-outside.md): what somebody gets who has not signed in, or who writes for another person.
+- [Cases](mechanisms/cases.md): what a case has inside, who sees it and how it goes back to the chat.
+- [Complaints](mechanisms/complaints.md): what makes a formal complaint different from any other message.
+- [From documents to pieces](mechanisms/sources-extraction.md): how the AI writes drafts from documents, and how code makes sure that nothing is invented.
+- [Documents that contradict each other](mechanisms/clashes.md): how a contradiction between two documents is found and what is done until somebody decides.
+- [Bringing documents without order](mechanisms/bringing.md): how the whole structure of a company comes out of a folder of documents.
+- [Drafts](mechanisms/drafts.md): how content is changed and tested without customers noticing.
+- [Risk and signatures](mechanisms/risk-signatures.md): how code works out the risk of a change, and who has to sign it.
+- [Releases](mechanisms/releases.md): how everything that customers get changes at once, and how it is possible to go back.
+- [Stops](mechanisms/stops.md): how something published stops being used in the next message, without publishing anything.
+- [Review dates](mechanisms/expiry.md): how the content has a day before which somebody has to look at it again.
+- [Suggestions](mechanisms/suggestions.md): how code finds what could be better in the content, without an AI and without changing anything.
+- [Tests](mechanisms/evaluation.md): how it is known whether the assistant answers well, and what a test looks at.
+- [Where a failure broke](mechanisms/diagnosis.md): how code says in which part of the system a test failed, without asking a model.
+- [What to fix](mechanisms/what-to-fix.md): how the problems of real conversations are found and put together.
+- [The trace of a conversation](mechanisms/tracing.md): what is written of each conversation, to be able to rebuild it, and for how long.
+- [Permissions](mechanisms/permissions.md): how it is decided what each person of the staff may see and do.
+- [Settings](mechanisms/settings.md): how each company changes how the console works without touching the program.
+- [Hiding personal data](mechanisms/hiding.md): where personal data are hidden, and what can still get through.
+- [Work in the background](mechanisms/jobs.md): what the server does by itself while it is on, and what happens if it is off.
+- [The database, and keeping customers apart](mechanisms/database.md): what PostgreSQL keeps, and how it makes sure that nobody reads the data of another customer.
+- [Compared with a vector RAG](mechanisms/vector-rag.md): what changes when the content is found by a map and links, and not by likeness.
+- [What the system cannot prevent](mechanisms/limits.md): what can still go wrong, what has not been tested and what is not built.
 
 ## Guides
 
