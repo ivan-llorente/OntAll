@@ -5,9 +5,10 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { addressOf, type Group, type Me, type More, type Person, post, store, stored } from "@/lib/desk";
+import { addressOf, type Group, type Me, type More, type Person, type Place, post, store, stored } from "@/lib/desk";
+import { Who } from "./who";
 
-type Ready = { kind: "ready"; company: string; person: string | null; people: Person[]; everything: Group[] };
+type Ready = { kind: "ready"; company: string; person: string | null; people: Person[]; places: Place[]; everything: Group[] };
 export type State = { kind: "loading" } | { kind: "trouble"; title: string; text: string; again?: boolean } | { kind: "empty" } | Ready;
 type Known = State & { asked?: string | null };
 type At = { screen: string; group: string; exact: boolean; menu: Group[] };
@@ -24,7 +25,6 @@ type Frame = {
 const Context = createContext<Frame | null>(null);
 export const useFrame = () => useContext(Context)!;
 
-const small = (x: string) => `${x[0].toLowerCase()}${x.slice(1)}`;
 const narrow = () => matchMedia("(max-width: 900px)").matches;
 
 export function Frame({ children }: { children: ReactNode }) {
@@ -33,7 +33,7 @@ export function Frame({ children }: { children: ReactNode }) {
   const [turn, setTurn] = useState(0), [seen, setSeen] = useState(here), [quiet, setQuiet] = useState("");      // `quiet`: an address that has changed without opening anything
   const [at, setAt] = useState<At | null>(null), [me, setMe] = useState<Me | null>(null), [menuOpen, setMenuOpen] = useState(false), [said, setSaid] = useState("");
   const [side, setSide] = useState<{ title: string; open: boolean } | null>(null), [slot, setSlot] = useState<HTMLElement | null>(null);
-  const bar = useRef<HTMLButtonElement>(null), who = useRef<HTMLSelectElement>(null), fold = useRef<HTMLDetailsElement>(null);
+  const bar = useRef<HTMLButtonElement>(null), who = useRef<{ open: () => void }>(null), fold = useRef<HTMLDetailsElement>(null);
   const waiting = useRef<(() => void)[]>([]), heights = useRef(new Map<string, number>()), back = useRef(0), about = useRef<Promise<any> | null>(null), order = useRef(0), first = useRef(true);
 
   if (here !== seen) {      // while painting, so that the page of the new address already gets the new turn
@@ -53,8 +53,8 @@ export function Frame({ children }: { children: ReactNode }) {
       if (asked && !companies[asked]) return set({ kind: "trouble", title: "There is no such company", text: "The address names a company that is not loaded. Pick another one in the header." });
       const before = stored("company"), company = asked ?? (before && companies[before] ? before : names[0]);
       store("company", company);
-      const { people, menu } = await post("desk/sign_in", { company }), last = stored(`person-${company}`);
-      set({ kind: "ready", company, people, everything: menu, person: people.some((p: Person) => p.id === last) ? last : null });
+      const { people, groups: places, menu } = await post("desk/sign_in", { company }), last = stored(`person-${company}`);
+      set({ kind: "ready", company, people, places, everything: menu, person: people.some((p: Person) => p.id === last) ? last : null });
     } catch (e) { set({ kind: "trouble", title: "The page did not open", text: (e as Error).message, again: true }); }
   }, []);
   const lacks = known.kind === "loading" || state.kind === "loading";
@@ -76,7 +76,7 @@ export function Frame({ children }: { children: ReactNode }) {
   }), [router]);
   const visit = useCallback((path: string, more?: More, hash = "") => go(address(path, more) + hash), [go, address]);
   const info = useCallback(() => about.current ??= post("info", {}).catch(e => { about.current = null; throw e; }), []);
-  const choose = useCallback(() => { setMenuOpen(true); setTimeout(() => { who.current?.focus(); try { who.current?.showPicker(); } catch { /* it has the focus */ } }); }, []);
+  const choose = useCallback(() => { setMenuOpen(true); setTimeout(() => who.current?.open()); }, []);
   const arrive = useCallback((at: At, me: Me | null) => { setAt(at); setMe(me); }, []);
   const shown = useCallback((title?: string) => {
     if (title) { document.title = title; setSaid(document.querySelector("#f-main h1")?.textContent || title); }
@@ -106,7 +106,7 @@ export function Frame({ children }: { children: ReactNode }) {
 
   const value = useMemo<Frame>(() => ({ state, companies, turn, address, visit, move, begin: load, say: setSaid, info, choose, arrive, shown, slot, setSide }), [known, state.kind, companies, turn, address, visit, move, load, info, choose, arrive, shown, slot]);
   const screen = pathname.split("/")[1], menu = at?.menu ?? (state.kind === "ready" ? state.everything : []), ready = state.kind === "ready" ? state : null;
-  const pick = (id: string) => { if (!ready) return; store(`person-${ready.company}`, id || null); setKnown({ ...ready, person: id || null, asked }); };
+  const pick = (id: string | null) => { if (!ready) return; store(`person-${ready.company}`, id); setKnown({ ...ready, person: id, asked }); };
 
   return <Context value={value}>
     <a className="skip" href="#f-main">Skip to the page</a>
@@ -123,9 +123,8 @@ export function Frame({ children }: { children: ReactNode }) {
               {!company && <option value="" />}{Object.entries(companies).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </select></label>}
           {!!ready?.people.length &&
-            <label id="f-l-person"><span>Staff (simulated sign-in)</span><select ref={who} value={ready.person ?? ""} onChange={e => pick(e.target.value)}>
-              <option value="">Nobody yet</option>{ready.people.map(p => <option key={p.id} value={p.id}>{p.name}, {small(p.role)}</option>)}
-            </select></label>}
+            <Who key={ready.company} ref={who} people={ready.people} groups={ready.places} person={ready.person} company={ready.company} chosen={pick} />}
+
           {screen !== "how-it-works" && <a id="f-help" href={address(`/how-it-works/screens/${screen || "home"}`)} target="_blank" rel="noopener">Help<span className="only-read"> with this page, in another tab</span></a>}
           {me && ready?.person && <Link id="f-profile" href={address("/profile")} prefetch={false} aria-current={screen === "profile" ? "page" : undefined}>Profile</Link>}
         </div>

@@ -39,12 +39,35 @@ test("a page that needs a person asks who you are, and then opens", async ({ pag
   await open(page, `/content?${AT}`);
   await expect(page.locator("#f-main h1")).toHaveText("Who are you?");
   await expect(page).toHaveTitle("Content, Banco Alisio");
-  await page.locator("#f-l-person select").selectOption("alba");
+  await page.getByRole("button", { name: "Choose", exact: true }).click();
+  await page.getByLabel("Department").selectOption("*all");
+  await page.locator("#f-picker").getByRole("button", { name: "Alba Rey" }).click();
   await expect(page.locator("#f-main h1")).toHaveText("Content");
   await page.getByRole("link", { name: "Profile" }).click();
   await expect(page.locator("#f-main h1")).toHaveText("Alba Rey");
   await page.reload();
   await expect(page.locator("#f-main h1")).toHaveText("Alba Rey");      // it is remembered
+});
+
+test("who you are, by department and then the person", async ({ page }) => {
+  await open(page, `/?${AT}`);
+  const button = page.locator("#f-person"), list = page.locator("#f-picker");
+  await button.click();
+  await expect(page.getByLabel("Department")).toBeFocused();
+  await page.getByLabel("Department").selectOption("cards");
+  await expect(list.getByRole("heading")).toHaveText(["Person", "Also works in every department"]);
+  const one = list.locator("section").first().getByRole("button").first(), name = await one.locator("b").innerText();
+  await one.click();
+  await expect(list).toBeHidden(); await expect(button).toBeFocused(); await expect(button).toContainText(name);
+  await button.click();
+  await expect(list.locator("select option:checked")).toHaveText(/^Cards/);      // it opens where they were found
+  await expect(list.locator("[aria-current]")).toContainText(name);
+  await page.keyboard.press("Escape"); await expect(list).toBeHidden();
+  await button.click(); await page.locator("#f-main h1").click(); await expect(list).toBeHidden();
+  await button.click(); await list.getByRole("button", { name: "Sign out" }).click();
+  await expect(button).toContainText("Nobody yet");
+  await button.click(); await expect(list.getByRole("heading").first()).toHaveText("Recent");
+  await list.getByRole("button", { name }).first().click(); await expect(button).toContainText(name);
 });
 
 test("from page to page without loading the web again, and back to where one was", async ({ page }) => {
