@@ -20,7 +20,7 @@ export async function show(box, desk, id) {
   }));
   const nav = make("nav", "stack", make("h2", "", "Talk as a customer"), list); nav.setAttribute("aria-label", "Customers");
   desk.side(c ? `Customer: ${c.name}, ${c.market}` : "Customers", [nav], !c);
-  if (!c) { now = null; box.append(make("div", "head", make("h1", "", "Test bench")), make("div", "notice", make("p", "", list.childNodes.length ? "There is no such customer. Pick one from the list." : "This company has no customers. Bring them in with: python load.py"))); return; }
+  if (!c) { now = null; box.append(make("div", "head", make("h1", "", "Test bench")), make("div", "notice", make("p", "", list.childNodes.length ? "There is no such customer. Pick one from the list." : "This company has no customers. Bring them in with: uv run python load.py"))); return; }
 
   const own = make("div", "stack");
   async function look() {     // what the chat can see changes with its actions

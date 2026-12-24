@@ -1,8 +1,8 @@
 """How far does it go? Fills the database with invented topics and measures what the assistant asks of it. No model, no cost.
-Usage: python measure.py [articles ...]      for example: python measure.py 10000 100000
+Usage: uv run python measure.py [articles ...]      for example: uv run python measure.py 10000 100000
 It deletes what it creates. The texts are random words: this measures speed, not whether the model picks the right topic.
 
-       python measure.py --conversations 2000      invented conversations, to see the page “What to fix” with something in it. 0 deletes them
+       uv run python measure.py --conversations 2000      invented conversations, to see the page “What to fix” with something in it. 0 deletes them
 They stay, instead of the invented ones that there were, and apart from the real ones: the page shows them only if it is asked for, and no figure has both."""
 import argparse
 import concurrent.futures
@@ -207,7 +207,7 @@ def conversations(db, many):
     print("  the languages", timed(lambda n: quality.said(db, COMPANY, lena, {"invented": True}), 10))
     first = quality.list_(db, COMPANY, lena, {"invented": True})["groups"][0]["id"]
     print("  one group    ", timed(lambda n: quality.get(db, COMPANY, lena, {"id": first}), 10))
-    print("They are in the page “What to fix”, with “Show the invented ones”. To delete them: python measure.py --conversations 0")
+    print("They are in the page “What to fix”, with “Show the invented ones”. To delete them: uv run python measure.py --conversations 0")
 
 
 def main():

@@ -1,6 +1,6 @@
 """Checks every company's cards against model.yaml, market by market; runs its cases through the
 action gate and its questions against the cards; writes a readable version.
-Usage: python3 check.py [folder]   (needs PyYAML)"""
+Usage: uv run python check.py [folder]   (needs PyYAML)"""
 import datetime
 import pathlib
 import re

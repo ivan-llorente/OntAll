@@ -1,4 +1,4 @@
-"""Fills how-it-works.html with what the real code does. Usage: python explain.py
+"""Fills how-it-works.html with what the real code does. Usage: uv run python explain.py
 It plays the conversations below with the real agents, database, gate and cards. Only the model is missing: STORIES says
 what it writes and which tools it asks for, because that page must not depend on a key. Run it after changing cards or rules."""
 import contextlib

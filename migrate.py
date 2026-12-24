@@ -1,6 +1,6 @@
 """Brings the database up to date with the files in migrations/, in order. Each one runs once, in a transaction.
-python migrate.py          runs what is missing. server.py, load.py and evaluate.py also do it when they start
-python migrate.py --list   only shows what has run and what has not"""
+uv run python migrate.py          runs what is missing. server.py, load.py and evaluate.py also do it when they start
+uv run python migrate.py --list   only shows what has run and what has not"""
 import argparse
 
 from assistant.db import Database

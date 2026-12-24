@@ -307,7 +307,7 @@ const where = path => `${path}?${new URLSearchParams({ company: page.company })}
 function pick() {
   const list = make("ul", "list", ...page.customers.map(c => { const a = link("", where(`/chat/${encodeURIComponent(c.id)}`)); a.append(make("span", "", c.name), make("span", "", c.market)); return make("li", "", a); }));
   const others = make("ul", "list", ...[["visitor", "I am not a customer or have not signed in"], ["representative", "I am writing for another person"]].map(([as, words]) => make("li", "", link(words, `/chat?${new URLSearchParams({ company: page.company, as })}`))));
-  said.append(make("div", "stack", make("h1", "", page.name), make("p", "", customer ? "There is no such customer. Pick another one." : "Simulated sign-in: which customer are you?"), page.customers.length ? list : make("p", "", "This company has no customers. Run: python load.py"), others, simulated(link("Test bench", where("/bench")))));
+  said.append(make("div", "stack", make("h1", "", page.name), make("p", "", customer ? "There is no such customer. Pick another one." : "Simulated sign-in: which customer are you?"), page.customers.length ? list : make("p", "", "This company has no customers. Run: uv run python load.py"), others, simulated(link("Test bench", where("/bench")))));
 }
 
 async function begin() {
