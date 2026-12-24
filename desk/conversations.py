@@ -695,9 +695,9 @@ def _permissions(db, company, id):
     if not found:
         raise Mistake("There is no such person.", "person")
     names = drafts._names(db, company)
-    rows = db.all("select key, departments, markets, kinds, languages, from_date, until_date, given_by, deputy_of from permission where company = %s and person = %s order by id", company, id)
+    rows = db.all("select key, departments, markets, kinds, languages, from_date, until_date, state, given_by, accepted_by, reason, deputy_of from permission where company = %s and person = %s order by id", company, id)
     record = db.all("select at, person, what, body from record where company = %s and about_kind = 'person' and about_id = %s order by id", company, id)
-    return {"person": found["name"], "active": found["active"], "responsible": names.get(found["responsible"], found["responsible"]), "permissions": [{**r, "given_by": names.get(r["given_by"], r["given_by"])} for r in rows], "record": [{**r, "person": names.get(r["person"], r["person"])} for r in record]}
+    return {"person": found["name"], "active": found["active"], "responsible": names.get(found["responsible"], found["responsible"]), "permissions": [{**r, **{k: names.get(r[k], r[k]) for k in ("given_by", "accepted_by")}} for r in rows], "record": [{**r, "person": names.get(r["person"], r["person"])} for r in record]}
 
 
 CALLS = {"trace_list": list_, "trace_get": get, "trace_reveal": reveal, "trace_hide": hide, "trace_remark": remark, "trace_draft": draft, "trace_export": export, "trace_accesses": accesses}

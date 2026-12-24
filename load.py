@@ -87,6 +87,7 @@ def main():
             for company in [options.company] if options.company else companies():
                 of_file(company)      # a wrong setting stops everything before anything is loaded
                 items.from_files(company)
+                people.of_file(company)
         if options.sources:
             return print(f"{sources.examples(db, options.company)} documents loaded in Sources. Each one waits for somebody of its department to say how much it weighs.")
         if options.draft:

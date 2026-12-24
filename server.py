@@ -22,7 +22,7 @@ from assistant.noticing import notice
 from assistant.settings import setting
 from assistant.systems import Systems
 from desk import api as desk
-from desk import finding, people, reserved, runs, scheduled, signals, suggestions
+from desk import access, finding, people, reserved, runs, scheduled, signals, suggestions
 
 HERE = pathlib.Path(__file__).parent
 WEB = HERE / "web"
@@ -214,6 +214,7 @@ if __name__ == "__main__":
         if app.db.one("select 1 from release where company = %s and active", company):
             suggestions.later(app.db, company)      # if they are not there yet
     scheduled.begin(app.db)     # what was signed for a day is published on it
+    access.begin(app.db)        # the reviews of the permissions, and what nobody has answered in them
     tracing.begin(app.db)       # what was promised, and what has been kept long enough
     signals.begin(app.db)       # what is seen in the conversations, every hour
     checking.begin(app.db, app.company)     # it goes on with whatever another server left without confirming

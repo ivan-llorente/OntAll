@@ -287,7 +287,7 @@ def test_who_there_is_to_pick(ask):
 
 def test_the_menu_changes_with_the_person(ask, monkeypatch):
     seen = lambda person: [p["id"] for g in ask("me", person)[1]["menu"] for p in g["pages"]]  # noqa: E731
-    assert seen("iker") == ["bench", "content", "topics", "words", "markets", "sources", "inbox", "history", "experiments", "policies", "autonomy", "settings", "how-it-works"] and set(seen("nuria")) - set(seen("claire")) == {"inbox", "quality"} and "conversations" in seen("claire") and "conversations" not in seen("nuria")        # what is built. Iker maintains the assistant, so failures reach their inbox
+    assert seen("iker") == ["bench", "content", "topics", "words", "markets", "sources", "inbox", "history", "experiments", "policies", "autonomy", "access", "settings", "how-it-works"] and set(seen("nuria")) - set(seen("claire")) == {"inbox", "quality"} and "conversations" in seen("claire") and "conversations" not in seen("nuria")        # what is built. Iker maintains the assistant, so failures reach their inbox
     monkeypatch.setattr(api, "READY", set())
     assert seen("nuria") == ask("sign_in")[1]["menu"] == []
     monkeypatch.setattr(api, "READY", {"content", "inbox", "access"})
@@ -361,6 +361,6 @@ def test_calls_that_make_no_sense(ask, monkeypatch, capsys):
 
 
 def test_the_shop_opens_too(ask):
-    assert [p["name"] for p in ask("sign_in", company=SHOP)[1]["people"]] == ["Bea Soler", "Olga Prats", "Sofia Nunes", "Tomás Leal"]
+    assert [p["name"] for p in ask("sign_in", company=SHOP)[1]["people"]] == ["Bea Soler", "Iria Soto", "Olga Prats", "Sofia Nunes", "Tomás Leal"]
     for id in SEEDS[SHOP]:
         assert ask("me", id, SHOP)[0] == ask("home", id, SHOP)[0] == 200
