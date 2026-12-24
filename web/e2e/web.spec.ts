@@ -16,7 +16,7 @@ const open = async (page: Page, path: string) => { await page.goto(path); await 
 const ready = async (page: Page) => { await expect(page.locator("#f-main:not([aria-busy]) h1")).toBeVisible(); };
 const ask = async (request: APIRequestContext, name: string, person?: string) => (await request.post(`/api/desk/${name}`, { data: { company: COMPANY }, headers: person ? { "X-Person": person } : {} })).json();
 
-const IN_REACT = ["history", "settings", "signatures"];
+const IN_REACT = ["history", "settings", "shift", "signatures"];
 for (const screen of [...Object.keys(SCREENS), ...IN_REACT]) test(`/${screen} opens`, async ({ page, request }) => {
   let who = "alba";
   for (const p of (await ask(request, "sign_in")).people) if ((await ask(request, "me", p.id)).menu.some((g: any) => g.pages.some((x: any) => x.id === screen))) { who = p.id; break; }
