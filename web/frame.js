@@ -2,6 +2,7 @@
 // show(box, desk, ...rest): `rest` is what the address says after the page. If it also exports `fill`, the page is as tall as the window
 // and its panes scroll by themselves. The server checks every permission: here nothing is decided.
 import { make } from "./dom.js";
+import { picker } from "./who.js";
 export { make };
 
 const $ = id => document.getElementById(`f-${id}`);
@@ -48,12 +49,12 @@ async function begin() {     // the company, and who there is in it
       if (!company) return await welcome(now);
     }
     store("company", company); paintCompany();
-    const { people, menu } = await post("desk/sign_in", { company });
+    const { people, groups, menu } = await post("desk/sign_in", { company });
     if (now !== turn) return;
     everything = menu;
     const before = stored(`person-${company}`);
     person = people.some(p => p.id === before) ? before : null;
-    options($("person"), [["", "Nobody yet"], ...people.map(p => [p.id, `${p.name}, ${p.role[0].toLowerCase()}${p.role.slice(1)}`])], person || "");
+    who.fill(people, groups, person, company);
     $("l-person").hidden = !people.length;
     await show();
   } catch (e) { if (now === turn) { nobody(); tell("The page did not open", e.message, "Try again", begin); } }
@@ -120,7 +121,7 @@ async function show(y = 0) {     // the page of the address, for the person chos
     if (!found.ready) return tell(title, "This page is not built yet.");
     if (found.person && !me) {
       if ($("l-person").hidden) return tell("Nobody works here yet", "This company has no staff. Add them in people.yaml, in its folder, and run: uv run python load.py");
-      return tell("Who are you?", `${title} depends on what each person may do. Pick somebody of the staff in the header: the sign-in is simulated.`, "Choose", () => { openMenu(true); $("person").focus(); try { $("person").showPicker(); } catch { /* it has the focus */ } });
+      return tell("Who are you?", `${title} depends on what each person may do. Pick somebody of the staff in the header: the sign-in is simulated.`, "Choose", () => { openMenu(true); who.open(); });
     }
     const page = await import(`/static/${screen || "home"}.js`), box = make("div");
     const desk = {
@@ -151,7 +152,7 @@ function openMenu(open) { $("top").classList.toggle("open", open); $("open").set
 $("open").onclick = () => openMenu($("open").getAttribute("aria-expanded") !== "true");
 $("top").onkeydown = e => { if (e.key === "Escape" && $("open").getAttribute("aria-expanded") === "true") { openMenu(false); $("open").focus(); } };
 narrow.onchange = () => { $("side").open = !narrow.matches; };
-$("person").onchange = () => { person = $("person").value || null; store(`person-${company}`, person); show(); };
+const who = picker($("l-person"), stored, store, id => { person = id; store(`person-${company}`, person); show(); });
 $("company").onchange = () => {     // the same page of the other company: the rest of the address was about this one
   company = $("company").value; const [, first] = location.pathname.split("/");
   history.pushState(null, "", address(`/${first}`)); begin();

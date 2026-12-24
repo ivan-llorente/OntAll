@@ -64,10 +64,10 @@ def menu(allowed):
 
 
 def sign_in(db, company):
-    """Who there is to pick from, and the menu until somebody is picked: all that is built, so that it can be found. Each page then asks who they are."""
-    names = names_in(db, company)
-    found = [people.person(db, company, r["id"]) for r in db.all("select id from person where company = %s and active order by name", company)]
-    return {"people": [{"id": p.id, "name": p.name, "role": people.role(p, names)} for p in found], "menu": menu(lambda _: True)}
+    """Who there is to pick from, in which groups to look for them, and the menu until somebody is picked: all that is built, so that it can be found. Each page then asks who they are."""
+    names, all_ = names_in(db, company), everybody(db, company)
+    found = [p for p in people.staff(db, company) if p.active]
+    return {"people": [{"id": p.id, "name": p.name, "role": people.role(p, names), "does": people.functions(p, names, all_)} for p in found], "groups": people.groups(found, names, all_), "menu": menu(lambda _: True)}
 
 
 def me(db, company, who, given):

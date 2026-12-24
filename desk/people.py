@@ -210,6 +210,50 @@ def role(person, names):
             "language_reviewer": f"Language reviewer, {of('languages', 'all languages')}", "supervisor": f"Supervisor, {markets}"}[keys[0]]
 
 
+ACROSS = {"every": "Every department", "market": "Countries", "risk": "Risk and compliance", "rest": "Quality, control and support"}     # the groups of those whose work is not of some departments
+GROUP = {"owner": "every", "care": "every", "supervisor": "every", "market": "market", "risk": "risk"}     # where a permission that names no department puts its person. The others: the rest
+
+
+def functions(person, names, everybody, department=None):
+    """All that they are, in a line: heads first, then supervisors, then the others. With `department`, only what counts there, without repeating its name. `everybody`: the names, for whoever covers one."""
+    keys, said = {p["key"] for p in person.permissions}, []
+    for key in sorted(keys - ({"care"} if "supervisor" in keys else set()), key=_first):
+        mine = [p for p in person.permissions if p["key"] == key and (not department or not p["departments"] or department in p["departments"])]
+        if not mine:
+            continue
+
+        def of(scope):
+            return listed(list(dict.fromkeys(names[scope].get(x, x) for p in mine for x in p[scope]))) if all(p[scope] for p in mine) else ""
+
+        there = "" if department else of("departments")
+        name = "Head" if key == "owner" else NAMES[key]
+        what = f"{name} of {there}" if there else "Head of every department" if key == "owner" and not department else name
+        covers = [everybody.get(p["deputy_of"], p["deputy_of"]) for p in mine if p["deputy_of"]] if department else []
+        said.append(", ".join([what, *filter(None, [of("markets"), of("languages")]), *([f"covering for {listed(covers)}"] if covers else [])]))
+    return " · ".join(said) or "No permissions now"
+
+
+def groups(found, names, everybody):
+    """Where to look for each person: under each department that their permissions name, and those that name none, under what they do. Somebody can be in several; without permissions, in none."""
+    def places(p):
+        return p["departments"] or [f"*{GROUP.get(p['key'], 'rest')}"]
+    put = {**{d: [] for d in sorted(names["departments"], key=names["departments"].get)}, **{f"*{k}": [] for k in ACROSS}}     # * is never in the id of a department
+    for person in found:
+        for place in dict.fromkeys(x for p in person.permissions for x in places(p)):
+            if place in put:
+                put[place].append(person)
+
+    def rank(person, place):
+        return min(_first(p["key"]) for p in person.permissions if place in places(p))
+    return [{"id": place, "name": names["departments"].get(place) or ACROSS[place[1:]], "across": place not in names["departments"],
+             "people": [{"id": p.id, "does": functions(p, names, everybody, None if place not in names["departments"] else place)} for p in sorted(those, key=lambda p: rank(p, place))]}
+            for place, those in put.items() if those]
+
+
+def _first(key):
+    return -1 if key == "owner" else 0 if key == "supervisor" else 1 if key == "care" else 2 + list(KEYS).index(key)
+
+
 SAYS = {     # {of}: the departments. {there}: departments and markets, or nothing if there is no limit
     "owner": "You can propose changes to any piece and sign those of {of}. You can stop a piece of {of} and add its sources.",
     "market": "You can propose and sign what affects {markets}, and stop a piece there.",
