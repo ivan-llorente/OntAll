@@ -29,7 +29,7 @@ If the change alters nothing that a page explains, write in the pull request a l
 
 ### What is made by itself
 
-Nobody writes `docs/README.md`, nor what comes after **The list** in the pages of the reference. They come from the pages and from the code.
+Nobody writes `docs/README.md`, nor what comes after **The list** in the pages of the reference. They come from the pages and from the code. The first paragraph of `docs/README.md` is in `docs.py`.
 
 - What a list says of something is its comment in the code, so a good comment is enough.
 - If it has no place for a comment, write a sentence in `docs/reference/words.yaml`.

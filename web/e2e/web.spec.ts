@@ -27,6 +27,7 @@ for (const screen of Object.keys(SCREENS)) test(`/${screen} opens`, async ({ pag
 test("the home page, and what each country answers", async ({ page }) => {
   await open(page, "/");
   await expect(page).toHaveURL(/company=banco-alisio/);
+  await expect(page).toHaveTitle("OntAll, Banco Alisio");
   const answer = page.locator(".answer"), before = await answer.innerText(), countries = page.getByRole("group", { name: "Country" });
   await countries.getByRole("button", { pressed: false }).first().click();
   await expect(answer).not.toHaveText(before);
@@ -128,4 +129,6 @@ test("only this computer can use it", async ({ request }) => {
   expect(other.status()).toBe(404);
   expect((await request.post("/api/desk/companies", { data: "{}", headers: { "Content-Type": "text/plain" } })).status()).toBe(403);      // what a form of another web can send
   expect((await request.post("/api/desk/companies", { data })).status()).toBe(200);
+  const big = await request.post("/api/desk/companies", { data: Buffer.alloc(30_000_001, " "), headers: { "Content-Type": "application/json" } });
+  expect([big.status(), (await big.json()).error]).toEqual([413, "This is too big: 20 MB at most."]);
 });

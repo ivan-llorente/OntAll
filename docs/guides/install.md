@@ -79,6 +79,7 @@ npm run dev
 | `is not set: the page opens, but nobody will answer` | Set the key in the terminal of the program, and start it again |
 | “The server does not answer” on a page | The program in Python is not running: `uv run python server.py` |
 | The home page says how to begin | Nothing is loaded: `uv run python load.py` |
+| Your data is gone after renaming the folder | Docker names the database after the folder. Give it its earlier name, and the data is there again |
 | It does not open from another computer | It only answers on its own. It has no real sign-in, so do not open it to others |
 
 ## How to go back

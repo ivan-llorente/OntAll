@@ -111,7 +111,7 @@ export function Frame({ children }: { children: ReactNode }) {
   return <Context value={value}>
     <a className="skip" href="#f-main">Skip to the page</a>
     <header className={menuOpen ? "top open" : "top"} onKeyDown={e => { if (e.key === "Escape" && menuOpen) { setMenuOpen(false); bar.current?.focus(); } }}>
-      <Link className="brand" href={address("/")} aria-current={pathname === "/" ? "page" : undefined}><span>Service assistant</span></Link>
+      <Link className="brand" href={address("/")} aria-current={pathname === "/" ? "page" : undefined}><span>OntAll</span></Link>
       <button ref={bar} id="f-open" type="button" aria-expanded={menuOpen} aria-controls="f-bar" onClick={() => setMenuOpen(!menuOpen)}>Menu</button>
       <div className="bar" id="f-bar">
         <nav className="nav" aria-label="Main">

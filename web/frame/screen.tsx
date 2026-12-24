@@ -70,8 +70,9 @@ export function useOpen<T>(screen: string, exact: boolean, open: (desk: Desk) =>
   }, [state, turn, screen, again]);      // `frame` and `open` change with these
   useEffect(() => {
     if (!now) return;
-    const company = state.kind === "ready" ? frame.companies[state.company] : "Service assistant", heading = document.querySelector("#f-main h1")?.textContent;
-    frame.shown(`${heading && !now.trouble ? heading : now.name}, ${company}`);
+    const company = state.kind === "ready" ? frame.companies[state.company] : null, heading = document.querySelector("#f-main h1")?.textContent;
+    const title = !screen && !now.trouble ? "OntAll" : heading && !now.trouble ? heading : now.name;
+    frame.shown(company ? `${title}, ${company}` : "OntAll");
   }, [now]);
   return { now, busy };
 }

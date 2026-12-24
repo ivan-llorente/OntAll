@@ -17,7 +17,7 @@ When people have something to do that does not fit in a page that there is. Look
 
 1. Add it to `SECTIONS`, in `desk/api.py`: its address, its name and the verbs that open it. `None` is for everybody.
 2. Put it in its group in `MENU`, and in `READY`. If it is reached only from another page, it goes in `INSIDE`, with that page.
-3. Write `web/app/(staff)/NAME/page.tsx`, with the name of the address. It returns `Screen`, of `web/frame/screen.tsx`: `load` brings the data and what is inside paints it. The profile is the shortest example.
+3. Write `web/app/(staff)/NAME/page.tsx`, with the name of the address. It returns `Screen`, of `web/frame/screen.tsx`: `load` brings the data and what is inside paints it. The profile is the shortest example. The tab of the browser takes its title from the `h1` of the page. Only the home page has the name of the product there, OntAll, which is also in `web/app/(staff)/layout.tsx`.
 4. Use what there is already: `desk.call` for the program in Python, `desk.address` for each link, `web/parts/` for what several pages show, `Side` for what goes at the side, and the classes of `web/style.css`. Never use `dangerouslySetInnerHTML`, because a customer could have written the text.
 5. Write its calls in a file of `desk/`, in a `CALLS`, and add it to the one of `desk/api.py`. Each call checks its permission. That the page hides a button is not enough.
 6. Whatever changes something writes it in the record, with `people.note`.

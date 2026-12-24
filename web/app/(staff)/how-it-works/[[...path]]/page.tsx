@@ -12,7 +12,8 @@ const OWN: Record<string, string> = { home: "/", "how-it-works": "" };      // w
 type Props = PageProps<"/how-it-works/[[...path]]">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: (await find(pathOf((await params).path))).page?.title };
+  const path = pathOf((await params).path), title = (await find(path)).page?.title;
+  return { title: path === "start" ? { absolute: "How it works, OntAll" } : title };
 }
 
 /** A page of the documentation, painted here from its Markdown */

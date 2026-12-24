@@ -267,7 +267,7 @@ def made(pages, lacks):
     def summary(path):
         text = pages[path]["header"]["summary"]
         return text if text[1:2].isupper() else text[0].lower() + text[1:]
-    parts = ["# Documentation\n\nWhat the assistant is, what each screen does, how each process goes and how the system decides. "
+    parts = ["# Documentation\n\nWhat OntAll is, what each screen does, how each process goes and how the system decides. "
              "It reads better in the web, at `/how-it-works`, with its contents and a search.",
              "\n".join(f"- {title(p)}" for p in contents()["alone"] if p in pages)]
     for s in contents()["sections"]:

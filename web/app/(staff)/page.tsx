@@ -62,7 +62,7 @@ export default function Home() {
 const Hero = ({ doors, children }: { doors: ReactNode; children: ReactNode }) => <section className="hero">
   <div className="pitch">
     <h1>Turn what your company knows into an assistant that answers and acts</h1>
-    <p>Put in your own documents. AI puts them in order, your people sign them, and each customer gets the answer of their country in their language. Before anything is done, code checks it against your rules.</p>
+    <p>OntAll is customer support that runs on your own content. Put in your documents: AI puts them in order, your people sign them, and each customer gets the answer of their country in their language. Before anything is done, code checks it against your rules.</p>
     <div className="row">{doors}</div>
   </div>
   {children}
