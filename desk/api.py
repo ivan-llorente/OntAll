@@ -5,7 +5,7 @@ import traceback
 
 from assistant import loading
 
-from . import access, autonomy, cases, clashes, complaints, content, conversations, correcting, drafts, excepting, expiry, extracting, failing, finding, full_check, inbox, people, policies, proposing, publishing, quality, reorganising, replying, second, settings, settling, shift, signing, sources, stopping, suggestions, testing, updating, variants, versions, words
+from . import access, autonomy, cases, clashes, complaints, content, conversations, correcting, drafts, excepting, expiry, extracting, failing, finding, full_check, inbox, overview, people, policies, proposing, publishing, quality, reorganising, replying, second, settings, settling, shift, signing, sources, stopping, suggestions, testing, updating, variants, versions, words
 from .errors import Changed, Mistake, NotAllowed
 
 # The pages of the web: the name of each one, which is also its address, and the permissions that open it: any of them, in any place.
@@ -79,6 +79,8 @@ def me(db, company, who, given):
 def screen(db, company, who, given):
     """Whether the page of an address may be opened. `person`: it depends on who they are, so without one it cannot be shown yet."""
     section = given.get("screen")
+    if section == "":      # the home page, which is not in the menu: the name of the web leads to it
+        return {"name": "Home", "ready": True, "person": False}
     if not isinstance(section, str) or section not in {**SECTIONS, **INSIDE}:
         raise Mistake("There is no such page.")
     name, verbs, *inside = {**SECTIONS, **INSIDE}[section]
@@ -102,9 +104,9 @@ def home(db, company, who, given):
                         else titles.get(r["about_id"]) if r["about_kind"] == "draft" else loaded.get(r["about_id"]) if r["about_kind"] == "source" else suggested.get(r["about_id"]) if r["about_kind"] == "suggestion" else f"case {r['about_id'][:6].upper()}" if r["about_kind"] == "case" else f"{r['about_kind'].replace('_', ' ')} {r['about_id']}"} for r in rows]}
 
 
-CALLS = {"me": me, "screen": screen, "home": home, **access.CALLS, **autonomy.CALLS, **cases.CALLS, **complaints.CALLS, **excepting.CALLS, **expiry.CALLS, **shift.CALLS, **second.CALLS, **replying.CALLS, **content.CALLS, **conversations.CALLS, **drafts.CALLS, **finding.CALLS, **failing.CALLS, **correcting.CALLS, **testing.CALLS, **full_check.CALLS, **policies.CALLS, **proposing.CALLS, **reorganising.CALLS, **signing.CALLS, **publishing.CALLS, **quality.CALLS, **inbox.CALLS, **sources.CALLS, **extracting.CALLS, **clashes.CALLS, **updating.CALLS, **settings.CALLS, **settling.CALLS, **stopping.CALLS, **suggestions.CALLS, **variants.CALLS, **versions.CALLS, **words.CALLS}
+CALLS = {"me": me, "screen": screen, "home": home, **access.CALLS, **autonomy.CALLS, **cases.CALLS, **complaints.CALLS, **excepting.CALLS, **expiry.CALLS, **shift.CALLS, **second.CALLS, **replying.CALLS, **content.CALLS, **conversations.CALLS, **drafts.CALLS, **finding.CALLS, **failing.CALLS, **correcting.CALLS, **testing.CALLS, **full_check.CALLS, **policies.CALLS, **proposing.CALLS, **reorganising.CALLS, **signing.CALLS, **publishing.CALLS, **quality.CALLS, **inbox.CALLS, **sources.CALLS, **overview.CALLS, **extracting.CALLS, **clashes.CALLS, **updating.CALLS, **settings.CALLS, **settling.CALLS, **stopping.CALLS, **suggestions.CALLS, **variants.CALLS, **versions.CALLS, **words.CALLS}
 WITHOUT_PERSON = {"companies", "sign_in"}     # to pick a company, and then who you are in it
-OPTIONAL = {"screen"}     # some pages are open to whoever has not said who they are
+OPTIONAL = {"screen", "overview"}     # some pages, and the home page, are open to whoever has not said who they are
 
 
 def answer(db, name, person, body):

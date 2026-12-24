@@ -40,9 +40,9 @@ async function begin() {     // the company, and who there is in it
     ({ companies } = await post("desk/companies", {}));
     if (now !== turn) return;
     if (!companies[company]) {
-      if (asked()) { nobody(); $("nav").replaceChildren(); paintCompany(); return tell("There is no such company", "The address names a company that is not loaded. Pick another one in the header."); }
+      if (asked() && Object.keys(companies).length) { nobody(); $("nav").replaceChildren(); paintCompany(); return tell("There is no such company", "The address names a company that is not loaded. Pick another one in the header."); }
       company = Object.keys(companies)[0];
-      if (!company) return tell("Nothing is loaded", "Run: uv run python load.py", "Try again", begin);
+      if (!company) return location.pathname === "/" ? await welcome(now) : tell("Nothing is loaded", "Run: uv run python load.py", "Try again", begin);
     }
     store("company", company); paintCompany();
     const { people, menu } = await post("desk/sign_in", { company });
@@ -56,8 +56,16 @@ async function begin() {     // the company, and who there is in it
   } catch (e) { if (now === turn) { nobody(); tell("The page did not open", e.message, "Try again", begin); } }
 }
 
+async function welcome(now) {     // the home page when there is no company yet: what this is, and how to begin
+  const page = await import("/static/home.js"), box = make("div");
+  await page.show(box, { make, begin, say: text => { $("said").textContent = text; } });
+  if (now !== turn) return;
+  $("side").hidden = true; $("main").className = "page front"; $("main").removeAttribute("aria-busy"); $("main").replaceChildren(...box.childNodes);
+  document.title = "Service assistant";
+}
+
 function paintCompany() {
-  $("brand").href = companies[company] ? address("/bench") : "/bench";
+  $("brand").href = companies[company] ? address("/") : "/";
   options($("company"), Object.entries(companies), companies[company] ? company : "");
   $("l-company").hidden = Object.keys(companies).length < 2 && !!companies[company];
 }
@@ -70,6 +78,7 @@ function paintMenu(menu, screen, rest) {
     if (pages.some(p => p.id === screen)) a.setAttribute("aria-current", pages[0].id === screen && !rest.length ? "page" : "true");
     return a;
   }));
+  screen ? $("brand").removeAttribute("aria-current") : $("brand").setAttribute("aria-current", "page");
   $("profile").hidden = !person; $("profile").href = address("/profile");
   screen === "profile" ? $("profile").setAttribute("aria-current", "page") : $("profile").removeAttribute("aria-current");
 }
@@ -84,7 +93,7 @@ function paintSide(group, screen, side) {     // the pages of the group, if ther
 }
 
 async function show(y = 0) {     // the page of the address, for the person chosen. `y`: how far down it was, when coming back to it
-  const now = ++turn, [, screen, ...rest] = location.pathname.replace(/\/+$/, "").split("/").map(x => { try { return decodeURIComponent(x); } catch { return x; } });
+  const now = ++turn, [, screen = "", ...rest] = location.pathname.replace(/\/+$/, "").split("/").map(x => { try { return decodeURIComponent(x); } catch { return x; } });
   if (!asked()) history.replaceState(history.state, "", address(location.pathname, Object.fromEntries(new URLSearchParams(location.search))) + location.hash);
   seen = location.pathname + location.search; openMenu(false); loading();
   const at = company, as = person;     // what the page asks for later is still for the company and the person it was opened with
@@ -103,11 +112,11 @@ async function show(y = 0) {     // the page of the address, for the person chos
       if ($("l-person").hidden) return tell("Nobody works here yet", "This company has no staff. Add them in people.yaml, in its folder, and run: uv run python load.py");
       return tell("Who are you?", `${title} depends on what each person may do. Pick somebody of the staff in the header: the sign-in is simulated.`, "Choose", () => { openMenu(true); $("person").focus(); try { $("person").showPicker(); } catch { /* it has the focus */ } });
     }
-    const page = await import(`/static/${screen}.js`), box = make("div");
+    const page = await import(`/static/${screen || "home"}.js`), box = make("div");
     const desk = {
       call: (name, body = {}) => post(`desk/${name}`, { company: at, ...body }, as), api: (name, body = {}) => post(name, { company: at, ...body }, as),
       info: async () => { about ??= await post("info", {}); return { model: about.model, ...about.companies[at] }; },
-      company: at, companyName: companies[at], me, make, options, address, visit, begin,
+      company: at, companyName: companies[at], me, menu, make, options, address, visit, begin,
       move: (path, more) => { if (now === turn) { history.replaceState(history.state, "", address(path, more)); seen = location.pathname + location.search; } },
       alive: () => now === turn,     // false once another page has been opened
       side: (title, nodes, open) => { side = { title, nodes, open }; },     // `open`: on a narrow screen, whether it begins open
@@ -115,7 +124,7 @@ async function show(y = 0) {     // the page of the address, for the person chos
     await page.show(box, desk, ...rest);
     if (now !== turn) return;
     paintSide(menu.find(g => g.pages.some(p => p.id === group)), group, side);
-    $("main").className = page.fill ? "page fill" : "page"; $("main").removeAttribute("aria-busy"); $("main").replaceChildren(...box.childNodes);
+    $("main").className = page.fill ? "page fill" : page.front ? "page front" : "page"; $("main").removeAttribute("aria-busy"); $("main").replaceChildren(...box.childNodes);
     const name = $("main").querySelector("h1")?.textContent || title;
     document.title = `${name}, ${companies[company]}`; $("said").textContent = name;
     page.shown?.();     // what can only be done once it is in the document

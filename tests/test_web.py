@@ -27,13 +27,13 @@ def get(db):
 
 def test_every_page_is_the_same_frame(get):
     frame = (server.WEB / "index.html").read_text(encoding="utf-8")
-    for path in (*(f"/{name}" for name in {*api.SECTIONS, *api.INSIDE} - {"reviews"}), "/profile", "/drafts/12?kind=article", "/reviews/12", "/bench/lucia", "/experiments/12?against=3", "/content/article/a.b?company=tienda-marejada", "/cases/"):
+    for path in (*(f"/{name}" for name in {*api.SECTIONS, *api.INSIDE} - {"reviews"}), "/", "/?company=tienda-marejada", "/profile", "/drafts/12?kind=article", "/reviews/12", "/bench/lucia", "/experiments/12?against=3", "/content/article/a.b?company=tienda-marejada", "/cases/"):
         assert get(path) == (200, "text/html", frame), path
     assert get("/nothing") == get("/evaluate.py") == (404, "text/html", frame)       # which says that there is no such page
 
 
 @pytest.mark.parametrize("old, new", [
-    ("/", "/bench"), ("/?company=x", "/bench?company=x"), ("/agent", "/cases"), ("/agent/", "/cases"), ("/console", "/profile"), ("/console?company=x", "/profile?company=x"),
+    ("/agent", "/cases"), ("/agent/", "/cases"), ("/console", "/profile"), ("/console?company=x", "/profile?company=x"),
     ("/console/content", "/content"), ("/console/content/topic/a.b?company=x&market=ES", "/content/topic/a.b?company=x&market=ES"), ("/how-it-works.html", "/how-it-works"), ("/reviews?company=x", "/inbox?company=x"),
     ("/console//example.com", "/example.com")])      # never to another site
 def test_the_earlier_addresses_still_lead_to_their_page(get, old, new):
@@ -49,7 +49,7 @@ def test_the_files_of_the_web(get):
 
 
 def test_every_page_built_has_its_module_and_what_it_imports(get):
-    for name in (*api.READY, *api.INSIDE, "profile"):
+    for name in (*api.READY, *api.INSIDE, "profile", "home"):
         status, _, text = get(f"/static/{name}.js")
         assert status == 200 and "export async function show(" in text, name
         for file in re.findall(r'from "\./([a-z-]+\.js)"', text):

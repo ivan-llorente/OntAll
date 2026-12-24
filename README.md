@@ -43,6 +43,7 @@ Every page has the same header, with the menu, the company and who you are. When
 
 | Page | Address | What it is for |
 |---|---|---|
+| **Home** | `/` | What this is, a published question with the answer of each country, and the way from a document to an answer, with how much there is in each step and its pages. With nothing loaded, it says how to begin. The name of the web, in the header, leads here |
 | **Customer's chat** | `/chat/<customer>` | What a customer gets, on its own page and without the menu: the notice that it is not a person, a person at any time even if the model is down, the language apart from the country, where each reply comes from, and "Not right". Its fixed texts are in nine languages and never come from the model |
 | **Chat without signing in** | `/chat?as=visitor`, `/chat?as=representative` | What a visitor gets, or somebody who writes for another person: public information of the country they choose, asked for only when the answer depends on it, a warning of theft that reaches a person with a telephone to call, and no tool that reads data or acts |
 | **Test bench** | `/bench/<customer>` | Pick a customer, write or pick an example, and see on the right the topics opened, what code decided and the customer's data as it is now |

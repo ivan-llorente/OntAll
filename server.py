@@ -2,11 +2,14 @@
 It keeps no conversation in memory: they are all in the database."""
 import functools
 import json
+import os
 import pathlib
 import re
 import sys
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import psycopg
 
 import diagnosis
 import evaluate
@@ -16,7 +19,7 @@ import items
 from assistant import checking, front, tracing
 from assistant.agents import provider
 from assistant.chat import SAME, Conversation, start
-from assistant.db import Database
+from assistant.db import URL, Database
 from assistant.knowledge import Company
 from assistant.loading import about, companies, seed
 from assistant.noticing import notice
@@ -30,8 +33,8 @@ WEB = HERE / "web"
 KINDS = {".html": "text/html", ".js": "text/javascript", ".css": "text/css"}
 BIGGEST = 30_000_000     # bytes of what a page sends: a document of 20 MB, as it travels
 CUSTOMER = "chat"     # the customer's page: /chat/<customer>. It is apart, because customers do not get the menu of the staff
-PAGES = {*desk.SECTIONS, *desk.INSIDE, "profile"}     # the first part of each address. web/frame.js shows the page of the rest of it
-MOVED = {"": "/bench", "agent": "/cases", "console": "/profile", "how-it-works.html": "/how-it-works", "reviews": "/inbox"}     # addresses that somebody may have saved
+PAGES = {"", *desk.SECTIONS, *desk.INSIDE, "profile"}     # the first part of each address. The home page has none. web/frame.js shows the page of the rest of it
+MOVED = {"agent": "/cases", "console": "/profile", "how-it-works.html": "/how-it-works", "reviews": "/inbox"}     # addresses that somebody may have saved
 
 
 class App:
@@ -205,7 +208,11 @@ if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
     p = provider()
     print(f"Model: {p['provider']} {p['model']}" + ("" if p["ready"] else f"  ({p['key']} is not set: the page opens, but nobody will answer)"))
-    print(f"Open http://localhost:{port}")
+    print("Checking the database, and updating it if needed...", flush=True)
+    try:
+        psycopg.connect(os.environ.get("DATABASE_URL") or URL, connect_timeout=5).close()      # once, before the pool, which would try for a long time
+    except psycopg.OperationalError as error:
+        sys.exit(f"The database does not answer. Start it with: docker compose up -d --wait\n({str(error).strip()})")
     app = App()
     evaluate.bring_in(app.db)
     for company in companies():     # databases from before have no people or no tests
@@ -219,8 +226,10 @@ if __name__ == "__main__":
     tracing.begin(app.db)       # what was promised, and what has been kept long enough
     signals.begin(app.db)       # what is seen in the conversations, every hour
     checking.begin(app.db, app.company)     # it goes on with whatever another server left without confirming
+    web = serve(app, port)      # from here on it takes what arrives, so the address is only said now
+    print(f"Open http://localhost:{port}", flush=True)
     try:
-        serve(app, port).serve_forever()
+        web.serve_forever()
     except KeyboardInterrupt:
         app.test_stop({})
         runs.stop()
