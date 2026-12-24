@@ -7,6 +7,9 @@ on:
     branches: [main]
 permissions:
   contents: read
+concurrency:      # what was running for an earlier commit of the same pull request is not needed any more
+  group: tests-${{ github.event.pull_request.number || github.sha }}-${{ github.event.action == 'edited' }}
+  cancel-in-progress: true
 jobs:
   documentation:
     runs-on: ubuntu-latest
@@ -39,4 +42,18 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
       - run: uv venv --python 3.13 && uv pip install -r requirements.txt
       - run: uv run python load.py
-      - run: uv run python -m pytest tests -q
+      - name: The tests, in four parts at once, each one in a copy of the database
+        env:
+          PGPASSWORD: assistant
+        run: |
+          for n in 0 1 2 3; do
+            createdb -h localhost -p 5433 -U assistant -T assistant "part$n"
+            ls tests/test_*.py | awk "NR % 4 == $n" > "/tmp/part$n"
+          done
+          for n in 0 1 2 3; do
+            DATABASE_URL="postgresql://assistant:assistant@localhost:5433/part$n" uv run python -m pytest -q $(cat "/tmp/part$n") > "/tmp/out$n" 2>&1 &
+            running[$n]=$!
+          done
+          bad=0
+          for n in 0 1 2 3; do wait "${running[$n]}" || bad=1; cat "/tmp/out$n"; done
+          exit $bad
