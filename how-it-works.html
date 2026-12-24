@@ -402,9 +402,8 @@ tr.opened>td.whole{width:auto!important;padding:var(--s4);background:var(--groun
 .doc{display:grid;gap:var(--s4);justify-items:start}.doc>:is(.table,.facts,pre,.notice){width:100%;max-width:960px}.doc>h2{margin-top:var(--s4);font-size:20px}.doc>h3{margin-top:var(--s2);font-size:var(--t2)}
 .doc :is(ul,ol){display:grid;gap:var(--s2)}.doc td{min-width:9em}.doc img{max-width:100%;height:auto;border:1px solid var(--line);border-radius:var(--r2)}.doc code{font:.93em/1.4 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
 .doc .mark{scroll-margin-top:calc(var(--bar) + 16px)}.side .fold p{padding:var(--s2) var(--s2) 0}
-.page>.cover{width:auto;max-width:none;margin:calc(-1*var(--s5)) calc(-1*var(--gutter)) 0;padding:var(--s4) var(--gutter) var(--s5);background:var(--band);color:var(--on-band)}     /* its title is on the band of the header, so it is never taken for that of a section */
-.cover h1{font-size:clamp(32px,3.4vw,46px);line-height:1.1;letter-spacing:-.025em}.cover :is(.note,.crumbs){color:var(--on-band-soft)}.cover .note{padding-top:var(--s1);font-size:var(--t3)}.cover .crumbs a{color:#fff}.cover :focus-visible{outline-color:#ffb3a5}
-.cover .button{background:none;border-color:#7fa89d;color:#fff}.cover .button:hover{background:#ffffff1a}
+.page>.cover{width:auto;max-width:none;margin:calc(-1*var(--s5)) calc(-1*var(--gutter)) 0;padding:var(--s4) var(--gutter) var(--s5);background:light-dark(#dff0e6,#12332b)}     /* its title has a ground of its own, so it is never taken for that of a section */
+.cover h1{font-size:clamp(32px,3.4vw,46px);line-height:1.1;letter-spacing:-.025em;color:light-dark(#00463c,#e8f1ec)}.cover .note{padding-top:var(--s1);font-size:var(--t3)}.cover .button{background:none}.cover .button:hover{background:var(--paper)}
 </style>
 <style id="own">
 .how{
