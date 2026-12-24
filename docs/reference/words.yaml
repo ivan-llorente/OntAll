@@ -1,0 +1,120 @@
+# What the lists of docs/reference say of what has no comment in the code. reference.py reads it. A comment in the code is better: use this only for what has no place there.
+calls:
+  info: The companies, their customers and the model that is set, for the test bench.
+  customer: The data of an invented customer, as they are now.
+  start: Begins a conversation in the test bench.
+  message: A message of the test bench.
+  answer: The answer to a question that was waiting, in the test bench.
+  news: What has happened in a conversation of the test bench since the last time.
+  reset: Puts the data of the invented customers as they were at the beginning.
+  tests: The experiments that there are, and what can be run.
+  test_run: Runs some tests with the real model.
+  test_stop: Stops the tests that are running.
+  test_report: The result of an experiment.
+  desk/sign_in: The people who can be chosen, and the menu until somebody is.
+  desk/companies: The companies that are loaded.
+  desk/access_reduce: Asks to leave a permission with fewer places or days.
+  desk/access_remove: Asks to take a permission away.
+  desk/access_record: What was done with the permissions, by whom and why.
+  desk/autonomy_withdraw: Takes back a plan that waits for its signature.
+  desk/case_moved_seen: Somebody has seen that a case was moved.
+  desk/complaint_take: A person takes a complaint.
+  desk/complaint_note: Adds a note to a complaint. The customer does not see it.
+  desk/content_tree: The departments and their topics.
+  desk/content_topic: A topic with its articles.
+  desk/content_article: An article, as the customers of a country get it.
+  desk/content_card: A piece of any other kind.
+  desk/content_search: Looks for words in the published content.
+  desk/draft_put: Saves a piece in a draft.
+  desk/draft_discard: Ends a draft, with everything in it.
+  desk/finding_stop: Stops the test of how topics are found.
+  desk/failure_get: A failure, with what is known of it and what can be done.
+  desk/failure_stop: Stops a check of a failure.
+  desk/draft_test_stop: Stops the test of a draft.
+  desk/check_stop: Stops the full check of a draft.
+  desk/policy_get: A policy or an action, for its editor.
+  desk/policy_replay: What would have happened with the rules of a draft.
+  desk/policy_wanted: Says of a decision that changes whether it was meant.
+  desk/propose_discard: Forgets a proposal of the AI.
+  desk/quality_get: A group of What to fix, with its conversations.
+  desk/source_list: The documents that this person may read.
+  desk/source_form: What the form to add a document needs.
+  desk/source_get: A document with its passages.
+  desk/overview: What the home page shows.
+  desk/extract_start: Begins to turn documents into pieces. It calls the model.
+  desk/extract_stop: Stops turning documents into pieces. What is done is kept.
+  desk/clash_list: The contradictions of a topic.
+  desk/stop_resume: Asks to use again something stopped, as it was.
+  desk/stop_restore: Asks to publish at once an earlier version.
+  desk/stop_withdraw: Takes back what was asked for about a stop.
+  desk/twin_remove: Two articles are not linked any more.
+  desk/words_list: The words of each concept, in every language.
+  desk/words_texts: The fixed texts, in every language.
+  chat/start: Begins a conversation of a customer, a visitor or a representative.
+  chat/message: A message of the customer.
+  chat/answer: The answer to a card, such as a confirmation.
+  chat/simpler: Says the last reply again in easier words.
+tables:
+  human_agent: The invented human agents, with their department, country and limit.
+  conversation: Each conversation, with the release that it uses and what waits for an answer.
+  to_sign: What a customer has to finish in the app.
+  support_case: Each conversation that waits for a person, with what they need to attend it.
+  event: Each thing that happened in a conversation, in order.
+  experiment_result: Each reply of an experiment, and what is wrong in it.
+  finding_result: Which topic opened with each phrase.
+  signature_request: Each time that somebody asked for the signature of a draft.
+  piece_version: Each version of each piece, with who signed it.
+  full_check: Each full check of a draft, with its two experiments.
+  suggestion: What code suggests for the content, and what somebody said of it.
+  plan_signature: Who signed or rejected each plan of autonomy.
+kinds:
+  department: A team that looks after a part of the content.
+  concept: A thing with its name, its data and its states.
+  topic: A group of articles that are opened together.
+  product: Something that is offered, with its terms.
+  service: A place or a line where people are attended.
+  reason: Why something happened, and how to say it.
+  article: The answer to a question of a customer.
+  procedure: The steps for the staff. A customer never gets it.
+  policy: A rule that code checks before an action.
+  action: Something that can be done for a customer.
+  escalation: When a person has to come in.
+commands:
+  server.py: Starts the web, at the port 8000 or at the one that you write after it.
+  docs.py --affected: Which pages are about code that has changed since a branch and have not been touched.
+  docs.py --write: Writes the contents of docs/README.md and the lists of the reference again.
+  evaluate.py: Asks the tests to the real model and checks the replies. It costs money.
+  evaluate.py --only: "Only one kind: questions, cases or conversations."
+  evaluate.py --history: Lists the experiments, without calling the model.
+  evaluate.py --import: Brings in the results of a folder of files.
+  ingest.py: Turns the documents that have a weight into drafts, and can measure how well it does it. It costs money.
+  ingest.py --topic: Only that topic.
+  ingest.py --check: Does it apart with the invented documents, and compares what comes out with what was expected.
+  load.py: Publishes the content of the files, and brings in the tests and the invented customers and people.
+  load.py --draft: Builds a release to test. Customers keep the one that they have.
+  load.py --use: Publishes a release that is already loaded, also an earlier one.
+  load.py --delete: Deletes a release that nobody uses.
+  load.py --sources: Loads the invented documents in Sources, without a weight.
+  load.py --list: Shows the releases that there are, and which one customers use.
+  load.py --replace: Loads the files although it undoes what was changed from the web.
+  load.py --export: Writes what is published as files.
+  bring.py: Takes documents without order and makes a company with them, with its drafts and its tests. It costs money.
+  bring.py --accept-tests: The tests that it wrote count from now on.
+  bring.py --tests: About how many tests to write.
+  measure.py: Measures how fast the database answers with many invented topics. It calls no model.
+  migrate.py: Brings the tables of the database up to date.
+  migrate.py --list: Shows which migrations have run, and which have not.
+variables:
+  ANTHROPIC_API_KEY: The key of Anthropic.
+  OPENAI_API_KEY: The key of OpenAI.
+  GEMINI_API_KEY: The key of Google Gemini.
+  MISTRAL_API_KEY: The key of Mistral.
+  AWS_BEARER_TOKEN_BEDROCK: A key of Amazon Bedrock, if you do not use your usual AWS credentials.
+  MODEL_PROVIDER: "Which provider answers: anthropic, openai, gemini, mistral, bedrock, ollama or compatible."
+  MODEL_ID: Another model, instead of the usual one of the provider.
+  MODEL_URL: Where the service is, for one compatible with OpenAI.
+  MODEL_KEY: The key of that service, if it asks for one.
+  OLLAMA_CONTEXT_LENGTH: How many tokens Ollama keeps. 32,768 without it.
+  DATABASE_URL: The address of the database. Without it, the one of Docker.
+  INDEX_LIMIT: Up to how many topics the assistant gets the whole map. 150 without it.
+  PULL_REQUEST: The description of a pull request. Only GitHub sets it, to check the documentation.

@@ -67,6 +67,6 @@ Whoever changes the product, in the same change. See [Document a change](../guid
 ## For whoever maintains it
 
 - `docs/contents.yaml` has the order, and `docs/pending.yaml` what lacks documentation.
-- `web/markdown.js` turns the files into elements. It understands only what they use, and never writes HTML.
+- `web/markdown.js` turns the files into elements. It understands only what they use, and never writes HTML. The steps of a list go on with their number after a block of code.
 - `explain.py` fills `how-it-works.html` with what the real code does, and with a copy of `web/style.css`. Run it after changing the pieces, the rules or the style. A test compares them.
 - An earlier link such as `/how-it-works#gate` opens the tour.
