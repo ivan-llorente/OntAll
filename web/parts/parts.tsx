@@ -107,3 +107,12 @@ export type Engine = { model: string; ready: boolean; key: string };
 export const NoModel = ({ engine }: { engine: Engine }) => <div className="notice"><p>{engine.key} is not set, so the model cannot be called. Stop the server, set it and start it again.</p></div>;
 /** What a call to the model may cost */
 export const price = (n?: number | null) => n == null ? "price not known yet" : n < 0.01 ? "less than $0.01" : `about $${n.toFixed(2)}`;
+
+/** For a part that is painted again by itself: `hold` notes where the keyboard is, and what it returns puts it back once the page is painted, or in the box if that is no longer there */
+export function useHold(box: { current: HTMLElement | null }) {
+  const after = useAfter();
+  return () => {
+    const had = document.activeElement, inside = !!box.current?.contains(had), id = had?.id;
+    return () => { if (inside) after(() => { if (document.activeElement === document.body) ((id && document.getElementById(id)) || box.current)?.focus({ preventScroll: true }); }); };
+  };
+}
