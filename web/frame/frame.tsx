@@ -34,7 +34,7 @@ export function Frame({ children }: { children: ReactNode }) {
   const [at, setAt] = useState<At | null>(null), [me, setMe] = useState<Me | null>(null), [menuOpen, setMenuOpen] = useState(false), [said, setSaid] = useState("");
   const [side, setSide] = useState<{ title: string; open: boolean } | null>(null), [slot, setSlot] = useState<HTMLElement | null>(null);
   const bar = useRef<HTMLButtonElement>(null), who = useRef<{ open: () => void }>(null), fold = useRef<HTMLDetailsElement>(null);
-  const waiting = useRef<(() => void)[]>([]), heights = useRef(new Map<string, number>()), back = useRef(0), about = useRef<Promise<any> | null>(null), order = useRef(0), first = useRef(true);
+  const waiting = useRef<(() => void)[]>([]), heights = useRef(new Map<string, number>()), back = useRef(0), about = useRef<Promise<any> | null>(null), order = useRef(0), first = useRef(true), leaving = useRef(false);      // `leaving`: a link has been pressed. Changing the address now would stop it
 
   if (here !== seen) {      // while painting, so that the page of the new address already gets the new turn
     setSeen(here);
@@ -60,13 +60,14 @@ export function Frame({ children }: { children: ReactNode }) {
   const lacks = known.kind === "loading" || state.kind === "loading";
   useEffect(() => { if (!lacks) return; const t = setTimeout(load); return () => clearTimeout(t); }, [lacks, asked, load]);
 
-  const address = useCallback((path: string, more?: More) => addressOf(company, path, more), [company]);
+  const address = useCallback((path: string, more?: More) => addressOf(company ?? asked ?? undefined, path, more), [company, asked]);      // the one of the address, until it is known that it is there
   const move = useCallback((path: string, more?: More) => {
     const to = address(path, more), url = new URL(to, location.href);
     setQuiet(url.search ? `${url.pathname}?${url.searchParams}` : url.pathname);
     history.replaceState(null, "", to);
   }, [address]);
-  useEffect(() => { if (company && !asked) { const hash = location.hash; move(pathname, Object.fromEntries(new URLSearchParams(query))); if (hash) history.replaceState(null, "", location.pathname + location.search + hash); } }, [company, asked, move, pathname, query]);
+  useEffect(() => { leaving.current = false; }, [here]);
+  useEffect(() => { if (company && !asked && !leaving.current) { const hash = location.hash; move(pathname, Object.fromEntries(new URLSearchParams(query))); if (hash) history.replaceState(null, "", location.pathname + location.search + hash); } }, [company, asked, move, pathname, query]);
 
   const go = useCallback((to: string) => new Promise<void>(done => {
     const url = new URL(to, location.href);
@@ -86,6 +87,7 @@ export function Frame({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    const pressed = (e: MouseEvent) => { const a = (e.target as Element).closest?.<HTMLAnchorElement>("a[href^='/']"); if (a && !a.target && !e.button && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && a.pathname !== location.pathname) leaving.current = true; };
     const press = (e: MouseEvent) => {      // the links that are not of React: those of the pages in screens/. The customer's page, /chat, is not one of these
       const a = (e.target as Element).closest?.<HTMLAnchorElement>("a[href^='/']");
       if (!a) return;
@@ -94,8 +96,8 @@ export function Frame({ children }: { children: ReactNode }) {
       e.preventDefault(); go(a.getAttribute("href")!);
     };
     const returned = () => { back.current = heights.current.get(location.href) ?? 0; };
-    document.addEventListener("click", press); addEventListener("popstate", returned);
-    return () => { document.removeEventListener("click", press); removeEventListener("popstate", returned); };
+    document.addEventListener("click", pressed, true); document.addEventListener("click", press); addEventListener("popstate", returned);
+    return () => { document.removeEventListener("click", pressed, true); document.removeEventListener("click", press); removeEventListener("popstate", returned); };
   }, [go]);
   useEffect(() => { if (first.current) first.current = false; else document.getElementById("f-main")?.focus({ preventScroll: true }); }, [pathname]);
   useEffect(() => { const wide = matchMedia("(max-width: 900px)"), change = () => { if (fold.current) fold.current.open = !wide.matches; }; wide.addEventListener("change", change); return () => wide.removeEventListener("change", change); }, []);

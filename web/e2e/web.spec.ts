@@ -89,6 +89,17 @@ test("from page to page without loading the web again, and back to where one was
   expect(await page.evaluate(() => (window as any).same)).toBe(true);
 });
 
+test("a link pressed while the company is being read is not lost", async ({ page }) => {
+  let go = () => {}; const wait = new Promise<void>(r => { go = r; });
+  await page.route("**/api/desk/sign_in", async r => { await wait; await r.continue(); });
+  await page.route(/\/how-it-works\/screens\/inbox/, async r => { go(); await new Promise(r => setTimeout(r, 600)); await r.continue(); });      // the company arrives while the page is on its way
+  await page.goto("/how-it-works");
+  await page.getByLabel("Search the documentation").fill("inbox");
+  await page.locator("#f-side").getByRole("link", { name: /^Inbox/ }).first().click();
+  await expect(page.locator("#f-main h1")).toHaveText("Inbox");
+  await expect(page).toHaveURL(`/how-it-works/screens/inbox?${AT}`);
+});
+
 test("another company opens the same page of that company", async ({ page }) => {
   await open(page, `/experiments?${AT}`);
   await page.locator("#f-l-company select").selectOption("tienda-marejada");
