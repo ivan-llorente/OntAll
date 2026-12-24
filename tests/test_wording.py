@@ -62,3 +62,24 @@ def test_the_words_never_mean_two_things():
     pairs = [(wording.simple(form), n) for group in read_["numbers"].values() for n, forms in enumerate(group, 1) for form in forms.split("/")]
     pairs += [(wording.simple(x), unit) for unit, group in read_["units"].items() for x in group]
     assert len(dict(pairs)) == len(set(pairs))
+
+
+@pytest.mark.parametrize("text, found", [
+    *((x, {(26.375, "percent")}) for x in ("26.375 %", "26,375 %", "26,375%", "**26,375** %", "**26,375 %**", "26,375\u00a0%", "26,375 Prozent", "26,375 por ciento", "26.375 percent", "% 26,375", "%26,375", "ehuneko 26,375")),
+    ("19,375 y 26,375 %", {(19.375, "percent"), (26.375, "percent")}), ("0,125 %", {(.125, "percent")}), ("0,125 €", {(.125, "euro")}), ("1 234,567 %", {(1234.567, "percent")}),
+    *((x, {(26375, "euro")}) for x in ("26.375 €", "26,375 €", "26 375 €", "26\u202f375 €", "€26,375", "EUR 26.375", "26.375,00 €", "26,375.00 €")), ("1.000 Tage", {(1000, "day")}),
+    ("26,375 % auf mehr als 1.000 €", {(26.375, "percent"), (1000, "euro")}), ("el 19 % 1.000 €", {(19, "percent"), (1000, "euro")}), ("1.234.567 €", {(1234567, "euro")})])
+def test_a_dot_and_a_comma_are_of_thousands_or_of_decimals(text, found):
+    assert figures(text) == found
+    assert {(value, unit) for _, value, unit, _ in wording.written(text) if unit} <= found and {value for _, value, *_ in wording.written(text)} == {value for value, _ in found}
+
+
+@pytest.mark.parametrize("text, wanted, says_it", [
+    ("26,375 %", "26.375", True), ("26.375 €", "26.375", True), ("26,375 %", {"figure": 26.375, "unit": "percent"}, True), ("26,375 %", {"figure": 26.375}, True), ("26,375 %", {"figure": 26375, "unit": "percent"}, False), ("26.375 €", {"figure": 26.375, "unit": "euro"}, False)])
+def test_a_figure_of_three_decimals(text, wanted, says_it):
+    assert says(text, wanted) is says_it
+
+
+def test_a_percentage_in_a_table_without_its_unit_is_not_lost():
+    assert wording.lost("Es el 26,375 %.", "| Germany (%) | 26.375 |") == [] == wording.lost("| 26.375 |", "Es el 26,375 %.")
+    assert wording.lost("Es el 26,375 %.", "Es el 26,375 €.") and wording.lost("Es el 3 %.", "| 3,000 |") and wording.lost("Son 26.375 €.", "Es el 26,375 %.")

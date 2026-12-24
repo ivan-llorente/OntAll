@@ -127,8 +127,9 @@ def _copied(breaks, message):
 def figures_without(sentence, texts):
     """The figures of a sentence that none of those texts has."""
     given = " ".join(texts)
-    there = {value for _, value, _, _ in reading.written(given)} | {value for value, _ in reading.figures(given)}
-    return [said for _, value, _, said in reading.written(sentence) if value not in there]
+    figures = {(value, unit) for _, value, unit, _ in reading.written(given)} | reading.figures(given)
+    there = {value for value, _ in figures}
+    return [said for _, value, unit, said in reading.written(sentence) if value not in there and not reading.without_unit(value, unit, figures)]
 
 
 def _numbers(message):

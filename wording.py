@@ -11,10 +11,25 @@ NAMES = {"mediator": r"m[eé]diat", "Banco de España": r"banco de españa|banc 
 NUMBER = r"(?<![\d.])(\d+(?:\.\d+)?)(?!\d|\.\d)"
 
 
+@functools.cache
+def _decimals():
+    """Where three digits after a dot or a comma are decimals, and not thousands: in a percentage, and after a 0 or more than three digits. The language does not matter: nobody writes a percentage of thousands."""
+    read = check.read(FOLDER / "units.yaml")
+    percent, ahead, joins = any_of(read["units"]["percent"]), any_of(read["before"]["percent"]), any_of(read["between"])
+    one, marks = r"\d{1,3}[.,]\d{3}(?![.,]?\d)", r"[*_`]*"
+    more = rf"(?:{marks}\s?(?:[,–—-]|(?:{joins})(?:\s(?:{joins}))?\b)\s?{marks}\d+(?:[.,]\d+)?){{0,9}}"      # "19,375 y 26,375 %"
+    return re.compile(rf"(?<![\d.,])(?:(?:0|\d{{4,}})[.,]\d{{3}}(?![.,]?\d)|{one}(?={more}{marks}\s?{marks}(?:{percent})(?!\w)))|(?<!\d)(?<!\d\s)(?<!\w)(?:{ahead})\s?{marks}{one}", re.I)
+
+
+def _marked(text):
+    """The text, just as long, with a mark for the dot or the comma that can only be of decimals."""
+    return _decimals().sub(lambda m: re.sub(r"(?<=\d)[.,](?=\d)", "\0", m[0]), text)
+
+
 def plain(text):
-    """26.375 %, 26,375 % and % 26,375 are the same; so are 1,000, 1.000 and 1 000."""
-    text = re.sub(r"(\d)[.,\s\u00a0\u202f'](?=\d{3}(?!\d))", r"\1", text)
-    return re.sub(r"(\d),(\d)", r"\1.\2", text).lower()
+    """26.375 %, 26,375 % and % 26,375 are the same, 26.375; so are 1,000, 1.000 and 1 000, which are a thousand."""
+    text = re.sub(r"(\d)[.,\s\u00a0\u202f'](?=\d{3}(?!\d))", r"\1", _marked(text))
+    return re.sub(r"(\d)[,\0](\d)", r"\1.\2", text).lower()
 
 
 def simple(text):
@@ -86,7 +101,8 @@ def says(text, wanted):
         return with_unit <= figures(text)
     number = re.search(NUMBER, plain(wanted))
     if number:
-        return bool(re.search(rf"(?<![\d.]){re.escape(number[1])}(?!\d|\.\d)", plain(text)))
+        either = {number[1], re.sub(r"^(\d{1,3})[.,](\d{3})$", r"\1.\2", wanted)} if re.fullmatch(r"\d{1,3}[.,]\d{3}", wanted) else {number[1]}      # without a unit, "26.375" may be both
+        return any(re.search(rf"(?<![\d.]){re.escape(n)}(?!\d|\.\d)", plain(text)) for n in either)
     if simple(wanted) in words().number:        # "ten" is not in "attention"
         return bool(re.search(rf"(?<!\w){re.escape(simple(wanted))}(?!\w)", simple(text)))
     return wanted.lower() in text.lower()
@@ -98,8 +114,9 @@ SIGN = {"euro": " €", "percent": " %"}
 
 def written(text):
     """The figures of a text that are written with digits, one by one: (where, how much, its unit or nothing, as it is written)."""
+    marked = _marked(text)
     for m in re.finditer(WRITTEN, text):
-        if not (number := re.fullmatch(NUMBER, plain(m[0]))):
+        if not (number := re.fullmatch(NUMBER, plain(marked[m.start():m.end()]))):
             continue
         at, value, said, unit = m.start(), float(number[1]), m[0], None
         for shape in (r"\s?[^\W\d]+[\s-][^\W\d]+", r"\s?(?:%|€|-?[^\W\d]+)"):      # "14 working days" before "14 days"
@@ -108,6 +125,13 @@ def written(text):
         if not unit and (before := re.search(r"(?:€|\bEUR)\s?$", text[:m.start()])):
             unit, at, said = "euro", before.start(), before[0] + m[0]
         yield at, value, unit, " ".join(said.split())
+
+
+def without_unit(value, unit, there):
+    """Whether a text gives a percentage without its unit, as in a table, where 26.375 looks like thousands. Or the opposite. `there`: its figures, {(value, its unit or None)}."""
+    if unit == "percent":
+        return bool(round(value * 1000) % 10) and any(u is None and abs(n - value * 1000) < 1e-6 for n, u in there)
+    return unit is None and value % 10 != 0 and any(u == "percent" and abs(n * 1000 - value) < 1e-6 for n, u in there)
 
 
 def number_of(value):
@@ -164,10 +188,11 @@ def lost(text, other):
     """The figures of a text that another one does not give, as the first one writes them. The same number with another unit is another figure."""
     theirs, given = {float(n) for n in re.findall(NUMBER, plain(other))}, figures(other)
     theirs |= {n for n, _ in given}
+    alone = {(value, unit) for _, value, unit, _ in written(other)}
     found, mine = {}, set()
 
     def gone(value, unit):
-        return value not in theirs or bool(unit and (value, unit) not in given and any(n == value for n, _ in given))
+        return value not in theirs and not without_unit(value, unit, alone) or bool(unit and (value, unit) not in given and any(n == value for n, _ in given))
 
     for _, value, unit, said in written(text):
         mine.add(value)
