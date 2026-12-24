@@ -23,6 +23,11 @@ export class Refused extends Error {      // the server said no, and why
   constructor(text: string, readonly status?: number, readonly field?: string, readonly now?: unknown) { super(text); }
 }
 
+/** The server did not say no: it did not answer at all */
+export const silent = (e: unknown) => e instanceof Refused && (e.status === undefined || e.status === 502);
+/** The same, as it is said when this web is one of the products of the portal */
+export const SILENT = { title: "Company knowledge isn't responding", text: "We can't show anything of it right now. You can still go to Work and Team knowledge." };
+
 const SENT = "sent-to-sign-in", TWICE = 10_000;
 /** The working day is over, or they have signed out in another page: they sign in, and come back to this one. false if they have just done it, and it would go on for ever */
 function toSignIn() {

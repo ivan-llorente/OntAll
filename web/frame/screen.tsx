@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import type { Desk, Me } from "@/lib/desk";
-import { post } from "@/lib/desk";
+import { post, SILENT, silent } from "@/lib/desk";
 import { type State, useFrame } from "./frame";
 
 const DeskContext = createContext<Desk | null>(null);
@@ -61,7 +61,7 @@ export function useOpen<T>(screen: string, exact: boolean, open: (desk: Desk) =>
         const data = await open(found.desk);
         if (on) setNow({ ...found, data, turn });
       } catch (e) {
-        if (on) setNow({ name, turn, trouble: { title: name, text: (e as Error).message, work: [400, 403].includes((e as { status?: number }).status ?? 0) ? undefined : retry } });
+        if (on) setNow({ name, turn, trouble: { ...(frame.portal && silent(e) ? SILENT : { title: name, text: (e as Error).message }), work: [400, 403].includes((e as { status?: number }).status ?? 0) ? undefined : retry } });
       }
     }
     setBusy(true);
@@ -71,8 +71,8 @@ export function useOpen<T>(screen: string, exact: boolean, open: (desk: Desk) =>
   useEffect(() => {
     if (!now) return;
     const company = state.kind === "ready" ? frame.companies[state.company] : null, heading = document.querySelector("#f-main h1")?.textContent;
-    const title = !screen && !now.trouble ? "OntAll" : heading && !now.trouble ? heading : now.name;
-    frame.shown(company ? `${title}, ${company}` : "OntAll");
+    const web = frame.portal ? "Company knowledge" : "OntAll", title = !screen && !now.trouble ? web : heading && !now.trouble ? heading : now.name;
+    frame.shown(company ? `${title}, ${company}` : web);
   }, [now]);
   return { now, busy };
 }

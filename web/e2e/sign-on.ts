@@ -1,5 +1,5 @@
 // A company's sign-on for these tests, as small as it can be: it says who somebody is by the cookie `who`, and asks for it if there is none.
-// It is also the other web of the portal, for signing out. Usage: node e2e/sign-on.ts <port> <address of the web>
+// It is also the other web of the portal, for signing out and for going from one product to another: it has Home and Work, and Team knowledge does not answer. Usage: node e2e/sign-on.ts <port> <address of the web>
 import { createHash, createSign, generateKeyPairSync, randomUUID } from "node:crypto";
 import { createServer, type ServerResponse } from "node:http";
 
@@ -37,6 +37,7 @@ createServer(async (request, r) => {
   }
   if (pathname === "/end") return go(r, q.get("post_logout_redirect_uri")!, "who=; Path=/; Max-Age=0");
   if (pathname === "/sign-out/next") return go(r, `${web}/sign-out/end`, "work=forgotten; Path=/");      // the other web
+  if (pathname === "/" || pathname === "/work") return r.writeHead(200, { "Content-Type": "text/html" }).end(`<!doctype html><link rel="icon" href="data:,"><h1>${pathname === "/" ? "Home" : "Work"}</h1>`);
   if (pathname.startsWith("/as/")) return r.end(token(pathname.slice(4)));      // for the tests that ask Python without a browser
   json(r, 404, {});
 }).listen(Number(port), "127.0.0.1");
