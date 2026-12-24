@@ -38,7 +38,36 @@ What the assistant is, what each screen does, how each process goes and how the 
 
 ## Processes
 
+- [From a document to a published answer](processes/document-to-answer.md): how the text of a document becomes answers that customers get, and who checks each step.
+- [A document has a new version](processes/new-version-of-a-document.md): how to bring the new text of a document and correct only the answers that it touches.
+- [Two documents do not agree](processes/documents-that-disagree.md): who decides which value is right when two documents contradict each other.
 - [Change what customers read](processes/change-an-answer.md): from noticing that an answer could be better to seeing whether the change helped.
+- [Write a new article or topic](processes/write-a-new-piece.md): how to add an answer that does not exist yet, so that the assistant finds it.
+- [Move, split or join](processes/move-split-join.md): how to put order in articles and topics without losing anything that they say.
+- [A country says it differently](processes/a-country-says-it-differently.md): how one country gets its own answer, and what happens when the common one changes.
+- [Go back to an earlier version](processes/go-back.md): how to publish again a text that customers got before.
+- [Customers do not reach the right topic](processes/wrong-topic.md): what to do when the answer exists but the assistant opens another topic.
+- [A piece reaches its review date](processes/review-date.md): what happens when the date comes on which somebody has to look at a text again.
+- [Review the texts of a language](processes/review-a-language.md): how a native speaker checks the fixed texts that customers read.
+- [Change a policy or an action](processes/change-a-rule.md): how to change what is allowed and see, before signing, what would have happened with real customers.
+- [Give more autonomy to an action](processes/more-autonomy.md): how the chat begins to do an action by itself, a few customers at a time.
+- [Change a setting](processes/change-a-setting.md): how to change a rule of the console, such as how many people sign.
+- [From a problem in the conversations to its fix](processes/problem-to-fix.md): how to find what goes wrong most often, correct it and know whether it was solved.
+- [From a failed test to its fix](processes/failed-test-to-fix.md): how to find where a reply went wrong, who has to correct it and how to close it.
+- [Correct or write a test](processes/correct-a-test.md): how to change what a test asks for without making it useless.
+- [Rebuild what happened to a customer](processes/rebuild-a-conversation.md): how to find a conversation and know what was said, what was decided and with which rule.
+- [Stop something at once](processes/emergency-stop.md): how one person takes an answer or an action away from customers, and how it comes back.
+- [Somebody reports a fault](processes/report-a-fault.md): what happens when a customer or a human agent says that an answer is not right.
+- [A customer asks and gets an answer](processes/a-question.md): what happens between the question of a customer and the reply, seen from outside.
+- [A customer changes something](processes/a-change.md): from a request to act until it is known that it was really done.
+- [A request reaches a person](processes/to-a-person.md): how a conversation passes to a human agent, how it is attended and how it goes back to the chat.
+- [An exception to a rule](processes/exception.md): how a supervisor lets a human agent pass one rule, once.
+- [An action that needs two people](processes/two-people.md): how a second person signs an action on the data of a customer before it runs.
+- [A formal complaint](processes/complaint.md): from the words of the customer to an answer with its deadline and its next step.
+- [A theft reported by somebody not signed in](processes/theft.md): how somebody warns of a theft when they cannot sign in, and what the chat does and does not do.
+- [Give, cover and suspend access](processes/give-access.md): how somebody gets a permission, who covers them when they are away and how access is taken away at once.
+- [Review permissions every six months](processes/six-month-review.md): how whoever is responsible says again whether each person still needs what they may do.
+- [Bring a new company](processes/bring-a-company.md): from a folder of documents without order to an assistant that can answer with them.
 
 ## Mechanisms
 
