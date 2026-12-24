@@ -60,7 +60,7 @@ def test_what_is_gone_from_the_code_leaves_its_page(monkeypatch):
     ("Customers notice none of this.", "  - Customers notice none of this.", "does not show this"),
     ("Customers notice none of this.", "It is in /home/somebody/docs.", "a path of somebody's computer"),
     ("<!-- inbox.next -->", "<!-- inbox.nothing -->", "inbox.nothing is marked twice"),
-    ("code: [web/screens/inbox.js", "code: [web/screens/tray.js", "names web/screens/tray.js, which does not exist")])
+    ('code: ["web/app/(staff)/inbox/page.tsx"', "code: [web/app/tray.tsx", "names web/app/tray.tsx, which does not exist")])
 def test_what_is_wrong_in_a_page_is_found(folder, before, after, says):
     change(folder / "screens" / "inbox.md", before, after)
     found = docs.problems()
@@ -70,7 +70,7 @@ def test_what_is_wrong_in_a_page_is_found(folder, before, after, says):
 def test_a_button_without_its_explanation_is_found(folder):
     page = folder / "screens" / "inbox.md"
     page.write_text(page.read_text(encoding="utf-8").replace("**Create a draft**", "It"), encoding="utf-8")
-    assert [x for x in docs.problems() if "it does not explain the button “Create a draft”, of web/screens/inbox.js" in x]
+    assert [x for x in docs.problems() if "it does not explain the button “Create a draft”, of web/app/(staff)/inbox/look.tsx" in x]
 
 
 def test_a_page_that_is_written_leaves_the_list(folder):

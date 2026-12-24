@@ -9,7 +9,7 @@ import { type State, useFrame } from "./frame";
 const DeskContext = createContext<Desk | null>(null);
 export const useDesk = () => useContext(DeskContext)!;
 /** What the address says after the page: /content/article/a.b gives ["article", "a.b"] */
-export const useRest = () => usePathname().split("/").slice(2).filter(Boolean).map(decodeURIComponent);
+export const useRest = () => usePathname().split("/").slice(2).filter(Boolean).map(x => { try { return decodeURIComponent(x); } catch { return x; } });
 type Work = { name: string; run: () => void };
 
 /** A page that cannot be shown says why, and what to do if there is something */

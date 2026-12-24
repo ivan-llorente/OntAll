@@ -6,7 +6,7 @@ pages: [inbox]
 calls: [desk/inbox_list, desk/inbox_draft, desk/inbox_nothing]
 settings: [due]
 tables: [fault_decision, clash_seen, proof_lost]
-code: [web/screens/inbox.js, web/screens/review-dates.js, desk/inbox.py]
+code: ["web/app/(staff)/inbox/page.tsx", "web/app/(staff)/inbox/look.tsx", "web/app/(staff)/inbox/expiring.tsx", web/parts/clash.tsx, web/parts/dates.tsx, desk/inbox.py]
 tests: [tests/test_inbox.py, tests/test_expiry.py]
 ---
 ## In short
@@ -55,7 +55,7 @@ The order is always the same: overdue first, then the highest risk, then the nea
 | **Failure of a test** <!-- inbox.look-failure --> | A test failed and it is yours, or you know its language. | Say whether the reply is correct, or fix the cause. |
 | **Test** <!-- inbox.look-test --> | Somebody wrote, corrected or withdrew a test. | Accept it or not. Until then it does not count. |
 | **Reserved question** <!-- inbox.look-reserved --> | A draft makes worse a question that its author cannot read. | Send it back with a hint. |
-| **The source with less weight** <!-- inbox.look-clash --> | Two documents did not agree. Risk was asked, or the lighter one was chosen. | Decide, or say that you have seen it. |
+| **The source with less weight** <!-- inbox.look-clash --> | Two documents did not agree. Risk was asked, or the lighter one was chosen. | Press the value that is right, or say that you have seen it. If you are not of Risk and doubt, press **I do not know, ask Risk and compliance**. |
 | **Not published on its day** <!-- inbox.look-late --> | A signed change did not fit any more when its day came. | Open the draft. Customers still have what they had. |
 | **Stopped** <!-- inbox.look-stop --> | Something of yours is stopped. | Take it on, and say how it goes on. |
 | **Emergency restore** | An earlier version was published without the usual review. | Look at it afterwards, and press **I have looked at it**. |
@@ -115,6 +115,6 @@ No. It closes the report inside the company. Human agents do see what was decide
 
 - `desk/inbox.py` builds every row, and `ORDER` is the order. The page only paints them.
 - Nothing is saved as "a row of the inbox". Rows are worked out each time from drafts, reports, stops and the rest, so there is nothing to clean.
-- To add a kind of notice: a function that yields rows with their `what`, one more item in `look` of `list_`, and a branch in `item` of `web/screens/inbox.js`.
+- To add a kind of notice: a function that yields rows with their `what`, one more item in `look` of `list_`, and a case in `Seen`, in `web/app/(staff)/inbox/look.tsx`.
 - A decision on a report counts for all the equal reports of that moment. Those that arrive later open it again.
 - Days are working days of the company, in its time zone.
