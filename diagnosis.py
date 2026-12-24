@@ -149,8 +149,10 @@ def question(release, r, test):
             _has(s, release, r, test, found, missing, given, country)
     elif test.get("card"):
         s.broke("content", f"The piece with the answer, {_quoted([test['card']])}, is not in this content.", fix="Write the piece. If it is no longer needed, the test")
-    elif not test.get("no_answer") and not test.get("not_offered"):
+    elif not test.get("no_answer") and not test.get("not_offered") and not of("reveals"):
         s.broke("content", "The test names no piece with the answer, so perhaps nobody has written it.", sure=False, fix="Write the piece, or say in the test which one has the answer")
+    if hidden := [p["what"] for p in of("reveals")]:      # it is only given pieces for customers, so one of them says it, or it made it up
+        s.broke("content", f"It told the customer something that is only for the staff: {_quoted(hidden)}. A piece that customers can read may say it.", sure=False, fix="Who the pieces that it opened are for, or what they say. If none of them says it, the instructions or the model")
     if facts := [p["what"] for p in problems if p["kind"] in ("missing_fact", "contradicts_fact")]:      # whole sentences, which a model compares: code cannot look for them in the piece
         if s.found.get("topic", {}).get("state") == "ok":
             s.broke("answer", f"It was given the piece, and the reply does not agree with {_quoted(facts)}.", (found[0], test["card"]), sure=False)

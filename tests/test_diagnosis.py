@@ -150,6 +150,14 @@ def test_a_fact_is_judged_by_a_model_so_code_only_suspects(release):
     assert (d["layer"], d["sure"]) == ("answer", False) and "The refund arrives" in d["says"] and states(d)["content"] == "unknown"
 
 
+def test_it_says_something_that_is_only_for_the_staff(release):
+    r = release()
+    result = {"kind": "questions", "market": "ES", "language": "es", "reply": "Hm.", "trace": [], "opened": leads(r, REFUND), "outcome": "fail", "problems": [{"kind": "reveals", "what": "Refunds above 500 € are reviewed by hand."}]}
+    for test in (REFUND, {**REFUND, "card": None}):
+        d = diagnosis.one(r, result, test)
+        assert (d["layer"], d["sure"]) == ("content", False) and d["says"].startswith("It told the customer") and "only for the staff" in d["says"]
+
+
 def test_no_piece_has_the_answer(release):
     d = asked(release(), {**REFUND, "card": None}, "Pronto.")
     assert (d["layer"], d["sure"]) == ("content", False) and "no piece with the answer" in d["says"]
