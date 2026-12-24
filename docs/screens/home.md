@@ -19,7 +19,7 @@ Everybody, also without having chosen a person. It shows only what customers can
 
 ### The header
 
-- <!-- frame.brand -->**OntAll**, the name of the product, which brings you here. On a window of medium width only its symbol is left.
+- <!-- frame.brand -->**OntAll**, the name of the product, which brings you here. Its symbol is two things and the relation between them, which is what a knowledge graph is made of. On a window of medium width only the symbol is left.
 - <!-- frame.menu -->The menu: **Test bench**, **Cases**, **Content**, **Review**, **Quality**, **Rules** and **How it works**. You see only what your person may open. A group with several pages shows them at the side.
 - <!-- frame.company -->**Company**. It is hidden if there is only one. When you change it, you stay in the same section.
 - <!-- frame.person -->**Staff (simulated sign-in)**. You choose who you are, in two steps: first the department and then the person. It is remembered for each company in your browser. [How to find somebody](#how-do-i-find-the-person-that-i-need) says what is in each group.

@@ -58,7 +58,7 @@ a{color:var(--main);text-underline-offset:3px}
 .top{position:sticky;top:0;z-index:5;display:flex;align-items:stretch;gap:var(--s5);min-height:var(--bar);padding:0 var(--gutter);background:var(--band);color:var(--on-band)}
 .top :focus-visible{outline-color:#ffb3a5;outline-offset:-3px}
 .brand{display:flex;flex:none;align-items:center;gap:var(--s2);min-width:44px;min-height:44px;color:inherit;font-weight:650;text-decoration:none}.brand:hover span{text-decoration:underline}
-.brand::before{content:"";width:18px;height:18px;border-radius:50% 50% 50% 3px;background:linear-gradient(#cdea92 0 0) 50% 38%/8px 2px no-repeat,linear-gradient(#cdea92 0 0) 50% 64%/8px 2px no-repeat;box-shadow:inset 0 0 0 2px #cdea92}     /* what is said, and what is written behind it */
+.brand::before{content:"";width:24px;height:24px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path d='M20 44 32.5 31.5' stroke='%23fff' stroke-width='8'/><circle cx='41' cy='23' r='14.5' fill='none' stroke='%23fff' stroke-width='8'/><circle cx='15.5' cy='48.5' r='11.5' fill='%23cdea92'/></svg>")}     /* the logo: two things and the relation between them */
 .nav{display:flex;gap:var(--s1);overflow-x:auto;scrollbar-width:none}
 .nav a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 var(--s3);color:var(--on-band-soft);text-decoration:none;box-shadow:inset 0 0 0 transparent}
 .nav a:hover{color:#fff;text-decoration:underline}
