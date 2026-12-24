@@ -2,7 +2,7 @@
 type Page = { show: (box: HTMLElement, desk: object, ...rest: string[]) => Promise<void>; fill?: boolean; shown?: () => void };
 const all = {
   bench: () => import("./bench.js"), cases: () => import("./cases.js"), complaints: () => import("./complaints.js"),
-  drafts: () => import("./drafts.js"), experiments: () => import("./experiments.js"), finding: () => import("./finding.js"),
+  experiments: () => import("./experiments.js"), finding: () => import("./finding.js"),
   markets: () => import("./markets.js"), quality: () => import("./quality.js"),
   sources: () => import("./sources.js"),
   tests: () => import("./tests.js"), words: () => import("./words.js"),

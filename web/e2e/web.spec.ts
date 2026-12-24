@@ -16,7 +16,7 @@ const open = async (page: Page, path: string) => { await page.goto(path); await 
 const ready = async (page: Page) => { await expect(page.locator("#f-main:not([aria-busy]) h1")).toBeVisible(); };
 const ask = async (request: APIRequestContext, name: string, person?: string) => (await request.post(`/api/desk/${name}`, { data: { company: COMPANY }, headers: person ? { "X-Person": person } : {} })).json();
 
-const IN_REACT = ["access", "autonomy", "content", "conversations", "history", "inbox", "policies", "reviews", "settings", "shift", "signatures", "topics", "versions"];
+const IN_REACT = ["access", "autonomy", "content", "conversations", "drafts", "history", "inbox", "policies", "reviews", "settings", "shift", "signatures", "topics", "versions"];
 for (const screen of [...Object.keys(SCREENS), ...IN_REACT]) test(`/${screen} opens`, async ({ page, request }) => {
   let who = "alba";
   for (const p of (await ask(request, "sign_in")).people) if ((await ask(request, "me", p.id)).menu.some((g: any) => g.pages.some((x: any) => x.id === screen))) { who = p.id; break; }
@@ -220,6 +220,38 @@ test("a review waits for what has to be said first, and a change meanwhile does 
   await expect(page.getByText("New since you opened it")).toBeVisible();
   await expect(page.getByLabel("What has to be put right")).toHaveValue("Say since when");
   await expect(button("Approve")).toBeDisabled(); await expect(page.getByLabel("Tariffs")).not.toBeChecked();      // it was said of another sentence
+  expect(failed.splice(0)).toHaveLength(1);      // the browser notes the answer 409
+});
+
+test("what is typed in a draft is saved by itself, and nothing is lost when two people write the same", async ({ page }) => {      // with answers written here, so that no draft is made
+  let answer = "It costs 2 euros.", revision = 1; const sent: any[] = [];
+  const field = (name: string, label: string) => ({ name, label, wanted: name === "questions" ? "list" : "text" });
+  const draft = () => ({ draft: { id: 1, title: "The fee", state: "open", revision, updated: "2026-01-02T10:00:00Z", authors: ["Teresa Mota"], mine: true, write: false, waits: false }, pieces: [{ kind: "article", id: "fee", name: "The fee", state: "changed" }], markets: { ES: "Spain" }, choices: {}, problems: [], left: ["It has no source."], steps: [], variants: [],
+    piece: { kind: "article", id: "fee", name: "The fee", department: "Cards", state: "changed", body: { questions: ["What does it cost?"], answer }, fields: [field("questions", "Questions"), field("answer", "Answer")], changes: [], gaps: [], notices: [], can: { common: true, markets: ["ES"] }, undo: true, written_here: true, maps: [], others: [] } });
+  const answers: Record<string, unknown> = { expiry_get: { places: [], topics: {}, most: 5, first: "2026-01-02" }, extract_passages: { passages: [] }, propose_get: { can: false, requests: [], proposals: [], used: [], engine: { model: "x", ready: false, key: "KEY" } },
+    draft_test_get: { can: true, changed: false, stopped: false, busy: false, engine: { model: "x", ready: false, key: "KEY" }, problems: [], versions: [], try: [] }, draft_risk: { state: "open", pieces: 1, risk: "low", why: [], raise: [], signers: [], reason: "", left: [], again: [], originals: [], ask: true } };
+  for (const [name, json] of Object.entries(answers)) await page.route(`**/api/desk/${name}`, r => r.fulfill({ json }));
+  await page.route("**/api/desk/draft_get", r => r.fulfill({ json: draft() }));
+  await page.route("**/api/desk/draft_put", r => {
+    const given = r.request().postDataJSON(); sent.push(given);
+    if (given.revision !== revision) return r.fulfill({ status: 409, json: { error: "It has changed.", now: { by: "diego", name: "Diego Lara", at: "2026-01-02T10:05:00Z", revision, body: draft().piece.body, differences: [{ field: "answer", name: "Answer", theirs: [answer], yours: [given.body.answer] }] } } });
+    answer = given.body.answer; revision++; return r.fulfill({ json: draft() });
+  });
+  await as(page, "teresa"); await open(page, `/drafts/1?kind=article&card=fee&${AT}`);
+  const text = page.locator("#article-answer textarea");
+  await text.fill("It costs 3 euros."); await expect(page.getByText("Not saved yet")).toBeVisible();
+  await expect(page.locator(".foot")).toContainText("Saved"); expect(sent).toHaveLength(1);
+  await expect(text).toBeFocused(); await expect(page.locator("#signature")).toContainText("Low risk");
+  answer = "It costs 4 euros."; revision++;      // somebody else saves the same text
+  await text.fill("It costs 5 euros.");
+  await expect(page.getByRole("heading", { name: /^Diego Lara changed this draft/ })).toBeVisible();
+  await expect(text).toHaveValue("It costs 5 euros."); await expect(page.getByLabel("Yours")).toBeChecked();
+  await page.getByLabel("Diego Lara's").check();
+  await page.getByRole("button", { name: "Save what I have chosen" }).click();
+  await expect(text).toHaveValue("It costs 4 euros.");
+  await expect(page.locator(".foot")).toContainText("Saved");
+  await text.fill("It costs 6 euros."); await page.getByRole("link", { name: "Content" }).first().click();      // leaving before it is saved
+  await expect.poll(() => answer).toBe("It costs 6 euros.");
   expect(failed.splice(0)).toHaveLength(1);      // the browser notes the answer 409
 });
 

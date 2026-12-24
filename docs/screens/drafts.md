@@ -6,7 +6,7 @@ pages: [drafts]
 calls: [desk/draft_new, desk/draft_list, desk/draft_get, desk/draft_put, desk/draft_undo, desk/draft_settle, desk/draft_remove, desk/draft_discard, desk/draft_alternative, desk/draft_test, desk/draft_test_get, desk/draft_test_stop, desk/draft_verdict, desk/draft_accept_loss, desk/draft_risk, desk/draft_ask, desk/draft_withdraw, desk/draft_alone, desk/draft_raise_risk, desk/propose, desk/propose_get, desk/propose_use, desk/propose_discard, desk/organise_get, desk/organise_try, desk/organise_divide, desk/organise_save, desk/organise_undo, desk/organise_tests, desk/organise_belongs, desk/check_get, desk/check_start, desk/check_stop, desk/check_reason, desk/hint_save, desk/piece_open, desk/extract_passages]
 permissions: [owner, market, quality]
 tables: [draft, draft_author, draft_edit, draft_step, draft_alternative, draft_test, draft_answer, proposal, full_check, check_reason, hint, piece_opened]
-code: [web/parts/signature.tsx, web/screens/drafts.js, web/screens/drafts-propose.js, web/screens/drafts-test.js, web/screens/drafts-organise.js, web/screens/drafts-check.js, web/screens/drafts-ask.js, desk/drafts.py, desk/proposing.py, desk/testing.py, desk/organise.py, desk/reorganising.py, desk/full_check.py, desk/reserved.py]
+code: [web/parts/signature.tsx, "web/app/(staff)/drafts/page.tsx", "web/app/(staff)/drafts/shared.tsx", "web/app/(staff)/drafts/new/page.tsx", "web/app/(staff)/drafts/[draft]/page.tsx", "web/app/(staff)/drafts/[draft]/writing.ts", "web/app/(staff)/drafts/[draft]/fields.tsx", "web/app/(staff)/drafts/[draft]/said.tsx", "web/app/(staff)/drafts/[draft]/side.tsx", "web/app/(staff)/drafts/[draft]/wish.tsx", "web/app/(staff)/drafts/[draft]/check/page.tsx", "web/app/(staff)/drafts/[draft]/reorganise/page.tsx", "web/app/(staff)/drafts/[draft]/reorganise/forms.tsx", "web/app/(staff)/drafts/[draft]/reorganise/shared.tsx", web/parts/improve.tsx, web/parts/checked.tsx, web/screens/drafts-test.js, web/screens/drafts-ask.js, desk/drafts.py, desk/proposing.py, desk/testing.py, desk/organise.py, desk/reorganising.py, desk/full_check.py, desk/reserved.py]
 tests: [tests/test_drafts.py, tests/test_proposing.py, tests/test_testing.py, tests/test_organising.py, tests/test_full_check.py]
 ---
 ## In short
@@ -145,7 +145,7 @@ At the side:
 | “If you change something, the request is withdrawn” <!-- draft.withdraws --> | It waits for a signature. You can read it, or change it and ask again. |
 | “See it as it is now” | Somebody changed the draft while you were organising it. **See it as it is now** opens the page again. |
 | Another draft changes the same piece <!-- draft.other-drafts --> | Open it and agree with its author. |
-| “The published version has changed since you began” <!-- draft.published-changed --> | Choose: “Keep my changes on top of it”, or “Leave the published one”. |
+| “The published version has changed since you began” <!-- draft.published-changed --> | Choose: **Keep my changes on top of it**, or **Leave the published one**. |
 | A red text under a field <!-- draft.problems --> | It cannot be published until you put that right. |
 | “This piece has changed since you asked” <!-- draft-propose.stale --> | The proposal is of an earlier text. Ask again. |
 | “This says little” <!-- draft-test.few --> | There are few phrases. Write more in [How topics are found](finding.md). |
