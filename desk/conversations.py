@@ -19,8 +19,8 @@ SHOWN = datetime.timedelta(minutes=30)         # for how long a datum is seen
 SHORT = (5, 40)                                # words and letters of a value that is hidden as a whole. A longer one is a text, and only what is personal in it is hidden
 LONGEST = 2000
 RESULTS = {"done": "Done", "refused": "Refused", "failed": "Not done", "unknown": "Not known", "halfway": "Left halfway", "app": "To sign in the app", "person": "Passed to a person", "answered": "Answered", "nothing": "Without an answer"}
-DECIDED = {"denied": "refused", "needs_data": "halfway", "needs_verification": "halfway", "needs_confirmation": "halfway", "to_the_app": "app", "to_a_person": "person", "allowed": "unknown"}
-OP = {"=": "is", "!=": "is not", "<=": "is at most", ">=": "is at least", "in": "is one of"}
+DECIDED = {"denied": "refused", "needs_data": "halfway", "needs_verification": "halfway", "needs_confirmation": "halfway", "needs_second_signature": "halfway", "to_the_app": "app", "to_a_person": "person", "allowed": "unknown"}
+OP = {"=": "is", "!=": "is not", "<=": "is at most", ">=": "is at least", ">": "is more than", "in": "is one of"}
 PRESSED = {"yes": "Pressed the button to confirm", "no": "Pressed the button to say no", "change": "Corrected the value on the card", "simpler": "Pressed the button to have it said more simply", "person": "Pressed the button to talk to a person",
            "manager": "Pressed the button to talk to a manager", "urgent": "Pressed “Theft or fraud”", "complaint": "Sent a formal complaint"}
 RULES = {"ownership": "It is not theirs", "stopped": "It was stopped", "not_in_market": "Not offered in the country", "not_available": "Not available in the country", "autonomy": "A person does it for this customer", "missing_data": "A datum was missing", "escalated": "A person already had it", "still_checking": "An earlier change was being checked", "changed": "It had changed meanwhile"}
@@ -205,6 +205,9 @@ class Says:
         if kind in ("condition", "policy"):
             right = self.datum(s["right"]).lower() if isinstance(s["right"], str) and "." in s["right"] else self.value(action, s["left"], s["right"]).lower() if isinstance(s["right"], (str, bool)) else self.value(action, s["left"], s["right"])
             return f"{policy}{self.datum(s['left'])} {OP.get(s['op'], s['op'])} {right}"
+        if kind == "second_signature":
+            when = "" if s["left"].endswith(".second_signature") else f", because {self.check(action, {**s, 'check': 'condition'})[0].lower()}{self.check(action, {**s, 'check': 'condition'})[1:]}"
+            return "A second person has signed it" if s.get("signed_by") else "It does not need a second signature" if s["holds"] else f"A second person has to sign it{when}"
         return {"ownership": f"The {thing} belongs to the customer", "market": "It is offered in their country", "available": "It is available in their country", "autonomy": "The chat does it for this customer", "assistant": "This chat may ask for it", "data": f"The customer has said it: {self.datum(s['left']).lower()}",
                 "level": "It can be done from the chat, without a person or the app", "verification": "They have proved who they are" + (" in the app" if s.get("right") == "strong" else ""), "confirmation": "They have confirmed it",
                 "stopped": "Nobody has stopped it", "escalated": "Nobody has the conversation yet", "still_checking": "No earlier change is being checked", "changed": "It is still as they saw it"}.get(kind, kind)
@@ -294,7 +297,7 @@ def _checks(says, e, values):
 
 def _result(says, b):
     after = {"denied": "Refused. Nothing was run.", "needs_data": f"Nothing was run: it asked for what was missing, {b['rule'].replace('_', ' ')}.", "needs_verification": "Nothing was run yet: it asked them to prove who they are.",
-             "needs_confirmation": "Nothing was run yet: it asked them to confirm it.", "to_the_app": "Nothing was run: it was left for them to sign in the app.", "to_a_person": "Nothing was run: a person has to do it.", "allowed": "Allowed. It went on to be done."}
+             "needs_confirmation": "Nothing was run yet: it asked them to confirm it.", "needs_second_signature": "Nothing was run yet: it needs the signature of a second person.", "to_the_app": "Nothing was run: it was left for them to sign in the app.", "to_a_person": "Nothing was run: a person has to do it.", "allowed": "Allowed. It went on to be done."}
     return {"kind": "result", "title": "Result", "text": after.get(b["result"], b["result"]), "state": DECIDED.get(b["result"]) if b["result"] != "allowed" else "done", "rule": says.rule(b["rule"]) if b["result"] in ("denied", "to_a_person") else None}
 
 
@@ -348,7 +351,7 @@ def _inside(db, says, mask, turn, values, looked):
         elif kind == "person":
             out.append({"kind": "note", "title": "A person wrote to the customer", "text": f"Of {says.team(b['to'])}, for the case {requests.number(b['case'])}."})
         elif kind == "prepared":
-            out.append({"kind": "note", "title": "A person prepared an action", "text": f"{says.action(b['action'])}, for the case {requests.number(b['case'])}. The customer confirms it."})
+            out.append({"kind": "note", "title": "A second person signed an action", "text": f"{says.action(b['action'])}, for the case {requests.number(b['case'])}. It went on to be done."} if b.get("signed") else {"kind": "note", "title": "A person prepared an action", "text": f"{says.action(b['action'])}, for the case {requests.number(b['case'])}. The customer confirms it."})
         elif kind == "error":
             out.append({"kind": "note", "title": "The model failed", "text": "Whatever code had already done was told to the customer."})
         # `sources` is in what was read, `said` and `shown` in what was said, and `reply` is all of a turn together

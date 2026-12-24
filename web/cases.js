@@ -102,7 +102,7 @@ async function one(box, desk, id) {
 
   async function look() {     // whether the customer has answered. It only touches the conversation, so nobody loses what they were doing
     clearTimeout(clock); if (!alive()) return;
-    if (!document.hidden && data.mine && data.acts) try { const got = await call("case_get", { case: id, before: data.read }); if (alive()) { data = { ...data, messages: got.messages, prepared: got.prepared, state: got.state, exceptions: got.exceptions }; if (side.news(data)) say("There is something new about what you asked for."); if (middle.news(data)) say("There is something new in the conversation."); } } catch { /* the next time */ }
+    if (!document.hidden && data.mine && data.acts) try { const got = await call("case_get", { case: id, before: data.read }); if (alive()) { data = { ...data, messages: got.messages, prepared: got.prepared, state: got.state, exceptions: got.exceptions, seconds: got.seconds, lacks: got.lacks, can: got.can }; if (side.news(data)) say("There is something new about what you asked for."); if (middle.news(data)) say("There is something new in the conversation."); } } catch { /* the next time */ }
     clock = setTimeout(look, EVERY);
   }
   paint(); clock = setTimeout(look, EVERY);

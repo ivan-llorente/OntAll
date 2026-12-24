@@ -171,6 +171,10 @@ def fits(kind, value, model):
     if kind == "exception":
         return (isinstance(value, dict) and value.keys() == {"by", "up_to"} and value["by"] in model.get("authorisers", [])
                 and bool(value["up_to"]) and fits("conditions", value["up_to"], model))
+    if kind == "signature":      # always, never (for a country where the rest need it) or when a condition is met
+        return isinstance(value, bool) or isinstance(value, list) and len(value) == 3 and isinstance(value[0], str) and value[1] in [*model["operators"], ">"]
+    if kind == "minutes":
+        return type(value) is int and 0 < value <= 24 * 60
     if kind == "relations":
         return isinstance(value, list) and all(set(r) == {"verb", "to"} for r in value)
     if kind == "conditions":
@@ -258,7 +262,11 @@ def check_cards(model, cards):
         errors += check_shows(model, a, cards["concept"][a["target"]], places[a["target"]])
         if "owner" not in places[a["target"]]:
             errors.append(f"action {a['id']}: {a['target']} has no owner")
-        for datum, _, value in a["conditions"] + [c for p in a["policies"] for c in cards["policy"][p]["checks"] + limit_of(cards["policy"][p])]:
+        if a.get("second_signature") and model["levels"].get(a["level"], {}).get("agent") != "runs":
+            errors.append(f"action {a['id']}: nobody can sign for what a human agent does not do by themselves")
+        if "signature_minutes" in a and "second_signature" not in a:
+            errors.append(f"action {a['id']}: signature_minutes is only for what needs a second signature")
+        for datum, _, value in a["conditions"] + signature_when(a) + [c for p in a["policies"] for c in cards["policy"][p]["checks"] + limit_of(cards["policy"][p])]:
             for x in (datum, value):
                 if x is datum or is_datum(x, places):
                     origin, _, field = str(x).partition(".")
@@ -268,6 +276,11 @@ def check_cards(model, cards):
             if field == "state" and any(x not in cards["concept"].get(origin, {}).get("states", []) for x in (value if isinstance(value, list) else [value])):
                 errors.append(f"action {a['id']}: {value} is not a state of {origin}")
     return errors
+
+
+def signature_when(action):
+    """The condition with which an action needs a second signature, as a list of conditions: none if it always or never does."""
+    return [when] if isinstance(when := action.get("second_signature"), list) else []
 
 
 def limit_of(policy):
@@ -462,7 +475,7 @@ def holds(condition, context):
 
     left, op, right = condition
     a, b = datum(left), datum(right) if is_datum(right, context) else right
-    return {"=": lambda: a == b, "!=": lambda: a != b, "<=": lambda: a <= b, ">=": lambda: a >= b, "in": lambda: a in b}[op]()
+    return {"=": lambda: a == b, "!=": lambda: a != b, "<=": lambda: a <= b, ">=": lambda: a >= b, ">": lambda: a > b, "in": lambda: a in b}[op]()
 
 
 def missing(action, given):
@@ -483,6 +496,7 @@ def gate_steps(model, all_cards, state, case, steps=None):
     """The same as gate(), and every check in order: {check, left, op, right, holds}. `holds` is None if it was not reached, and the one that decided is the last one with an answer.
     `rule`: the policy that a check belongs to. `waits`: it was skipped, because it needs something that the customer has not said yet.
     `excepted`: it does not hold, and who authorised it all the same, in case["exception"]: {policy, by, id}. Whoever calls has checked that it is for this action, thing and value, and still counts.
+    `signed_by`: who gave the second signature, in case["signed"]: {by, id}. Whoever calls has checked that it is for this action, thing and values, of somebody else, and still counts.
     `values`: the data that it looked at, by their name. steps: the list to fill, for whoever wants what was checked even if a datum is missing and this fails."""
     steps = [] if steps is None else steps
     who = "agent" if "agent" in case else "customer"
@@ -517,6 +531,8 @@ def gate_steps(model, all_cards, state, case, steps=None):
         allowed = step("level", action["level"], "for", who)
         verification = step("verification", "conversation.verification", ">=", "strong" if level["verification"] == "strong" else "basic")
         confirmation = [step("confirmation", "conversation.confirmed", "=", True)] if level["confirmation"] else []
+        needs = action.get("second_signature") if who == "agent" else None      # a customer never gets it: what they may do by themselves is said by the level
+        second = [step("second_signature", *(needs if isinstance(needs, list) else (f"action.{case['action']}.second_signature", "=", True)))] if needs else []
 
     thing = state[common["target"]][case["target"]]
     if not decides(ownership, thing["owner"] == case["customer"]):
@@ -574,6 +590,14 @@ def gate_steps(model, all_cards, state, case, steps=None):
         return "needs_verification", action["level"], None, steps
     if confirmation and not decides(confirmation[0], bool(case["confirmed"])):
         return "needs_confirmation", action["level"], None, steps
+    if second:
+        when = signature_when(action)
+        used = {x: context[x.split(".", 1)[0]].get(x.split(".", 1)[1]) for c in when for x in (c[0], c[2]) if is_datum(x, context)}
+        needed, signed = not when or holds(when[0], context), case.get("signed")
+        if needed and signed:
+            second[0]["signed_by"] = signed["by"]
+        if not decides(second[0], not needed or bool(signed), used):
+            return "needs_second_signature", "second_signature", None, steps
     return "allowed", action["level"], None, steps
 
 

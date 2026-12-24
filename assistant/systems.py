@@ -3,7 +3,7 @@ A change is asked for and then read again. What is read decides whether it was d
 import time
 import uuid
 
-from . import autonomy, deadlines, exceptions, hours, stops, tracing
+from . import autonomy, deadlines, exceptions, hours, signatures, stops, tracing
 from .db import as_customer, as_jsonb
 
 STILL = {"result": "denied", "rule": "still_checking", "say": "An earlier change is still being checked, so this cannot be repeated yet.", "department": None}
@@ -121,12 +121,12 @@ class Systems:
         row = c.execute(sql, values).fetchone() if c else self.db.one(sql, *values)
         return row and row["body"]
 
-    def run(self, key, session, action, target, parameters, decide, seen=None, exception=None):
+    def run(self, key, session, action, target, parameters, decide, seen=None, exception=None, signature=None):
         """Carries out an action: decides with the data locked, writes down that it is on its way, asks for the change and reads it again.
-        The same key runs only once, and actions on the same thing take turns. `exception`: the number of the one that was authorised for it. Returns the state, and the thing as it was read."""
+        The same key runs only once, and actions on the same thing take turns. `exception`: the number of the one that was authorised for it. `signature`: the second one, {id, by}, if somebody gives it now. Returns the state, and the thing as it was read."""
         until = time.monotonic() + WAIT
         while True:
-            row, read = self._begin(key, session, action, target, parameters, decide, seen, exception)
+            row, read = self._begin(key, session, action, target, parameters, decide, seen, exception, signature)
             if row and row["state"] != "asking":      # it had already run
                 return {"state": row["state"], "now": row["result"], "checked_at": row["checked_at"]}
             if not row:
@@ -139,6 +139,7 @@ class Systems:
                 with self.db.tx() as c:     # nothing was done: decide again with the new data
                     if c.execute("delete from action_done where key = %s and state = 'asking'", (key,)).rowcount:
                         exceptions.give_back(c, key)
+                        signatures.give_back(c, key)
             if time.monotonic() > until:
                 raise Refused(STILL)
             time.sleep(0.02)
@@ -149,15 +150,17 @@ class Systems:
             return parameters[v[1:]] if isinstance(v, str) and v.startswith("$") else v
         return {f: {"add": value(v["add"])} if isinstance(v, dict) else value(v) for f, v in self.company.effects[action["id"]].items()}
 
-    def _begin(self, key, session, action, target, parameters, decide, seen, exception=None):
+    def _begin(self, key, session, action, target, parameters, decide, seen, exception=None, signature=None):
         """Writes the action down as on its way and returns what was read to decide it, or returns the action that has to end first."""
         with self.db.tx() as c:
+            every = self._things(c, session.customer, lock=True) if signature else {}      # first, so that everything is always locked in the same order
             state = self._state(c, session, action, target, lock=True)
             before = c.execute("select * from action_done where key = %s", (key,)).fetchone() or c.execute(
                 "select * from action_done where space = %s and target = %s and state = 'asking' limit 1", (self.space, target)).fetchone()
             if before:
                 return before, None
             state["exception"] = exceptions.locked(c, exception, action["id"], target, parameters)
+            state["signed"] = signatures.locked(c, signature, action["id"], target, parameters, every)
             decision = decide(state)
             if decision["result"] == "allowed" and self.not_known(action["id"], target, session.agent, c):
                 decision = STILL
@@ -165,10 +168,12 @@ class Systems:
                 raise Refused(decision)
             if state["exception"]:
                 exceptions.use(c, state["exception"], key)
+            if state["signed"]:
+                signatures.use(c, state["signed"], key)
             c.execute("""insert into action_done (key, space, conversation, action, target, parameters, state, wanted, seen, next_check)
                          values (%s, %s, %s, %s, %s, %s, 'asking', %s, %s, now() + %s * interval '1 second')""",
                       (key, self.space, session.id, action["id"], target, as_jsonb(parameters), as_jsonb(self.changes(action, parameters)), as_jsonb({"now": seen}), LOST))
-            return None, {(kind, id): thing for kind, group in state.items() if kind not in ("agent", "stop", "autonomy", "exception") for id, thing in group.items()}
+            return None, {(kind, id): thing for kind, group in {**state, **every}.items() if kind not in ("agent", "stop", "autonomy", "exception", "signed") for id, thing in group.items()}
 
     def settle(self, key, customer, kind, target, refused=False):
         """Reads the data again, and only that says how it ended."""

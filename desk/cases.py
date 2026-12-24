@@ -11,7 +11,7 @@ from assistant.hiding import hide
 from assistant.loading import check
 from assistant.systems import Systems
 
-from . import conversations, drafts, excepting, leaks, people
+from . import conversations, drafts, excepting, leaks, people, second
 from .content import number, one_of, release_of, text, title
 from .errors import Changed, Mistake, NotAllowed
 
@@ -47,21 +47,22 @@ def handles(who, department, market, markets):
 def apart(db, conversation):
     """Who took part in what a conversation is about, so they cannot review a complaint about it: {person: what they did and when}. What is done in the complaint itself does not count."""
     rows = db.all("""with own as (select id, assigned, at from support_case where conversation = %s and kind <> %s and not waiting)
-        select x.person, bool_or(x.decided) as decided, min(x.at) as at from (
-            select o.assigned as person, false as decided, coalesce((select min(r.at) from record r where r.about_kind = 'case' and r.about_id = o.id and r.person = o.assigned and r.what = 'took a case'), o.at) as at from own o
-            union all select m.by, false, m.at from case_message m join own on own.id = m.case_id
-            union all select a.by, false, a.at from case_action a join own on own.id = a.case_id
-            union all select r.asked_by, false, r.at from exception_request r join own on own.id = r.case_id
-            union all select r.decided_by, true, r.decided_at from exception_request r join own on own.id = r.case_id
-            union all select v.from_person, false, v.at from case_moved v join own on own.id = v.case_id
-            union all select v.to_person, false, v.at from case_moved v join own on own.id = v.case_id) x
+        select x.person, bool_or(x.decided) as decided, bool_or(x.signed) as signed, min(x.at) as at from (
+            select o.assigned as person, false as decided, false as signed, coalesce((select min(r.at) from record r where r.about_kind = 'case' and r.about_id = o.id and r.person = o.assigned and r.what = 'took a case'), o.at) as at from own o
+            union all select m.by, false, false, m.at from case_message m join own on own.id = m.case_id
+            union all select a.by, false, false, a.at from case_action a join own on own.id = a.case_id
+            union all select r.asked_by, false, false, r.at from exception_request r join own on own.id = r.case_id
+            union all select r.decided_by, true, false, r.decided_at from exception_request r join own on own.id = r.case_id
+            union all select g.signed_by, false, true, g.decided_at from second_signature g join own on own.id = g.case_id
+            union all select v.from_person, false, false, v.at from case_moved v join own on own.id = v.case_id
+            union all select v.to_person, false, false, v.at from case_moved v join own on own.id = v.case_id) x
         where x.person is not null group by x.person""", conversation, COMPLAINT)
     return {r["person"]: r for r in rows}
 
 
 def apart_says(company, market, did):
     at = did["at"].astimezone(hours.zone(company, market) if market else None)
-    return f"You {'authorised or refused something in' if did['decided'] else 'attended'} this case on {at.day} {at:%B}."
+    return f"You {'authorised or refused something in' if did['decided'] else 'signed or refused something in' if did['signed'] else 'attended'} this case on {at.day} {at:%B}."
 
 
 def _row(db, systems, given):
@@ -333,7 +334,7 @@ def talk(case, events):
         elif b["kind"] == "person" and (m := messages.get(b["message"])):
             out.append({**item, "who": "person", "name": f"{case.names.get(m['by'], m['by'])}, {case.says.team(b['to'])}", "text": m["translated"] or m["text"], "language": m["language"], "translated": m["text"] if m["translated"] else item["translated"], "wrote": m["written_in"] if m["translated"] else None})
         elif b["kind"] == "prepared" and (a := actions.get(b["prepared"])):
-            out.append({**item, "who": "person", "name": case.names.get(a["by"], a["by"]), "text": f"{a['says']} {a['state_says']}", "language": None, "action": a["id"]})
+            out.append({**item, "who": "person", "name": case.names.get(b.get("signed") or a["by"], b.get("signed") or a["by"]), "text": f"{'Gave the second signature. ' if b.get('signed') else ''}{a['says']} {a['state_says']}", "language": None, "action": a["id"]})
     return [x for x in reversed(out) if x["text"]]
 
 
@@ -341,12 +342,15 @@ def _prepared(case):
     """What people have prepared in this conversation, with how it is now. A change that nobody confirmed is looked at again later, so its last word is in action_done."""
     rows = case.db.all("""select a.*, d.state as last from case_action a join support_case s on s.id = a.case_id left join action_done d on d.key = s.conversation || ':case-' || a.id where s.conversation = %s order by a.id""", case.talk["id"])
     states = {"waiting": "Waiting for the customer to confirm it.", "running": "On its way.", "done": "Done.", "failed": "Not done: the system did not make the change.", "unknown": "It is not known whether it was done. It is being looked at again.",
+              "proved": "They have proved it in the app.", "confirmed": "The customer has confirmed it. It needs the signature of a second person.", "to_second": "Waiting for the signature of a second person. Nothing has run.", "unsigned": "Not done: it did not get its second signature.",
               "declined": "The customer did not confirm it.", "refused": "Not done: when they confirmed it, it could no longer be done.", "withdrawn": "Withdrawn.", "to_sign": "The customer has to sign it in the app."}
     out = []
     for r in rows:
         state = r["last"] if r["state"] == "unknown" and r["last"] in ("done", "failed") else r["state"]
-        given = "; ".join(f"{_named(k)}: {case.says.value(r['action'], f'parameter.{k}', v)}" for k, v in r["parameters"].items())
-        out.append({"id": r["id"], "case": r["case_id"], "action": r["action"], "target": r["target"], "by": r["by"], "says": f"{'Done by telephone' if r['by_phone'] else 'Prepared'}: {case.says.action(r['action'])}{f' ({given})' if given else ''}.", "state": state, "state_says": states[state], "by_phone": r["by_phone"], "at": r["at"].isoformat()})
+        mine, kinds = r["by"] == case.who.id or r["state"] != "to_second", (case.now.cards["action"].get(r["action"]) or {}).get("parameters", {})
+        given = "; ".join(f"{_named(k)}: {case.says.value(r['action'], f'parameter.{k}', v)}" for k, v in r["parameters"].items() if mine or kinds.get(k) != "text")      # what somebody wrote is their opinion, and whoever may sign reads it later
+        did = "Confirmed by telephone" if r["by_phone"] and r["state"] in ("to_second", "unsigned") else "Done by telephone" if r["by_phone"] else "Prepared" if (case.now.cards["action"].get(r["action"]) or {}).get("shows") else "Asked them to prove who they are, for"
+        out.append({"id": r["id"], "case": r["case_id"], "action": r["action"], "target": r["target"], "by": r["by"], "says": f"{did}: {case.says.action(r['action'])}{f' ({given})' if given else ''}.", "state": state, "state_says": states[state], "by_phone": r["by_phone"], "at": r["at"].isoformat()})
     return out
 
 
@@ -440,10 +444,14 @@ def _option(case, action, id, thing, d):
         elif d["rule"] == "stopped":
             says, why = "Stopped.", "Somebody has stopped this action, so it does not run for anybody."
     open_ = result in NEXT or result == "needs_data"
-    strong = level["verification"] != "strong" or case.session.verification == "strong"
+    strong = level["verification"] != "strong" or case.session.verification == "strong" or second.proved(case, action["id"], id)
+    signs = second.when(case, action["id"]) if open_ and level["agent"] == "runs" else None
+    if signs == "always":
+        says = "Allowed, with the signature of a second person." + ("" if strong else " First, the customer proves who they are.")
     return {"action": action["id"], "name": action["name"], "target": id, "thing": case.called(action["target"], id, thing), "kind": action["target"], "about": id == case.body["target"], "result": result, "rule": d["rule"], "says": says, "why": why, "policy": rule_, "to": d["department"],
             "fields": fields(action) if open_ or may_ask else [], "may_ask": may_ask,
-            "chat": open_ and level["agent"] != "person" and (card or level["agent"] == "app") and level["confirmation"], "phone": open_ and level["agent"] == "runs" and level["confirmation"] and strong, "effect": action["effect"]}
+            "second": signs, "proofs": second.facts(case, action, id) if signs and strong else [], "prove": signs == "always" and not card and not strong,
+            "chat": open_ and level["agent"] != "person" and (card or level["agent"] == "app") and level["confirmation"], "phone": open_ and level["agent"] == "runs" and level["confirmation"] and strong and signs != "always", "sign": signs == "always" and strong, "effect": action["effect"]}
 
 
 def _services(case):
@@ -497,7 +505,7 @@ def view(case, given):
     return {"id": case.id, "number": requests.number(case.id), "title": _title(case), "labels": labels, "kind": row["kind"], "state": row["state"], "state_says": STATES[row["state"]], "team": case.says.team(case.department), "due": None if row["closed"] else due_says(row, due), "overdue": bool(due and due["late"]), "outcome": row["outcome"],
             "assigned": case.names.get(row["assigned"], row["assigned"]), "mine": mine, "acts": stop is None, "stop": stop, "can_take": not row["assigned"] and not row["closed"] and bool(case.agent) and not case.apart, "known": case.known, "contact": body["contact"], "complaint": body["complaint"],
             "talk": row["talk"], "last": case.db.one("select coalesce(max(id), 0) as n from case_message where case_id = %s", case.id)["n"], "asks": {"text": body["summary_en"], "by_model": not _by_code(body)}, "read_at": case.hour(case.at), "read": read, "checked": checked, "changed": _changed(case, read, given.get("before")),
-            "said": [{"what": "", "text": x} for x in words] + wrote, "tried": _tried(case, events), "told": _told(case, events), "earlier": _earlier(case), "messages": talk(case, events), "prepared": [a for a in _prepared(case) if a["case"] == case.id], "exceptions": excepting.of_case(case), "kept": kept and {"text": kept["text"], "by": None if kept["by"] == case.who.id else case.names.get(kept["by"], kept["by"])},
+            "said": [{"what": "", "text": x} for x in words] + wrote, "tried": _tried(case, events), "told": _told(case, events), "earlier": _earlier(case), "messages": talk(case, events), "prepared": [a for a in _prepared(case) if a["case"] == case.id], "exceptions": excepting.of_case(case), "seconds": second.of_case(case), "lacks": second.confirmed(case) if mine else {}, "kept": kept and {"text": kept["text"], "by": None if kept["by"] == case.who.id else case.names.get(kept["by"], kept["by"])},
             "secret": [f"{case.says.datum(x)}: Yes. Do not say the cause." for x in sorted(hidden)], "basis": stands, "can": can_do(case), "services": _services(case),
             "language": {**language, "name": case.says.language(language["to"]), "mine": case.language, "mine_name": case.says.language(case.language)}, "names": case.now.languages["languages"], "wrong": WRONG, "reports": _reports_of(case),
             "teams": [{"id": k, "name": d["name"]} for k, d in case.now.group(case.market, "agent", "department").items() if k != case.department], "help": _help(case)}
@@ -580,11 +588,16 @@ def prepare(db, company, who, given):
         option = ask(exception)
     if option["result"] in ("denied", "to_a_person"):
         raise Changed(f"{option['says']} {option['why']}".strip())
-    if not option["phone" if phone else "chat"]:
+    if phone and option["sign"]:
+        raise Changed(second.NEEDED, {"second": True})
+    if not option["phone" if phone else "chat"] and (phone or not option["prove"]):
         raise Mistake("The customer has to prove who they are in the chat before anything can be confirmed by telephone." if phone else "There is no card of this for the customer. It can only be confirmed by telephone.")
-    row, d = attending.prepare(case.systems, case.session, {"id": case.id, "body": case.body}, action, target, _parameters(action, given), who.id, phone)
+    parameters, session = {} if option["prove"] and not phone else _parameters(action, given), second.session_of(case, id, target)
+    if phone and attending.rule(case.systems, session, action, target, parameters, exception=exceptions.find(db, case.id, id, target, parameters, who.id), confirmed=True)["result"] == "needs_second_signature":
+        raise Changed(second.NEEDED, {"second": True, "proofs": second.facts(case, action, target)})
+    row, d = attending.prepare(case.systems, session if phone else case.session, {"id": case.id, "body": case.body}, action, target, parameters, who.id, phone)
     if not row:
-        again, parameters = _option(case, action, target, case.systems.customer_things(case.session.customer)[card["target"]][target], d), _parameters(action, given)
+        again, parameters = _option(case, action, target, case.systems.customer_things(case.session.customer)[card["target"]][target], d), parameters
         able, up_to = excepting.possible(case, action, target, parameters, d)
         if able:      # the page offers to ask for it
             raise Changed(f"{again['says']} {case.says.rule(d['rule'])}. A supervisor can authorise it: {up_to}.", {"may_ask": True})

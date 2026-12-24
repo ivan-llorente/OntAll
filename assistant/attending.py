@@ -3,7 +3,7 @@ The gate is the same as always, with the human agent in it. Who of the staff may
 import dataclasses
 import datetime
 
-from . import changes, complaints, deadlines, exceptions, hours, stops, tracing
+from . import changes, complaints, deadlines, exceptions, hours, signatures, stops, tracing
 from .db import as_jsonb
 from .guard import CHANGED, Gate, Session, decide, package, with_own
 from .knowledge import as_json
@@ -60,9 +60,9 @@ def answered(systems, conversation):
 
 # ---- What can be done
 
-def rule(systems, session, action, target, parameters, state=None, exception=None):
-    """What the gate answers now, without running anything. `exception`: one that was authorised, or that somebody thinks of authorising: {policy, by, id}."""
-    d = decide(systems.company, {**(state or systems.state(session, action, target)), "exception": exception}, session, action, target, parameters, False)
+def rule(systems, session, action, target, parameters, state=None, exception=None, confirmed=False):
+    """What the gate answers now, without running anything. `exception`: one that was authorised, or that somebody thinks of authorising: {policy, by, id}. `confirmed`: what it would answer if the customer had said yes."""
+    d = decide(systems.company, {**(state or systems.state(session, action, target)), "exception": exception}, session, action, target, parameters, confirmed)
     if d["result"] not in ("denied", "to_a_person", "needs_data") and systems.not_known(action["id"], target, session.agent):
         return {**STILL, "steps": with_own(STILL, d["steps"])}
     return d
@@ -109,7 +109,7 @@ def prepare(systems, session, case, action, target, parameters, by, phone=False)
     exception = exceptions.find(systems.db, case["id"], action["id"], target, parameters, by)
     d = rule(systems, session, action, target, parameters, exception=exception)
     _decided(systems, session, action, target, parameters, d)
-    ready = d["result"] in ("needs_verification", "needs_confirmation", "to_the_app", "allowed")
+    ready = d["result"] in ("needs_verification", "needs_confirmation", "to_the_app", "allowed") or d["result"] == "needs_data" and not phone and not changes.known(systems.company, action)      # only who they are is asked
     if not ready or phone and d["result"] not in ("needs_confirmation", "allowed"):
         return None, d
     with systems.db.tx() as c:
@@ -118,7 +118,7 @@ def prepare(systems, session, case, action, target, parameters, by, phone=False)
                         (case["id"], action["id"], target, as_jsonb(parameters), by, session.agent, phone, "running" if phone else "to_sign" if d["result"] == "to_the_app" else "waiting", exception and exception["id"])).fetchone()
         if not phone:
             _event(c, systems, session.id, {"kind": "prepared", "prepared": row["id"], "case": case["id"], "action": action["id"], "target": target})
-            _tell(c, session.id, {"says": f"A person of the team {case['body']['department']} prepared the action {action['id']} on {target}, and the customer has the card to confirm it on their screen. Do not do it yourself."})
+            _tell(c, session.id, {"says": f"A person of the team {case['body']['department']} prepared the action {action['id']} on {target}, and the customer has {'the card to confirm it' if changes.known(systems.company, action) else 'to prove who they are'} on their screen. Do not do it yourself."})
     if d["result"] == "to_the_app":
         systems.to_sign(key_of(row, session.id), action, target, parameters)
     if phone:
@@ -136,7 +136,16 @@ def _thing(systems, session, action, target):
     return systems.state(session, action, target)[action["target"]].get(target) or {}
 
 
-def _carry_out(systems, session, case, row, action, seen):
+def signed(systems, session, case, row, action, by, signature):
+    """Somebody gives the second signature, and the action is carried out with all the data locked. Returns {state}, or {refused: what the gate answered} if it can no longer be done, and then nothing was done nor said to the customer."""
+    result = _carry_out(systems, session, case, row, action, (row["seen"] or {}).get("now"), {"id": signature, "by": by})
+    if "refused" not in result:
+        with systems.db.tx() as c:
+            _event(c, systems, session.id, {"kind": "prepared", "prepared": row["id"], "case": case["id"], "action": action["id"], "target": row["target"], "signed": by})
+    return result
+
+
+def _carry_out(systems, session, case, row, action, seen, signature=None):
     """The customer has said yes. The gate looks again with the data locked, and what is read afterwards says how it ended. Returns the note if it has changed since they saw it, and then nothing was done."""
     company, db, chat = systems.company, systems.db, of_chat(systems.company, systems, session)
     words, field, read, last = chat.words(), action.get("shows", {}).get("now"), {}, []
@@ -153,15 +162,30 @@ def _carry_out(systems, session, case, row, action, seen):
             _shown(c, systems, session.id, [("approved_text", text)], words.language)
             _tell(c, session.id, {"says": f"The customer confirmed the action {action['id']} on {row['target']} that a person of the team had prepared{' by telephone' if row['by_phone'] else ''}, and it was {dict(done='done', failed='not done', unknown='not known whether it was done').get(state, 'not done')}. They have read: {text!r}."})
         return {"state": state if state in RUN else "none", "text": text, "at": at, "card": None}
+
+    def wait():
+        """They have said yes, and it lacks the signature of a second person. Nothing has been done."""
+        text = words.fixed("second_person")
+        with db.tx() as c:
+            c.execute("update case_action set state = 'confirmed', note = %s where id = %s", (text, row["id"]))
+            _shown(c, systems, session.id, [("approved_text", text)], words.language)
+            _tell(c, session.id, {"says": f"The customer confirmed the action {action['id']} on {row['target']}, and a second person of the team has to review it before it is done. Nothing has changed yet. They have read: {text!r}."})
+        return {"state": "none", "text": text, "at": None, "card": None}
     try:
-        r = systems.run(key_of(row, session.id), session, action, row["target"], row["parameters"], still_so, seen, row["exception"])
+        r = systems.run(key_of(row, session.id), session, action, row["target"], row["parameters"], still_so, seen, row["exception"], signature)
     except Refused as refused:
         d = refused.decision
         _decided(systems, session, action, row["target"], row["parameters"], {**d, "steps": with_own(d, last)})
+        if signature:
+            return {"refused": d}
+        if d["result"] == "needs_second_signature" and not row["by_phone"]:
+            return wait()
         if d is CHANGED and not row["by_phone"]:
             return None
         text = words.fixed("still_checking") if d is STILL else " ".join(x for x in (words.fixed("not_done"), changes.is_now(words, action, read, seen)) if x)
         return ended("refused", text)
+    if signature:      # with who signed it, and the values that were asked for
+        _decided(systems, session, action, row["target"], row["parameters"], {"result": "allowed", "rule": action["level"], "department": None, "steps": last})
     systems.log(session.id, {"at": moment(), "kind": r["state"], "by": "person", "action": action["id"], "target": row["target"]})
     at = r["checked_at"] and changes.hour(company.folder, session.market, r["checked_at"])
     return ended(r["state"], changes.ended(words, action, r["state"], r["now"], row["parameters"], seen), at)
@@ -171,7 +195,9 @@ def _question(systems, session, row, action, note=""):
     """What the customer has to answer now, and what they have in front of them: who they are, if it has not been proved, and then the card. Without one, it can no longer be done."""
     chat = of_chat(systems.company, systems, session)
     words, thing, d = chat.words(), _thing(systems, session, action, row["target"]), rule(systems, session, action, row["target"], row["parameters"], exception=exceptions.still(systems.db, row["exception"]))
-    if d["result"] == "needs_verification":
+    if not changes.known(systems.company, action) and (session.verification == "strong" or d["result"] not in ("needs_data", "needs_verification")):
+        return None
+    if d["result"] in ("needs_data", "needs_verification"):
         return {"kind": "verify", "text": chat.asks_identity(words, action, thing, row["parameters"]), "card": None}
     if d["result"] not in ("needs_confirmation", "allowed"):
         return None
@@ -202,14 +228,14 @@ def answer(systems, conversation, id, yes, failed=False, silent=False, kind="con
         with db.tx() as c:
             c.execute("update case_action set state = %s, note = %s, ended = now() where id = %s and state = 'waiting'", (state, text, id))
             _shown(c, systems, session.id, [("approved_text", text)], words.language)
-            _tell(c, session.id, {"says": f"The customer did not go on with the action {row['action']} on {row['target']} that a person of the team had prepared. They have read: {text!r}."})
+            _tell(c, session.id, {"says": f"The customer proved who they are for the action {row['action']} on {row['target']}. It is not done: a person of the team goes on with it, and a second one has to review it. They have read: {text!r}." if state == "proved" else f"The customer did not go on with the action {row['action']} on {row['target']} that a person of the team had prepared. They have read: {text!r}."})
         return {"results": [{"state": "none", "text": text, "at": None, "card": None}], "question": None}
 
     if row["state"] == "running":
         return {"results": [{"state": "unknown", "text": words.fixed("still_checking"), "at": None, "card": None}], "question": None}
     if row["state"] != "waiting" or not action:
-        done = row["state"] in RUN and row["note"]
-        return {"results": [{"state": row["state"] if done else "none", "text": done or words.fixed("no_longer"), "at": None, "card": None}], "question": None}
+        done = row["state"] in (*RUN, "proved", "confirmed", "to_second") and row["note"]
+        return {"results": [{"state": row["state"] if row["state"] in RUN and done else "none", "text": done or words.fixed("no_longer"), "at": None, "card": None}], "question": None}
     answered(systems, session.id)
     systems.log(session.id, {"at": moment(), "kind": "pressed", "button": "yes" if yes else "no"})
     if not yes:
@@ -220,6 +246,8 @@ def answer(systems, conversation, id, yes, failed=False, silent=False, kind="con
         db.run("update case_action set verified = true where id = %s", id)
         systems.log(session.id, {"at": moment(), "kind": "verified"})
         session = dataclasses.replace(session, verification="strong")
+        if not changes.known(systems.company, action):      # there is no card to confirm: whoever has the case goes on with them
+            return nothing("proved", words.fixed("second_person"))
         question = _question(systems, session, row, action)
         return {"results": [], "question": question} if question else nothing("refused", words.fixed("not_done"))
     asked = _question(systems, session, row, action)
@@ -263,7 +291,7 @@ def news(systems, conversation, after=0):
             elif row["state"] == "to_sign" and action:
                 card = {**changes.card(words, action, row["target"], _thing(systems, own, action, row["target"]), row["parameters"], True), "go": "", "change": None}
                 found.append({**item, "result": {"state": "to_sign", "text": words.fixed("to_sign"), "at": None, "card": card}})
-            elif row["by_phone"] and row["note"]:
+            elif (row["by_phone"] or b.get("signed")) and row["note"]:
                 found.append({**item, "result": {"state": row["state"] if row["state"] in RUN else "none", "text": row["note"], "at": None, "card": None}})
     return found
 
@@ -281,6 +309,7 @@ def close(c, systems, conversation, case, how, sentence, to=None):
     c.execute("update support_case set state = %s, closed = now(), outcome = %s, reply = null, same = same || ':' || id where id = %s", (how, sentence, case["id"]))      # the same thing may be asked for again later
     c.execute("update case_action set state = 'withdrawn', ended = now() where case_id = %s and state = 'waiting'", (case["id"],))
     c.execute("update exception_request set state = 'withdrawn' where case_id = %s and state = 'asked'", (case["id"],))
+    signatures.withdraw(c, case["id"], "The case was closed.")
     if how == "passed":
         own = {**package(systems.company, session, to, case["body"]["reason"], case["body"]["summary_en"]), "department": to}
         body = {**case["body"], **{k: own[k] for k in ("department", "procedures")}, "already_said": case["body"]["already_said"]}
