@@ -1,6 +1,5 @@
-// What the web of the staff and the customer's page share: making an element with what goes inside, and the card of a change.
+// Making an element with what goes inside, and the card of a change. Only the customer's page uses it.
 export const make = (tag, cls, ...inside) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...inside); return e; };
-export const options = (select, all, value) => { select.replaceChildren(...all.map(([v, text]) => { const o = make("option", "", text); o.value = v; return o; })); select.value = value; };
 
 export function card(c, ...more) {     // what there is now and what there will be. Its texts are all written by the server
   const rows = c.rows.flatMap(([name, value]) => [make("dt", "", name), make("dd", "", value)]);

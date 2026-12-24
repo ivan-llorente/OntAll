@@ -1,5 +1,5 @@
 "use client";
-// Pieces that several pages in React show the same way. Those of screens/ have theirs in screens/parts.js.
+// Pieces that several pages show the same way.
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { useFrame } from "@/frame/frame";
 import type { Desk, More, Refused } from "@/lib/desk";

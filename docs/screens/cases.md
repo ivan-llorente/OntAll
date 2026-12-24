@@ -6,7 +6,7 @@ pages: [cases]
 calls: [desk/case_list, desk/case_get, desk/case_take, desk/case_keep, desk/case_prepare, desk/case_close, desk/case_report, desk/case_moved_seen, desk/case_draft, desk/case_translate, desk/case_translate_talk, desk/case_send, desk/exception_ask, desk/second_ask, desk/second_reply]
 permissions: [care]
 tables: [support_case, case_action, case_help, case_message, case_moved, fault_report]
-code: [web/screens/cases.js, web/screens/cases-do.js, web/screens/cases-reply.js, desk/cases.py, desk/replying.py, desk/leaks.py, assistant/attending.py]
+code: ["web/app/(staff)/cases/page.tsx", "web/app/(staff)/cases/[case]/page.tsx", "web/app/(staff)/cases/doing.tsx", "web/app/(staff)/cases/reply.tsx", "web/app/(staff)/cases/shared.tsx", desk/cases.py, desk/replying.py, desk/leaks.py, assistant/attending.py]
 tests: [tests/test_cases.py]
 ---
 ## In short

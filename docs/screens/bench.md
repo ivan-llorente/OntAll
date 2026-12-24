@@ -4,7 +4,7 @@ summary: Talk to the assistant as an invented customer, and see every step that 
 also: [try, chat, simulate, trace, demo, inside, sandbox, reset]
 pages: [bench]
 calls: [info, customer, start, message, answer, news, reset, chat/send]
-code: [web/screens/bench.js, web/screens/talk.js, server.py]
+code: ["web/app/(staff)/bench/[[...customer]]/page.tsx", "web/app/(staff)/bench/[[...customer]]/talking.tsx", "web/app/(staff)/bench/[[...customer]]/talk.ts", web/parts/change.tsx, web/parts/trace.tsx, server.py]
 tests: [tests/test_web.py, tests/test_poc.py, tests/test_confirm.py]
 ---
 ## In short
@@ -69,7 +69,7 @@ It does not. First it checks who you are, if the action needs it. Then it asks w
 
 ## For whoever maintains it
 
-- `web/screens/talk.js` is the conversation, with its messages, its cards and its steps. `web/screens/bench.js` puts the customers and the buttons around it.
-- The page keeps each conversation in memory, by company and customer.
+- Its folder is `web/app/(staff)/bench/`. `talk.ts` is the conversation: what is said, what happens inside and the calls. `talking.tsx` shows it, and `page.tsx` puts the customers and the buttons around it.
+- `talk.ts` keeps each conversation in memory, by company and customer, apart from what is on the screen. That is why it goes on while you are on another page.
 - `App.start` in `server.py` marks the conversation as a test. The customer's chat does not.
 - While something is not confirmed, the page asks for news every 3 seconds.

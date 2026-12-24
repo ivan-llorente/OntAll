@@ -1,7 +1,0 @@
-// The pages that are still elements made by hand, by their address. One that passes to React leaves this list and gets its folder in app/(staff).
-type Page = { show: (box: HTMLElement, desk: object, ...rest: string[]) => Promise<void>; fill?: boolean; shown?: () => void };
-const all = {
-  bench: () => import("./bench.js"), cases: () => import("./cases.js"), complaints: () => import("./complaints.js"),
-};
-export type ScreenName = keyof typeof all;
-export const SCREENS = all as unknown as Record<ScreenName, () => Promise<Page>>;

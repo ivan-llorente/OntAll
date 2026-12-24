@@ -87,17 +87,14 @@ export function Frame({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const pressed = (e: MouseEvent) => { const a = (e.target as Element).closest?.<HTMLAnchorElement>("a[href^='/']"); if (a && !a.target && !e.button && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && a.pathname !== location.pathname) leaving.current = true; };
-    const press = (e: MouseEvent) => {      // the links that are not of React: those of the pages in screens/. The customer's page, /chat, is not one of these
-      const a = (e.target as Element).closest?.<HTMLAnchorElement>("a[href^='/']");
-      if (!a) return;
+    const pressed = (e: MouseEvent) => {
+      const a = (e.target as Element).closest?.<HTMLAnchorElement>("a[href^='/']"); if (!a) return;
       heights.current.set(location.href, scrollY);
-      if (a.target || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || /^\/(docs|api|chat)\b/.test(a.getAttribute("href")!)) return;
-      e.preventDefault(); go(a.getAttribute("href")!);
+      if (!a.target && !e.button && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && a.pathname !== location.pathname) leaving.current = true;
     };
     const returned = () => { back.current = heights.current.get(location.href) ?? 0; };
-    document.addEventListener("click", pressed, true); document.addEventListener("click", press); addEventListener("popstate", returned);
-    return () => { document.removeEventListener("click", pressed, true); document.removeEventListener("click", press); removeEventListener("popstate", returned); };
+    document.addEventListener("click", pressed, true); addEventListener("popstate", returned);
+    return () => { document.removeEventListener("click", pressed, true); removeEventListener("popstate", returned); };
   }, [go]);
   useEffect(() => { if (first.current) first.current = false; else document.getElementById("f-main")?.focus({ preventScroll: true }); }, [pathname]);
   useEffect(() => { const wide = matchMedia("(max-width: 900px)"), change = () => { if (fold.current) fold.current.open = !wide.matches; }; wide.addEventListener("change", change); return () => wide.removeEventListener("change", change); }, []);

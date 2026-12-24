@@ -1,5 +1,4 @@
 import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
-import { SCREENS } from "../screens/index.ts";
 
 const COMPANY = "banco-alisio", AT = `company=${COMPANY}`;
 let failed: string[];
@@ -20,8 +19,8 @@ const stub = async (page: Page, answers: Record<string, unknown>) => { for (cons
 const UNTESTED = { draft_test_get: { can: true, changed: false, stopped: false, busy: false, engine: { model: "x", ready: false, key: "KEY" }, problems: [], versions: [], try: [] }, draft_risk: { state: "open", pieces: 1, risk: "low", why: [], raise: [], signers: [], reason: "", left: [], again: [], originals: [], ask: true } };
 const ask = async (request: APIRequestContext, name: string, person?: string) => (await request.post(`/api/desk/${name}`, { data: { company: COMPANY }, headers: person ? { "X-Person": person } : {} })).json();
 
-const IN_REACT = ["access", "autonomy", "content", "conversations", "drafts", "experiments", "finding", "history", "inbox", "markets", "policies", "quality", "reviews", "settings", "shift", "signatures", "sources", "tests", "topics", "versions", "words"];
-for (const screen of [...Object.keys(SCREENS), ...IN_REACT]) test(`/${screen} opens`, async ({ page, request }) => {
+const SCREENS = ["access", "autonomy", "bench", "cases", "complaints", "content", "conversations", "drafts", "experiments", "finding", "history", "inbox", "markets", "policies", "quality", "reviews", "settings", "shift", "signatures", "sources", "tests", "topics", "versions", "words"];
+for (const screen of SCREENS) test(`/${screen} opens`, async ({ page, request }) => {
   let who = "alba";
   for (const p of (await ask(request, "sign_in")).people) if ((await ask(request, "me", p.id)).menu.some((g: any) => g.pages.some((x: any) => x.id === screen))) { who = p.id; break; }
   await as(page, who); await open(page, `/${screen}?${AT}`);
@@ -406,4 +405,64 @@ test("only this computer can use it", async ({ request }) => {
   expect((await request.post("/api/desk/companies", { data })).status()).toBe(200);
   const big = await request.post("/api/desk/companies", { data: Buffer.alloc(30_000_001, " "), headers: { "Content-Type": "application/json" } });
   expect([big.status(), (await big.json()).error]).toEqual([413, "This is too big: 20 MB at most."]);
+});
+
+/** A case that this person has, with an action, and nothing else */
+const CASE = { number: "AB12CD", title: "Lucía, card", kind: "request", team: "Cards", read: 1, read_at: "10:00", assigned: "Alba", mine: true, acts: true, can_take: false, labels: [], overdue: false, state: "open", state_says: "Open", secret: [], changed: [], checked: [{ kind: "card", id: "c", name: "Card", rows: [{ field: "state", name: "State", value: "active" }] }], known: true,
+  asks: { text: "Block the card", by_model: false }, said: [], tried: [], told: [], talk: 1, messages: [{ id: 1, who: "customer", name: "The customer", at: "2026-12-20T10:00:00Z", text: "Hola", language: "es" }], last: 1, names: { en: "English", es: "Spanish" }, language: { mine: "en", mine_name: "English", to: "es", name: "Spanish", says: "They write in Spanish" },
+  help: { engine: { model: "x", ready: true, key: "KEY" }, prices: {} }, basis: [], can: [{ action: "limit", target: "c", name: "Change the limit", thing: "Card", about: true, result: "allowed", says: "Allowed. It can be done", chat: true, phone: true, fields: [{ name: "amount", label: "Amount", number: true, money: true }], proofs: [] }], services: [], prepared: [], lacks: {}, exceptions: [], seconds: [], reports: [], wrong: { old: "It is old" }, teams: [] };
+
+test("a case: what blocks a change offers to ask for it, and a reply is seen before it is sent", async ({ page }) => {      // with answers written here, so that nothing reaches a customer
+  const sent: any[] = [];
+  await stub(page, { case_get: CASE, case_keep: {}, case_translate: { id: 7, text: "We are on it", translated: "Estamos en ello", to: "es", back: "We are on it", breaks: [], differs: false, internal: [] } });
+  await page.route("**/api/desk/case_prepare", r => r.fulfill({ status: 409, json: { error: "The limit is 30 €", now: { may_ask: true } } }));
+  await page.route("**/api/desk/exception_ask", r => { sent.push(r.request().postDataJSON()); return r.fulfill({ json: { ...CASE, exceptions: [{ id: 1, action: "limit", target: "c", name: "Change the limit", state: "asked", state_says: "Waiting", values: "Amount: 50 €", says: "It is asked for", chat: false, phone: false, fields: [], parameters: {} }] } }); });
+  await page.route("**/api/desk/case_send", r => { sent.push(r.request().postDataJSON()); return r.fulfill({ json: { ...CASE, messages: [...CASE.messages, { id: 2, who: "person", name: "Alba", at: "2026-12-20T10:05:00Z", text: "Estamos en ello", language: "es" }] } }); });
+  await as(page, "carmen"); await open(page, `/cases/x?${AT}`);
+  await page.getByRole("button", { name: "Prepare the change" }).click();
+  await expect(page.getByLabel("Amount, in euros")).toBeFocused();
+  await page.getByLabel("Amount, in euros").fill("50"); await page.getByRole("button", { name: "Prepare the change" }).click();
+  await expect(page.getByText("The limit is 30 €")).toBeVisible(); expect(failed.splice(0)).toHaveLength(1);
+  await expect(page.getByLabel("Amount, in euros")).toHaveValue("50");
+  await page.getByLabel("Why it should be done").fill("Two days without a card"); await page.getByRole("button", { name: "Ask for authorisation" }).click();
+  await expect(page.getByText("What you have asked a supervisor")).toBeVisible();
+  const send = page.getByRole("button", { name: "Send in Spanish" }), text = page.getByLabel("Message to the customer");
+  await text.fill("We are on it"); await expect(send).toBeDisabled();
+  await page.getByRole("button", { name: /^See in Spanish/ }).click(); await expect(page.getByText("Estamos en ello")).toBeVisible();
+  await send.click();
+  await expect(page.getByRole("log")).toContainText("Estamos en ello"); await expect(text).toHaveValue(""); await expect(text).toBeFocused();
+  expect(sent).toMatchObject([{ action: "limit", parameters: { amount: 50 }, reason: "Two days without a card" }, { text: "We are on it", translation: 7, last: 1 }]);
+});
+
+test("a complaint: the whole answer is read before it is sent", async ({ page }) => {      // with answers written here, so that nothing is answered
+  const one = { number: "Q-1", title: "Complaint of Lucía", subject: "A fee", country: "Spain", speaks: "Spanish", language: "es", state: "looking", state_says: "Being looked into", due: { says: "20 January" }, case: { ...CASE, id: "x", complaint: { number: "Q-1" } }, at: "2026-12-20T10:00:00Z", text: "Me cobraron 30 €", price: null, apart: false, next: "You can go to the ombudsman.", readers: [], readings: [], decision: { outcome: "right", why: "It was not told", done: "explain", by: "Alba" }, outcomes: { right: "The customer is right", wrong: "The customer is not right" }, ways: { explain: "Explain it", correct: "Correct it" }, notes: [], others: [] };
+  let answers = 0;
+  await stub(page, { complaint_get: one, case_keep: {}, case_translate: { id: 7, text: "We give it back", translated: "Lo devolvemos", to: "es", back: "We give it back", breaks: [], differs: false, internal: [] }, complaint_see: { can_send: true, language: "es", language_name: "Spanish", text: "Lo devolvemos", original: "We give it back", next: one.next, readers: [], outcome: "The customer is right" } });
+  await page.route("**/api/desk/complaint_answer", r => { answers++; return r.fulfill({ json: { ...one, state: "answered", state_says: "Answered", answered_at: one.at, answer: { text: "Lo devolvemos", language: "es" } } }); });
+  await as(page, "carmen"); await open(page, `/complaints/Q-1?${AT}`);
+  await page.getByLabel("Correct it").click(); await expect(page.getByText("Prepare it below, in “What you can do”")).toBeVisible();
+  await page.getByLabel("Message to the customer").fill("We give it back"); await page.getByRole("button", { name: /^See in Spanish/ }).click();
+  const send = page.getByRole("button", { name: "Send the answer", exact: true }), dialog = page.getByRole("dialog");
+  await send.click(); await expect(dialog).toContainText("It cannot be changed afterwards");
+  await dialog.getByRole("button", { name: "Go back" }).click(); await expect(dialog).toBeHidden(); expect(answers).toBe(0);
+  await expect(page.getByLabel("Message to the customer")).toHaveValue("We give it back");
+  await send.click(); await dialog.getByRole("button", { name: "Send the answer in Spanish" }).click();
+  await expect(page.getByRole("heading", { name: "The answer", exact: true })).toBeVisible(); await expect(page.getByLabel("Correct it")).toHaveCount(0); expect(answers).toBe(1);
+});
+
+test("the test bench keeps a conversation while another page is open", async ({ page }) => {      // with answers written here, because no test calls a model
+  const said: any[] = [], reply = { first: [], results: [], notices: [], requests: [], trace: [{ kind: "said", text: "x" }], verification: "basic", checking: false };
+  await page.route("**/api/info", async r => { const json = await (await r.fetch()).json(); json.model = { ...json.model, ready: true, model: "a model" }; return r.fulfill({ json }); });
+  await page.route("**/api/start", r => r.fulfill({ json: { id: "abc" } }));
+  await page.route("**/api/message", r => { said.push(r.request().postDataJSON()); return r.fulfill({ json: { ...reply, question: { kind: "confirm", action: "change-limit", target: "c", parameters: { limit: 700 }, card: { title: "Raise the limit", rows: [["Limit", "from 500 € to 700 €"]], go: "Raise it", change: { label: "Another amount", value: 700, number: true } } } } }); });
+  await page.route("**/api/answer", r => { said.push(r.request().postDataJSON()); return r.fulfill({ json: { ...reply, reply: "It is 650 € now" } }); });
+  await open(page, `/bench/lucia?${AT}`);
+  const text = page.getByLabel("Message", { exact: true });
+  await text.fill("Raise my limit"); await text.press("Enter"); await expect(page.getByRole("heading", { name: "Raise the limit" })).toBeVisible(); await expect(text).toBeFocused();
+  await page.getByRole("link", { name: /^Bruno/ }).click(); await expect(page.locator("#f-main h1")).toHaveText("Chat as Bruno"); await expect(page.getByText("Raise my limit")).toHaveCount(0);
+  await page.getByRole("link", { name: /^Lucía/ }).click();
+  await page.getByRole("button", { name: "Another amount" }).click(); await page.getByLabel("Another amount").fill("650"); await page.locator(".change").getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText("It is 650 € now")).toBeVisible(); await expect(page.getByText("Answer: Another amount: 650")).toBeVisible();
+  expect(said).toMatchObject([{ id: "abc", text: "Raise my limit" }, { id: "abc", yes: false, change: 650 }]);
+  await page.getByRole("button", { name: "New conversation" }).click(); await expect(page.getByText("Raise my limit")).toHaveCount(0);
 });

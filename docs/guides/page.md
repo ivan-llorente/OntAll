@@ -2,7 +2,7 @@
 title: Add a page
 summary: How to add a screen to the web, with its place in the menu, its permissions, its call and its documentation.
 also: [next, react, component, new screen, frontend, route, menu, module, web, api]
-code: [desk/api.py, web/frame/screen.tsx, web/frame/frame.tsx, web/frame/earlier.tsx, web/screens/index.ts, web/lib/desk.ts, web/lib/words.ts, web/lib/server.ts, web/parts/parts.tsx, web/parts/to.tsx, web/next.config.ts, web/playwright.config.ts, web/style.css]
+code: [desk/api.py, web/frame/screen.tsx, web/frame/frame.tsx, web/lib/desk.ts, web/lib/words.ts, web/lib/server.ts, web/parts/parts.tsx, web/parts/to.tsx, web/next.config.ts, web/playwright.config.ts, web/style.css]
 tests: [tests/test_web.py]
 ---
 ## In short
@@ -22,14 +22,9 @@ When people have something to do that does not fit in a page that there is. Look
 5. Write its calls in a file of `desk/`, in a `CALLS`, and add it to the one of `desk/api.py`. Each call checks its permission. That the page hides a button is not enough.
 6. Whatever changes something writes it in the record, with `people.note`.
 7. Write the tests: who may, who may not, and what happens if somebody else has changed it meanwhile.
-8. Add it to `web/e2e/web.spec.ts`, which opens it in a browser. The pages of `web/screens/` are already there.
+8. Add it to `web/e2e/web.spec.ts`, in `SCREENS`, which opens it in a browser.
 9. Look at it wide, narrow, light and dark, and use it only with the keyboard.
 10. Write its page in `docs/screens/`, with all that can be done in it. [Document a change](document-a-change.md) says how.
-
-### The pages that are not in React yet
-The web was made of modules that create each element by hand. Those that have not passed to React are in `web/screens/`, and they work the same. Each one exports `show(box, desk, ...rest)`, and `rest` is what comes after the page in the address. `web/frame/earlier.tsx` puts it in the frame.
-
-To pass one to React, write its folder in `web/app/(staff)/` as in step 3, take it out of `web/screens/index.ts` and delete its module.
 
 ### How it reaches the data
 The browser only talks to the web. The web sends each call to the program in Python with who asks, and that program checks the permission. The web decides nothing and never reads the database.
