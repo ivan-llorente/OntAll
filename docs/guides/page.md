@@ -17,7 +17,7 @@ When people have something to do that does not fit in a page that there is. Look
 
 1. Add it to `SECTIONS`, in `desk/api.py`: its address, its name and the verbs that open it. `None` is for everybody.
 2. Put it in its group in `MENU`, and in `READY`. If it is reached only from another page, it goes in `INSIDE`, with that page.
-3. Write `web/NAME.js`, with the name of the address. It exports `show(box, desk, ...rest)`. `rest` is what comes after in the address.
+3. Write `web/NAME.js`, with the name of the address. It exports `show(box, desk, ...rest)`. `rest` is what comes after in the address. The tab of the browser takes its title from the `h1` of the page. Only the home page has the name of the product there, OntAll, which is also in `web/index.html`.
 4. Use what there is already: `desk.call` for the server, `desk.make` for each element, `web/parts.js` for buttons and links, and the classes of `web/style.css`. Do not write HTML in a text, because a customer could have written it.
 5. Write its calls in a file of `desk/`, in a `CALLS`, and add it to the one of `desk/api.py`. Each call checks its permission. That the page hides a button is not enough.
 6. Whatever changes something writes it in the record, with `people.note`.
