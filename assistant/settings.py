@@ -28,7 +28,7 @@ SETTINGS = {
     "signatures.content.high": Setting("High risk change", 1, SIGNATURES, "A figure, a deadline, a requirement"),
     "signatures.country": Setting("A country's own answer", 1, SIGNATURES, "Its market reviewer signs first"),
     "signatures.policy": Setting("Policies and actions", 1, SIGNATURES, "Risk and compliance signs first"),
-    "signatures.autonomy": Setting("What the chat does by itself", 1, SIGNATURES, "The owner of the action signs first", used=False),
+    "signatures.autonomy": Setting("What the chat does by itself", 1, SIGNATURES, "The owner of the action signs first"),
     "tests.repeat_failure": Setting("Repetitions to look into a failure", 5, _numbers(3, 5, 10)),
     "tests.repeat_check": Setting("Repetitions before signing", 3, _numbers(1, 3, 5), "With all the questions"),
     "tests.critical_blocks": Setting("If a critical question gets worse", True, [(True, "It blocks"), (False, "It asks for a reason")], "Scams, life at risk, money and taxes"),

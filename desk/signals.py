@@ -25,7 +25,7 @@ LEAST = {"unused": 10, "no_answer": 1, "unfair": 1, "promise": 1, "again": 3, "f
 LITTLE = 20                                    # per cent of those that opened a topic: with fewer that rest on it, it is used little
 GROWS = 1.5                                    # what somebody said that is not a problem comes back when there are this many times more
 SAME, ALIKE = 2, .5                            # main words that two cases without an answer share, and which part of the shorter one they are
-NOT_RULES = ("escalated", "stopped", "ownership", *OWN)      # refused, but not by a rule of the content
+NOT_RULES = ("escalated", "stopped", "not_available", "autonomy", "ownership", *OWN)      # refused, but not by a rule of the content
 ALLOWED = ("waiting", "running", "done", "failed", "unknown", "declined", "to_sign")      # the gate let the person do it, however it ended
 GENERIC = "customer client user person ask asks asked want wants wanted need needs know like would could can cannot say says said tell question request information help please explain explanation find found get chat assistant answer answers account bank happen happens thing way also one says understand understood reader what when how why whether"
 

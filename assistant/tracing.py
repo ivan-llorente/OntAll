@@ -5,7 +5,7 @@ import re
 import threading
 import traceback
 
-from . import hours
+from . import autonomy, hours
 from .db import as_jsonb
 from .settings import setting
 
@@ -118,6 +118,7 @@ def _scrub(c, key, values):
 def forget(c, key):
     """Deletes what a conversation keeps of its customer: the values, what the assistant remembers of it and the figures of its messages. What was decided and done stays.
     `complaint` is not touched: what a customer complains of is kept letter for letter."""
+    autonomy.forget(c, key)
     values = {r["value"] for r in c.execute("""select g.value #>> '{}' as value from gate_value g join event e on e.id = g.event where e.conversation = %s and jsonb_typeof(g.value) = 'string' and g.name like 'parameter.%%'
         union select text from should_hide where conversation = %s
         union select p.value from action_done a, jsonb_each_text(a.parameters) p where a.conversation = %s and jsonb_typeof(a.parameters->p.key) = 'string'
@@ -193,6 +194,8 @@ def begin(db, stop=None):
             try:
                 check_promises(db)
                 expire(db)
+                with db.tx() as c:
+                    autonomy.settle(c)
             except Exception:       # the database may be down for a moment
                 traceback.print_exc()
             if stop.wait(EVERY):

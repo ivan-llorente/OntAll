@@ -15,6 +15,7 @@ COUNTRY = [["market"], ["owner"], ["risk"]]
 POLICY = [["risk"], ["actions", "owner"], ["market"]]
 STRICTER = [["market"], ["risk"], ["owner"]]
 WORDS = [["owner"], ["risk"], ["owner", "risk"]]      # words of customers, originals and what is said in an emergency
+AUTONOMY = [["actions"], ["risk"], ["market"]]      # a plan of what the chat does by itself. They sign it in desk/autonomy.py
 TRANSLATED = [["language_reviewer"], ["owner"], ["risk"]]
 DECISIONS = {"approve": "signed a change", "send_back": "sent back a change", "reject": "rejected a change"}
 NOTHING = "nothing"      # the answer "Nothing sufficient"
@@ -103,6 +104,16 @@ def key_of(person, keys, touched):
         if fine:
             return key
     return None
+
+
+def for_autonomy(n, staff, authors, touched, needed=None):
+    """Who signs each position of a plan of autonomy: (needed, [{person: with which permission}]). Risk signs in the place of the owner of the action if there is nobody else. `needed`: what was asked for in its day."""
+    needed = needed or in_order(AUTONOMY, n, staff)[0]
+    able = _able(staff, authors, needed, touched)
+    if needed[0] == ["actions"] and not able[0]:
+        needed = [["risk"], *needed[1:]]
+        able = _able(staff, authors, needed, touched)
+    return needed, able
 
 
 def _fits(groups, taken=()):

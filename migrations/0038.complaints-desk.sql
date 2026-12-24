@@ -1,4 +1,4 @@
--- depends: 0036.what-to-fix
+-- depends: 0037.autonomy
 
 -- What the complaints desk does with each complaint. Who has it, and since when it is late, is in its case: support_case. `text`, what the customer wrote, is still never changed
 alter table complaint add column case_id text unique references support_case on delete set null,
