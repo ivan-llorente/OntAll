@@ -587,3 +587,11 @@ def test_a_migration_that_fails_leaves_no_trace(db, monkeypatch, tmp_path):
         db.prepare()
     assert db.one("select to_regclass('half_done') as t")["t"] is None
     assert db.migrations()[-1] == ("9999.broken", False)
+
+
+def test_a_copy_made_with_pg_dump_can_be_brought_back(db):
+    """It fills the tables without a search path, so what a column needs cannot count on one. Every row of source_card is worked out again like that."""
+    with db.tx() as c:
+        c.execute("select set_config('search_path', '', true)")
+        rows = c.execute("select count(*) as n, count(*) filter (where words = public.card_words(id, body)) as same from public.source_card").fetchone()
+    assert rows["n"] and rows["same"] == rows["n"]
