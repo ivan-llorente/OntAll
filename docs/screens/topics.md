@@ -5,7 +5,7 @@ also: [overlap, duplicate, contradiction, compare, twins, linked articles, cover
 pages: [topics]
 calls: [desk/topic_map, desk/topic_pair, desk/twin_add, desk/twin_remove]
 tables: [twin]
-code: [web/screens/topics.js, web/screens/suggested.js, desk/suggestions.py, desk/suggesting.py]
+code: ["web/app/(staff)/topics/page.tsx", "web/app/(staff)/topics/compare/page.tsx", web/parts/suggested.tsx, desk/suggestions.py, desk/suggesting.py]
 tests: [tests/test_suggestions.py]
 ---
 ## In short
@@ -48,7 +48,7 @@ Everybody of the staff. Only whoever may propose changes sees the buttons to act
 | **Join them, country by country** <!-- topics-compare.join --> | Opens a draft where you choose what each country keeps. | Whoever may change one of the articles | Yes, discard the draft |
 | **Keep both and warn me if they stop matching** <!-- topics-compare.keep --> | Links them. If a change makes their figures different, whoever signs sees it. | Whoever may change one of the articles | Yes, **Stop warning** |
 | **Stop warning** | They are not linked any more. | The same | Yes, link them again |
-| **Not now**, **It is fine as it is** <!-- topics.aside --> | Sets a notice aside. | Whoever may change the piece | Yes, **Bring it back** |
+| **Not now**, **It is fine as it is** <!-- topics.aside --> | Sets a notice aside. With the second one you may write why, and you press **It is fine**. | Whoever may change the piece | Yes, **Bring it back** |
 | **Bring it back** | Shows again a notice that was set aside. | The same | Yes |
 | **Previous**, **Next** | Changes the page of the list. | Everybody | Nothing changes |
 

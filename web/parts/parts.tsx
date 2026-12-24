@@ -2,7 +2,7 @@
 // Pieces that several pages in React show the same way. Those of screens/ have theirs in screens/parts.js.
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { useFrame } from "@/frame/frame";
-import type { Refused } from "@/lib/desk";
+import type { Desk, More, Refused } from "@/lib/desk";
 
 /** A few choices, one at a time */
 export function Choices<T>({ label, all, now, pick, cls = "tabs" }: { label: string; all: [T, string][]; now: T; pick: (value: T) => void; cls?: string }) {
@@ -27,10 +27,11 @@ export const Wrong = ({ children }: { children?: ReactNode }) => <p className="w
 
 export const Facts = ({ rows }: { rows: [string, ReactNode][] }) => <dl className="facts">{rows.map(([name, value]) => <Fragment key={name}><dt>{name}</dt><dd>{value}</dd></Fragment>)}</dl>;
 
-/** A table that is a block for each row on a narrow screen. The first cell of each row is its title */
-export const Table = ({ heads, rows, cls = "" }: { heads: string[]; rows: { key: string | number; cells: ReactNode[] }[]; cls?: string }) => <div className={`table ${cls}`}><table>
+/** A table that is a block for each row on a narrow screen. The first cell of each row is its title. `under`: what is open below it, in rows of their own */
+export const Table = ({ heads, rows, cls = "" }: { heads: string[]; rows: { key: string | number; cells: ReactNode[]; under?: ReactNode[] }[]; cls?: string }) => <div className={`table ${cls}`}><table>
   <thead><tr>{heads.map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
-  <tbody>{rows.map(({ key, cells: [first, ...cells] }) => <tr key={key}><th className="title" scope="row">{first}</th>{cells.map((x, n) => <td key={heads[n + 1]} data-of={heads[n + 1]}>{x}</td>)}</tr>)}</tbody>
+  <tbody>{rows.map(({ key, cells: [first, ...cells], under }) => <Fragment key={key}><tr><th className="title" scope="row">{first}</th>{cells.map((x, n) => <td key={heads[n + 1]} data-of={heads[n + 1]}>{x}</td>)}</tr>
+    {under?.map((x, n) => <tr key={n} className="opened"><td className="whole" colSpan={heads.length}>{x}</td></tr>)}</Fragment>)}</tbody>
 </table></div>;
 
 /** Calls `look` each `ms` until the page is closed: not while nobody is seeing it, and at once when somebody comes back to it. One look never begins before the earlier one has ended */
@@ -78,3 +79,23 @@ export const Fold = ({ title, open, children }: { title: string; open?: boolean;
 /** A text of several lines, with its name and what helps to write it */
 export const Area = ({ label, help, value, set, rows = 2, max = 2000, focus }: { label: string; help?: string; value: string; set: (value: string) => void; rows?: number; max?: number; focus?: boolean }) =>
   <label className="field">{label}<textarea rows={rows} maxLength={max} value={value} autoFocus={focus} onChange={e => set(e.target.value)} />{help && <small>{help}</small>}</label>;
+
+const RISK = { low: ["Low risk", "tag"], medium: ["Medium risk", "tag wait"], high: ["High risk", "tag bad"] };
+export type Level = keyof typeof RISK;
+export const Risk = ({ level }: { level: Level }) => <span className={RISK[level][1]}>{RISK[level][0]}</span>;
+
+export type Source = { where: string; proves?: string; sentence?: string };
+/** Where a fact was taken from */
+export function Origin({ sources }: { sources?: Source[] }) {
+  if (!sources?.length) return "No source noted";
+  const all = sources.map((x, n) => <div key={n}>{/^https?:\/\//.test(x.where) ? <a href={x.where} target="_blank" rel="noopener noreferrer" className="out">{x.where}</a> : <span>{x.where}</span>}
+    {x.proves && <p className="note">It proves: {x.proves}</p>}{x.sentence && <p className="note">It says: “{x.sentence}”</p>}</div>);
+  return all.length === 1 ? all[0] : <div className="stack">{all}</div>;
+}
+
+/** Where a page is, with the way back */
+export const Crumbs = ({ children }: { children: ReactNode }) => <nav className="crumbs" aria-label="Where you are">{children}</nav>;
+
+/** Opens the draft that this person has with a piece, or a new one. `path` and `more`: which of its pages, and what it needs to know */
+export const OpenDraft = ({ desk, act, piece: { kind, id }, path = "", more, cls, children }: { desk: Desk; act: ReturnType<typeof useAct>; piece: { kind: string; id: string }; path?: string; more?: More; cls?: string; children: ReactNode }) =>
+  <button type="button" className={cls} disabled={act.busy} onClick={() => act.run(async () => desk.visit(`/drafts/${(await desk.call("draft_open", { kind, card: id })).id}${path}`, more ?? { kind, card: id }))}>{children}</button>;

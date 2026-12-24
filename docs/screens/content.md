@@ -6,7 +6,7 @@ pages: [content]
 calls: [desk/content_tree, desk/content_topic, desk/content_article, desk/content_card, desk/content_search, desk/stop_list, desk/stop_preview, desk/stop_now, desk/stop_reason, desk/stop_take, desk/stop_resume, desk/stop_temporary, desk/stop_versions, desk/stop_restore, desk/stop_sign, desk/stop_withdraw, desk/expiry_get, desk/expiry_undated, desk/expiry_keep, desk/expiry_seen, desk/suggestion_list, desk/suggestion_topic, desk/suggestion_set, desk/draft_open, desk/review_history]
 permissions: [owner, on_call]
 tables: [stop, stop_request, stop_told, review_date, review_notice, suggestion, suggestion_run]
-code: [web/screens/content.js, web/screens/stopping.js, web/screens/review-dates.js, web/screens/suggested.js, desk/content.py, desk/stopping.py, desk/expiry.py, desk/suggestions.py, desk/suggesting.py]
+code: ["web/app/(staff)/content/[[...piece]]/page.tsx", "web/app/(staff)/content/[[...piece]]/left.tsx", "web/app/(staff)/content/[[...piece]]/piece.tsx", "web/app/(staff)/content/[[...piece]]/undated.tsx", "web/app/(staff)/content/[[...piece]]/shared.tsx", web/parts/stopping.tsx, web/parts/dates.tsx, web/parts/suggested.tsx, desk/content.py, desk/stopping.py, desk/expiry.py, desk/suggestions.py, desk/suggesting.py]
 tests: [tests/test_content.py, tests/test_stopping.py, tests/test_expiry.py, tests/test_suggestions.py]
 ---
 ## In short
@@ -21,7 +21,7 @@ Everybody of the staff can read everything. The buttons to change, to date and t
 
 ### At the side
 
-- <!-- content.search -->**Search the content**. You can limit it by country and department. The words found are marked, also in the text of one country.
+- <!-- content.search -->**Search the content**. Write some words and press **Search**. You can limit it by country and department. The words found are marked, also in the text of one country.
 - <!-- content.kinds -->**Show**: topics and articles, or another kind of piece, such as a policy, an action or a product.
 - <!-- content.tree -->The departments with their topics, some at a time, with **Previous** and **Next**.
 
@@ -37,7 +37,7 @@ Everybody of the staff can read everything. The buttons to change, to date and t
 - <!-- topic.description -->Its description. The assistant reads it to decide which topic to open.
 - <!-- topic.articles -->Its articles, with their countries and what can be improved in each one. **Show more** brings the next ones.
 - <!-- topic.review -->Its next review.
-- <!-- topic.assistant -->**What the assistant sees**: the exact text that the model gets, in the country that you choose.
+- <!-- topic.assistant -->**What the assistant sees**: the exact text that the model gets, in the country that you choose. The links of the page go on with that country.
 - <!-- topic.see-more -->**What else opens with it**: the products, reasons, policies and actions that come with the topic.
 - <!-- topic.changes -->**Published changes**, with who wrote and signed each one.
 - <!-- topic.from-concept -->If nobody has written the topic, a mark says that it was made from a concept.
@@ -109,7 +109,7 @@ The panel of **Stop now** also says:
 |---|---|---|---|
 | **Make it easier to find**, **Split it**, **Clarify the descriptions**, **Edit**, **Join them** <!-- content.suggested-act --> | Opens a draft ready for that improvement. | Whoever may change the piece | Yes, discard the draft |
 | **Keep both and warn me if they stop matching** | Links two articles. If a change makes their figures different, whoever signs sees it. | Whoever may change one of them | Yes, in the [topic map](topics.md) |
-| **Not now**, **It is fine as it is** <!-- content.suggested-aside --> | Sets the suggestion aside. It comes back if the piece changes. | Whoever may change the piece | Yes, **Undo** |
+| **Not now**, **It is fine as it is** <!-- content.suggested-aside --> | Sets the suggestion aside. With the second one you may write why, and you press **It is fine**. It comes back if the piece changes. | Whoever may change the piece | Yes, **Undo** |
 
 ## States and messages
 

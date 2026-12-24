@@ -16,7 +16,7 @@ const open = async (page: Page, path: string) => { await page.goto(path); await 
 const ready = async (page: Page) => { await expect(page.locator("#f-main:not([aria-busy]) h1")).toBeVisible(); };
 const ask = async (request: APIRequestContext, name: string, person?: string) => (await request.post(`/api/desk/${name}`, { data: { company: COMPANY }, headers: person ? { "X-Person": person } : {} })).json();
 
-const IN_REACT = ["access", "autonomy", "conversations", "history", "settings", "shift", "signatures", "versions"];
+const IN_REACT = ["access", "autonomy", "content", "conversations", "history", "inbox", "settings", "shift", "signatures", "topics", "versions"];
 for (const screen of [...Object.keys(SCREENS), ...IN_REACT]) test(`/${screen} opens`, async ({ page, request }) => {
   let who = "alba";
   for (const p of (await ask(request, "sign_in")).people) if ((await ask(request, "me", p.id)).menu.some((g: any) => g.pages.some((x: any) => x.id === screen))) { who = p.id; break; }
@@ -156,6 +156,30 @@ test("what is wrong in a request for access is said beside it, and nothing is lo
   await expect(page.locator(".boxed:visible [role=alert]").first()).toHaveText("Say why.");
   await expect(until).toHaveValue("2099-01-01");
   expect(failed.splice(0)).toHaveLength(1);      // the browser notes the refused call, and nothing else has failed
+});
+
+test("the content is searched, and read as in another country", async ({ page }) => {
+  await as(page, "alba"); await open(page, `/content/topic/card-limits?${AT}`);
+  await page.getByLabel("Read it as in").selectOption("IT");
+  await expect(page).toHaveURL(/market=IT/);
+  await expect(page.locator("#f-main")).toContainText("What it gets when it opens it in Italy");
+  await page.getByLabel("Search the content").fill("card limit");
+  await page.getByRole("search").getByRole("button", { name: "Search" }).click();
+  await expect(page.locator("#f-main h1")).toHaveText("Results for “card limit”");
+  await expect(page.locator("#f-main mark").first()).toBeVisible();
+});
+
+test("a notice of the inbox is answered, and leaves the list", async ({ page, request }) => {      // with answers written here, so that nothing is noted
+  const real = await ask(request, "inbox_list", "alba"), at = "2026-12-20T10:00:00Z";
+  let look: any[] = [{ what: "finding", finding: 3, title: "The limit", text: "It is not clear", by: "Eva", at, kinds: ["article"], markets: ["ES"], can_draft: true }];
+  await page.route("**/api/desk/inbox_list", r => r.fulfill({ json: { ...real, look, totals: { ...real.totals, look: look.length } } }));
+  await page.route("**/api/desk/inbox_nothing", r => { expect(r.request().postDataJSON()).toMatchObject({ what: "finding", finding: 3, reason: "It is written better" }); look = []; return r.fulfill({ json: {} }); });
+  await as(page, "alba"); await open(page, `/inbox?tab=look&${AT}`);
+  await page.getByRole("button", { name: "Answer it" }).click();
+  await page.getByLabel("What follows from it").fill("It is written better");
+  await page.getByRole("button", { name: "Send the answer" }).click();
+  await expect(page.getByText("Nothing new to look at.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "To look at (0)" })).toBeFocused();
 });
 
 test("another company opens the same page of that company", async ({ page }) => {
