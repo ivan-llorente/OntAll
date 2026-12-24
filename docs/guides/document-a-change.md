@@ -52,6 +52,16 @@ uv run --with playwright python pictures.py chat case    # only these two
 - Each picture is a function of `pictures.py`, with the name of its file in `docs/pictures`. To add one, write its function, put it in `SCENES` and show it in `README.md`.
 - Look at each picture before you send it. The README also says that the bank is invented and that the replies were written for the picture: keep it so.
 
+### The logo
+
+It is in four files, and a test checks that the drawing is the same in all of them:
+
+- `docs/logo/logo.svg` and `docs/logo/logo-on-dark.svg`, with the name, for a light and a dark ground. The README shows them. The letters are drawn, so no font is needed.
+- `web/app/icon.svg`, the icon of the browser tab.
+- `.brand::before` in `web/style.css`, the symbol in the header.
+
+If you change it, change the four, run `uv run python explain.py` and take the pictures of the README again.
+
 ### How to write
 
 - Begin with the shortest answer. In short has 60 words at most.

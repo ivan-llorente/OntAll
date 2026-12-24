@@ -1,4 +1,4 @@
-# OntAll
+<h1><picture><source media="(prefers-color-scheme: dark)" srcset="docs/logo/logo-on-dark.svg"><img src="docs/logo/logo.svg" height="64" alt="OntAll"></picture></h1>
 
 **Assistants built on your ontology and knowledge graph.** They answer with what your people have signed, and act within your rules. The name joins *ontology* and *all*: any company can bring its own.
 
