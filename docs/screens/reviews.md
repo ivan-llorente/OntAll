@@ -6,7 +6,7 @@ pages: [reviews]
 calls: [desk/review_get, desk/review_decide, desk/review_classify, desk/review_seen, desk/draft_raise_risk]
 permissions: [owner, market, risk, language_reviewer]
 tables: [signature, signature_needed, signature_request, review_opened, change_told]
-code: [web/screens/reviews.js, desk/signing.py, desk/evidence.py, desk/risk.py]
+code: ["web/app/(staff)/reviews/[[...draft]]/page.tsx", "web/app/(staff)/reviews/[[...draft]]/proposed.tsx", "web/app/(staff)/reviews/[[...draft]]/rules.tsx", "web/app/(staff)/reviews/[[...draft]]/decision.tsx", "web/app/(staff)/reviews/[[...draft]]/shared.ts", web/parts/signing.tsx, web/parts/checked.tsx, desk/signing.py, desk/evidence.py, desk/risk.py]
 tests: [tests/test_signing.py, tests/test_inbox.py]
 ---
 ## In short

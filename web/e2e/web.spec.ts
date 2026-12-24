@@ -16,7 +16,7 @@ const open = async (page: Page, path: string) => { await page.goto(path); await 
 const ready = async (page: Page) => { await expect(page.locator("#f-main:not([aria-busy]) h1")).toBeVisible(); };
 const ask = async (request: APIRequestContext, name: string, person?: string) => (await request.post(`/api/desk/${name}`, { data: { company: COMPANY }, headers: person ? { "X-Person": person } : {} })).json();
 
-const IN_REACT = ["access", "autonomy", "content", "conversations", "history", "inbox", "settings", "shift", "signatures", "topics", "versions"];
+const IN_REACT = ["access", "autonomy", "content", "conversations", "history", "inbox", "policies", "reviews", "settings", "shift", "signatures", "topics", "versions"];
 for (const screen of [...Object.keys(SCREENS), ...IN_REACT]) test(`/${screen} opens`, async ({ page, request }) => {
   let who = "alba";
   for (const p of (await ask(request, "sign_in")).people) if ((await ask(request, "me", p.id)).menu.some((g: any) => g.pages.some((x: any) => x.id === screen))) { who = p.id; break; }
@@ -180,6 +180,47 @@ test("a notice of the inbox is answered, and leaves the list", async ({ page, re
   await page.getByRole("button", { name: "Send the answer" }).click();
   await expect(page.getByText("Nothing new to look at.")).toBeVisible();
   await expect(page.getByRole("button", { name: "To look at (0)" })).toBeFocused();
+});
+
+test("a rule is changed on the page, and nothing is lost by picking a country", async ({ page }) => {
+  await as(page, "diego"); await open(page, `/policies/product-maximum?${AT}`);
+  const lines = page.locator(".condition"), had = await lines.count(), country = page.locator(".head").getByLabel("Country");
+  await expect(page.getByRole("button", { name: "Save in the draft" })).toBeDisabled();
+  await page.getByRole("button", { name: "Add a condition" }).click();
+  await expect(lines).toHaveCount(had + 1); await expect(lines.last().getByLabel("Datum")).toBeFocused();
+  await country.selectOption("ES");
+  await expect(page.locator(".policy .wrong").last()).toContainText("is not saved"); await expect(country).toHaveValue("");
+  await page.getByRole("button", { name: "Undo what is not saved" }).click();
+  await expect(lines).toHaveCount(had);
+  await country.selectOption("ES");
+  await expect(page).toHaveURL(/market=ES/);
+});
+
+test("a review waits for what has to be said first, and a change meanwhile does not lose the reason", async ({ page }) => {      // with answers written here, so that nothing is signed in the database
+  const review = (revision: number, text: string) => ({
+    draft: { title: "The fee of the account", state: "in_review", revision, authors: ["Marta Ruiz"] }, request: { by: "Marta Ruiz", at: "2026-01-02T10:00:00Z", reason: "The fee has changed" }, risk: "high", why: [{ level: "high", text: "it changes a price" }], raise: [], can: true, look: false, author: false, edit: true, unreviewed: false,
+    pieces: [{ kind: "article", id: "fee", name: "The fee", department: "Accounts", state: "changed", asked: [], changes: [{ field: "answer", name: "Answer", before: [{ parts: ["It costs 2 euros."], changed: false }], after: [{ parts: ["", text, ""], changed: true }] }], proof: [{ field: "answer", name: "Answer", sentences: [{ n: 1, text, new: true, proof: "none", sources: [] }] }], countries: [{ id: "ES", name: "Spain", state: "changes" }] }],
+    stops: [], again: [], steps: [], broken: [], test: { state: "none", says: "It was not tested." }, question: { kind: "article", card: "fee", field: "answer", where: "sentence 1", text, sources: [{ where: "Tariffs" }] }, if_edited: ["Luis Otero"], signers: [{ who: ["Luis Otero"], keys: ["owner"] }], will_tell: [], told: [], versions: [], decided: [],
+    review: { topics: {}, most: 5, first: "2026-01-02", stops: true, pieces: [{ kind: "article", card: "fee", title: "The fee", level: "high", places: [{ market: "", needed: true }] }] } });
+  let now = review(1, "It costs 3 euros."); const sent: any[] = [];
+  await page.route("**/api/desk/review_get", r => r.fulfill({ json: now }));
+  await page.route("**/api/desk/review_decide", r => { sent.push(r.request().postDataJSON()); now = review(2, "It costs 4 euros."); return r.fulfill({ status: 409, json: { error: "It has changed." } }); });
+  await as(page, "luis"); await open(page, `/reviews/1?${AT}`);
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  for (const name of ["Approve", "Send back", "Reject"]) await expect(button(name)).toBeDisabled();
+  await page.getByLabel("Tariffs").check();
+  await expect(button("Approve")).toBeDisabled();      // the date is missing
+  await page.getByLabel(/“The fee”/).fill("2027-01-02");
+  await expect(button("Approve")).toBeEnabled();
+  await button("Send back").click();
+  await page.getByLabel("What has to be put right").fill("Say since when");
+  await button("Send it back").click();
+  await expect(page.locator("#f-main").getByText("It has changed.")).toBeVisible();
+  expect(sent[0]).toMatchObject({ draft: 1, revision: 1, decision: "send_back", reason: "Say since when", evidence: 0 });
+  await expect(page.getByText("New since you opened it")).toBeVisible();
+  await expect(page.getByLabel("What has to be put right")).toHaveValue("Say since when");
+  await expect(button("Approve")).toBeDisabled(); await expect(page.getByLabel("Tariffs")).not.toBeChecked();      // it was said of another sentence
+  expect(failed.splice(0)).toHaveLength(1);      // the browser notes the answer 409
 });
 
 test("another company opens the same page of that company", async ({ page }) => {

@@ -1,4 +1,4 @@
-// Before which day a piece has to be reviewed. What drafts, reviews and policies show of it. The pages in React have theirs in parts/dates.tsx.
+// Before which day a piece has to be reviewed. What drafts show of it. The pages in React have theirs in parts/dates.tsx.
 // "Still correct" keeps the text and gives it another date: it publishes nothing.
 import { make } from "./dom.js";
 import { button, many, or } from "./parts.js";
@@ -72,25 +72,3 @@ export async function dates(desk, kind, card, { short = false, then } = {}) {
   await load();
   return box;
 }
-
-/** In a review: before which day each piece has to be looked at again. `given` keeps what is chosen, {"kind/card": {place: day}}. Returns the nodes, and whether something is missing */
-export function chooser(review, given, changed) {
-  if (!review?.pieces.length) return { nodes: [], missing: () => false };
-  const warns = make("div", "stack"), lines = [], at = p => `${p.kind}/${p.card}`; warns.setAttribute("aria-live", "polite");
-  const warn = () => warns.replaceChildren(...crowded(review.pieces.flatMap(p => Object.values(given[at(p)] ?? {}).map(d => ({ topic: p.topic, card: p.card, day: d }))), review.topics, review.most));
-  for (const p of review.pieces) for (const x of p.places) {
-    const mine = given[at(p)] ??= {}; if (!(x.market in mine)) mine[x.market] = x.proposed ?? "";
-    const [label, date] = when(mine[x.market], review.first, `“${p.title}”${x.name ? ` in ${x.name}` : ""}`);
-    date.required = x.needed; date.onchange = () => { mine[x.market] = date.value; warn(); changed(); };
-    label.append(make("small", "", [x.needed ? p.level === "high" ? "Compulsory: it is high risk." : "Compulsory: the date that it had has passed." : "Optional.", x.now ? `Now: before ${day(x.now)}.${x.needed ? "" : " If you leave it empty, that one stays."}` : "Now it has none."].join(" ")));
-    lines.push(label);
-  }
-  warn();
-  const some = review.pieces.some(p => p.places.some(x => x.needed));
-  return { nodes: [make("fieldset", "boxed", make("legend", "", "Before which day does somebody have to look at it again?"), ...lines, warns,
-    make("p", "note", review.stops ? "If that day comes and nobody has done it, the chat stops using what states a price, a deadline or a requirement. The rest goes on, and its owner sees it overdue." : "If that day comes and nobody has done it, its owner sees it overdue. The chat goes on using it."))],
-  missing: () => some && review.pieces.some(p => p.places.some(x => x.needed && !given[at(p)]?.[x.market])) };
-}
-
-/** Only what somebody has chosen, as the server wants it */
-export const chosen = given => Object.fromEntries(Object.entries(given).map(([k, x]) => [k, Object.fromEntries(Object.entries(x).filter(([, d]) => d))]).filter(([, x]) => Object.keys(x).length));
