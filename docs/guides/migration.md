@@ -14,10 +14,10 @@ When you need a table, a column, an index or a rule in the database. The content
 ## Steps
 
 1. See which is the last one, in `migrations/`.
-2. Write the next one, with its number and what it does in its name, such as `0043.what-it-does.sql`. Its first line says which one goes before:
+2. Write the next one, with its number and what it does in its name, such as `0044.what-it-does.sql`. Its first line says which one goes before:
 
 ```
--- depends: 0042.where-it-broke
+-- depends: 0043.copies-that-come-back
 
 -- What a table or a column is for. One comment for each.
 alter table draft add column example text;

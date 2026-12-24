@@ -2,6 +2,7 @@
 title: Back up and restore
 summary: How to copy the whole database to a file, and how to bring it back.
 also: [backup, copy, dump, pg_dump, restore, disaster, move to another computer]
+tests: [tests/test_poc.py]
 ---
 ## In short
 
@@ -43,12 +44,17 @@ docker compose exec db psql -U assistant -c "create role assistant_customer nolo
 4. Bring the copy:
 
 ```
-sed "s/set_config('search_path', '', false)/set_config('search_path', 'public', false)/" copy.sql | docker compose exec -T db psql -U assistant -q -v ON_ERROR_STOP=1 assistant
+docker compose exec -T db psql -U assistant -q -v ON_ERROR_STOP=1 assistant < copy.sql
 ```
 
 5. Start the web.
 
-`sed` is necessary. Without it, the copy stops at `function card_texts does not exist`, because the function that searches the content names another one without saying where it is.
+### If it stops at card_texts does not exist
+The copy is from before the migration `0043.copies-that-come-back`. Its function that searches the content names another one without saying where it is. Make the empty database again, and bring the copy with this change:
+
+```
+sed "s/set_config('search_path', '', false)/set_config('search_path', 'public', false)/" copy.sql | docker compose exec -T db psql -U assistant -q -v ON_ERROR_STOP=1 assistant
+```
 
 ## How to know that it worked
 
