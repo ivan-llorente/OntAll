@@ -2,9 +2,8 @@
 Everything comes from the company's cards and from the address of the text (assistant/texts.py)."""
 import re
 
-from assistant import texts
+from assistant import loading, texts
 from assistant.knowledge import Company
-from assistant.loading import FOLDER, check
 from assistant.texts import CARD, KIND
 
 from .errors import Mistake
@@ -44,7 +43,7 @@ class Texts:
         self.languages, self.cards = documents["languages"], cards
         self.names, self.original = self.languages["languages"], documents["model"]["knowledge_language"]
         self.where, self.flat = texts.places(self.languages), texts.flat(self.languages)
-        about = check.read(FOLDER / "settings.yaml").get(company) or {}
+        about = loading.about(company)
         first = next(iter(cards["department"]))
         self.about = {**about, "maintains": about["maintains"] if about.get("maintains") in cards["department"] else first}
         self.owners = {(kind, id): x["_dep"] for kind in ("concept", *texts.PIECES) for id, x in cards[kind].items()}

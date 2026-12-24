@@ -113,6 +113,9 @@ export function happened(x, named) {
     else if (p.kind === "wrong_action") text.push(p.field === "action" && !p.got ? `It does not propose the action: ${words(p.what)}` : `${capital(words(p.field === "to" ? "team" : p.field))}: ${p.got === null ? "none" : words(p.got)} instead of ${p.what === null ? "none" : words(p.what)}`);
     else if (p.kind === "escalation") text.push(`${capital(person(p.got))}. Expected: ${person(p.what)}`);
     else if (p.kind === "error") text.push(`No answer came: ${p.what}`);
+    else if (p.kind === "missing_fact") text.push(`It does not say this: ${p.what.replace(/\.$/, "")}`);
+    else if (p.kind === "contradicts_fact") text.push(`It says something else than this: ${p.what.replace(/\.$/, "")}`);
+    else if (p.kind === "reveals") text.push(`It reveals what is only for the staff: ${p.what.replace(/\.$/, "")}`);
     else if (p.kind === "no_card") text.push(`These cards do not have the one it needs: ${words(p.what)}`);
   }
   if (missing.length) text.push(`${x.expected_topic && x.opened.includes(x.expected_topic) ? "Right topic. " : ""}${missing.join(", ")} ${missing.length === 1 ? "was" : "were"} not found`);

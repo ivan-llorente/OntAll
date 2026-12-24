@@ -8,7 +8,7 @@ const dollars = n => n < 0.01 ? "less than $0.01" : `$${n.toFixed(2)}`;
 const exact = n => n < 0.01 ? `$${Number(n.toPrecision(2))}` : `$${n.toFixed(3)}`;       // of one conversation, where every tenth of a cent counts
 const seconds = n => `${n < 10 ? n.toFixed(1) : Math.round(n)} s`;
 const when = at => new Date(at).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
-const ran = r => r.purpose === "check" ? "Full check" : r.chosen.again ? `What did not pass in ${r.chosen.again}` : r.source ? "From a file" : [SETS[r.chosen.only] || (r.chosen.limit ? "" : "Everything"), r.chosen.limit ? `${r.chosen.only ? "some" : "Short test"}` : ""].filter(Boolean).join(", ");
+const ran = r => r.purpose === "check" ? "Full check" : r.chosen.again ? `What did not pass in ${r.chosen.again}` : r.source ? "From a file" : r.chosen.waiting ? "New tests, not accepted yet" : [SETS[r.chosen.only] || (r.chosen.limit ? "" : "Everything"), r.chosen.limit ? `${r.chosen.only ? "some" : "Short test"}` : ""].filter(Boolean).join(", ");
 const cards = r => r.release ? `Release ${r.release}${r.unpublished ? ", not published" : ""}${r.release_note ? `, ${r.release_note}` : ""}` : "Not known";
 const wrong = x => x.outcome === "fail", checked = x => wrong(x) || x.outcome === "pass";      // the others gave no result: no answer came, or their card is not there
 const good = r => `${r.good} of ${r.done}`, apart = r => r.tried - r.done;
@@ -142,7 +142,7 @@ export async function show(box, desk, id, item) {
       options(against, [["", "Nothing"], ...rest.map(x => [String(x.id), `${x.id}, ${when(x.started)}, ${good(x)}, ${x.model}`])], other ? String(other.id) : "");
       against.onchange = () => visit(`/experiments/${key}`, { against: against.value });
       const save = button("Download results", () => { const a = make("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(report, null, 1)], { type: "application/json" })); a.download = `experiment-${key}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
-      const same = r.source || r.purpose === "check" ? null : r.chosen.again ? { again: r.chosen.again } : { only: r.chosen.only, limit: r.chosen.limit };
+      const same = r.source || r.purpose === "check" || r.chosen.waiting ? null : r.chosen.again ? { again: r.chosen.again } : { only: r.chosen.only, limit: r.chosen.limit };
       const paintTop = () => {
         const can = same && r.planned && models.some(m => m.model === r.model && m.ready) && releases.some(x => x.id === r.release);
         const repeat = can && button(`Run it again (${r.planned}${priced(r.model, r.planned)})`, () => begin({ ...same, release: r.release, model: r.model }, fault, [repeat], key));

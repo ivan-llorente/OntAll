@@ -230,12 +230,12 @@ def measure(db, company, again=False):
     print(f"To see how the chat answers with these pieces:  python evaluate.py {company} --release {release}")
 
 
-def to_ask(db, company, copy):
-    """A release of the company with all that came out on top of what is published, to ask it the questions. Customers do not get it."""
+def to_ask(db, company, copy, note="What came out of the documents (ingest.py --check)"):
+    """A release of the company with all that came out, and nobody has signed yet, on top of what is published, to ask it the questions. Customers do not get it."""
     documents, cards = drafts._cards(db, drafts.active(db, copy))
-    edits = {(r["kind"], r["card"]): r for r in db.all("select e.* from draft_edit e join draft d on d.id = e.draft where d.company = %s and d.origin = 'ai' and d.state <> 'discarded' order by e.draft", copy)}
+    edits = {(r["kind"], r["card"]): r for r in db.all(f"select e.* from draft_edit e join draft d on d.id = e.draft where d.company = %s and d.origin = 'ai' and d.publish_on is null and d.state in {drafts.ALIVE} order by e.draft", copy)}
     with db.tx() as c:
-        return insert_release(c, company, documents, drafts._with(cards, edits), "What came out of the documents (ingest.py --check)", "draft", drafts.active(db, company))
+        return insert_release(c, company, documents, drafts._with(cards, edits), note, "draft", drafts.active(db, company))
 
 
 def main():

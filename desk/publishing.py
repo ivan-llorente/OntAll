@@ -5,7 +5,7 @@ import zoneinfo
 
 import items
 from assistant import hours, loading, texts
-from assistant.loading import FOLDER, check
+from assistant.loading import about
 
 from . import drafts, expiry, languages, people, risk, signing, stopping
 from .content import text
@@ -16,7 +16,7 @@ PROGRAM = "The program"      # who publishes what was signed for a day
 
 def today(company, now=None):
     """The day that it is for the company, which may not be the one of the server."""
-    name = (check.read(FOLDER / "settings.yaml").get(company) or {}).get("timezone") or "UTC"
+    name = about(company).get("timezone") or "UTC"
     try:
         zone = zoneinfo.ZoneInfo(name)
     except zoneinfo.ZoneInfoNotFoundError:      # a computer without the list of zones

@@ -551,21 +551,32 @@ CALLS = {"source_list": on_published(source_list), "source_form": on_published(s
 def examples(db, folder, company=None):
     """Loads the documents of knowledge-raw/<folder>, described in its sources.yaml, as somebody without a department would: without a weight. Returns how many came in.
     `company`: where they go, if it is not the one of that folder."""
-    folder, company, count = RAW / folder, company or folder, 0
+    folder, company = RAW / folder, company or folder
     if not (folder / "sources.yaml").is_file():
         return 0
     c = _company(db, company)
-    for file, said in check.read(folder / "sources.yaml").items():
-        content = (folder / "documents" / file).read_bytes()
-        read = reading.read(file.rpartition("/")[2], content)
-        details = _details(c, {"markets": "all", "language": "en", "internal": False, **said})
-        _, out, passages = _hidden(c, {}, read)
-        with db.tx() as tx:
-            _alone(tx, company)
-            if _already(db, company, hashlib.sha256(content).hexdigest()):
-                continue
-            id = tx.execute("insert into source (company, department, name, kind, markets, language, internal, by) values (%s, %s, %s, %s, %s, %s, %s, 'load.py') returning id",
-                            (company, details["department"], details["name"], read["kind"], details["markets"], details["language"], details["internal"])).fetchone()["id"]
-            _save(tx, c, id, 1, "load.py", read, content, file.rpartition("/")[2], out, passages, tuple(said.get(k) for k in ("valid_from", "valid_until")), None, details["language"])
-            count += 1
-    return count
+    return sum(from_disk(db, c, file.rpartition("/")[2], (folder / "documents" / file).read_bytes(), {k: v for k, v in said.items() if k != "weight"}, "load.py")[1] == "new" for file, said in check.read(folder / "sources.yaml").items())
+
+
+def from_disk(db, c, file_name, content, said, by):
+    """Saves a document of the disk, described as in sources.yaml: its id, and whether it is new, already there or another version of the one with that name.
+    `weight` only if a person has said it. With customers' data it can only be a signal, and without a weight it waits for one. `kept`: what is not a customer's."""
+    company, read = c.folder, reading.read(file_name, content)
+    details, dates = _details(c, {"markets": "all", "language": "en", "internal": False, **said}), tuple(said.get(k) for k in ("valid_from", "valid_until"))
+    _, out, passages = _hidden(c, {"kept": said.get("kept", [])}, read)
+    weight = said.get("weight") and ("signal" if out else said["weight"])
+    with db.tx() as tx:
+        _alone(tx, company)
+        if already := _already(db, company, hashlib.sha256(content).hexdigest()):
+            return already["id"], "there"
+        old = tx.execute("select id, weight from source where company = %s and name = %s and by = %s and state = 'in_use' order by id desc limit 1", (company, details["name"], by)).fetchone() if by != "load.py" else None
+        if old and (not out or old["weight"] in (None, "signal")):
+            last = tx.execute("select number, replaces from source_version where source = %s order by number desc limit 1", (old["id"],)).fetchone()
+            _save(tx, c, old["id"], last["number"] + 1, by, read, content, file_name, out, passages, dates, last["replaces"], details["language"])
+            _copied(tx, old["id"])
+            tx.execute("update source set revision = revision + 1, updated = now() where id = %s", (old["id"],))
+            return old["id"], "version"
+        id = tx.execute("insert into source (company, department, name, kind, weight, markets, language, internal, by) values (%s, %s, %s, %s, %s, %s, %s, %s, %s) returning id",
+                        (company, details["department"], details["name"], read["kind"], weight, details["markets"], details["language"], details["internal"], by)).fetchone()["id"]
+        _save(tx, c, id, 1, by, read, content, file_name, out, passages, dates, None, details["language"])
+    return id, "new"

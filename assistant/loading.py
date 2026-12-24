@@ -26,8 +26,8 @@ def read(company, name, missing=None):
 
 
 def about(company):
-    """What settings.yaml says of a company."""
-    return check.read(FOLDER / "settings.yaml").get(company) or {}
+    """What settings.yaml says of a company, or the one of its own folder, if it came from documents (bring.py)."""
+    return check.read(FOLDER / "settings.yaml").get(company) or read(company, "settings", missing={}) or {}
 
 
 def teams(company):
@@ -37,7 +37,7 @@ def teams(company):
 
 def maintainer(company):
     """Who looks after the assistant itself: the id of a person, or None. See settings.yaml."""
-    return (check.read(FOLDER / "settings.yaml").get(company) or {}).get("maintainer")
+    return about(company).get("maintainer")
 
 
 def concepts_of(kind, card):
@@ -54,7 +54,7 @@ def seen(model, cards, market, assistant):
     topics, questions = view["topic"], {}
     for a in view["article"].values():
         questions.setdefault(a.get("topic") or a["concepts"][0], []).extend(a["questions"])
-    if not topics:
+    if not cards["topic"]:      # and not where its topics have no articles yet
         topics = {k: {"id": k, "_dep": c["_dep"], "name": c["name"], "covers": "; ".join(questions.get(k, [])) or c["definition"], "concepts": [k]}
                   for k, c in view["concept"].items()}
     for kind, group in {**view, "topic": topics}.items():
@@ -71,7 +71,7 @@ def from_files(company):
     if errors:
         raise ValueError(problems(errors))
     return {"model": check.read(FOLDER / "model.yaml"), "company": read(company, "company"), "languages": read(company, "languages"),
-            "effects": check.read(FOLDER / "settings.yaml")[company]["effects"]}, cards
+            "effects": about(company)["effects"]}, cards
 
 
 def cards_of(db, release):

@@ -111,6 +111,11 @@ def _in_words(conditions, language):
     return [f"Accepts {one(c)}." for c in conditions["must"]] + [f"Refuses {one(c)}." for c in conditions["must_not"]]
 
 
+def _all_in_words(body):
+    """With its facts too, if it was written from documents."""
+    return [*(f"It has to say: {f}" for f in body.get("facts", [])), *(f"It must not reveal: {f}" for f in body.get("never", [])), *_in_words(_both(body), body["language"])]
+
+
 def _any(all_):
     return all_[0] if len(all_) == 1 else f"{', '.join(all_[:-1])} or {all_[-1]}"
 
@@ -285,7 +290,7 @@ def _judged(db, company, kind, key, was, w):
     """A version that waits, as whoever accepts it has to see it: what changes, its examples and the saved replies that it would judge in another way."""
     body = w["body"]
     replies = _changing(db, company, key, was, body) if w["changes"] in ("form", "fact") else {"right": [], "wrong": [], "checked": 0}
-    return {"version": w["version"], "changes": w["changes"], "why": w["why"], "source": w["source"], "at": w["at"].isoformat(), "examples": tried(body, w["examples"]), "says": _in_words(_both(body), body["language"]) if kind == "questions" else [], "replies": replies}
+    return {"version": w["version"], "changes": w["changes"], "why": w["why"], "source": w["source"], "at": w["at"].isoformat(), "examples": tried(body, w["examples"]), "says": _all_in_words(body) if kind == "questions" else [], "replies": replies}
 
 
 def _both(body):
@@ -321,7 +326,7 @@ def get(db, company, who, given):
     past = db.all("select version, state, changes, why, source, by, at, signed_by, signed_at, answer from test_item where company = %s and id = %s order by version desc limit 30", company, key)
     result = {
         "item": key, "kind": kind, "asked": items.asked(body), "market": c.info["markets"].get(about["market"], {}).get("name"), "language": language, "version": row["version"], "state": row["state"], "card": _piece(about),
-        "today": _looks(kind, body), "conditions": _shown(body), "says": _in_words(_both(body), language) if kind == "questions" else [], "own_examples": bool(row["examples"]), "examples": tried(body, examples),
+        "today": _looks(kind, body), "conditions": _shown(body), "says": _all_in_words(body) if kind == "questions" else [], "own_examples": bool(row["examples"]), "examples": tried(body, examples),
         "more": _bad_ones(_both(body), examples, language) if kind == "questions" else [], "may": may, "drafting": drafting.get(who.id), "quality": any(people.somewhere(p, "sign_test") for p in staff),
         "accept": {k: [p.name for p in _signers(staff, about, who.id, drafting, k)] for k in ("form", "fact")},
         "began": began and {"experiment": began["experiment"], "reply": began["reply"], **_began_now(db, company, body, began)}, "experiment": number(given, "experiment") or None, **_around(db, company, who, about, language),
@@ -401,7 +406,7 @@ def try_(db, company, who, given):
     about, staff = _about(db, company, "questions", body, _apart(db, company, row["id"])), people.staff(db, company)
     drafting, began = _drafting(db, company, about), _began(db, company, row["id"], given)
     another = _needs_another(changes, who, drafting)
-    return {"says": _in_words(_both(body), body["language"]), "examples": tried(body, examples), "more": _bad_ones(_both(body), examples, body["language"]), "changes": changes, "same": same,
+    return {"says": _all_in_words(body), "examples": tried(body, examples), "more": _bad_ones(_both(body), examples, body["language"]), "changes": changes, "same": same,
             "stops": _not_enough(body, examples) or ("Nothing has changed." if same and examples == row["examples"] else None), "replies": _changing(db, company, row["id"], row["body"], body),
             "began": began and _began_now(db, company, body, began), "allowed": _knows(who, about) and bool(about["card"]) if changes == "fact" else _writes(who, staff, about),
             "another": another, "who": [p.name for p in _signers(staff, about, who.id, drafting, changes)] if another else []}

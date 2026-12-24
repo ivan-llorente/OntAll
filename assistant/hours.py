@@ -4,7 +4,7 @@ import calendar
 import datetime
 import zoneinfo
 
-from .loading import FOLDER, check
+from .loading import FOLDER, about, check
 
 AHEAD = 60      # days in which a team has to open again
 
@@ -16,7 +16,7 @@ def clock():
 
 def zone(company, market):
     """The time zone of a country, or None. `company`: its folder."""
-    name = ((check.read(FOLDER / "settings.yaml").get(company) or {}).get("time_zones") or {}).get(market)
+    name = (about(company).get("time_zones") or {}).get(market)
     try:
         return zoneinfo.ZoneInfo(name) if name else None
     except zoneinfo.ZoneInfoNotFoundError:      # a computer without the list of zones

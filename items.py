@@ -190,6 +190,12 @@ def current(db, company):
     return [(r["kind"], {**r["body"], "id": r["id"], "version": r["version"], **({"reserved": True} if r["reserved"] else {})}) for r in rows]
 
 
+def waiting(db, company, by=None):
+    """The new questions that wait for somebody to accept them, as `current` gives those that run. `by`: only those of that author."""
+    rows = db.all("select id, version, kind, body from test_item where company = %s and state = 'proposed' and changes = 'new' and (%s::text is null or by = %s) order by position, id", company, by, by)
+    return [(r["kind"], {**r["body"], "id": r["id"], "version": r["version"]}) for r in rows]
+
+
 # ---- What one of them is about
 
 def asked(item):

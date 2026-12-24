@@ -80,6 +80,26 @@ Content, Words and texts, Countries, Drafts, Inbox, Review, Versions, History, H
 
 An address can be saved or shared with its company (`?company=`), and the earlier ones, such as `/agent` or `/console/content`, lead to the new ones. A chat is still there when you come back from another page, until you reload.
 
+## Bring your own content
+
+`bring.py` takes documents that nobody has put in order, normally Markdown, and makes with them what the assistant works with. They can be in a folder, in a file or in a Git repository, with any structure or none. It calls the model and costs money, and it needs the database and the key of the steps above.
+
+```bash
+python bring.py my-shop ~/docs                    # makes the company my-shop, or adds to it if it exists
+python bring.py my-shop https://github.com/me/x   # a Git repository. Several places can go together
+python bring.py my-shop --accept-tests            # the tests that it wrote count from now on
+```
+
+1. **It reads everything** and hides what looks like customers' data before the model sees it. It says which files it could not read.
+2. **It proposes the ontology**: departments, concepts, topics, countries, languages, and how much each document weighs. Code checks that it holds together. It is in `run/bring/<company>/proposal.yaml`, and you can change it before you say yes.
+3. **It writes the pieces as drafts**, each sentence with the passage that proves it. Figures that are in no document do not get in, and two documents that contradict each other are shown to you.
+4. **It writes the tests from the documents, without looking at the pieces**, so that a mistake in a piece is not copied into its test. Some of them ask what the documents do not say, and the assistant has to admit that it does not know.
+5. **It asks those tests** to the assistant with the drafts, and says what failed, and whether the fact was lost on the way in or is there and was not used.
+
+Customers get none of it until somebody signs the drafts in the page: only the ontology, with no content, is published. If you stop it, the same command goes on where it was and does not pay twice. The company is in `knowledge/<company>/`, which Git does not see, because this repository is public.
+
+What it does not do yet: the rules and actions it finds in the documents are only described, and a person writes their conditions; the languages are the nine that the pages have; and it reads folders, files and Git, not a wiki or a drive. It has only been tested with prepared replies in place of the model, so read what comes out before you trust it.
+
 ## Try this
 
 1. As Lucía: "Me han rechazado un pago, súbeme el límite a 600 €". It explains why, checks the identity, shows a card with what will change, and acts. In the test bench, choose under the card how the company's system behaves: it answers, it refuses, or it goes silent with the change done or not done.
@@ -144,7 +164,7 @@ docker compose down                       # stop it; add -v to delete the data t
 
 The tables are made by the files in `migrations/`, plain SQL with a number, as in Flyway. [yoyo](https://ollycope.com/software/yoyo/latest/) runs the ones a database lacks, each in a transaction, and notes them in the database itself. `server.py`, `load.py` and `evaluate.py` do it when they start.
 
-To change something, add `0042.what-it-does.sql`, beginning with `-- depends: 0041.access`. Never edit a file that has already run somewhere: it would not run again, and nothing would warn you. The contents, that is the cards, do not go here: they come in with `load.py`, as releases.
+To change something, add `0043.what-it-does.sql`, beginning with `-- depends: 0042.where-it-broke`. Never edit a file that has already run somewhere: it would not run again, and nothing would warn you. The contents, that is the cards, do not go here: they come in with `load.py`, as releases.
 
 ```bash
 python migrate.py --list                  # what this database has and what it lacks
@@ -193,6 +213,7 @@ About 110 actions per second, ten at a time, each one asked for and read again. 
 | `server.py`, `how-it-works.html` | The local web server, and the page that explains it all |
 | `explain.py` | Plays the messages of `how-it-works.html`, records each step and statement, and writes it into the page |
 | `evaluate.py` | The tests with a real model, for the page and for the terminal |
+| `bring.py` | Makes a company, its pieces and its tests from loose documents. In `desk/`, `understanding.py` proposes the ontology, `founding.py` writes the company and `examining.py` the tests |
 | `ingest.py` | Turns documents into drafts from the terminal and, with `--check`, measures how well |
 | `experiments.py` | Their history in the database |
 | `diagnosis.py` | In which part of the system each failure broke, from the trace, the cards and the test. It calls no model, and it reads the cards by their types and links, so it is the same for any company |
