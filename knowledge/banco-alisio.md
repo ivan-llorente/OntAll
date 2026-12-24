@@ -17,7 +17,7 @@ Current accounts, fees, statements and direct debits. Owner: Head of Everyday Ba
 
 ### Products
 
-- **Brisa.** Free account with no salary required. monthly fee: 0 €; transfers: free; paper statement: 2 € each.
+- **Brisa.** Free account with no salary required. monthly fee: 0 €; transfers: free in euro within the euro area; paper statement: 2 € each.
 - **Vela.** Account for freelancers, with expense categories and reports. monthly fee: 6 €; free with: monthly income of 1,500 € or more; sub accounts: 5.
   - Only in: Spain, Portugal, Italy, Germany, France
   - **Germany:** monthly fee: 8 €; free with: monthly income of 2,000 € or more.
@@ -30,14 +30,16 @@ Current accounts, fees, statements and direct debits. Owner: Head of Everyday Ba
 ### Customer care answers
 
 - [Opening an account] **Who can open an account?** Anyone aged 18 or over who lives in one of the countries where we operate. (Reviewed 2026-12-23)
-- [Opening an account] **What do I need to open an account?** A valid identity document, your phone and a short video selfie. Freelancers also need their tax number to open Vela. (Reviewed 2026-12-23)
+- [Opening an account] **What do I need to open an account?** A valid identity document, your phone and a short video selfie. Freelancers also need their tax number to open Vela. (Reviewed 2026-12-24)
+  - **Ireland:** A valid identity document, your phone and a short video selfie.
 - [Opening an account] **How long does it take to open an account?** About ten minutes in the app. If we have to check a document by hand, up to 1 working day. (Reviewed 2026-12-23)
 - [Opening an account] **Can I open an account without the app?** No. The account is opened in the app because we check your identity there. (Reviewed 2026-12-23)
 - [Opening an account] **Can I open an account for my child?** Not at the moment. Account holders must be 18 or over. (Reviewed 2026-12-23)
 - [Opening an account] **The video selfie does not work** Use good light, take off glasses or a hat and keep the document flat. After three failed attempts a person checks it within 1 working day. (Reviewed 2026-12-23)
 - [Opening an account] **Why was my account application rejected?** Usually because the document has expired, the photo is not readable or the data does not match. The app shows what to correct, and you can try again. (Reviewed 2026-12-23)
 - [Opening an account] **Do I have to pay money in to open the account?** No. The account can stay at zero. (Reviewed 2026-12-23)
-- [Opening an account] **Can I have more than one account?** Yes: one Brisa of your own, one joint Brisa and one Vela. (Reviewed 2026-12-23)
+- [Opening an account] **Can I have more than one account?** Yes: one Brisa of your own, one joint Brisa and one Vela. (Reviewed 2026-12-24)
+  - **Ireland:** Yes: one Brisa of your own and one joint Brisa.
 - [Opening an account] **Can I open an account if I am moving to another country?** You open it with the country where you live now. When you move, tell us and we explain what changes. (Reviewed 2026-12-23)
 - [Brisa or Vela] **What is the difference between Brisa and Vela?** Brisa is free and meant for everyday use. Vela is for freelancers: it adds sub-accounts, expense categories and reports. (Reviewed 2026-12-23)
   - Only in: Spain, Portugal, Italy, Germany, France
@@ -68,7 +70,7 @@ Current accounts, fees, statements and direct debits. Owner: Head of Everyday Ba
   - Only in: Spain, Portugal, Italy, Germany, France
 - [Account fees and prices] **Do I pay the Vela fee in the first month?** No. The month in which you open the account is free. (Reviewed 2026-12-23)
   - Only in: Spain, Portugal, Italy, Germany, France
-- [Account fees and prices] **How much is a paper statement?** 2 € each, in any account. The PDF in the app is free. (Reviewed 2026-12-23)
+- [Account fees and prices] **How much is a paper statement?** 2 € each, in any account. In large print they cost nothing, and the PDF in the app is always free. (Reviewed 2026-12-24)
 - [Account fees and prices] **Where can I see all the prices?** In the app under Help, Prices. It shows those of your country. (Reviewed 2026-12-23)
 - [Account fees and prices] **Will you tell me if prices change?** Yes. We tell you in the app and by email at least two months before. (Reviewed 2026-12-23)
 - [Account fees and prices] **Do I pay if I do not use the account?** Brisa costs nothing even if you do not use it. Vela charges its fee unless your income waives it. (Reviewed 2026-12-23)
@@ -79,7 +81,7 @@ Current accounts, fees, statements and direct debits. Owner: Head of Everyday Ba
   - **Portugal:** With monthly income of 1,000 € or more there is no fee. You can also move to Brisa, which is free.
 - [Balance and available money] **Why is my balance negative?** A shop can charge a payment without asking first, for example on a plane or a motorway toll. Pay money in to bring it back to zero. (Reviewed 2026-12-23)
 - [Balance and available money] **Can I have an overdraft?** No, we do not offer overdrafts. If there is not enough balance, the payment is declined. (Reviewed 2026-12-23)
-- [Balance and available money] **A hotel has blocked money on my card** Hotels and car rentals reserve an amount as a guarantee. The hold disappears when they release it, or after 30 days at the latest. (Reviewed 2026-12-23)
+- [Balance and available money] **A hotel has blocked money on my card** Hotels and car rentals reserve an amount as a guarantee. It can last longer than the 7 days of a shop: it disappears when they release it, or after 30 days at the latest. (Reviewed 2026-12-23)
 - [Balance and available money] **The petrol station charged me more than I put in** It reserved a maximum before you filled up. The difference is released when it sends the real amount, usually within 2 days. (Reviewed 2026-12-23)
 - [Balance and available money] **My balance has not been updated** Close the app and open it again. If a transaction is still missing after one hour, tell us which one. (Reviewed 2026-12-23)
 - [Balance and available money] **What does it mean that a transaction is pending?** The shop has asked for the money but has not collected it yet. It cannot be disputed or returned until it is charged. (Reviewed 2026-12-23)
@@ -102,7 +104,8 @@ Current accounts, fees, statements and direct debits. Owner: Head of Everyday Ba
 - [Account number and salary] **A company does not accept my IBAN** If it is refused because it is from another country of the euro area, tell us which company it is. We give you a letter for them. (Reviewed 2026-12-23)
 - [Account number and salary] **Is it safe to share my IBAN?** Yes, it is needed to pay you. Never share your password or codes. (Reviewed 2026-12-23)
 - [Account number and salary] **Can I receive my salary earlier?** No. It appears as soon as your employer's bank sends it. (Reviewed 2026-12-23)
-- [Account number and salary] **Will my IBAN change?** Not if you change between Brisa and Vela. It does change if you move your contract to another country. (Reviewed 2026-12-23)
+- [Account number and salary] **Will my IBAN change?** Not if you change between Brisa and Vela. It does change if you move your contract to another country. (Reviewed 2026-12-24)
+  - **Ireland:** Only if you move your contract to another country.
 - [Joint accounts and authorised people] **How do I open a joint account?** Start it in the app and invite the other person. They must be a customer or become one. Only Brisa can be joint. (Reviewed 2026-12-23)
 - [Joint accounts and authorised people] **Can each of us use the joint account separately?** Yes. Each holder can pay and transfer without the other. Closing it needs both. (Reviewed 2026-12-23)
 - [Joint accounts and authorised people] **How many people can share an account?** Two holders. (Reviewed 2026-12-23)
@@ -142,10 +145,10 @@ Current accounts, fees, statements and direct debits. Owner: Head of Everyday Ba
 - [Moving to another country] **I am moving to another country** Tell us your new address. If we operate there, you open an account under that country's conditions and we help you move your direct debits. (Reviewed 2026-12-23)
 - [Moving to another country] **I am moving to a country where you do not operate** You can keep Brisa while you have a valid document and address. Some products stop being available. A person tells you which. (Reviewed 2026-12-23)
 - [Moving to another country] **I have changed my tax residence** Update it in the app under Profile, Tax residence, within 30 days. It changes the tax we withhold. (Reviewed 2026-12-23)
-- [Moving to another country] **I live between two countries** Your contract goes with the country where you are a tax resident. (Reviewed 2026-12-23)
+- [Moving to another country] **I live between two countries** Your contract goes with the country where you live most of the year. If you pay taxes in the other one, tell us in the app under Profile, Tax residence. (Reviewed 2026-12-24)
 - [Moving to another country] **Can I use my account on holiday?** Yes, as always. Payments in other currencies may have a cost, depending on your card. (Reviewed 2026-12-23)
 - **When: A shop has reserved an amount it has not collected yet.** Your money is still there, but part of it is reserved by a pending payment.
-- **When: The monthly income that waives the fee was not reached.** This month's income did not reach the amount that waives the Vela fee, so it was charged.
+- **When: The monthly income that waives the fee was not reached.** That month's income did not reach the amount that waives the Vela fee, so it was charged.
   - Only in: Spain, Portugal, Italy, Germany, France
 
 ### Agents only
@@ -208,7 +211,7 @@ Debit and credit cards, limits and payments in shops. Owner: Head of Cards. Peop
   - **Germany:** 50 € a year, charged on the anniversary.
 - [Card prices] **Can I avoid the Faro fee?** No. The yearly fee does not depend on how much you use it. (Reviewed 2026-12-23)
   - Only in: Spain, Portugal, Italy, France, Germany
-- [Card prices] **How much does a new card cost?** The first replacement of the year is free. After that, 5 € each. If the card was faulty or stolen, always free. (Reviewed 2026-12-23)
+- [Card prices] **How much does a new card cost?** The first replacement of the year is free. After that, 5 € each. If the card was faulty, stolen or never arrived, always free. (Reviewed 2026-12-24)
 - [Card prices] **If I cancel Faro, do I get part of the fee back?** Yes, the part for the months left. (Reviewed 2026-12-23)
   - Only in: Spain, Portugal, Italy, France, Germany
 - [Card prices] **Does the virtual card cost anything?** No. (Reviewed 2026-12-23)
@@ -226,7 +229,7 @@ Debit and credit cards, limits and payments in shops. Owner: Head of Cards. Peop
 - [Declined payments] **My online payment was declined** Usually it was not approved in the app in time. Try again and open the notification within 5 minutes. (Reviewed 2026-12-23)
 - [Declined payments] **My card does not work abroad** Check that payments outside your country are on, in the app under Card settings. Insert the card and use the PIN instead of paying contactless. (Reviewed 2026-12-23)
 - [Declined payments] **The shop says my PIN is wrong** You can see it in the app. After three wrong attempts the PIN is blocked, and you unblock it in the app. (Reviewed 2026-12-23)
-- [Declined payments] **A subscription payment failed** Check the balance, the limit and the expiry date. If your card is new, give the new number to the company. (Reviewed 2026-12-23)
+- [Declined payments] **A subscription payment failed** Check the balance, the limit and the expiry date. If you have a new card, give its details to the company. (Reviewed 2026-12-24)
 - [Declined payments] **The payment was declined but the money is missing** It is a hold. It disappears when the shop cancels it, or after 7 days. (Reviewed 2026-12-23)
 - [Declined payments] **My payment failed because the card has expired** Use the new card we sent you. If you do not have it, tell us. (Reviewed 2026-12-23)
 - [Declined payments] **My card does not work at petrol stations** Some pumps ask for a high amount before you fill up. Raise the daily limit or pay at the counter. (Reviewed 2026-12-23)
@@ -245,7 +248,7 @@ Debit and credit cards, limits and payments in shops. Owner: Head of Cards. Peop
 - [PIN and card settings] **How do I change my PIN?** In the app, under PIN. It works from your next payment in a shop with the card inserted. (Reviewed 2026-12-23)
 - [PIN and card settings] **My PIN is blocked** Unblock it in the app under PIN. Your next payment must be with the card inserted. (Reviewed 2026-12-23)
 - [PIN and card settings] **Can I pay with my phone?** Yes. Add the card to your phone's wallet from the app. (Reviewed 2026-12-23)
-- [PIN and card settings] **I have a new phone. What about my cards?** Install the app, verify your identity and add the cards to the wallet again. Those on the old phone stop working. (Reviewed 2026-12-23)
+- [PIN and card settings] **I have a new phone. What about my cards?** Install the app, verify your identity and add the cards to the wallet again. Remove the old phone under Profile, Devices, and its cards stop working. (Reviewed 2026-12-24)
 - [PIN and card settings] **Can I turn off online payments?** Yes, in the app under Card settings. You can turn them on again whenever you want. (Reviewed 2026-12-23)
 - [PIN and card settings] **Can I turn off contactless payments?** Yes, in the app under Card settings. It applies after your next payment with the PIN. (Reviewed 2026-12-23)
 - [PIN and card settings] **Can I block payments to gambling sites?** Yes, in the app under Card settings. Blocking is immediate; removing the block takes 48 hours. (Reviewed 2026-12-23)
@@ -372,13 +375,13 @@ Identity, personal data, complaints and anything without another owner. Owner: H
 - [Complaints and suggestions] **I want to thank somebody who helped me** Tell me their name or when it was and I pass it on. (Reviewed 2026-12-23)
 - [Complaints and suggestions] **Will you compensate me?** A person decides it when they review your complaint. I cannot promise it. (Reviewed 2026-12-23)
 - [Complaints and suggestions] **I do not agree with the answer to my complaint** You can ask us to look at it again if you have something new. If not, you can go to the independent body in your country. (Reviewed 2026-12-23)
-- [Complaints and suggestions] **How long does my complaint take? / Where can I go if I disagree with your answer?** We review your complaint and reply in writing. If you disagree, you can go to an independent body in your country. (Reviewed 2026-12-23)
+- [Complaints and suggestions] **How long does my complaint take? / Where can I go if I disagree with your answer?** We review your complaint and reply in writing. If you disagree, you can go to an independent body in your country. (Reviewed 2026-12-24)
   - **Spain:** We reply within 15 business days for payment services and one month for other matters. If you disagree or we do not reply, you can go to the Banco de España, within one year of complaining to us. ([source](https://clientebancario.bde.es/pcb/es/blog/quiero_reclamar_contra_banco_plazos.html))
-  - **Germany:** If we cannot settle it together, you can go to the private banks' ombudsman. It is free of charge, and the bank accepts its decisions up to 10,000 euros. ([source](https://bankenverband.de/en/ombudsman/complaints-private-banks-how-banking-ombudsmen-can-help-you))
+  - **Germany:** We reply within 15 business days for payment services and one month for other matters. If we cannot settle it together, you can go to the private banks' ombudsman. It is free of charge, and the bank accepts its decisions up to 10,000 euros. ([source](https://bankenverband.de/en/ombudsman/complaints-private-banks-how-banking-ombudsmen-can-help-you))
   - **France:** If our written reply does not satisfy you, or there is none after 2 months (15 days for payment services), you can go to the banking mediator. It is free, and you have one year from your written complaint. ([source](https://www.service-public.gouv.fr/particuliers/vosdroits/F20523?lang=fr))
   - **Italy:** If our reply does not satisfy you, or there is none after 60 days (15 business days for payment services), you can appeal to the Arbitro Bancario Finanziario. It costs 20 euros, returned if you win even in part. ([source](https://www.mimit.gov.it/it/sceglilalternativa/strumenti/arbitro-bancario-finanziario-abf))
   - **Portugal:** We reply within 15 business days. You can file the complaint in the complaints book, on paper or online. ([source](https://observador.pt/2026/05/22/bancos-tem-de-responder-a-todas-as-reclamacoes-no-prazo-de-15-dias-uteis/))
-  - **Ireland:** We may take up to 40 working days and close with a final response letter. If you still disagree, you can go to the Financial Services and Pensions Ombudsman. ([source](https://fspo.ie/make-a-complaint/how-to-make-a-complaint-to-your-provider/financial-services-provider))
+  - **Ireland:** We reply within 15 working days for payment services. For other matters we may take up to 40 working days. We close with a final response letter. If you still disagree, you can go to the Financial Services and Pensions Ombudsman. ([source](https://fspo.ie/make-a-complaint/how-to-make-a-complaint-to-your-provider/financial-services-provider))
 - [Privacy] **I want a copy of the data you have about me** Ask in the app under Profile, Privacy. You get it within one month. (Reviewed 2026-12-23)
 - [Privacy] **Can you delete my data?** When you stop being a customer we delete what we do not have to keep by law. We tell you what we keep and for how long. (Reviewed 2026-12-23)
 - [Privacy] **I do not want to receive advertising** Turn it off in the app under Profile, Privacy. You will still receive notices about your products. (Reviewed 2026-12-23)
@@ -409,7 +412,7 @@ Identity, personal data, complaints and anything without another owner. Owner: H
 - [When somebody dies] **What documents do you need for an inheritance?** The death certificate and the document that says who the heirs are. A person tells you which one it is in your country. (Reviewed 2026-12-23)
 - [When somebody dies] **What happens to the account of somebody who has died?** It is blocked when you tell us. Direct debits for the home can go on while the heirs decide. (Reviewed 2026-12-23)
 - [When somebody dies] **The other holder of my joint account has died** You can keep using your half. A person tells you what is needed for the rest. (Reviewed 2026-12-23)
-- [When somebody dies] **What happens to the loan of somebody who has died?** It becomes part of the inheritance. If there was insurance, the insurer may pay it. (Reviewed 2026-12-23)
+- [When somebody dies] **What happens to the loan of somebody who has died?** It becomes part of the inheritance. Our loan insurance covers losing a job or not being able to work, not death. A person looks at it with the heirs. (Reviewed 2026-12-24)
 - [When somebody dies] **How long does an inheritance take?** 10 working days from when we have all the documents. (Reviewed 2026-12-23)
 - **When: The identity document needs updating.** Your profile is limited until you renew your identity document.
 
@@ -455,7 +458,7 @@ Personal loans, instalments and early repayment. Owner: Head of Lending. People 
 
 ### Services
 
-- **Loan review.** A person reviews the application. Channels: app, phone. Answer in 2 working days.
+- **Loan review.** A person reviews the application. Channels: app, phone, chat. Answer in 2 working days.
 
 ### Customer care answers
 
@@ -470,7 +473,7 @@ Personal loans, instalments and early repayment. Owner: Head of Lending. People 
 - [The Marea loan] **Are there other costs besides interest?** No opening fee and no early repayment fee. (Reviewed 2026-12-23)
 - [The Marea loan] **Can my loan's interest change?** No. It is fixed until the end. (Reviewed 2026-12-23)
 - [The Marea loan] **What can I use the loan for?** For whatever you need, except investing, gambling or buying a home. (Reviewed 2026-12-23)
-- [The Marea loan] **Do you offer mortgages?** No. We only have personal loans. (Reviewed 2026-12-23)
+- [The Marea loan] **Do you offer mortgages?** No. We do not lend money to buy a home. (Reviewed 2026-12-24)
 - [The Marea loan] **Can I buy a car with the loan?** Yes, with Marea. The car is not used as a guarantee. (Reviewed 2026-12-23)
 - [The Marea loan] **Do you have loans for students?** Not a special one. You can apply for Marea if you have regular income. (Reviewed 2026-12-23)
 - [The Marea loan] **How much would I pay each month?** The app calculates it with the amount and the term you choose. It is an estimate until your application is reviewed. (Reviewed 2026-12-23)
@@ -621,7 +624,7 @@ Transfers, payments between people and money sent abroad. Owner: Head of Payment
 - [Transfers that go wrong] **Does tracing a transfer cost anything?** No, in the euro area. Outside it, the other banks may charge a fee, and we tell you first. (Reviewed 2026-12-23)
 - [Transfers that go wrong] **My transfer has been under review for hours** We check some transfers before they leave. It can take up to 1 working day. You do not need to send it again. (Reviewed 2026-12-23)
 - [Transfers that go wrong] **I paid a seller who has disappeared** Tell us now and keep the messages and the advert. We ask the other bank to stop the money, and we explain how to report it. (Reviewed 2026-12-23)
-- [Transfers that go wrong] **My transfer has not arrived** An instant transfer takes seconds and a standard one, one working day. After that we open a trace. (Reviewed 2026-11-28)
+- [Transfers that go wrong] **My transfer has not arrived** An instant transfer takes seconds and a standard one, one working day. If two working days have passed, we open a trace. (Reviewed 2026-12-24)
 - [Transfers that go wrong] **Can I cancel a transfer I already sent?** If it is scheduled, yes. If it is completed, only the person who received it can send it back. (Reviewed 2026-11-28)
 - [Receiving money] **What details do I give to be paid?** Your name and IBAN. For payments from outside the euro area, also the bank code shown in the app next to your IBAN. (Reviewed 2026-12-23)
 - [Receiving money] **Do I pay to receive money?** Not in euro. For other currencies we convert it at the rate of the day, and 0.5 % is taken off. (Reviewed 2026-12-23)
@@ -652,7 +655,7 @@ Transfers, payments between people and money sent abroad. Owner: Head of Payment
   - Only in: Spain, Germany, France, Italy, Portugal
 - [Paying with a phone number] **How do I change the account linked to my phone number?** In the app under Payments, open the service and choose another account. (Reviewed 2026-12-23)
   - Only in: Spain, Germany, France, Italy, Portugal
-- [Paying with a phone number] **Can I pay a phone number from another country?** Do not count on it: each country has its own service. Use an instant transfer with the IBAN. (Reviewed 2026-12-23)
+- [Paying with a phone number] **Can I pay a phone number from another country?** Do not count on it: not all countries use the same service. Use an instant transfer with the IBAN. (Reviewed 2026-12-24)
 - [Paying with a phone number] **Can I ask somebody for money with their phone number?** Yes, in the app under Payments, Request. The other person decides whether to pay. (Reviewed 2026-12-23)
   - Only in: Spain, Germany, France, Italy, Portugal
 - [Paying with a phone number] **Can I pay shops with my phone number?** In online shops that show your country's service as a way to pay. (Reviewed 2026-12-23)
@@ -668,7 +671,8 @@ Transfers, payments between people and money sent abroad. Owner: Head of Payment
 - [Bills and taxes] **Can I pay a bill by scanning its code?** Yes, if the code holds an IBAN and an amount. In the app, choose Transfers, Scan. (Reviewed 2026-12-23)
 - [Bills and taxes] **Will my bill arrive on time if I pay today?** A standard transfer before 17:00 arrives the next working day. If it is urgent, use an instant one. (Reviewed 2026-12-23)
 - [Bills and taxes] **How do I pay a school or a club every month?** Give them your IBAN for a direct debit, or set up a standing order. (Reviewed 2026-12-23)
-- [Bills and taxes] **Can I split a bill with friends?** In the app, open the payment and choose Split. Each person gets a request. (Reviewed 2026-12-23)
+- [Bills and taxes] **Can I split a bill with friends?** In the app, open the payment and choose Split. Each person gets a request. (Reviewed 2026-12-24)
+  - **Ireland:** Not from the app: requests are not available in Ireland yet. Ask each person to send you a transfer.
 - [Bills and taxes] **Can you issue a bank guarantee for my rent?** No, we do not issue bank guarantees. (Reviewed 2026-12-23)
 - [Bills and taxes] **Can I pay in or write a cheque?** No, we do not work with cheques. Ask to be paid by transfer. (Reviewed 2026-12-23)
 - **When: The receiving bank did not find the account.** The receiving bank returned it because the account does not exist or is closed.
@@ -740,7 +744,7 @@ Fixed-term deposits and savings pots. Owner: Head of Savings. People available: 
 - [Cancelling a deposit early] **I have just opened a deposit and changed my mind** You have 14 days to withdraw. You get your money back, without interest. (Reviewed 2026-12-23)
 - [Cancelling a deposit early] **There are only a few days left until my deposit ends** It is usually better to wait: if you cancel, you lose the interest of the whole year. (Reviewed 2026-12-23)
 - [Cancelling a deposit early] **Can I cancel the deposit outside working hours?** We register your request here at any time. A person cancels it on the next working day, from 9:00 to 18:00. (Reviewed 2026-12-23)
-- [The Gota pot] **What is Gota?** A pot that saves the change: we round up each card payment and put the difference aside. (Reviewed 2026-12-23)
+- [The Gota pot] **What is Gota?** A pot that saves the change: we round up each payment with your Costa card and put the difference aside. (Reviewed 2026-12-24)
 - [The Gota pot] **How much interest does Gota pay?** 1.1 % a year on what is in the pot. (Reviewed 2026-12-23)
 - [The Gota pot] **When does Gota pay the interest?** On the 1st of each month, inside the pot. (Reviewed 2026-12-23)
 - [The Gota pot] **How do I open a Gota pot?** In the app under Savings, New pot. Give it a name and, if you want, a goal. (Reviewed 2026-12-23)
@@ -854,7 +858,7 @@ Fraud alerts, unrecognised charges and scams. Owner: Head of Security. People av
 - [Signing in] **How do I change my password?** In the app under Profile, Security. (Reviewed 2026-12-23)
 - [Signing in] **I cannot sign in, it says my access is locked** It locks after five wrong attempts. Choose I cannot sign in and verify your identity. (Reviewed 2026-12-23)
 - [Signing in] **Can I sign in with my fingerprint or face?** Yes. Turn it on in the app under Profile, Security. (Reviewed 2026-12-23)
-- [Signing in] **I have changed my phone** Install the app and sign in. We verify your identity again, and the old phone stops having access. (Reviewed 2026-12-23)
+- [Signing in] **I have changed my phone** Install the app and sign in. We verify your identity again. Then remove the old phone under Profile, Devices, so that it stops having access. (Reviewed 2026-12-24)
 - [Signing in] **I have lost my phone** Sign in from another device and remove the lost one under Profile, Devices. If you cannot, talk to the fraud line. (Reviewed 2026-12-23)
 - [Signing in] **On how many devices can I use the app?** On three at the same time. (Reviewed 2026-12-23)
 - [Signing in] **There is a device I do not recognise in my profile** Remove it, change your password and talk to the fraud line. (Reviewed 2026-12-23)

@@ -11,6 +11,14 @@ customer:
   aoife:  {owner: aoife,  name: Aoife,  market: IE, state: active, fraud_alert: false}
 account:
   a-lucia: {owner: lucia, balance: 1240, held: 60, state: open}
+  a-bruno: {owner: bruno, balance: 2310, held: 0, state: open}
+  a-ane: {owner: ane, balance: 415, held: 0, state: open}
+  a-jonas: {owner: jonas, balance: 1890, held: 0, state: open}
+  a-greta: {owner: greta, balance: 2640, held: 0, state: open}
+  a-camille: {owner: camille, balance: 320, held: 0, state: open}
+  a-paolo: {owner: paolo, balance: 1475, held: 0, state: open}
+  a-ines: {owner: ines, balance: 980, held: 0, state: open}
+  a-aoife: {owner: aoife, balance: 760, held: 0, state: open}
 card:
   c-lucia: {owner: lucia, name: Costa ···4821, daily_limit: 500, maximum_limit: 1500, spent_today: 0, state: active}
   c-bruno: {owner: bruno, name: Faro ···7350, daily_limit: 1000, maximum_limit: 3000, spent_today: 0, state: active}
@@ -21,15 +29,15 @@ card-payment:
 transfer:
   t-ines: {owner: ines, amount: 150, recipient: Rui, kind: standard, state: scheduled}
 loan:
-  l-lucia: {owner: lucia, missed_instalments: 0, deferrals_this_year: 1, state: up to date}
-  l-camille: {owner: camille, missed_instalments: 0, deferrals_this_year: 0, state: up to date}
-  l-greta: {owner: greta, missed_instalments: 0, deferrals_this_year: 0, state: up to date}
+  l-lucia: {owner: lucia, outstanding: 4200, instalment: 185, charge_day: 5, missed_instalments: 0, deferrals_this_year: 1, state: up to date}
+  l-camille: {owner: camille, outstanding: 6100, instalment: 210, charge_day: 3, missed_instalments: 0, deferrals_this_year: 0, state: up to date}
+  l-greta: {owner: greta, outstanding: 3500, instalment: 160, charge_day: 1, missed_instalments: 0, deferrals_this_year: 0, state: up to date}
 direct-debit:
   d-ines: {owner: ines, issuer: Ginásio Norte, amount: 39, days_since_charge: 12, state: charged}
 deposit:
-  p-greta: {owner: greta, amount: 5000, interest: 2.6, auto_renewal: true, state: open}
-  p-ane: {owner: ane, amount: 2000, interest: 2.4, auto_renewal: true, state: open}
-  p-jonas: {owner: jonas, amount: 3000, interest: 2.4, auto_renewal: true, state: open}
+  p-greta: {owner: greta, amount: 5000, interest: 2.6, maturity: "2027-10-04", auto_renewal: true, state: open}
+  p-ane: {owner: ane, amount: 2000, interest: 2.4, maturity: "2027-09-15", auto_renewal: true, state: open}
+  p-jonas: {owner: jonas, amount: 3000, interest: 2.4, maturity: "2027-11-02", auto_renewal: true, state: open}
 agent:
   es-savings: {department: savings, market: ES, goodwill_limit: 20}
   de-savings: {department: savings, market: DE, goodwill_limit: 20}

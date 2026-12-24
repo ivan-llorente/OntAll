@@ -147,6 +147,7 @@ def test_the_deadline_is_counted_as_the_country_says(page, signed, market, custo
 
 
 def test_a_deadline_that_is_signed_later_counts_from_the_day_of_the_complaint(page, ask, signed, now):      # noqa: F811
+    signed(signed=None)
     number = complain(page)
     (seen,) = queue(ask)["complaints"]
     assert seen["due"]["says"] == "Deadline not known. Ask Risk" and seen["due"]["unknown"]

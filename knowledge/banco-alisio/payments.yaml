@@ -10,7 +10,7 @@ reasons:
   - {id: returned-by-destination, concept: transfer, means: "The receiving bank did not find the account", say: "The receiving bank returned it because the account does not exist or is closed.", actions: []}
   - {id: under-review, concept: transfer, means: "Security is checking the transfer", say: "We are checking the transfer. You do not need to send it again.", internal: "Do not say which signal triggered the check.", actions: []}
 articles:
-  - {id: has-not-arrived, topic: transfer-problems, questions: ["My transfer has not arrived"], answer: "An instant transfer takes seconds and a standard one, one working day. After that we open a trace.", concepts: [transfer], reviewed: 2026-11-28}
+  - {id: has-not-arrived, topic: transfer-problems, questions: ["My transfer has not arrived"], answer: "An instant transfer takes seconds and a standard one, one working day. If two working days have passed, we open a trace.", concepts: [transfer], reviewed: 2026-12-24}
   - {id: undo-a-transfer, topic: transfer-problems, questions: ["Can I cancel a transfer I already sent?"], answer: "If it is scheduled, yes. If it is completed, only the person who received it can send it back.", concepts: [transfer], reviewed: 2026-11-28}
   - id: pay-with-phone-number
     topic: phone-payments

@@ -3,13 +3,13 @@ concepts:
   - {id: account, name: Account, definition: "Where the customer keeps and moves everyday money", data: [owner, balance, held], states: [open, blocked, closed], relations: [{verb: belongs to, to: customer}, {verb: pays, to: direct-debit}]}
   - {id: direct-debit, name: Direct debit, definition: "Recurring charge a company collects from the account", data: [owner, issuer, amount, days_since_charge], states: [pending, charged, returned], relations: [{verb: is charged to, to: account}]}
 products:
-  - {id: brisa, name: Brisa, description: "Free account with no salary required", concept: account, terms: {monthly_fee: "0 €", transfers: "free", paper_statement: "2 € each"}}
+  - {id: brisa, name: Brisa, description: "Free account with no salary required", concept: account, terms: {monthly_fee: "0 €", transfers: "free in euro within the euro area", paper_statement: "2 € each"}}
   - {id: vela, name: Vela, description: "Account for freelancers, with expense categories and reports", concept: account, terms: {monthly_fee: "6 €", free_with: "monthly income of 1,500 € or more", sub_accounts: 5}, markets: [ES, PT, IT, DE, FR], by_market: {DE: {terms: {monthly_fee: "8 €", free_with: "monthly income of 2,000 € or more"}}, PT: {terms: {free_with: "monthly income of 1,000 € or more"}}}}
 services:
   - {id: account-switch, name: Account switch, description: "We bring direct debits and standing orders from another bank", channels: [app, chat], hours: "Completed in 10 working days"}
 reasons:
   - {id: money-on-hold, concept: account, means: "A shop has reserved an amount it has not collected yet", say: "Your money is still there, but part of it is reserved by a pending payment.", actions: []}
-  - {id: vela-fee, concept: account, means: "The monthly income that waives the fee was not reached", say: "This month's income did not reach the amount that waives the Vela fee, so it was charged.", actions: [], markets: [ES, PT, IT, DE, FR]}
+  - {id: vela-fee, concept: account, means: "The monthly income that waives the fee was not reached", say: "That month's income did not reach the amount that waives the Vela fee, so it was charged.", actions: [], markets: [ES, PT, IT, DE, FR]}
 articles:
   - {id: less-available-than-balance, topic: balance-and-holds, questions: ["Why is my available money lower than my balance?"], answer: "The available amount leaves out money on hold. It is released when the shop collects it, or after 7 days.", concepts: [account], reviewed: 2026-12-01}
   - {id: avoid-vela-fee, topic: account-fees, questions: ["How do I avoid the Vela fee?"], answer: "With monthly income of 1,500 € or more there is no fee. You can also move to Brisa, which is free.", concepts: [account], reviewed: 2026-11-20, markets: [ES, PT, IT, DE, FR], by_market: {DE: {answer: "With monthly income of 2,000 € or more there is no fee. You can also move to Brisa, which is free."}, PT: {answer: "With monthly income of 1,000 € or more there is no fee. You can also move to Brisa, which is free."}}}

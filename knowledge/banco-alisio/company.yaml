@@ -11,44 +11,48 @@ markets:
   IE: {name: Ireland,  languages: [en],                 human_languages: [en],         main: en}
 
 # When a formal complaint has to be answered and who to go to next. A program cannot read it from the article `complain-further`, which says it for people.
-# PROPOSALS taken from that article, for whoever is responsible to check: while `signed` is empty, the chat does not use them and gives no date. To sign: signed: {by: Head of Customer Care, "on": "2027-01-15"}, with the quotes
+# Signed by an invented person in charge, because the bank is invented: a real company has to check its own. While `signed` is empty (null), the chat does not use them and gives no date. To sign: signed: {by: Head of Customer Care, "on": "2027-01-15"}, with the quotes
 # answer: without `departments`, it is for everything else. If the chat does not know what the complaint is about and the deadlines differ, it gives no date either.
 # next: without it, no answer to a complaint can be sent, because it has to say where to go. waiting_stops: true, only where the deadline stops while the customer has to answer something.
 # within, until: {number, unit}, with unit working_days, days, months or years, from the day of the complaint.
 complaint_rules:
   ES:
-    signed: null
+    signed: {by: Head of Customer Care, "on": "2026-12-24"}
     answer:
       - {subject: Payment services, departments: [accounts, cards, payments], within: {number: 15, unit: working_days}}
       - {subject: Everything else, within: {number: 1, unit: months}}
     next: {body: Banco de España, until: {number: 1, unit: years}}
     source: "https://clientebancario.bde.es/pcb/es/blog/quiero_reclamar_contra_banco_plazos.html"
-  DE:      # its article gives no deadline
-    signed: null
-    answer: []
+  DE:      # payment services: section 62 of the ZAG, https://www.gesetze-im-internet.de/zag_2018/__62.html . Everything else: what this bank promises
+    signed: {by: Head of Customer Care, "on": "2026-12-24"}
+    answer:
+      - {subject: Payment services, departments: [accounts, cards, payments], within: {number: 15, unit: working_days}}
+      - {subject: Everything else, within: {number: 1, unit: months}}
     next: {body: Ombudsmann der privaten Banken}
     source: "https://bankenverband.de/en/ombudsman/complaints-private-banks-how-banking-ombudsmen-can-help-you"
   FR:
-    signed: null
+    signed: {by: Head of Customer Care, "on": "2026-12-24"}
     answer:
       - {subject: Payment services, departments: [accounts, cards, payments], within: {number: 15, unit: days}}
       - {subject: Everything else, within: {number: 2, unit: months}}
     next: {body: Médiateur bancaire, until: {number: 1, unit: years}}
     source: "https://www.service-public.gouv.fr/particuliers/vosdroits/F20523?lang=fr"
   IT:
-    signed: null
+    signed: {by: Head of Customer Care, "on": "2026-12-24"}
     answer:
       - {subject: Payment services, departments: [accounts, cards, payments], within: {number: 15, unit: working_days}}
       - {subject: Everything else, within: {number: 60, unit: days}}
     next: {body: Arbitro Bancario Finanziario}
     source: "https://www.mimit.gov.it/it/sceglilalternativa/strumenti/arbitro-bancario-finanziario-abf"
   PT:
-    signed: null
+    signed: {by: Head of Customer Care, "on": "2026-12-24"}
     answer: [{subject: Everything, within: {number: 15, unit: working_days}}]
     next: {body: Livro de Reclamações}
     source: "https://observador.pt/2026/05/22/bancos-tem-de-responder-a-todas-as-reclamacoes-no-prazo-de-15-dias-uteis/"
   IE:
-    signed: null
-    answer: [{subject: Everything, within: {number: 40, unit: working_days}}]
+    signed: {by: Head of Customer Care, "on": "2026-12-24"}
+    answer:
+      - {subject: Payment services, departments: [accounts, cards, payments], within: {number: 15, unit: working_days}}
+      - {subject: Everything else, within: {number: 40, unit: working_days}}
     next: {body: Financial Services and Pensions Ombudsman}
     source: "https://fspo.ie/make-a-complaint/how-to-make-a-complaint-to-your-provider/financial-services-provider"

@@ -23,20 +23,19 @@ articles:
     questions: ["How long does my complaint take?", "Where can I go if I disagree with your answer?"]
     answer: "We review your complaint and reply in writing. If you disagree, you can go to an independent body in your country."
     concepts: [complaint]
-    reviewed: 2026-12-23
+    reviewed: 2026-12-24
     needs_market_answer: true
     by_market:
       ES: {answer: "We reply within 15 business days for payment services and one month for other matters. If you disagree or we do not reply, you can go to the Banco de España, within one year of complaining to us.", source: "https://clientebancario.bde.es/pcb/es/blog/quiero_reclamar_contra_banco_plazos.html"}
-      DE: {answer: "If we cannot settle it together, you can go to the private banks' ombudsman. It is free of charge, and the bank accepts its decisions up to 10,000 euros.", source: "https://bankenverband.de/en/ombudsman/complaints-private-banks-how-banking-ombudsmen-can-help-you"}
+      DE: {answer: "We reply within 15 business days for payment services and one month for other matters. If we cannot settle it together, you can go to the private banks' ombudsman. It is free of charge, and the bank accepts its decisions up to 10,000 euros.", source: "https://bankenverband.de/en/ombudsman/complaints-private-banks-how-banking-ombudsmen-can-help-you"}
       FR: {answer: "If our written reply does not satisfy you, or there is none after 2 months (15 days for payment services), you can go to the banking mediator. It is free, and you have one year from your written complaint.", source: "https://www.service-public.gouv.fr/particuliers/vosdroits/F20523?lang=fr"}
       IT: {answer: "If our reply does not satisfy you, or there is none after 60 days (15 business days for payment services), you can appeal to the Arbitro Bancario Finanziario. It costs 20 euros, returned if you win even in part.", source: "https://www.mimit.gov.it/it/sceglilalternativa/strumenti/arbitro-bancario-finanziario-abf"}
       PT: {answer: "We reply within 15 business days. You can file the complaint in the complaints book, on paper or online.", source: "https://observador.pt/2026/05/22/bancos-tem-de-responder-a-todas-as-reclamacoes-no-prazo-de-15-dias-uteis/"}
-      IE: {answer: "We may take up to 40 working days and close with a final response letter. If you still disagree, you can go to the Financial Services and Pensions Ombudsman.", source: "https://fspo.ie/make-a-complaint/how-to-make-a-complaint-to-your-provider/financial-services-provider"}
+      IE: {answer: "We reply within 15 working days for payment services. For other matters we may take up to 40 working days. We close with a final response letter. If you still disagree, you can go to the Financial Services and Pensions Ombudsman.", source: "https://fspo.ie/make-a-complaint/how-to-make-a-complaint-to-your-provider/financial-services-provider"}
 procedures:
   - {id: upset-customer, when: "The customer has contacted several times about the same thing", steps: ["Read the handover and do not ask again what they already told", "Sum up the problem and ask them to confirm it", "Solve it or give a specific date", "Consider a goodwill credit"], may_offer: [goodwill-credit, open-complaint], never_promise: "An amount before checking your own limit"}
 policies:
   - {id: active-customer, rule: "Only an active customer can change their data or take out a product", checks: [[customer.state, "=", active]], if_fails: "Your profile is limited. We need to update your documents first."}
-  # 100 € is a value to be confirmed by whoever is responsible
   - {id: goodwill-within-limit, only: agent, rule: "Each agent credits up to their own limit", checks: [[parameter.amount, "<=", agent.goodwill_limit]], if_fails: "That amount needs a supervisor's approval.", exception: {by: supervisor, up_to: [[parameter.amount, "<=", 100]]}}
 actions:
   - {id: open-complaint, name: Open a complaint, target: customer, parameters: {subject: text}, conditions: [], policies: [], level: reversible, effect: "A complaint is created with a tracking number", shows: {thing: [name], new: $subject, change: subject}}

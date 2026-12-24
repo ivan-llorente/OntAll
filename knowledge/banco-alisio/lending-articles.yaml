@@ -17,7 +17,7 @@ articles:
   - {id: marea-fees, topic: loan-basics, questions: ["Are there other costs besides interest?"], answer: "No opening fee and no early repayment fee.", concepts: [loan], reviewed: 2026-12-23}
   - {id: marea-fixed, topic: loan-basics, questions: ["Can my loan's interest change?"], answer: "No. It is fixed until the end.", concepts: [loan], reviewed: 2026-12-23}
   - {id: marea-purpose, topic: loan-basics, questions: ["What can I use the loan for?"], answer: "For whatever you need, except investing, gambling or buying a home.", concepts: [loan], reviewed: 2026-12-23}
-  - {id: marea-home, topic: loan-basics, questions: ["Do you offer mortgages?"], answer: "No. We only have personal loans.", concepts: [loan], reviewed: 2026-12-23}
+  - {id: marea-home, topic: loan-basics, questions: ["Do you offer mortgages?"], answer: "No. We do not lend money to buy a home.", concepts: [loan], reviewed: 2026-12-24}
   - {id: marea-car, topic: loan-basics, questions: ["Can I buy a car with the loan?"], answer: "Yes, with Marea. The car is not used as a guarantee.", concepts: [loan], reviewed: 2026-12-23}
   - {id: marea-studies, topic: loan-basics, questions: ["Do you have loans for students?"], answer: "Not a special one. You can apply for Marea if you have regular income.", concepts: [loan], reviewed: 2026-12-23}
   - {id: marea-simulate, topic: loan-basics, questions: ["How much would I pay each month?"], answer: "The app calculates it with the amount and the term you choose. It is an estimate until your application is reviewed.", concepts: [loan], reviewed: 2026-12-23}

@@ -1,6 +1,7 @@
 """What the customer sees before a person has their request, in which language they go on, and formal complaints. No key."""
 import concurrent.futures
 import copy
+import datetime
 import json
 import uuid
 
@@ -170,7 +171,7 @@ def test_the_complaint_is_what_the_customer_saw_letter_for_letter(page):
     r = page.do("complain", text=TEXT)
     row = page.app.db.one("select * from complaint where conversation = %s", page.id)
     assert row["text"] == TEXT == r["text"] and r["number"] == row["number"] == f"Q-{row['id']}" and row["id"] > 1000
-    assert (row["customer"], row["market"], row["language"], row["state"], row["due"], row["about"]["department"], row["about"]["reader"]) == ("lucia", "ES", "es", "received", None, "savings", True)
+    assert (row["customer"], row["market"], row["language"], row["state"], row["due"], row["about"]["department"], row["about"]["reader"]) == ("lucia", "ES", "es", "received", datetime.date(2027, 1, 16), "savings", True)
     (case,) = page.cases()
     assert case["reason"] == "complaint" and case["department"] == "customer-care" and case["original_words"] == TEXT and case["complaint"]["number"] == r["number"]
     shape = page.company.model["handover"]
@@ -193,29 +194,42 @@ def test_a_complaint_does_not_take_the_place_of_a_person(page):
     assert not r["already"] and page.press_send(r)["number"] and {c["reason"] for c in page.cases()} == {"complaint", "customer_asks"}
 
 
-def signed(company, market, **more):
+def signed(company, market, by=SIGNED, **more):
+    """With the rules of a country signed by somebody, or by nobody with `by=None`."""
     company = copy.copy(company)
     company.info = {**company.info, "complaint_rules": copy.deepcopy(company.info["complaint_rules"])}
-    company.info["complaint_rules"][market].update(signed=SIGNED, **more)
+    company.info["complaint_rules"][market].update(signed=by, **more)
     return company
 
 
 def test_nothing_is_promised_until_somebody_signs_it(companies, now):
     bank, moment = companies[BANK], hours.clock()
     for market in bank.info["markets"]:
-        assert complaints.terms(bank, market, "cards", moment) == {"due": None, "next": None, "until": None}
+        assert complaints.terms(signed(bank, market, by=None), market, "cards", moment) == {"due": None, "next": None, "until": None}
     spain = signed(bank, "ES")
     due = lambda department: complaints.shown(complaints.terms(spain, "ES", department, moment))      # noqa: E731
     assert due("cards") == {"due": "2027-01-11", "next": "Banco de España", "until": "2027-12-16"} and due("savings")["due"] == "2027-01-16"
     assert due(None)["due"] is None          # what it is about is not known, and it makes a difference
 
 
-def test_germany_has_no_deadline(page, companies):
+def test_a_country_without_a_deadline_promises_none(companies):
+    terms = complaints.terms(signed(companies[BANK], "DE", answer=[]), "DE", "cards", hours.clock())
+    assert terms == {"due": None, "next": "Ombudsmann der privaten Banken", "until": None}      # even when it is signed
+
+
+def test_every_country_of_the_bank_has_a_deadline_and_somewhere_to_go(companies):
+    bank = companies[BANK]
+    for market in bank.info["markets"]:
+        for department in ("cards", "savings"):
+            terms = complaints.terms(bank, market, department, hours.clock())
+            assert terms["due"] and terms["next"], (market, department)
+
+
+def test_in_germany_it_depends_on_what_it_is_about(page, companies):
+    due = lambda department: complaints.shown(complaints.terms(companies[BANK], "DE", department, hours.clock()))["due"]      # noqa: E731
+    assert due("cards") == "2027-01-08" and due("savings") == "2027-01-16"
     page.start("greta")
-    r = page.do("complaint", language="de")
-    assert r["due"] is None and page.do("complain", text="So nicht", language="de")["due"] is None
-    terms = complaints.terms(signed(companies[BANK], "DE"), "DE", "cards", hours.clock())
-    assert terms == {"due": None, "next": "Ombudsmann der privaten Banken", "until": None}      # nor when it is signed: its article has none
+    assert page.do("complain", text="So nicht", language="de")["due"] is None      # the chat does not know what it is about
 
 
 def test_without_a_reader_it_is_marked(page):

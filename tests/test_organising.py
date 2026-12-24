@@ -174,7 +174,7 @@ def test_splitting_divides_every_country_and_leaves_a_gap_where_there_is_nothing
     assert made["card"] == "complain-further" and a["questions"] == ["How long does my complaint take?"] and b["questions"] == ["Where can I go if I disagree with your answer?"]
     assert a["by_market"]["ES"]["answer"] == "We reply within 15 business days for payment services and one month for other matters."
     assert b["by_market"]["ES"]["answer"].startswith("If you disagree") and "Financial Services" in b["by_market"]["IE"]["answer"]
-    assert a["by_market"]["DE"]["answer"] == "[Missing: deadline to reply]" and "source" not in a["by_market"]["DE"], "What proved the other half proves nothing here"
+    assert a["by_market"]["FR"]["answer"] == "[Missing: deadline to reply]" and "source" not in a["by_market"]["FR"], "What proved the other half proves nothing here"
     assert set(a["by_market"]) == set(b["by_market"]) == set(was["by_market"]) == set(MARKETS)
     assert b["topic"] == a["topic"] and b["concepts"] == a["concepts"]
     for m in MARKETS:
@@ -185,7 +185,7 @@ def test_splitting_divides_every_country_and_leaves_a_gap_where_there_is_nothing
 
 def test_the_gap_is_said_before_saving(draft):
     seen = draft.open(WHERE, "alba").ask("organise_try", **divided())
-    assert "Germany, in the first one: [Missing: deadline to reply]" in [n["text"] for n in seen["notices"]]
+    assert "France, in the first one: [Missing: deadline to reply]" in [n["text"] for n in seen["notices"]]
     assert [(p["id"], p["state"]) for p in seen["pieces"]][0] == ("complain-further", "changed") and seen["pieces"][1]["state"] == "new"
 
 

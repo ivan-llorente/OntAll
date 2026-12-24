@@ -39,7 +39,7 @@ articles:
   - {id: cancel-days-left, topic: ancla-cancel, questions: ["There are only a few days left until my deposit ends"], answer: "It is usually better to wait: if you cancel, you lose the interest of the whole year.", concepts: [deposit], reviewed: 2026-12-23}
   - {id: cancel-emergency, topic: ancla-cancel, questions: ["Can I cancel the deposit outside working hours?"], answer: "We register your request here at any time. A person cancels it on the next working day, from 9:00 to 18:00.", concepts: [deposit], reviewed: 2026-12-23}
   # gota-basics
-  - {id: gota-what, topic: gota-basics, questions: ["What is Gota?"], answer: "A pot that saves the change: we round up each card payment and put the difference aside.", concepts: [savings-pot, account], reviewed: 2026-12-23}
+  - {id: gota-what, topic: gota-basics, questions: ["What is Gota?"], answer: "A pot that saves the change: we round up each payment with your Costa card and put the difference aside.", concepts: [savings-pot, account], reviewed: 2026-12-24}
   - {id: gota-rate, topic: gota-basics, questions: ["How much interest does Gota pay?"], answer: "1.1 % a year on what is in the pot.", concepts: [savings-pot, account], reviewed: 2026-12-23}
   - {id: gota-interest-when, topic: gota-basics, questions: ["When does Gota pay the interest?"], answer: "On the 1st of each month, inside the pot.", concepts: [savings-pot, account], reviewed: 2026-12-23}
   - {id: gota-open, topic: gota-basics, questions: ["How do I open a Gota pot?"], answer: "In the app under Savings, New pot. Give it a name and, if you want, a goal.", concepts: [savings-pot, account], reviewed: 2026-12-23}
