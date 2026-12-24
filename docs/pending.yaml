@@ -1,76 +1,6 @@
 # What still has no documentation. It only gets shorter: what is new is documented with the change that brings it, never written here.
 # The features of each page of the web are what its documentation has to explain. Whoever writes the page takes it out of here.
 pages:
-  mechanisms/turn:
-    title: The way of a message
-  mechanisms/cards:
-    title: Pieces and their links
-  mechanisms/topics:
-    title: The map of topics
-  mechanisms/countries:
-    title: Countries
-  mechanisms/words-texts:
-    title: Words and fixed texts
-  mechanisms/interrupts:
-    title: Pauses to confirm and to identify
-  mechanisms/running-actions:
-    title: Running an action and checking it
-  mechanisms/policies:
-    title: Policies
-  mechanisms/autonomy:
-    title: Autonomy
-  mechanisms/exceptions:
-    title: Exceptions
-  mechanisms/second-signature:
-    title: The second signature
-  mechanisms/signals-escalation:
-    title: Signals and passing to a person
-  mechanisms/people-outside:
-    title: Visitors and representatives
-  mechanisms/cases:
-    title: Cases
-  mechanisms/complaints:
-    title: Complaints
-  mechanisms/sources-extraction:
-    title: From documents to pieces
-  mechanisms/clashes:
-    title: Documents that contradict each other
-  mechanisms/bringing:
-    title: Bringing documents without order
-  mechanisms/drafts:
-    title: Drafts
-  mechanisms/risk-signatures:
-    title: Risk and signatures
-  mechanisms/releases:
-    title: Releases
-  mechanisms/stops:
-    title: Stops
-  mechanisms/expiry:
-    title: Review dates
-  mechanisms/suggestions:
-    title: Suggestions
-  mechanisms/evaluation:
-    title: Tests
-  mechanisms/diagnosis:
-    title: Where a failure broke
-  mechanisms/what-to-fix:
-    title: What to fix
-  mechanisms/tracing:
-    title: The trace of a conversation
-  mechanisms/permissions:
-    title: Permissions
-  mechanisms/settings:
-    title: Settings
-  mechanisms/hiding:
-    title: Hiding personal data
-  mechanisms/jobs:
-    title: Work in the background
-  mechanisms/database:
-    title: The database, and keeping customers apart
-  mechanisms/vector-rag:
-    title: Compared with a vector RAG
-  mechanisms/limits:
-    title: What the system cannot prevent
   guides/install:
     title: Install it
   guides/update:
@@ -131,45 +61,9 @@ calls:
 - desk/review_history
 settings: []
 permissions: []
-tables:
-- card
-- document
-- promise_check
-- publication
-- record
-- release
-- source_card
-- thing
-kinds:
-- article
-- department
-- escalation
-- procedure
-- product
-- reason
-- service
-- topic
+tables: []
+kinds: []
 commands:
-- bring.py --accept-tests
-- bring.py --countries
-- bring.py --languages
-- bring.py --no-run
-- bring.py --owner
-- bring.py --parallel
-- bring.py --tests
-- bring.py --weight
-- bring.py --yes
-- evaluate.py
-- evaluate.py --history
-- evaluate.py --import
-- evaluate.py --limit
-- evaluate.py --model
-- evaluate.py --no-repeat
-- evaluate.py --note
-- evaluate.py --only
-- evaluate.py --parallel
-- evaluate.py --release
-- ingest.py
 - ingest.py --again
 - ingest.py --as
 - ingest.py --check
@@ -193,9 +87,7 @@ commands:
 variables:
 - ANTHROPIC_API_KEY
 - AWS_BEARER_TOKEN_BEDROCK
-- DATABASE_URL
 - GEMINI_API_KEY
-- INDEX_LIMIT
 - MISTRAL_API_KEY
 - MODEL_ID
 - MODEL_KEY
@@ -203,10 +95,4 @@ variables:
 - MODEL_URL
 - OLLAMA_CONTEXT_LENGTH
 - OPENAI_API_KEY
-jobs:
-- checking
-- quality
-- scheduled
-- signals
-- suggestions
-- tracing
+jobs: []
