@@ -166,7 +166,7 @@ def load(db, company, note="", replace=False):
         if lost and not replace:
             raise Edited(f"{company}: the published content was edited in the console (release {active['id']}). Loading the files would undo {len(lost)} change{'s' if len(lost) != 1 else ''}:\n"
                          + "\n".join(f"  {kind} {id}{'' if card else ', which was removed'}{f': {title}' if title else ''}" for kind, id, card, title in lost)
-                         + f"\nTo keep them, take them to the files first: python load.py {company} --export FOLDER. To undo them: --replace")
+                         + f"\nTo keep them, take them to the files first: uv run python load.py {company} --export FOLDER. To undo them: --replace")
         release = insert_release(c, company, documents, cards, note)
         activate(c, company, release, "files")
     return release

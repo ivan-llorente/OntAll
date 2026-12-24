@@ -1,14 +1,14 @@
 """Loads the companies in knowledge/ into the database.
-python load.py                         loads every company, its tests, and the invented customers and people of the console if there are none
-python load.py banco-alisio            loads one, for example after changing its cards
-python load.py banco-alisio --draft    builds a release to test: customers keep the one they have
-python load.py banco-alisio --replace  loads its files although somebody has changed the published content in the console, and undoes those changes
-python load.py banco-alisio --export FOLDER  writes the published cards and texts as files, also what was changed in the console
-python load.py banco-alisio --sources  loads the invented documents of knowledge-raw/ in Sources, without a weight
-python load.py banco-alisio --reserved FILE  loads questions that whoever writes the content does not see, from a file outside this folder
-python load.py --list                  shows what is loaded. * is what customers use, and test what they never had
-python load.py banco-alisio --use 3    publishes release 3: one that was tested, or an earlier one
-python load.py banco-alisio --delete 7 deletes a release that nobody uses"""
+uv run python load.py                         loads every company, its tests, and the invented customers and people of the console if there are none
+uv run python load.py banco-alisio            loads one, for example after changing its cards
+uv run python load.py banco-alisio --draft    builds a release to test: customers keep the one they have
+uv run python load.py banco-alisio --replace  loads its files although somebody has changed the published content in the console, and undoes those changes
+uv run python load.py banco-alisio --export FOLDER  writes the published cards and texts as files, also what was changed in the console
+uv run python load.py banco-alisio --sources  loads the invented documents of knowledge-raw/ in Sources, without a weight
+uv run python load.py banco-alisio --reserved FILE  loads questions that whoever writes the content does not see, from a file outside this folder
+uv run python load.py --list                  shows what is loaded. * is what customers use, and test what they never had
+uv run python load.py banco-alisio --use 3    publishes release 3: one that was tested, or an earlier one
+uv run python load.py banco-alisio --delete 7 deletes a release that nobody uses"""
 import argparse
 import pathlib
 

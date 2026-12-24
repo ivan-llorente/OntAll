@@ -122,7 +122,7 @@ def answer(db, name, person, body):
         if name == "companies":
             return 200, {"companies": loaded}
         if not isinstance(company, str) or company not in loaded:
-            raise Mistake("There is no such company. If it is new, run: python load.py", "company")
+            raise Mistake("There is no such company. If it is new, run: uv run python load.py", "company")
         if name == "sign_in":
             return 200, sign_in(db, company)
         who = people.person(db, company, person) if person else None

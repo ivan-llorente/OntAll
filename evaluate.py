@@ -1,10 +1,10 @@
 """Runs the cards' own questions and cases against the real model. It calls the API and costs money.
-Usage: python evaluate.py [company] [--only questions|cases|conversations] [--limit N] [--parallel N] [--note "what you are trying"]
-       python evaluate.py --model claude-haiku-5-5   with another model, to compare it
-       python evaluate.py --no-repeat                without repeating what fails, which says whether it always does
-       python evaluate.py --release 7                on a release that customers do not have yet (python load.py --draft)
-       python evaluate.py --history                  what has been run, without running anything
-       python evaluate.py --import FOLDER            brings in the files that earlier versions left in another folder
+Usage: uv run python evaluate.py [company] [--only questions|cases|conversations] [--limit N] [--parallel N] [--note "what you are trying"]
+       uv run python evaluate.py --model claude-haiku-5-5   with another model, to compare it
+       uv run python evaluate.py --no-repeat                without repeating what fails, which says whether it always does
+       uv run python evaluate.py --release 7                on a release that customers do not have yet (uv run python load.py --draft)
+       uv run python evaluate.py --history                  what has been run, without running anything
+       uv run python evaluate.py --import FOLDER            brings in the files that earlier versions left in another folder
 Everything is saved in the database. See experiments.py."""
 import argparse
 import concurrent.futures

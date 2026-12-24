@@ -1,6 +1,6 @@
-# The invented documents of the bank, for python load.py banco-alisio --sources. They come in without a weight: somebody of each department says it on the page.
+# The invented documents of the bank, for uv run python load.py banco-alisio --sources. They come in without a weight: somebody of each department says it on the page.
 # markets: only if the document says that it is not for all of them. customers' data is found when each one is read.
-# weight: what somebody of the department would say. Only python ingest.py banco-alisio --check uses it.
+# weight: what somebody of the department would say. Only uv run python ingest.py banco-alisio --check uses it.
 accounts/direct-debits-operating-manual.md: {name: "Operating manual: SEPA direct debits", department: accounts, internal: true, weight: rules}
 accounts/fee-schedule-2026.md: {name: Schedule of fees and charges 2026, department: accounts, valid_from: 2026-01-01, weight: rules}
 accounts/fees-and-charges-2025-FINAL-v2.md: {name: Fees and charges 2025 (FINAL v2), department: accounts, valid_from: 2025-01-01, valid_until: 2025-12-31, weight: rules}

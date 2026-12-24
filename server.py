@@ -1,4 +1,4 @@
-"""Local web page for the PoC. Usage: python server.py [port]
+"""Local web page for the PoC. Usage: uv run python server.py [port]
 It keeps no conversation in memory: they are all in the database."""
 import functools
 import json
@@ -44,7 +44,7 @@ class App:
     def systems(self, company):
         row = self.db.one("select id from release where company = %s and active", company)
         if not row:
-            raise ValueError(f"{company} is not loaded. Run: python load.py")
+            raise ValueError(f"{company} is not loaded. Run: uv run python load.py")
         return Systems(self.db, self.company(company, row["id"]))
 
     def info(self, _):
@@ -58,7 +58,7 @@ class App:
                 "examples": about(row["company"]).get("examples", {}),
                 "tests": self.sets(row["company"])}
         if not result:
-            raise ValueError("Nothing is loaded. Run: python load.py")
+            raise ValueError("Nothing is loaded. Run: uv run python load.py")
         return {"companies": result, "model": provider()}
 
     def start(self, given):

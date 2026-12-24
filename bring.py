@@ -1,8 +1,8 @@
 """Takes documents that nobody has put in order, from wherever they are, and turns them into what the assistant works with: its ontology, its pieces and its tests. It calls the model and costs money. Nothing is published.
-python bring.py my-shop ~/docs                    a folder with everything inside it. If there is no company my-shop, it is made
-python bring.py my-shop https://github.com/me/x   a Git repository. Several places can go together
-python bring.py my-shop ~/docs --countries ES,PT  where customers are attended, if the documents do not say it
-python bring.py my-shop --accept-tests            accepts the tests that were written from the documents, so that they count from now on
+uv run python bring.py my-shop ~/docs                    a folder with everything inside it. If there is no company my-shop, it is made
+uv run python bring.py my-shop https://github.com/me/x   a Git repository. Several places can go together
+uv run python bring.py my-shop ~/docs --countries ES,PT  where customers are attended, if the documents do not say it
+uv run python bring.py my-shop --accept-tests            accepts the tests that were written from the documents, so that they count from now on
 What it does: reads the documents; proposes departments, concepts, topics and countries, and waits for a yes; writes the pieces as drafts, each sentence with the passage that proves it;
 writes tests from the documents, without looking at the pieces, and asks them to the assistant with those drafts. Then it says what failed and what was left out.
 The proposal is in run/bring/<company>/proposal.yaml and can be changed by hand before the yes. If it is stopped, the same command goes on where it was and does not pay twice."""
@@ -194,7 +194,7 @@ class Bringing:
         self.ask = understanding.Asker(self.model, self.engine, kept, self._keep)
         self.exists = bool(db.one("select 1 from release where company = %s and active", company))
         if not self.exists and company in companies() and not founding.made_here(company):
-            raise ValueError(f"{company} is not loaded. Run: python load.py")
+            raise ValueError(f"{company} is not loaded. Run: uv run python load.py")
 
     def _keep(self, kept):
         self.path.mkdir(parents=True, exist_ok=True)
@@ -341,12 +341,12 @@ class Bringing:
         spent = evaluate.cost(self.engine["model"], self.model.total())
         self.say(f"Understanding the documents and writing the tests: {self.model.total()['calls']} calls" + (f", about {spent:.2f} $" if spent is not None else ""))
         self.say(f"""
-Nothing is published. What to do now, on the web (python server.py), with {self.company}:
+Nothing is published. What to do now, on the web (uv run python server.py), with {self.company}:
   Sources       the drafts of each topic beside the passages that prove them, to correct and sign them, and the passages without a place
   Experiments   the replies to the tests, and why each one failed
 Or here:
-  python evaluate.py {self.company} --release {self.release}    all the accepted tests with these drafts
-  python bring.py {self.company} --accept-tests       if the tests are right, they count from now on""")
+  uv run python evaluate.py {self.company} --release {self.release}    all the accepted tests with these drafts
+  uv run python bring.py {self.company} --accept-tests       if the tests are right, they count from now on""")
         return report
 
 

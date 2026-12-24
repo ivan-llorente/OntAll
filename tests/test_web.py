@@ -57,5 +57,5 @@ def test_every_page_built_has_its_module_and_what_it_imports(get):
 
 
 def test_how_it_works_alone_looks_like_the_web():
-    """If this fails, web/style.css has changed: run python explain.py."""
+    """If this fails, web/style.css has changed: run `uv run python explain.py`."""
     assert explain.embedded("shared") == explain.STYLE.read_text(encoding="utf-8")

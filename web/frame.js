@@ -42,7 +42,7 @@ async function begin() {     // the company, and who there is in it
     if (!companies[company]) {
       if (asked()) { nobody(); $("nav").replaceChildren(); paintCompany(); return tell("There is no such company", "The address names a company that is not loaded. Pick another one in the header."); }
       company = Object.keys(companies)[0];
-      if (!company) return tell("Nothing is loaded", "Run: python load.py", "Try again", begin);
+      if (!company) return tell("Nothing is loaded", "Run: uv run python load.py", "Try again", begin);
     }
     store("company", company); paintCompany();
     const { people, menu } = await post("desk/sign_in", { company });
@@ -100,7 +100,7 @@ async function show(y = 0) {     // the page of the address, for the person chos
     title = found.name; document.title = `${title}, ${companies[company]}`;
     if (!found.ready) return tell(title, "This page is not built yet.");
     if (found.person && !me) {
-      if ($("l-person").hidden) return tell("Nobody works here yet", "This company has no staff. Add them in people.yaml, in its folder, and run: python load.py");
+      if ($("l-person").hidden) return tell("Nobody works here yet", "This company has no staff. Add them in people.yaml, in its folder, and run: uv run python load.py");
       return tell("Who are you?", `${title} depends on what each person may do. Pick somebody of the staff in the header: the sign-in is simulated.`, "Choose", () => { openMenu(true); $("person").focus(); try { $("person").showPicker(); } catch { /* it has the focus */ } });
     }
     const page = await import(`/static/${screen}.js`), box = make("div");

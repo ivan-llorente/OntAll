@@ -74,12 +74,12 @@ def open_page(app, given):
         join document d on d.release = r.id and d.name = 'company' where r.active and r.company not like '%%~check' order by r.company""")}
     folder = given.get("company") or next(iter(names), None)
     if folder not in names:
-        return {"missing": "There is no such company" if names else "Nothing is loaded. Run: python load.py"}
+        return {"missing": "There is no such company" if names else "Nothing is loaded. Run: uv run python load.py"}
     systems = app.systems(folder)
     company, customers = systems.company, systems.customers()
     texts, markets = company.languages.get("interface_texts"), company.info["markets"]
     if not texts or not texts.keys() >= company.model["interface_texts"].keys() or not company.languages.get("action_texts") or not {"send_request", "complaint_looking"} <= texts.keys():
-        return {"missing": "The published content is from before this page. Run: python load.py"}
+        return {"missing": "The published content is from before this page. Run: uv run python load.py"}
     result = {"company": folder, "name": names[folder], "customers": [{"id": k, "name": c["name"], "market": markets[c["market"]]["name"]} for k, c in customers.items()]}
     if given.get("as") in NOBODY:
         return visitors_page(company, result, given["as"])
@@ -102,7 +102,7 @@ def urgent_team(company, market, urgent):
 def visitors_page(company, page, kind):
     texts, urgent = company.languages["interface_texts"], teams(company.folder).get("urgent")
     if "visitor" not in company.model["assistants"]:
-        return {"missing": "The published content is from before visitors could come in. Run: python load.py"}
+        return {"missing": "The published content is from before visitors could come in. Run: uv run python load.py"}
     return {**page, "as": kind, "main": company.model["knowledge_language"], "markets": {m: company.languages["markets"][m] for m in company.info["markets"]},
             "languages": {"here": [], "others": sorted(company.languages["languages"], key=lambda x: texts["language_name"][x])},
             "texts": {k: v for k, v in texts.items() if k != "native_review"}, "urgent": urgent_team(company, None, urgent)}
