@@ -1,0 +1,72 @@
+---
+title: How it works
+summary: This documentation, with its contents, a search and an interactive tour.
+also: [documentation, help, search, tour, manual]
+pages: [how-it-works]
+code: [web/how-it-works.js, web/markdown.js, how-it-works.html, explain.py]
+tests: [tests/test_docs.py, tests/test_poc.py]
+commands: [explain.py]
+---
+## In short
+
+Here is everything about the product, for those who use it and for those who maintain it. You can go through the contents, look for a word, or come from any screen with **Help**.
+
+## Who can open it
+
+Everybody. It needs neither a person nor a company, so it also opens before anything is loaded.
+
+## What you see
+
+- <!-- how.contents -->The contents at the side, in five sections. Only the section where you are is open.
+- The page, with its title in a band. It always begins with the shortest answer.
+- **What this page covers**, at the end: the files, calls, tables and settings that the page explains.
+- **To write** marks the pages that are not finished. They list what they will explain.
+
+### The interactive tour
+
+It follows real messages of the invented bank, and you can touch everything:
+
+- <!-- how.request -->Follow a request through each call to the model and each statement to the database.
+- <!-- how.cards -->Look at the real pieces, at the graph that links them and at the rules.
+- Change the situation of a customer, and see what the gate answers.
+- <!-- how.rag -->Compare it with a vector RAG that does the same work.
+
+The figures of the tour are a guide. They are not measurements of a real service.
+
+## What you can do
+
+| On the screen | What happens | Who may | Can it be undone? |
+|---|---|---|---|
+| **Search the documentation** | Finds pages by their title, their headings, the names of buttons and what they explain. The address keeps what you look for. | Everybody | It changes nothing |
+| **Open this page** | From the documentation of a screen, goes to that screen. | Everybody. The screen itself may ask for a permission | It changes nothing |
+| **The interactive tour** | Opens the tour. | Everybody | It changes nothing |
+| **Help**, in the header | Opens the documentation of the screen in front of you, in another tab. What you were doing stays open. | Everybody | It changes nothing |
+
+## States and messages
+
+| What you read | What it means |
+|---|---|
+| **This page is not written yet.** | It is in the plan. You can already read what it will explain. |
+| **The documentation has no such page.** | The address is wrong. Look for it in the contents. |
+| **Nothing says that. Try another word.** | No page has all the words that you wrote. The documentation is in English. |
+
+## What happens next
+
+Nothing here changes the product or reaches customers.
+
+## Common questions
+
+### Can I read it without the server?
+
+Yes. The files of `docs/` also read well on GitHub. The tour is one file that opens by itself in a browser.
+
+### Who keeps it up to date?
+
+Whoever changes the product, in the same change. See [Document a change](../guides/document-a-change.md).
+
+## For whoever maintains it
+
+- `docs/contents.yaml` has the order, and `docs/pending.yaml` what lacks documentation.
+- `web/markdown.js` turns the files into elements. It understands only what they use, and never writes HTML.
+- `explain.py` fills `how-it-works.html` with what the real code does, and with a copy of `web/style.css`. Run it after changing the pieces, the rules or the style. A test compares them.
+- An earlier link such as `/how-it-works#gate` opens the tour.
