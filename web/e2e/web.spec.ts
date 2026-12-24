@@ -14,9 +14,13 @@ test.afterEach(() => expect(failed).toEqual([]));
 const as = (page: Page, person: string) => page.addInitScript(([key, who]) => { if (!localStorage.getItem(key)) localStorage.setItem(key, who); }, [`person-${COMPANY}`, person]);
 const open = async (page: Page, path: string) => { await page.goto(path); await ready(page); };
 const ready = async (page: Page) => { await expect(page.locator("#f-main:not([aria-busy]) h1")).toBeVisible(); };
+/** Answers written here, so that nothing of what is loaded changes */
+const stub = async (page: Page, answers: Record<string, unknown>) => { for (const [name, json] of Object.entries(answers)) await page.route(`**/api/desk/${name}`, r => r.fulfill({ json })); };
+/** A draft that has not been tested, and that nobody has sent to be signed */
+const UNTESTED = { draft_test_get: { can: true, changed: false, stopped: false, busy: false, engine: { model: "x", ready: false, key: "KEY" }, problems: [], versions: [], try: [] }, draft_risk: { state: "open", pieces: 1, risk: "low", why: [], raise: [], signers: [], reason: "", left: [], again: [], originals: [], ask: true } };
 const ask = async (request: APIRequestContext, name: string, person?: string) => (await request.post(`/api/desk/${name}`, { data: { company: COMPANY }, headers: person ? { "X-Person": person } : {} })).json();
 
-const IN_REACT = ["access", "autonomy", "content", "conversations", "drafts", "history", "inbox", "markets", "policies", "reviews", "settings", "shift", "signatures", "sources", "topics", "versions", "words"];
+const IN_REACT = ["access", "autonomy", "content", "conversations", "drafts", "experiments", "finding", "history", "inbox", "markets", "policies", "quality", "reviews", "settings", "shift", "signatures", "sources", "tests", "topics", "versions", "words"];
 for (const screen of [...Object.keys(SCREENS), ...IN_REACT]) test(`/${screen} opens`, async ({ page, request }) => {
   let who = "alba";
   for (const p of (await ask(request, "sign_in")).people) if ((await ask(request, "me", p.id)).menu.some((g: any) => g.pages.some((x: any) => x.id === screen))) { who = p.id; break; }
@@ -228,9 +232,8 @@ test("what is typed in a draft is saved by itself, and nothing is lost when two 
   const field = (name: string, label: string) => ({ name, label, wanted: name === "questions" ? "list" : "text" });
   const draft = () => ({ draft: { id: 1, title: "The fee", state: "open", revision, updated: "2026-01-02T10:00:00Z", authors: ["Teresa Mota"], mine: true, write: false, waits: false }, pieces: [{ kind: "article", id: "fee", name: "The fee", state: "changed" }], markets: { ES: "Spain" }, choices: {}, problems: [], left: ["It has no source."], steps: [], variants: [],
     piece: { kind: "article", id: "fee", name: "The fee", department: "Cards", state: "changed", body: { questions: ["What does it cost?"], answer }, fields: [field("questions", "Questions"), field("answer", "Answer")], changes: [], gaps: [], notices: [], can: { common: true, markets: ["ES"] }, undo: true, written_here: true, maps: [], others: [] } });
-  const answers: Record<string, unknown> = { expiry_get: { places: [], topics: {}, most: 5, first: "2026-01-02" }, extract_passages: { passages: [] }, propose_get: { can: false, requests: [], proposals: [], used: [], engine: { model: "x", ready: false, key: "KEY" } },
-    draft_test_get: { can: true, changed: false, stopped: false, busy: false, engine: { model: "x", ready: false, key: "KEY" }, problems: [], versions: [], try: [] }, draft_risk: { state: "open", pieces: 1, risk: "low", why: [], raise: [], signers: [], reason: "", left: [], again: [], originals: [], ask: true } };
-  for (const [name, json] of Object.entries(answers)) await page.route(`**/api/desk/${name}`, r => r.fulfill({ json }));
+  const answers: Record<string, unknown> = { expiry_get: { places: [], topics: {}, most: 5, first: "2026-01-02" }, extract_passages: { passages: [] }, propose_get: { can: false, requests: [], proposals: [], used: [], engine: { model: "x", ready: false, key: "KEY" } }, ...UNTESTED };
+  await stub(page, answers);
   await page.route("**/api/desk/draft_get", r => r.fulfill({ json: draft() }));
   await page.route("**/api/desk/draft_put", r => {
     const given = r.request().postDataJSON(); sent.push(given);
@@ -275,23 +278,28 @@ test("a fixed text keeps its blanks, and a button puts the one that is missing",
   await box.press("ControlOrMeta+a"); await page.keyboard.type("Is this right? ");
   await page.getByRole("button", { name: "Put “action” where it goes" }).click();
   await expect(box.locator(".blank")).toHaveText("action");
+  await page.route("**/api/desk/words_put", r => r.fulfill({ json: { draft: 1, value: r.request().postDataJSON().value } }));      // so that no draft is made
   await page.getByRole("button", { name: "Save in a draft" }).click();
   await expect(page.getByText("Saved in your draft. Customers get it when somebody signs it.")).toBeVisible();
 });
 
-test("a country writes its own text in a draft, and nothing is sent to be tested without saving it", async ({ page }) => {
+test("a country writes its own text in a draft, and nothing is sent to be tested without saving it", async ({ page, request }) => {
   await as(page, "elena"); await open(page, `/markets?${AT}`);
   await page.locator("summary", { hasText: "Article" }).click();
   await page.locator("#f-main details[open] a").first().click();
   const box = page.locator("#market-0"), save = page.locator("#market-save");
-  await expect(save).toBeDisabled();
+  await expect(save).toBeDisabled(); await stub(page, UNTESTED);
+  await page.route("**/api/desk/market_save", async r => {      // as it would be with the draft
+    const { do: _, texts, version: __, revision: ___, ...piece } = r.request().postDataJSON(), now = await (await request.post("/api/desk/market_get", { data: piece, headers: { "X-Person": "elena" } })).json();
+    return r.fulfill({ json: { ...now, draft: { id: 1, written: true, revision: 1, state: "open" }, texts: now.texts.map((t: { field: string }) => ({ ...t, value: texts.find((x: { field: string }) => x.field === t.field)?.text })) } });
+  });
   await box.fill("What this country says now."); await save.click();
   await expect(page.getByText("It is in a draft, and customers do not get it yet.")).toBeVisible();
   await expect(page.getByRole("heading", { name: /^What the chat would answer in / })).toBeVisible();
   await box.fill("Something that is not saved."); await expect(save).toHaveText("Save the changes"); await expect(save).toBeEnabled();
 });
 
-test("a document is read, a customer's data is hidden, and it is saved as a source", async ({ page }) => {
+test("a document is read, a customer's data is hidden, and it is sent as a source", async ({ page }) => {
   await as(page, "marta"); await open(page, `/sources/new?${AT}`);
   await page.locator("textarea").first().fill(`Vela costs 6 € a month.\n\nCall us at 612 345 678. Written ${Date.now()}.`);
   await page.getByRole("button", { name: "Read it" }).click();
@@ -302,9 +310,46 @@ test("a document is read, a customer's data is hidden, and it is saved as a sour
   await form.locator("input").first().fill("Fees by phone"); await form.locator("select").nth(0).selectOption("accounts"); await form.locator("select").nth(1).selectOption("en");
   await page.getByLabel("All countries").check(); await page.getByRole("radio", { name: "No", exact: true }).check();
   await expect(page.getByRole("radio", { name: /^Rules/ })).toBeDisabled(); await page.getByRole("radio", { name: /^Signal only/ }).check();
-  await page.getByLabel(/^I have looked at the passages/).check(); await page.getByRole("button", { name: "Save the source" }).click();
-  await expect(page.locator("#f-main h1")).toHaveText("Fees by phone");
-  await expect(page.getByText("612 345 678")).toHaveCount(0);
+  await page.getByLabel(/^I have looked at the passages/).check();
+  let sent: any; await page.route("**/api/desk/source_add", r => { sent = r.request().postDataJSON(); return r.fulfill({ status: 400, json: { error: "Not now." } }); });      // so that no source is saved
+  await page.getByRole("button", { name: "Save the source" }).click();
+  await expect(page.locator("#f-main .wrong", { hasText: "Not now." })).toBeVisible(); expect(failed.splice(0)).toHaveLength(1);
+  expect(sent).toMatchObject({ name: "Fees by phone", department: "accounts", language: "en", looked: true, weight: "signal", kept: [] });
+});
+
+test("a phrase is added, corrected, removed and brought back", async ({ page, request }) => {      // with answers written here: nothing is saved
+  const real = await (await request.post("/api/desk/finding_topic", { data: { company: COMPANY, topic: "account-fees" }, headers: { "X-Person": "marta" } })).json(), one = { id: 1, text: "Fees of Vela", state: "kept", origin: "person", language: "English", market: "Ireland", change: true };
+  let phrases: object[] = [];
+  await page.route("**/api/desk/finding_topic", route => route.fulfill({ json: { ...real, phrases } }));
+  await page.route("**/api/desk/phrase_add", route => { phrases = [one]; return route.fulfill({ json: { added: 1, already: 1 } }); });
+  await page.route("**/api/desk/phrase_set", route => { const { state, text } = route.request().postDataJSON(); phrases = state === "removed" ? [] : [{ ...one, text: text ?? one.text }]; return route.fulfill({ json: {} }); });
+  await as(page, "marta"); await open(page, `/finding/account-fees?${AT}`);
+  await page.getByLabel("Phrases, one on each line").fill("Fees of Vela\nWhat it costs"); await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.locator("form .wrong")).toContainText("1 phrase already there"); await expect(page.getByLabel("Phrases, one on each line")).toHaveValue("");
+  await page.getByRole("button", { name: "Correct: Fees of Vela" }).click(); await expect(page.locator("#phrase")).toBeFocused();
+  await page.keyboard.press("Escape"); await expect(page.locator("#phrase")).toHaveCount(0);
+  await page.getByRole("button", { name: "Remove: Fees of Vela" }).click();
+  await expect(page.getByText("Removed: “Fees of Vela”")).toBeVisible(); await expect(page.locator(".phrases")).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click(); await expect(page.locator(".phrases")).toContainText("Fees of Vela");
+});
+
+test("a new question is not saved until its test accepts the good reply and refuses the bad ones", async ({ page }) => {
+  await as(page, "lena"); await open(page, `/tests/new?${AT}`);
+  const save = page.getByRole("button", { name: "Save and ask somebody to accept it" }), reply = page.locator(".example textarea");
+  await page.getByRole("button", { name: "Add a condition" }).click(); await expect(page.locator(".condition select").first()).toBeFocused();
+  await expect(page.locator("#f-main")).toContainText("Write the figure"); expect(failed.splice(0)).toHaveLength(1);      // it is tried while it is written, and it is not finished
+  await page.getByLabel("Figure", { exact: true }).fill("5");
+  await page.getByRole("button", { name: "Add a good reply" }).click(); await expect(reply).toBeFocused(); await reply.fill("It costs 5");
+  await expect(page.locator(".example .tag")).toHaveText("Passes"); await expect(save).toBeDisabled();
+  for (const [n, text] of ["It costs 7", "It is free"].entries()) { await page.getByRole("button", { name: "Add a bad one" }).click(); await reply.nth(n + 1).fill(text); }
+  await expect(page.locator(".example .tag")).toHaveText(["Passes", "Fails", "Fails"]); await expect(save).toBeEnabled();
+  await page.getByRole("button", { name: "Remove example 3" }).click(); await expect(save).toBeDisabled();
+});
+
+test("an experiment that is not there, and the address of a failure that is not one", async ({ page }) => {
+  await as(page, "lena"); await open(page, `/experiments/abc?${AT}`);
+  await expect(page.locator("#f-main")).toContainText("There is no such experiment");
+  await open(page, `/experiments/abc/something?${AT}`); await expect(page.locator("#f-main")).toContainText("There is no such experiment");
 });
 
 test("the documentation is painted by the server, and is searched at the side", async ({ page, request }) => {

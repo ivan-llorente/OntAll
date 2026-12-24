@@ -5,7 +5,7 @@ also: [phrases, retrieval, topic selection, wrong topic, search, languages]
 pages: [finding]
 calls: [desk/finding_table, desk/finding_topic, desk/finding_run, desk/finding_stop, desk/phrase_add, desk/phrase_set, desk/phrase_suggest]
 tables: [phrase, finding_run, finding_result, finding_seen]
-code: [web/screens/finding.js, desk/finding.py, desk/runs.py]
+code: ["web/app/(staff)/finding/page.tsx", "web/app/(staff)/finding/[topic]/page.tsx", "web/app/(staff)/finding/shared.tsx", desk/finding.py, desk/runs.py]
 tests: [tests/test_finding.py]
 ---
 ## In short

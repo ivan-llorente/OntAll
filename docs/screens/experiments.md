@@ -6,7 +6,7 @@ pages: [experiments]
 calls: [tests, test_run, test_stop, test_report, desk/failure_get, desk/failure_answer, desk/failure_cause, desk/failure_probe, desk/failure_stop, desk/failure_return, desk/failure_close, desk/failure_draft]
 settings: [tests.repeat_failure]
 tables: [experiment, experiment_result, failure]
-code: [web/screens/experiments.js, web/screens/failure.js, evaluate.py, experiments.py, failures.py, diagnosis.py, desk/failing.py]
+code: ["web/app/(staff)/experiments/page.tsx", "web/app/(staff)/experiments/shared.tsx", "web/app/(staff)/experiments/[experiment]/page.tsx", "web/app/(staff)/experiments/[experiment]/figures.tsx", "web/app/(staff)/experiments/[experiment]/reply.tsx", "web/app/(staff)/experiments/[experiment]/[question]/page.tsx", "web/app/(staff)/experiments/[experiment]/[question]/broke.tsx", "web/app/(staff)/experiments/[experiment]/[question]/causes.tsx", "web/app/(staff)/experiments/[experiment]/[question]/checks.tsx", "web/app/(staff)/experiments/[experiment]/[question]/shared.tsx", web/lib/experiment.ts, web/lib/happened.ts, web/parts/trace.tsx, evaluate.py, experiments.py, failures.py, diagnosis.py, desk/failing.py]
 tests: [tests/test_results.py, tests/test_failing.py, tests/test_diagnosis.py]
 ---
 ## In short

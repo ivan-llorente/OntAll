@@ -472,7 +472,7 @@ def test_the_experiment_says_the_cause_and_who_has_it(db, ran, desk):
 # ---- 8. Nothing sounds like a guess of the machine
 
 def test_no_text_gives_a_probability_or_a_belief():
-    text = "\n".join((server.HERE / f).read_text(encoding="utf-8") for f in ("web/screens/failure.js", "desk/failing.py"))
-    said = " ".join(re.findall(r'"([^"\n]*)"|`([^`\n]*)`', text) and [a or b for a, b in re.findall(r'"([^"\n]*)"|`([^`\n]*)`', text)])
+    page = [f.read_text(encoding="utf-8") for f in (server.HERE / "web/app/(staff)/experiments/[experiment]/[question]").glob("*.tsx")]      # what it says is between its tags too
+    said = " ".join([*page, *(a or b for a, b in re.findall(r'"([^"\n]*)"|`([^`\n]*)`', (server.HERE / "desk/failing.py").read_text(encoding="utf-8")))])
     assert not re.search(r"probab|likely|believes?\b|suggests that|confiden(?!ce about the cause)|\d ?%", said, re.IGNORECASE)
     assert "gives no percentage of confidence about the cause" in said

@@ -5,7 +5,7 @@ also: [quality, signals, problems, dashboard, samples, solved, metrics, improve]
 pages: [quality]
 calls: [desk/quality_list, desk/quality_again, desk/quality_get, desk/quality_set, desk/quality_assign, desk/quality_split, desk/quality_draft, desk/quality_propose, desk/quality_solved, desk/quality_said, desk/quality_read]
 tables: [signal_group, signal_run, reading]
-code: [web/screens/quality.js, desk/quality.py, desk/signals.py]
+code: ["web/app/(staff)/quality/page.tsx", "web/app/(staff)/quality/below.tsx", "web/app/(staff)/quality/[signal]/page.tsx", "web/app/(staff)/quality/shared.tsx", desk/quality.py, desk/signals.py]
 tests: [tests/test_quality.py]
 ---
 ## In short
@@ -99,7 +99,7 @@ None of this is seen by customers.
 | “Too soon to know” | The 7 days have not passed yet. |
 | “No data yet. It is not a zero.” | Nobody has had a conversation there. |
 | “This is not there any more” | Nothing like it has been seen in the last 7 days. |
-| Somebody has decided on it meanwhile <!-- signal.stale --> | Press **See it as it is now**. Nothing of yours was saved. |
+| Somebody has decided on it meanwhile <!-- signal.stale --> | Press **See how it is now**. Nothing of yours was saved. |
 
 ## What happens next
 

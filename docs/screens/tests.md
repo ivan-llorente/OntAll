@@ -6,7 +6,7 @@ pages: [tests]
 calls: [desk/test_list, desk/test_get, desk/test_try, desk/test_save, desk/test_propose, desk/test_retire, desk/test_new, desk/test_sign, desk/item_mark, desk/critical_agree]
 settings: [tests.critical_blocks, tests.hide_reserved]
 tables: [test_item, test_mark]
-code: [web/screens/tests.js, web/screens/tests-form.js, desk/correcting.py, desk/reserved.py, items.py, wording.py]
+code: ["web/app/(staff)/tests/page.tsx", "web/app/(staff)/tests/[test]/page.tsx", "web/app/(staff)/tests/new/page.tsx", "web/app/(staff)/tests/form.tsx", "web/app/(staff)/tests/shared.tsx", desk/correcting.py, desk/reserved.py, items.py, wording.py]
 tests: [tests/test_correcting.py]
 ---
 ## In short
