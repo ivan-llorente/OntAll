@@ -2,8 +2,9 @@
 title: The database, and keeping customers apart
 summary: What PostgreSQL keeps, and how it makes sure that nobody reads the data of another customer.
 also: [postgresql, storage, row level security, transactions, schema, isolation]
-code: [assistant/db.py, migrate.py]
+code: [assistant/db.py, migrate.py, measure.py]
 tests: [tests/test_poc.py]
+commands: [measure.py, measure.py --conversations]
 tables: [thing]
 variables: [DATABASE_URL]
 ---
@@ -54,4 +55,6 @@ By mistake, a new query forgets to ask for the customer. In the conversation of 
 - `as_customer` in `assistant/db.py` puts the role `assistant_customer`, which only reaches the rows of that customer. It is a row level security policy on `thing`.
 - `thing` has the simulated data of the customers. In a real company, those data are in its systems.
 - Up to 10 connections are open at once. The database has to be UTF-8.
-- The tables only change with a new file in `migrations/`.
+- The tables only change with a new file in `migrations/`. See [Add a migration](../guides/migration.md).
+- `uv run python measure.py 10000 100000` fills the database with that many invented articles, says how long each question takes, and deletes them. It calls no model.
+- `uv run python measure.py --conversations 2000` makes invented conversations, to see [What to fix](../screens/quality.md) with something in it. With 0 it deletes them.

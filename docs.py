@@ -1,5 +1,6 @@
-"""The documentation of docs/: what each page covers, what still lacks one, and its contents for How it works. Usage: uv run python docs.py [--affected BRANCH]
+"""The documentation of docs/: what each page covers, what still lacks one, and its contents for How it works. Usage: uv run python docs.py [--write] [--affected BRANCH]
 Without options it checks everything and says what still has to be written. It needs neither the database nor a key.
+--write makes the contents of docs/README.md and the lists of docs/reference again, from the pages and from the code (reference.py).
 --affected main says which pages are about code that has changed since that branch and have not been touched. Whether they are still true is for whoever changes the code to say."""
 import argparse
 import datetime
@@ -13,9 +14,12 @@ import sys
 
 import yaml
 
+import reference
+
 HERE = pathlib.Path(__file__).parent
 FOLDER = HERE / "docs"
 PENDING = "pending.yaml"
+LIST = "\n## The list\n"      # in a page of the reference, what comes after this is made from the code
 COVERS = ("pages", "calls", "settings", "permissions", "tables", "kinds", "commands", "variables", "jobs")      # what code has, and a page has to say that it explains
 HEADER = {"title", "summary", "also", "code", "tests", *COVERS}
 TEMPLATE = {      # the headings of each kind of page, in their order
@@ -165,6 +169,8 @@ def _of_the_text(page, pages):
         shown = re.sub(r"`[^`]*`", "`", NOTE.sub("", line))
         if "<" in shown or re.match(r"(#{4,}|[*+] |\s+\S|---|\d+\) )", shown):
             yield f"{where}: web/markdown.js does not show this: “{line[:60]}”"
+    if section == "reference" and headings(body, "{2}")[:1] != ["How to read it"]:
+        yield f"{where}: it has to begin with How to read it"
     if section in TEMPLATE and headings(body, "{2}") != TEMPLATE[section]:
         yield f"{where}: its headings have to be, in this order: {', '.join(TEMPLATE[section])}"
     for image, name, to in LINK.findall(bare):
@@ -212,9 +218,10 @@ def problems():
         found.append(f"{path} is not in docs/contents.yaml, so nobody can find it")
     for path in sorted(set(pages) & set(lacks["pages"])):
         found.append(f"docs/{path}.md is written: take it out of docs/{PENDING}")
-    listed = {to.removesuffix(".md") for _, _, to in LINK.findall((FOLDER / "README.md").read_text(encoding="utf-8")) if to.endswith(".md")}      # for whoever reads it on GitHub
-    for path in sorted(listed ^ set(pages)):
-        found.append(f"docs/README.md has a link to {path}, which is not written" if path in listed else f"docs/README.md has no link to {path}.md")
+    for path, text in made(pages, lacks).items():
+        if (FOLDER / path).read_text(encoding="utf-8") != text:
+            found.append(f"docs/{path} is not as the pages and the code say. Run: uv run python docs.py --write")
+    found += reference.lacking(reference.made(pages))
     claims = {kind: {} for kind in COVERS}
     for page in pages.values():
         where, header = f"docs/{page['path']}.md", page["header"]
@@ -250,6 +257,40 @@ def problems():
     return found
 
 
+# ---- What is made and not written
+
+def made(pages, lacks):
+    """{file: its whole text}, for what nobody writes by hand: the contents of docs/README.md, for whoever reads it on GitHub, and the lists of the reference."""
+    def title(path):
+        return f"[{pages[path]['header']['title']}]({path}.md)"
+
+    def summary(path):
+        text = pages[path]["header"]["summary"]
+        return text if text[1:2].isupper() else text[0].lower() + text[1:]
+    parts = ["# Documentation\n\nWhat the assistant is, what each screen does, how each process goes and how the system decides. "
+             "It reads better in the web, at `/how-it-works`, with its contents and a search.",
+             "\n".join(f"- {title(p)}" for p in contents()["alone"] if p in pages)]
+    for s in contents()["sections"]:
+        there = [path for g in s["groups"] for p in g["pages"] if (path := f"{s['id']}/{p}") in pages]
+        if there:
+            parts.append(f"## {s['name']}\n\n" + "\n".join(f"- {title(p)}: {summary(p)}" for p in there))
+    if lacks["pages"]:
+        parts.append(f"What is still to write is in [{PENDING}]({PENDING}).")
+    result = {"README.md": "\n\n".join(parts) + "\n"}
+    for path, text in reference.made(pages).items():
+        whole = (FOLDER / f"{path}.md").read_text(encoding="utf-8")
+        result[f"{path}.md"] = f"{whole.partition(LIST)[0]}{LIST}\n{text}\n"
+    return result
+
+
+def write():
+    """Writes them, and returns those that were not as they had to be."""
+    changed = {path: text for path, text in made(written(), pending()).items() if (FOLDER / path).read_text(encoding="utf-8") != text}
+    for path, text in changed.items():
+        (FOLDER / path).write_text(text, encoding="utf-8")
+    return sorted(changed)
+
+
 # ---- What a change touches
 
 def _git(*what):
@@ -274,8 +315,11 @@ def affected(branch):
 
 def main():
     options = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    options.add_argument("--write", action="store_true")
     options.add_argument("--affected", metavar="BRANCH")
     asked = options.parse_args()
+    if asked.write:
+        print("\n".join(f"Written: docs/{x}" for x in write()) or "There was nothing to write.")
     if asked.affected:
         pages, more = affected(asked.affected)
         for page, files in pages:
