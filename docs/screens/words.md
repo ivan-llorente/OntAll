@@ -7,7 +7,7 @@ calls: [desk/words_list, desk/words_texts, desk/words_text, desk/words_review, d
 permissions: [language_reviewer]
 tables: [text_review, text_question]
 kinds: [concept]
-code: [web/screens/words.js, desk/words.py, desk/languages.py, assistant/texts.py]
+code: ["web/app/(staff)/words/page.tsx", "web/app/(staff)/words/concept/[concept]/page.tsx", "web/app/(staff)/words/texts/page.tsx", "web/app/(staff)/words/text/[text]/page.tsx", "web/app/(staff)/words/review/[language]/page.tsx", "web/app/(staff)/words/listed.tsx", "web/app/(staff)/words/writer.tsx", "web/app/(staff)/words/shared.tsx", desk/words.py, desk/languages.py, assistant/texts.py]
 tests: [tests/test_words.py]
 ---
 ## In short
@@ -48,8 +48,8 @@ Inside a concept, the first word of each language is also the name that customer
 | **Change it**, **Change the original** <!-- text.change --> | Opens the text to write another one. | Whoever may write there | Yes, before you save it |
 | **Well said** <!-- text.well --><!-- words-review.well --> | Says that a native speaker has read it and it is right. | A reviewer of that language | No |
 | **I would say it like this** <!-- words-review.say --> | Opens the text for you to write it better, in a draft. | A reviewer of that language | Yes, discard the draft |
-| **I do not understand the original** <!-- words-review.ask --> | Sends a question to the department that looks after it. | A reviewer of that language | No |
-| **Leave it for later** <!-- words-review.later --> | Goes to the next one. This one goes on waiting. At the end, **See those that are left** shows them again. | A reviewer of that language | Nothing changes |
+| **I do not understand the original** <!-- words-review.ask --> | Write what is not clear and press **Send the question**: the department that looks after the original gets it. | A reviewer of that language | No |
+| **Leave it for later** <!-- words-review.later --> | Goes to the next one. This one goes on waiting. **Previous** goes back to the one before. At the end, **See those that are left** shows them again. | A reviewer of that language | Nothing changes |
 | **Versions** <!-- text.versions --> | Opens the history of that text. | Everybody | Nothing changes |
 
 ## States and messages

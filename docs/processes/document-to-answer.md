@@ -2,7 +2,7 @@
 title: From a document to a published answer
 summary: How the text of a document becomes answers that customers get, and who checks each step.
 also: [source, upload, load a document, extraction, pieces, publish, gap, passage]
-code: [desk/sources.py, desk/extracting.py, desk/settling.py, web/screens/sources-turn.js, web/screens/sources-review.js]
+code: [desk/sources.py, desk/extracting.py, desk/settling.py, "web/app/(staff)/sources/turn.tsx", "web/app/(staff)/sources/review/[topic]/page.tsx", "web/app/(staff)/sources/loose/page.tsx"]
 tests: [tests/test_sources.py, tests/test_extracting.py]
 ---
 ## In short

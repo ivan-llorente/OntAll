@@ -25,7 +25,7 @@ export const Step = ({ by, children }: { by: "model" | "code" | "person" | "data
 /** What went wrong, said at once to whoever listens to the page */
 export const Wrong = ({ children }: { children?: ReactNode }) => <p className="wrong" role="alert">{children}</p>;
 
-export const Facts = ({ rows }: { rows: [string, ReactNode][] }) => <dl className="facts">{rows.map(([name, value]) => <Fragment key={name}><dt>{name}</dt><dd>{value}</dd></Fragment>)}</dl>;
+export const Facts = ({ rows }: { rows: [string, ReactNode][] }) => <dl className="facts">{rows.map(([name, value], n) => <Fragment key={n}><dt>{name}</dt><dd>{value}</dd></Fragment>)}</dl>;
 
 /** A table that is a block for each row on a narrow screen. The first cell of each row is its title. `under`: what is open below it, in rows of their own */
 export const Table = ({ heads, rows, cls = "" }: { heads: string[]; rows: { key: string | number; cells: ReactNode[]; under?: ReactNode[] }[]; cls?: string }) => <div className={`table ${cls}`}><table>
@@ -77,8 +77,8 @@ export function useAct(again?: () => Promise<unknown>) {
 export const Fold = ({ title, open, children }: { title: string; open?: boolean; children: ReactNode }) => <details className="fold" open={open}><summary>{title}</summary>{children}</details>;
 
 /** A text of several lines, with its name and what helps to write it */
-export const Area = ({ label, help, value, set, rows = 2, max = 2000, focus }: { label: string; help?: string; value: string; set: (value: string) => void; rows?: number; max?: number; focus?: boolean }) =>
-  <label className="field">{label}<textarea rows={rows} maxLength={max} value={value} autoFocus={focus} onChange={e => set(e.target.value)} />{help && <small>{help}</small>}</label>;
+export const Area = ({ label, help, value, set, rows = 2, max = 2000, focus, required }: { label: string; help?: string; value: string; set: (value: string) => void; rows?: number; max?: number; focus?: boolean; required?: boolean }) =>
+  <label className="field">{label}<textarea rows={rows} maxLength={max} value={value} autoFocus={focus} required={required} onChange={e => set(e.target.value)} />{help && <small>{help}</small>}</label>;
 
 const RISK = { low: ["Low risk", "tag"], medium: ["Medium risk", "tag wait"], high: ["High risk", "tag bad"] };
 export type Level = keyof typeof RISK;

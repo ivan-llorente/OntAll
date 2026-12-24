@@ -5,7 +5,7 @@ also: [documents, files, upload, weight, passages, clash, contradiction, extract
 pages: [sources]
 calls: [desk/source_list, desk/source_form, desk/source_get, desk/source_read, desk/source_add, desk/source_set, desk/source_use, desk/source_compare, desk/source_apply, desk/topic_queue, desk/extract_plan, desk/extract_start, desk/extract_state, desk/extract_stop, desk/extract_review, desk/clash_list, desk/clash_settle, desk/clash_ask, desk/clash_apart, desk/loose_count, desk/loose_list, desk/loose_decide]
 tables: [source, source_version, source_file, passage, passage_read, extraction, evidence, clash, clash_use, loose_passage]
-code: [web/screens/sources.js, web/screens/sources-turn.js, web/screens/sources-review.js, web/screens/sources-clashes.js, desk/sources.py, desk/reading.py, desk/hiding.py, desk/extracting.py, desk/settling.py, desk/clashes.py, desk/updating.py]
+code: ["web/app/(staff)/sources/page.tsx", "web/app/(staff)/sources/new/page.tsx", "web/app/(staff)/sources/[source]/page.tsx", "web/app/(staff)/sources/describe.tsx", "web/app/(staff)/sources/shared.tsx", "web/app/(staff)/sources/turn.tsx", "web/app/(staff)/sources/review/[topic]/page.tsx", "web/app/(staff)/sources/loose/page.tsx", "web/app/(staff)/sources/kinds.ts", "web/app/(staff)/sources/affected.tsx", desk/sources.py, desk/reading.py, desk/hiding.py, desk/extracting.py, desk/settling.py, desk/clashes.py, desk/updating.py]
 tests: [tests/test_sources.py, tests/test_extracting.py, tests/test_clashes.py]
 ---
 ## In short

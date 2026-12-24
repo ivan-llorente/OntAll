@@ -16,7 +16,7 @@ const open = async (page: Page, path: string) => { await page.goto(path); await 
 const ready = async (page: Page) => { await expect(page.locator("#f-main:not([aria-busy]) h1")).toBeVisible(); };
 const ask = async (request: APIRequestContext, name: string, person?: string) => (await request.post(`/api/desk/${name}`, { data: { company: COMPANY }, headers: person ? { "X-Person": person } : {} })).json();
 
-const IN_REACT = ["access", "autonomy", "content", "conversations", "drafts", "history", "inbox", "policies", "reviews", "settings", "shift", "signatures", "topics", "versions"];
+const IN_REACT = ["access", "autonomy", "content", "conversations", "drafts", "history", "inbox", "markets", "policies", "reviews", "settings", "shift", "signatures", "sources", "topics", "versions", "words"];
 for (const screen of [...Object.keys(SCREENS), ...IN_REACT]) test(`/${screen} opens`, async ({ page, request }) => {
   let who = "alba";
   for (const p of (await ask(request, "sign_in")).people) if ((await ask(request, "me", p.id)).menu.some((g: any) => g.pages.some((x: any) => x.id === screen))) { who = p.id; break; }
@@ -264,6 +264,47 @@ test("another company opens the same page of that company", async ({ page }) => 
   await expect(page).toHaveTitle("Experiments, Banco Alisio");
   await open(page, "/experiments?company=nobody");
   await expect(page.locator("#f-main h1")).toHaveText("There is no such company");
+});
+
+test("a fixed text keeps its blanks, and a button puts the one that is missing", async ({ page }) => {
+  await as(page, "teresa"); await open(page, `/words/texts?${AT}`);
+  await page.getByLabel("Search").fill("Please confirm");
+  await page.locator("table.fixed a, .fixed table a").first().click();
+  await page.getByRole("button", { name: "Change the original" }).click();
+  const box = page.getByRole("textbox", { name: /, in English$/ });
+  await box.press("ControlOrMeta+a"); await page.keyboard.type("Is this right? ");
+  await page.getByRole("button", { name: "Put “action” where it goes" }).click();
+  await expect(box.locator(".blank")).toHaveText("action");
+  await page.getByRole("button", { name: "Save in a draft" }).click();
+  await expect(page.getByText("Saved in your draft. Customers get it when somebody signs it.")).toBeVisible();
+});
+
+test("a country writes its own text in a draft, and nothing is sent to be tested without saving it", async ({ page }) => {
+  await as(page, "elena"); await open(page, `/markets?${AT}`);
+  await page.locator("summary", { hasText: "Article" }).click();
+  await page.locator("#f-main details[open] a").first().click();
+  const box = page.locator("#market-0"), save = page.locator("#market-save");
+  await expect(save).toBeDisabled();
+  await box.fill("What this country says now."); await save.click();
+  await expect(page.getByText("It is in a draft, and customers do not get it yet.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^What the chat would answer in / })).toBeVisible();
+  await box.fill("Something that is not saved."); await expect(save).toHaveText("Save the changes"); await expect(save).toBeEnabled();
+});
+
+test("a document is read, a customer's data is hidden, and it is saved as a source", async ({ page }) => {
+  await as(page, "marta"); await open(page, `/sources/new?${AT}`);
+  await page.locator("textarea").first().fill(`Vela costs 6 € a month.\n\nCall us at 612 345 678. Written ${Date.now()}.`);
+  await page.getByRole("button", { name: "Read it" }).click();
+  await expect(page.getByRole("heading", { name: /^We have read 2 passages/ })).toBeFocused();
+  await expect(page.getByLabel("Hide “612 345 678”")).toBeChecked();
+  await expect(page.getByRole("radio", { name: /^Rules/ })).toHaveCount(0);      // first, its department and where it applies
+  const form = page.locator("form.boxed").last();
+  await form.locator("input").first().fill("Fees by phone"); await form.locator("select").nth(0).selectOption("accounts"); await form.locator("select").nth(1).selectOption("en");
+  await page.getByLabel("All countries").check(); await page.getByRole("radio", { name: "No", exact: true }).check();
+  await expect(page.getByRole("radio", { name: /^Rules/ })).toBeDisabled(); await page.getByRole("radio", { name: /^Signal only/ }).check();
+  await page.getByLabel(/^I have looked at the passages/).check(); await page.getByRole("button", { name: "Save the source" }).click();
+  await expect(page.locator("#f-main h1")).toHaveText("Fees by phone");
+  await expect(page.getByText("612 345 678")).toHaveCount(0);
 });
 
 test("the documentation is painted by the server, and is searched at the side", async ({ page, request }) => {
