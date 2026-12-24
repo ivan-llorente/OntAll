@@ -2,7 +2,7 @@
 title: A theft reported by somebody not signed in
 summary: How somebody warns of a theft when they cannot sign in, and what the chat does and does not do.
 also: [fraud, stolen, urgent, visitor, emergency, scam]
-code: [assistant/chat.py, assistant/front.py, web/customer-person.js]
+code: [assistant/chat.py, assistant/front.py, web/screens/customer-person.js]
 tests: [tests/test_visitors.py]
 ---
 ## In short

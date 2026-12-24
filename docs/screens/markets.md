@@ -6,7 +6,7 @@ pages: [markets]
 calls: [desk/market_list, desk/market_get, desk/market_keep, desk/market_save, desk/market_combine]
 permissions: [market]
 tables: [variant_review]
-code: [web/markets.js, desk/variants.py, assistant/variants.py]
+code: [web/screens/markets.js, desk/variants.py, assistant/variants.py]
 tests: [tests/test_variants.py]
 ---
 ## In short

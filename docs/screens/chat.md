@@ -5,7 +5,7 @@ also: [customer, visitor, representative, theft, fraud, person, complaint, langu
 pages: [chat]
 calls: [chat/open, chat/start, chat/message, chat/answer, chat/simpler, chat/news, chat/prepared, chat/person, chat/country, chat/send, chat/complaint, chat/complain, chat/complaint_reply, chat/urgent, chat/contact, chat/report]
 tables: [urgent_warning]
-code: [web/customer.js, web/customer-person.js, web/customer.html, web/dom.js, assistant/front.py, assistant/requests.py, assistant/complaints.py, assistant/hiding.py]
+code: [web/screens/customer.js, web/screens/customer-person.js, "web/app/(customer)/chat/[[...customer]]/chat.tsx", web/screens/dom.js, assistant/front.py, assistant/requests.py, assistant/complaints.py, assistant/hiding.py]
 tests: [tests/test_customer.py, tests/test_visitors.py, tests/test_requests.py, tests/test_confirm.py]
 ---
 ## In short

@@ -104,7 +104,7 @@ def test_every_text_is_in_every_language(companies):
 
 
 def test_the_page_uses_only_texts_that_exist(companies):
-    code = "".join((server.WEB / x).read_text(encoding="utf-8") for x in ("customer.js", "customer-person.js"))
+    code = "".join((server.HERE / "web/screens" / x).read_text(encoding="utf-8") for x in ("customer.js", "customer-person.js"))
     known = set(companies[BANK].model["interface_texts"])
     used = {m for m in re.findall(r'"([a-z_]+)"', code)} & known
     assert used == known, known - used
@@ -406,10 +406,8 @@ def test_the_page_is_apart_from_the_web_of_the_staff(db):
             c.request(method, path, body=body, headers=headers or {})
             r = c.getresponse()
             return r.status, r.read().decode()
-        for path in ("/chat", "/chat/lucia", "/chat/nobody?company=x"):
-            status, text = ask("GET", path)
-            assert status == 200 and 'class="customer"' in text and "frame.js" not in text
-        assert ask("GET", "/static/customer.js")[0] == ask("GET", "/static/dom.js")[0] == 200
+        layout = (server.HERE / "web/app/(customer)/layout.tsx").read_text(encoding="utf-8")
+        assert 'className="customer"' in layout and "@/frame" not in layout
         assert ask("POST", "/api/chat/open", body="{}")[0] == 403                                     # only JSON, and only this computer
         assert ask("POST", "/api/chat/open", {"Content-Type": "application/json", "Host": "example.com"}, "{}")[0] == 403
         assert ask("POST", "/api/chat/open", {"Content-Type": "application/json"}, "{}")[0] == 200

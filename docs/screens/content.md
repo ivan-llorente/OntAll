@@ -6,7 +6,7 @@ pages: [content]
 calls: [desk/content_tree, desk/content_topic, desk/content_article, desk/content_card, desk/content_search, desk/stop_list, desk/stop_preview, desk/stop_now, desk/stop_reason, desk/stop_take, desk/stop_resume, desk/stop_temporary, desk/stop_versions, desk/stop_restore, desk/stop_sign, desk/stop_withdraw, desk/expiry_get, desk/expiry_undated, desk/expiry_keep, desk/expiry_seen, desk/suggestion_list, desk/suggestion_topic, desk/suggestion_set, desk/draft_open, desk/review_history]
 permissions: [owner, on_call]
 tables: [stop, stop_request, stop_told, review_date, review_notice, suggestion, suggestion_run]
-code: [web/content.js, web/stopping.js, web/review-dates.js, web/suggested.js, desk/content.py, desk/stopping.py, desk/expiry.py, desk/suggestions.py, desk/suggesting.py]
+code: [web/screens/content.js, web/screens/stopping.js, web/screens/review-dates.js, web/screens/suggested.js, desk/content.py, desk/stopping.py, desk/expiry.py, desk/suggestions.py, desk/suggesting.py]
 tests: [tests/test_content.py, tests/test_stopping.py, tests/test_expiry.py, tests/test_suggestions.py]
 ---
 ## In short

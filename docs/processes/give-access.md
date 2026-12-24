@@ -2,7 +2,7 @@
 title: Give, cover and suspend access
 summary: How somebody gets a permission, who covers them when they are away and how access is taken away at once.
 also: [permission, new person, deputy, holidays, leaver, suspend, onboarding]
-code: [desk/access.py, desk/people.py, web/access.js]
+code: [desk/access.py, desk/people.py, web/screens/access.js]
 tests: [tests/test_access.py, tests/test_people.py]
 tables: [person]
 ---

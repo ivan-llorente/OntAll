@@ -2,7 +2,7 @@
 title: A piece reaches its review date
 summary: What happens when the date comes on which somebody has to look at a text again.
 also: [expiry, expired, still correct, renew, out of date, review by]
-code: [desk/expiry.py, web/review-dates.js]
+code: [desk/expiry.py, web/screens/review-dates.js]
 tests: [tests/test_expiry.py]
 settings: [review.high, review.medium, review.when_expired]
 ---

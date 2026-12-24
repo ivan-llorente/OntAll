@@ -6,7 +6,7 @@ pages: [drafts]
 calls: [desk/draft_new, desk/draft_list, desk/draft_get, desk/draft_put, desk/draft_undo, desk/draft_settle, desk/draft_remove, desk/draft_discard, desk/draft_alternative, desk/draft_test, desk/draft_test_get, desk/draft_test_stop, desk/draft_verdict, desk/draft_accept_loss, desk/draft_risk, desk/draft_ask, desk/draft_withdraw, desk/draft_alone, desk/draft_raise_risk, desk/propose, desk/propose_get, desk/propose_use, desk/propose_discard, desk/organise_get, desk/organise_try, desk/organise_divide, desk/organise_save, desk/organise_undo, desk/organise_tests, desk/organise_belongs, desk/check_get, desk/check_start, desk/check_stop, desk/check_reason, desk/hint_save, desk/piece_open, desk/extract_passages]
 permissions: [owner, market, quality]
 tables: [draft, draft_author, draft_edit, draft_step, draft_alternative, draft_test, draft_answer, proposal, full_check, check_reason, hint, piece_opened]
-code: [web/drafts.js, web/drafts-propose.js, web/drafts-test.js, web/drafts-organise.js, web/drafts-check.js, web/drafts-ask.js, desk/drafts.py, desk/proposing.py, desk/testing.py, desk/organise.py, desk/reorganising.py, desk/full_check.py, desk/reserved.py]
+code: [web/screens/drafts.js, web/screens/drafts-propose.js, web/screens/drafts-test.js, web/screens/drafts-organise.js, web/screens/drafts-check.js, web/screens/drafts-ask.js, desk/drafts.py, desk/proposing.py, desk/testing.py, desk/organise.py, desk/reorganising.py, desk/full_check.py, desk/reserved.py]
 tests: [tests/test_drafts.py, tests/test_proposing.py, tests/test_testing.py, tests/test_organising.py, tests/test_full_check.py]
 ---
 ## In short

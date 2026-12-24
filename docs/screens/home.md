@@ -4,7 +4,7 @@ summary: What the product does, how much there is in each part, and the way to e
 also: [start, header, menu, sign in, company, permissions, vendors, install, first time]
 pages: [home]
 calls: [desk/overview, desk/screen, desk/sign_in, desk/companies, info]
-code: [web/home.js, web/frame.js, desk/overview.py, desk/api.py]
+code: ["web/app/(staff)/page.tsx", web/frame/frame.tsx, web/frame/screen.tsx, web/lib/server.ts, desk/overview.py, desk/api.py]
 tests: [tests/test_overview.py, tests/test_web.py]
 ---
 ## In short
@@ -26,7 +26,7 @@ Everybody, also without having chosen a person. It shows only what customers can
 - <!-- frame.profile-link -->**Profile**, once you have chosen a person.
 - **Help**, which opens the documentation of the screen where you are.
 
-<!-- frame.menu-narrow -->On a narrow screen the menu folds behind a button. The Escape key closes it.
+<!-- frame.menu-narrow -->On a narrow screen the menu folds behind the button **Menu**. The Escape key closes it.
 
 ### One question, the answer of each country
 
@@ -76,8 +76,9 @@ Four steps with what there is now in each one:
 | “You do not have permission to see this.” <!-- frame.not-allowed --> | Choose another person, or ask whoever administers access for the permission. |
 | “Your access is not active” <!-- frame.inactive --> | The person is suspended. Somebody has to give the access back. |
 | **There is no such company**, **Nothing is loaded** <!-- frame.no-company --> | Choose another company in the header, or load one. |
+| **There is no such page** <!-- frame.no-page --> | The address is wrong. Pick a page in the header. |
 | **Nobody works here yet** <!-- frame.nobody --> | The company has no staff. The page says how to add it. |
-| “The server does not answer” <!-- frame.server-down --> | Start the server and press **Try again**. |
+| “The server does not answer” <!-- frame.server-down --> | The program in Python is not running. Start it with `uv run python server.py` and press **Try again**. |
 | “See how it is now” <!-- frame.changed --> | Somebody changed the same thing before you. Look at it again before you decide. |
 
 ## What happens next
@@ -96,13 +97,14 @@ Yes, to somebody who uses the same computer. <!-- frame.address -->The address c
 
 ### Why can nobody else on the network open it?
 
-<!-- frame.local-only -->The server answers only on the computer where it runs. There is no real sign-in yet, so it must stay like that.
+<!-- frame.local-only -->The two programs answer only on the computer where it runs. There is no real sign-in yet, so it must stay like that.
 
 ## For whoever maintains it
 
-- `web/frame.js` paints the header and opens the module of each page. A page exports `show(box, desk, ...rest)`.
+- `web/frame/frame.tsx` paints the header and the side, and knows the company and the person. `web/frame/screen.tsx` asks whether the page may be opened and shows it. [Add a page](../guides/page.md) says how one is made.
+- `web/lib/server.ts` is the only place from which the web calls the program in Python. It refuses what was not asked for with an address of this computer.
 - `MENU` and `INSIDE` in `desk/api.py` say which pages there are, and which permission each one needs.
 - <!-- frame.size -->`server.py` refuses a request of more than 20 MB.
 - <!-- frame.announce -->What changes without a new page is also said to screen readers, through `desk.say`. <!-- frame.skip -->The first link of each page jumps to the content.
 - `COUNTS` in `desk/overview.py` has every count of the page. An answer longer than 180<!-- = desk.overview.SHORT --> characters is not an example.
-- The vendors of `web/home.js` follow those of `assistant/providers.py`. A test compares them.
+- The vendors of `web/app/(staff)/page.tsx` follow those of `assistant/providers.py`. A test compares them.

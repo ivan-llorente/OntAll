@@ -57,3 +57,32 @@ jobs:
           bad=0
           for n in 0 1 2 3; do wait "${running[$n]}" || bad=1; cat "/tmp/out$n"; done
           exit $bad
+  web:
+    if: github.event.action != 'edited'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: assistant
+          POSTGRES_PASSWORD: assistant
+          POSTGRES_DB: assistant
+        ports: ["5433:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run types && npm test && npm run build
+      - run: uv venv --python 3.13 && uv pip install -r requirements.txt && uv run python load.py
+        working-directory: .
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e

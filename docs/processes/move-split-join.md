@@ -2,7 +2,7 @@
 title: Move, split or join
 summary: How to put order in articles and topics without losing anything that they say.
 also: [reorganise, merge, duplicate, move an article, split a topic, organise]
-code: [desk/organise.py, desk/reorganising.py, web/drafts-organise.js]
+code: [desk/organise.py, desk/reorganising.py, web/screens/drafts-organise.js]
 tests: [tests/test_organising.py]
 tables: [draft_step]
 ---

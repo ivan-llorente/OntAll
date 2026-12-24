@@ -4,7 +4,7 @@ summary: Everything that has reached customers, the last thing first.
 also: [publications, releases, log, audit, what changed, versions]
 pages: [history]
 calls: [desk/history_list, desk/history_pieces]
-code: [web/history.js, desk/versions.py]
+code: [web/screens/history.js, desk/versions.py]
 tests: [tests/test_versions.py]
 ---
 ## In short

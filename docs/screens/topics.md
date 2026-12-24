@@ -5,7 +5,7 @@ also: [overlap, duplicate, contradiction, compare, twins, linked articles, cover
 pages: [topics]
 calls: [desk/topic_map, desk/topic_pair, desk/twin_add, desk/twin_remove]
 tables: [twin]
-code: [web/topics.js, web/suggested.js, desk/suggestions.py, desk/suggesting.py]
+code: [web/screens/topics.js, web/screens/suggested.js, desk/suggestions.py, desk/suggesting.py]
 tests: [tests/test_suggestions.py]
 ---
 ## In short

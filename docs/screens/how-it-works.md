@@ -3,7 +3,7 @@ title: How it works
 summary: This documentation, with its contents, a search and an interactive tour.
 also: [documentation, help, search, tour, manual]
 pages: [how-it-works]
-code: [web/how-it-works.js, web/markdown.js, how-it-works.html, explain.py]
+code: ["web/app/(staff)/how-it-works/[[...path]]/page.tsx", "web/app/(staff)/how-it-works/[[...path]]/here.tsx", "web/app/(staff)/how-it-works/contents.tsx", "web/app/(staff)/how-it-works/tour/tour.tsx", web/lib/docs.ts, web/lib/search.ts, web/lib/markdown.ts, web/parts/markdown.tsx, how-it-works.html, explain.py]
 tests: [tests/test_docs.py, tests/test_poc.py]
 commands: [explain.py]
 ---
@@ -18,7 +18,8 @@ Everybody. It needs neither a person nor a company, so it also opens before anyt
 ## What you see
 
 - <!-- how.contents -->The contents at the side, in five sections. Only the section where you are is open.
-- The page, with its title in a band. It always begins with the shortest answer.
+- The page. Its title is far bigger than any other, with a line below that says what the page is for. The text always begins with the shortest answer.
+- <!-- how.here -->**On this page**, at the right on a wide screen: the parts of the page, with the one that you are reading marked.
 - **What this page covers**, at the end: the files, calls, tables and settings that the page explains.
 - **To write** marks the pages that are not finished. They list what they will explain.
 
@@ -47,7 +48,7 @@ The figures of the tour are a guide. They are not measurements of a real service
 | What you read | What it means |
 |---|---|
 | **This page is not written yet.** | It is in the plan. You can already read what it will explain. |
-| **The documentation has no such page.** | The address is wrong. Look for it in the contents. |
+| **There is no such page** | The address is wrong. Look for it in the contents. |
 | **Nothing says that. Try another word.** | No page has all the words that you wrote. The documentation is in English. |
 
 ## What happens next
@@ -67,6 +68,7 @@ Whoever changes the product, in the same change. See [Document a change](../guid
 ## For whoever maintains it
 
 - `docs/contents.yaml` has the order, and `docs/pending.yaml` what lacks documentation.
-- `web/markdown.js` turns the files into elements. It understands only what they use, and never writes HTML. The steps of a list go on with their number after a block of code.
+- The web paints each page on its server, with the files that the program in Python gives it.
+- `web/lib/markdown.ts` turns the files into pieces, and `web/parts/markdown.tsx` paints them. It understands only what they use, and never writes HTML. The steps of a list go on with their number after a block of code.
 - `explain.py` fills `how-it-works.html` with what the real code does, and with a copy of `web/style.css`. Run it after changing the pieces, the rules or the style. A test compares them.
 - An earlier link such as `/how-it-works#gate` opens the tour.

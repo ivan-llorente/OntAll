@@ -2,7 +2,7 @@
 title: Write a new article or topic
 summary: How to add an answer that does not exist yet, so that the assistant finds it.
 also: [new article, new topic, add content, create, missing answer]
-code: [desk/drafts.py, web/drafts.js]
+code: [desk/drafts.py, web/screens/drafts.js]
 tests: [tests/test_drafts.py, tests/test_finding.py]
 ---
 ## In short

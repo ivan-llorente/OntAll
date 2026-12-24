@@ -2,7 +2,7 @@
 title: From a failed test to its fix
 summary: How to find where a reply went wrong, who has to correct it and how to close it.
 also: [evaluation, experiment, failure, diagnose, cause, regression]
-code: [failures.py, diagnosis.py, desk/failing.py, web/failure.js]
+code: [failures.py, diagnosis.py, desk/failing.py, web/screens/failure.js]
 tests: [tests/test_failing.py, tests/test_diagnosis.py]
 ---
 ## In short

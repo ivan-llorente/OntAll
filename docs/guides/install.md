@@ -1,14 +1,14 @@
 ---
 title: Install it
 summary: From nothing to the web open on your computer, with the invented companies in it.
-also: [setup, start, run, requirements, docker, uv, first time, quick start]
+also: [node, npm, next, setup, start, run, requirements, docker, uv, first time, quick start]
 code: [requirements.txt, docker-compose.yml, load.py]
 tests: [tests/test_web.py, tests/test_poc.py]
 commands: [load.py, server.py]
 ---
 ## In short
 
-You need uv, Docker and the key of a model. Seven commands later, the web is at `http://localhost:8000`, with two invented companies. Without a key the web opens too, but the assistant does not answer.
+You need uv, Docker, Node and the key of a model. There are two programs: one in Python, which decides and has the data, and the web. The web is at `http://localhost:3000`, with two invented companies. Without a key the web opens too, but the assistant does not answer.
 
 ## When to use it
 
@@ -16,6 +16,7 @@ The first time, on each computer. If you already have it and want the last versi
 
 - [uv](https://docs.astral.sh/uv/getting-started/installation/) brings Python if you do not have it. It has to be 3.12 or later.
 - Docker runs the database, PostgreSQL 16.
+- [Node](https://nodejs.org/) runs the web. It has to be 22.18 or later.
 - For the model, see [Use a real model](real-model.md).
 
 ## Steps
@@ -41,23 +42,33 @@ docker compose up -d --wait
 uv run python load.py
 ```
 
-4. Give the key of your model, and start the web:
+4. Give the key of your model, and start the program. Leave it running:
 
 ```
 export ANTHROPIC_API_KEY=...
 uv run python server.py
 ```
 
-5. Open `http://localhost:8000`.
+5. In another terminal, start the web. `npm install` is only for the first time and after each update:
+
+```
+cd web
+npm install
+npm run dev
+```
+
+6. Open `http://localhost:3000`.
 
 ### If you want something different
-- **Another port**: write it after the program, as in `uv run python server.py 8080`.
+- **Another port for the web**: `npm run dev -- --port 3001`.
+- **Another port for the program**: write it after its name, as in `uv run python server.py 8080`, and tell the web: `API_URL=http://127.0.0.1:8080 npm run dev`.
+- **A faster web**, if you are not going to change it: `npm run build` once, and then `npm start` instead of `npm run dev`.
 - **Windows PowerShell**: the key is given with `$env:ANTHROPIC_API_KEY="..."`.
 - **Another PostgreSQL**: put its address in `DATABASE_URL`. It has to use UTF-8.
 
 ## How to know that it worked
 
-- The program writes the model that it uses and then `Open http://localhost:8000`.
+- The program writes the model that it uses and then `Ready at http://localhost:8000`. That address is only for the web: there is nothing to see in it.
 - The [home page](../screens/home.md) shows the content that is loaded.
 - In the [test bench](../screens/bench.md), a customer asks and gets an answer. That calls the model and costs money.
 
@@ -65,12 +76,13 @@ uv run python server.py
 | What you see | What to do |
 |---|---|
 | `The database does not answer` | Start Docker, and then `docker compose up -d --wait` |
-| `is not set: the page opens, but nobody will answer` | Set the key in the same terminal, and start the web again |
+| `is not set: the page opens, but nobody will answer` | Set the key in the terminal of the program, and start it again |
+| “The server does not answer” on a page | The program in Python is not running: `uv run python server.py` |
 | The home page says how to begin | Nothing is loaded: `uv run python load.py` |
 | It does not open from another computer | It only answers on its own. It has no real sign-in, so do not open it to others |
 
 ## How to go back
 
-1. Press Ctrl+C where the web runs.
+1. Press Ctrl+C in the two terminals.
 2. `docker compose down` stops the database and keeps the data.
 3. `docker compose down -v` deletes the data too: conversations, drafts, experiments and what was published. It cannot be undone. [Make a copy](back-up-restore.md) first.

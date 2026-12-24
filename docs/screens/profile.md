@@ -4,7 +4,7 @@ summary: What you may do, and your last activity.
 also: [permissions, me, who am i, role, record]
 pages: [profile]
 calls: [desk/home, desk/me]
-code: [web/profile.js]
+code: ["web/app/(staff)/profile/page.tsx"]
 tests: [tests/test_people.py]
 ---
 ## In short

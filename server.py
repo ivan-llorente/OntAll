@@ -1,5 +1,5 @@
-"""Local web page for the PoC. Usage: uv run python server.py [port]
-It keeps no conversation in memory: they are all in the database."""
+"""What the web asks for: the calls of its pages and the files of the documentation. Usage: uv run python server.py [port]
+The web is another program, in web/. This one keeps no conversation in memory: they are all in the database."""
 import functools
 import json
 import os
@@ -30,13 +30,10 @@ from desk import api as desk
 from desk import access, finding, people, reserved, runs, scheduled, signals, suggestions
 
 HERE = pathlib.Path(__file__).parent
-WEB = HERE / "web"
-KINDS = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".md": "text/markdown", ".png": "image/png"}
+WEB = "http://localhost:3000"     # where the web is, to say it to whoever opens the address of this program in a browser
+KINDS = {".md": "text/markdown", ".png": "image/png"}
 BIGGEST = 30_000_000     # bytes of what a page sends: a document of 20 MB, as it travels
-CUSTOMER = "chat"     # the customer's page: /chat/<customer>. It is apart, because customers do not get the menu of the staff
-PAGES = {"", *desk.SECTIONS, *desk.INSIDE, "profile"}     # the first part of each address. The home page has none. web/frame.js shows the page of the rest of it
 CALLS = ("info", "customer", "start", "message", "answer", "news", "reset", "tests", "test_run", "test_stop", "test_report")     # POST /api/<name>, apart from those of the customer's chat and of the staff
-MOVED = {"agent": "/cases", "console": "/profile", "how-it-works.html": "/how-it-works", "reviews": "/inbox"}     # addresses that somebody may have saved
 
 
 class App:
@@ -149,46 +146,21 @@ class Handler(BaseHTTPRequestHandler):
         return self.headers.get("Host", "").rsplit(":", 1)[0] in ("127.0.0.1", "localhost")
 
     def do_GET(self):
-        path, _, asked = self.path.partition("?")
-        if not self.local():
-            return self.reply(404, {"error": "not found"})
-        if path.startswith("/static/"):
-            return self.static(path.removeprefix("/static/"))
-        if path.startswith("/docs/"):
+        path = self.path.partition("?")[0]
+        if self.local() and path.startswith("/docs/"):
             return self.documentation(path.removeprefix("/docs/"))
-        first, _, rest = path.strip("/").partition("/")
-        if first == "console" and rest:      # everything that was in the console is now a page like the others
-            to = f"/{rest.strip('/')}"
-        else:
-            to = MOVED.get(first) if not rest else None
-        if to:
-            return self.move(to + (f"?{asked}" if asked else ""))
-        if first == CUSTOMER:
-            return self.reply(200, (WEB / "customer.html").read_bytes(), "text/html")
-        self.reply(200 if first in PAGES else 404, (WEB / "index.html").read_bytes(), "text/html")      # an unknown address also gets the frame, which says so
-
-    def static(self, name):
-        """The files of the web, by name. how-it-works.html is not with them because it is also opened by itself."""
-        file = HERE / name if name == "how-it-works.html" else WEB / name
-        if not re.fullmatch(r"[a-z-]+\.(js|css|html)", name) or not file.is_file():
-            return self.reply(404, {"error": "not found"})
-        self.reply(200, file.read_bytes(), KINDS[file.suffix])
+        self.reply(404, {"error": f"This is what the web asks for its data. The web is at {WEB}, and it is started in the folder web with: npm run dev"} if self.local() and not path.startswith("/api/") else {"error": "not found"})
 
     def documentation(self, name):
-        """The files of docs/ that How it works shows, and index.json, what there is in them."""
+        """The files of docs/ that How it works shows; index.json, what there is in them; and the tour, that is not with them because it is also opened by itself."""
         if name == "index.json":
             return self.reply(200, docs.index())
+        if name == "tour.html":
+            return self.reply(200, (HERE / "how-it-works.html").read_bytes(), "text/html")
         file = docs.FOLDER / name
         if not re.fullmatch(r"([a-z]+/)?[a-z0-9-]+\.(md|png)", name) or not file.is_file():
             return self.reply(404, {"error": "not found"})
         self.reply(200, file.read_bytes(), KINDS[file.suffix])
-
-    def move(self, to):
-        """Not for ever: a browser would remember it for whatever else runs in this port."""
-        self.send_response(302)
-        self.send_header("Location", to)
-        self.send_header("Content-Length", "0")
-        self.end_headers()
 
     def do_POST(self):
         name = self.path.removeprefix("/api/")
@@ -240,7 +212,7 @@ if __name__ == "__main__":
     signals.begin(app.db)       # what is seen in the conversations, every hour
     checking.begin(app.db, app.company)     # it goes on with whatever another server left without confirming
     web = serve(app, port)      # from here on it takes what arrives, so the address is only said now
-    print(f"Open http://localhost:{port}", flush=True)
+    print(f"Ready at http://localhost:{port}. Now the web, in another terminal: cd web && npm run dev. Then open {WEB}", flush=True)
     try:
         web.serve_forever()
     except KeyboardInterrupt:

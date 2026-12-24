@@ -2,7 +2,7 @@
 title: Document a change
 summary: What to write when a screen, a feature or a rule changes, and how to check that nothing is missing.
 also: [definition of done, contribute, docs, pull request, write documentation]
-code: [docs.py, reference.py, web/markdown.js, web/how-it-works.js, .github/workflows/tests.yml, .github/pull_request_template.md]
+code: [docs.py, reference.py, web/lib/markdown.ts, web/lib/docs.ts, .github/workflows/tests.yml, .github/pull_request_template.md]
 tests: [tests/test_docs.py]
 commands: [docs.py, docs.py --affected, docs.py --write]
 variables: [PULL_REQUEST]

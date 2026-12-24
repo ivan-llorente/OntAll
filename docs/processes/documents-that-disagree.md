@@ -2,7 +2,7 @@
 title: Two documents do not agree
 summary: Who decides which value is right when two documents contradict each other.
 also: [clash, contradiction, conflict, which one is right, risk]
-code: [desk/clashes.py, web/sources-clashes.js]
+code: [desk/clashes.py, web/screens/sources-clashes.js]
 tests: [tests/test_clashes.py]
 calls: [desk/clash_list]
 ---
