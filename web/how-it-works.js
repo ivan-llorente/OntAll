@@ -20,7 +20,7 @@ export async function show(box, desk, ...rest) {
   const link = (text, href, cls = "") => { const a = make("a", cls, text); a.href = href; return a; };
   const crumbs = make("nav", "crumbs", ...(path === "start" ? [] : [link("How it works", to("start"))]), ...(page.section ? [make("span", "", `${page.section.name}, ${page.group.toLowerCase()}`)] : []));
   crumbs.setAttribute("aria-label", "Where this page is");
-  const head = make("div", "head", make("div", "", crumbs, make("h1", "", page.title), make("p", "note", page.summary || ""))), name = path.startsWith("screens/") ? path.slice(8) : null;
+  const head = make("div", "head cover", make("div", "", crumbs, make("h1", "", page.title), make("p", "note", page.summary || ""))), name = path.startsWith("screens/") ? path.slice(8) : null;
   if (name && desk.company && OWN[name] !== "") { const open = link("Open this page", name === "chat" ? "/chat" : desk.address(OWN[name] || `/${name}`), "button"); head.append(open); }
   const doc = make("article", "doc");
   box.append(head, doc);
