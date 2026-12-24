@@ -301,7 +301,7 @@ Every run stays in the database with what it ran with: the model, the release of
 
 Earlier versions left a file for each run in `run/`. `server.py` and `evaluate.py` copy them into the history by themselves, once, and leave the files there. For files in another folder: `uv run python evaluate.py --import FOLDER`. Those runs did not note the version of the program, and the oldest ones neither the cards nor the cost, so they appear as not known.
 
-Loading cards and "Reset data" do not touch the history. Deleting the Docker volume (`docker compose down -v`) does. To keep a copy: `docker compose exec -T db pg_dump -U assistant assistant > copy.sql`.
+Loading cards and "Reset data" do not touch the history. Deleting the Docker volume (`docker compose down -v`) does. To keep a copy: `docker compose exec -T db pg_dump -U assistant assistant > copy.sql`. How to bring it back is in [Back up and restore](docs/guides/back-up-restore.md).
 
 ## Not here
 

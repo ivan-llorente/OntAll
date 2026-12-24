@@ -1,6 +1,6 @@
 # Documentation
 
-What OntAll is, what each screen does, how each process goes and how the system decides. It reads better in the web, at `/how-it-works`, with its contents and a search. Here is what is written so far.
+What OntAll is, what each screen does, how each process goes and how the system decides. It reads better in the web, at `/how-it-works`, with its contents and a search.
 
 - [How it works](start.md)
 - [Glossary](glossary.md)
@@ -110,6 +110,35 @@ What OntAll is, what each screen does, how each process goes and how the system 
 
 ## Guides
 
+- [Install it](guides/install.md): from nothing to the web open on your computer, with the invented companies in it.
+- [Update it](guides/update.md): how to bring the last version to a copy that you already have, without losing what is in it.
+- [Migrate the database](guides/migrate.md): how the tables are brought up to date, and what to do if a migration fails.
+- [Back up and restore](guides/back-up-restore.md): how to copy the whole database to a file, and how to bring it back.
+- [When work in the background fails](guides/job-failed.md): how to know that a task of the server has failed, what each one leaves undone and how to do it again.
+- [Use a real model](guides/real-model.md): how to choose who gives the model, which variables to set, and how to know whether it is good enough.
+- [Publish and go back from the terminal](guides/publish-and-go-back.md): how to load files as a release, test it before customers get it, publish it and go back.
+- [Look into a conversation](guides/debug-a-conversation.md): how to find out why the assistant said or did something, from the screen to the database.
+- [Add a company](guides/company.md): the two ways to have another company, and what each of its files says.
+- [Add a kind of piece](guides/card-kind.md): what to change so that the content can say something that no kind of piece says well.
+- [Add an action](guides/action.md): how to let the assistant do something new for a customer, from the piece to the first real one.
+- [Add a setting](guides/setting.md): how to let each company decide something that the program had fixed.
+- [Add a page](guides/page.md): how to add a screen to the web, with its place in the menu, its permissions, its call and its documentation.
+- [Add a language](guides/language.md): what to translate so that customers can write and read in another language, and who reviews it.
+- [Add a country](guides/country.md): what a new country needs, from its hours and holidays to its own answers and its autonomy.
+- [Add a migration](guides/migration.md): how to change the tables of the database without losing what is in them.
+- [Connect a real system](guides/real-system.md): what to write so that the actions change something in a real system of the company, and what must not change.
 - [Document a change](guides/document-a-change.md): what to write when a screen, a feature or a rule changes, and how to check that nothing is missing.
 
-What is still to write is in [pending.yaml](pending.yaml), and the whole order in [contents.yaml](contents.yaml).
+## Reference
+
+- [Pages and who opens them](reference/pages.md): every page of the web, its address and the permissions that open it.
+- [Calls to the server](reference/calls.md): every call that the web makes to the server, what it does and where it is explained.
+- [Tables](reference/tables.md): every table of the database, what it has and the migration that made it.
+- [Settings](reference/settings.md): every setting, the value with which it begins and what else it can be.
+- [Permissions](reference/permissions.md): the twelve permissions, what each one allows and how it can be limited.
+- [Kinds of piece](reference/kinds.md): the kinds of piece of the content and the fields of each one.
+- [Commands](reference/commands.md): every program that is run in the terminal, with its options.
+- [Environment variables](reference/variables.md): every variable that changes how the program starts.
+- [Simulated systems](reference/simulated-systems.md): what stands in for the real systems of a company, how to make them fail, and what is invented.
+- [Tests of the program](reference/tests.md): what each file of tests checks, and how they are run.
+- [Modules](reference/modules.md): every file of code, what it does and the pages that explain it.

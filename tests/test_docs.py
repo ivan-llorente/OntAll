@@ -9,6 +9,7 @@ import sys
 import pytest
 
 import docs
+import reference
 
 
 @pytest.fixture
@@ -73,7 +74,7 @@ def test_a_button_without_its_explanation_is_found(folder):
 
 
 def test_a_page_that_is_written_leaves_the_list(folder):
-    change(folder / "pending.yaml", "\npages:", "\npages:\n  screens/inbox: {title: Inbox}")
+    change(folder / "pending.yaml", "\npages: {}", "\npages:\n  screens/inbox: {title: Inbox}")
     assert "docs/screens/inbox.md is written: take it out of docs/pending.yaml" in docs.problems()
 
 
@@ -94,6 +95,39 @@ def test_the_index_has_all_that_the_contents_need():
     assert "Review the next one" in pages["screens/inbox"]["labels"] and pages["screens/inbox"]["headings"][0] == {"id": "in-short", "text": "In short"}
     lacks = [p for p in pages.values() if p.get("pending")]
     assert len(lacks) == len(docs.pending()["pages"]) and all(p["title"] for p in lacks)
+
+
+def test_what_is_made_is_as_the_code_and_the_pages_say(folder):
+    """The lists of the reference and the contents of README.md. What is written by hand above a list stays."""
+    page, contents = folder / "reference" / "settings.md", folder / "README.md"
+    before = page.read_text(encoding="utf-8")
+    assert docs.write() == []
+    change(page, "| Low risk change |", "| Small change |")
+    change(page, "## How to read it", "## How to read it\n\nBy hand.")
+    change(folder / "screens" / "inbox.md", "title: Inbox", "title: The tray")
+    assert "reference/settings.md" in docs.write()
+    assert page.read_text(encoding="utf-8") == before.replace("## How to read it", "## How to read it\n\nBy hand.")
+    assert "[The tray](screens/inbox.md)" in contents.read_text(encoding="utf-8")
+    assert docs.write() == []
+
+
+def test_a_list_that_is_not_as_the_code_says_is_found(folder):
+    change(folder / "reference" / "settings.md", "| Low risk change |", "| Small change |")
+    assert "docs/reference/settings.md is not as the pages and the code say. Run: uv run python docs.py --write" in docs.problems()
+
+
+def test_what_is_in_a_list_has_to_say_what_it_is(monkeypatch):
+    words = reference.words()
+    monkeypatch.setattr(reference, "words", lambda: {**words, "tables": {k: v for k, v in words["tables"].items() if k != "event"}})
+    assert [x for x in docs.problems() if x.startswith("Nothing says what event is")]
+
+
+def test_every_list_has_what_there_is():
+    made, real = reference.made(docs.written()), docs.known()
+    for kind in ("calls", "tables", "settings", "kinds", "variables"):
+        missing = [x for x in real[kind] if f"`{x}`" not in made[f"reference/{kind}"]]
+        assert missing == [], kind
+    assert all(verb in made["reference/permissions"] for verb in real["permissions"])
 
 
 def test_what_a_change_touches(tmp_path, monkeypatch):

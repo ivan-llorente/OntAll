@@ -8,7 +8,7 @@ OntAll is a customer service assistant that answers with signed content, and whe
 - Load the invented companies: `uv run python load.py`. Before the tests too, on a new database.
 - Web: `uv run python server.py`, at http://localhost:8000
 - Tests: `uv run python -m pytest -q`. They need the database, and no key: no test calls a model.
-- Documentation: `uv run python docs.py`, and `uv run python docs.py --affected main` for what a change touches.
+- Documentation: `uv run python docs.py`, `uv run python docs.py --write` for the lists that are made from the code, and `uv run python docs.py --affected main` for what a change touches.
 - After changing `web/style.css`, the pieces of `knowledge/` or a rule: `uv run python explain.py`.
 
 ## What must always be so
