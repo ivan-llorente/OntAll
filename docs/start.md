@@ -6,7 +6,7 @@ code: [desk/api.py]
 ---
 ## In short
 
-OntAll is customer support that runs on your own content. A company puts in what it knows. People sign it. A chat then answers customers with it, and does things for them.
+OntAll makes assistants built on the ontology and knowledge graph of a company. The company puts in what it knows. People sign it. An assistant then answers with it, and does things. Customer support is the first use, and the one explained here.
 
 Three ideas explain almost everything:
 

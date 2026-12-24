@@ -130,6 +130,18 @@ uv run python migrate.py
 |---|---|
 | `--list` | Shows which migrations have run, and which have not. |
 
+### pictures.py
+
+Takes the pictures of README.md again, in docs/pictures. Run it when a screen that is in them looks different.
+
+```
+uv run python pictures.py
+```
+
+| Option | What it does |
+|---|---|
+| `--browser` | The path of a Chromium, instead of the one of Playwright. |
+
 ### server.py
 
 Starts the web, at the port 8000 or at the one that you write after it.

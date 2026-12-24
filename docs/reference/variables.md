@@ -15,7 +15,7 @@ Each provider also reads its own variables, such as `AWS_REGION`, `AWS_PROFILE` 
 |---|---|---|
 | `ANTHROPIC_API_KEY` | The key of Anthropic. | `assistant/providers.py` |
 | `AWS_BEARER_TOKEN_BEDROCK` | A key of Amazon Bedrock, if you do not use your usual AWS credentials. | `assistant/providers.py` |
-| `DATABASE_URL` | The address of the database. Without it, the one of Docker. | `assistant/db.py`, `server.py` |
+| `DATABASE_URL` | The address of the database. Without it, the one of Docker. | `assistant/db.py`, `pictures.py`, `server.py` |
 | `GEMINI_API_KEY` | The key of Google Gemini. | `assistant/providers.py` |
 | `INDEX_LIMIT` | Up to how many topics the assistant gets the whole map. 150 without it. | `assistant/knowledge.py` |
 | `MISTRAL_API_KEY` | The key of Mistral. | `assistant/providers.py` |
