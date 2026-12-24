@@ -2,7 +2,7 @@
 title: Correct or write a test
 summary: How to change what a test asks for without making it useless.
 also: [question, evaluation, critical, reserved, accept, false failure]
-code: [desk/correcting.py, items.py, wording.py, web/screens/tests-form.js]
+code: [desk/correcting.py, items.py, wording.py, "web/app/(staff)/tests/[test]/page.tsx", "web/app/(staff)/tests/form.tsx"]
 tests: [tests/test_correcting.py, tests/test_results.py]
 ---
 ## In short
