@@ -95,6 +95,9 @@ export function event(e, address) {
   return make("li", "", make("span", `by by-${by}`, capital(by)), inside);
 }
 
+/** Where a piece is read, and changed: the rules have a page of their own */
+export const place = ({ kind, id }) => kind === "policy" ? `/policies/${encodeURIComponent(id)}` : kind === "action" ? `/policies/actions/${encodeURIComponent(id)}` : `/content/${kind}/${encodeURIComponent(id)}`;
+
 // What went wrong in a reply to a test, in a sentence. The earliest runs already have theirs. `named`: how to call a topic, a language
 export function happened(x, named) {
   const all = x.problems, quoted = kind => all.filter(p => p.kind === kind).map(p => `«${p.what}»`), text = [];
