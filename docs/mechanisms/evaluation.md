@@ -61,4 +61,5 @@ A draft changes the text of a fee. The full check asks each test 3<!-- = setting
 
 - `items.py` keeps each version of each test, and `experiment_result` with which one each reply was checked.
 - `wording.py` reads figures and words in nine languages, with `knowledge/units.yaml`.
+- Some languages write thousands with a dot, and others with a comma. `wording.py` does not look at the language, but at the figure. With three digits after the only dot or comma, they are thousands: 1.000 € and 1,000 € are a thousand euros. They are decimals in a percentage and after a 0: 26.375 % and 26,375 % are a bit more than 26 %.
 - Anything that shows a test asks `desk/reserved.py` first.

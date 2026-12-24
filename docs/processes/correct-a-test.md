@@ -33,6 +33,8 @@ A test asks a question and says what a good reply must have. If it refuses a goo
 | The fact | It is not 14 days any more, but 30 | The owner, with the source |
 
 The page notices by itself if a change of the form changes the fact.
+
+In the box of a figure, write decimals with a dot and thousands without anything: 26.375 for 26.375 %, and 1000 for 1,000 €. The replies may write it as each language does.
 ### 2. Give good and bad replies
 The test has to accept all the good ones and refuse all the bad ones. The program makes some bad ones for you, with another figure or another unit. While it does not tell them apart, it cannot be saved.
 ### 3. Look at the replies that change
