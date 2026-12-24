@@ -194,7 +194,7 @@ def test_the_causes_come_only_after_saying_that_it_is_not_correct(db, ran, desk)
         assert "causes" not in desk("failure_answer", correct=correct, **at)
         desk("failure_cause", status=400, cause="card", **at)
     d = desk("failure_answer", correct="no", **at)
-    assert [c["id"] for c in d["causes"]] == ["missing", "topic", "card", "country", "assistant", "unknown"] and d["cause"] is None and d["has"]["name"] == "Quality"
+    assert [c["id"] for c in d["causes"]] == ["missing", "topic", "card", "country", "links", "rule", "assistant", "unknown"] and d["cause"] is None and d["has"]["name"] == "Quality"
     desk("failure_cause", cause="card", **at)
     d = desk("failure_answer", correct="yes", **at)       # it takes the cause back
     assert "causes" not in d and rows(db)[0]["cause"] is None and rows(db)[0]["assigned"] is None

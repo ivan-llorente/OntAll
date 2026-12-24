@@ -8,6 +8,7 @@ import sys
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import diagnosis
 import evaluate
 import experiments
 import failures
@@ -112,7 +113,7 @@ class App:
         running = bool(self.run and self.run.id == given["id"] and not self.run.finished)     # asked first: if it ends meanwhile, the page asks again
         report = experiments.report(self.db, given["id"])
         report = reserved.masked(self.db, report, people.person(self.db, report["company"], person) if person else None)
-        return {**report, "running": running, "topics": items.coverage(self.db, report["company"], report["release"]), "names": self.names(report["company"]), "failures": failures.shown(self.db, report)}
+        return {**report, "running": running, "topics": items.coverage(self.db, report["company"], report["release"]), "names": self.names(report["company"]), "failures": failures.shown(self.db, report), "broke": None if running else diagnosis.summary(self.db, report)}
 
     def names(self, company):
         """How countries and languages are called. Nothing if the company has no published cards: the page then shows their codes."""
