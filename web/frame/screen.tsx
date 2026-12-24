@@ -77,9 +77,9 @@ export function useOpen<T>(screen: string, exact: boolean, open: (desk: Desk) =>
   return { now, busy };
 }
 
-/** A page in React. `load` brings its data, and `children` paints it. `kind`: "front" goes from side to side, "fill" is as tall as the window */
-export function Screen<T>({ name, kind, load, empty, children }: { name: string; kind?: "front" | "fill"; load: (desk: Desk) => Promise<T>; empty?: ReactNode; children: (desk: Desk, data: T) => ReactNode }) {
-  const { state } = useFrame(), { now, busy } = useOpen(name === "home" ? "" : name, true, load), cls = kind ? `page ${kind}` : "page";
+/** A page in React. `load` brings its data, and `children` paints it. `exact`: false for what is inside the page `name`. `kind`: "front" goes from side to side, "fill" is as tall as the window */
+export function Screen<T>({ name, exact = true, kind, load, empty, children }: { name: string; exact?: boolean; kind?: "front" | "fill"; load: (desk: Desk) => Promise<T>; empty?: ReactNode; children: (desk: Desk, data: T) => ReactNode }) {
+  const { state } = useFrame(), { now, busy } = useOpen(name === "home" ? "" : name, exact, load), cls = kind ? `page ${kind}` : "page";
   if (state.kind === "empty" && empty) return <main className={cls} id="f-main" tabIndex={-1}>{empty}</main>;
   if (!now) return <Loading />;
   if (now.trouble) return <Tell {...now.trouble} />;

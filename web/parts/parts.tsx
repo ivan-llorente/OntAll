@@ -1,9 +1,8 @@
 "use client";
 // Pieces that several pages in React show the same way. Those of screens/ have theirs in screens/parts.js.
-import { type ReactNode, useRef, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { useFrame } from "@/frame/frame";
 
-export const many = (n: number, word: string) => `${n.toLocaleString("en-GB")} ${word}${n === 1 ? "" : "s"}`;
 
 /** A few choices, one at a time */
 export function Choices<T>({ label, all, now, pick, cls = "tabs" }: { label: string; all: [T, string][]; now: T; pick: (value: T) => void; cls?: string }) {
@@ -22,3 +21,21 @@ export function Command({ children }: { children: string }) {
 /** Who did something, and what */
 export const Step = ({ by, children }: { by: "model" | "code" | "person" | "data"; children: ReactNode }) =>
   <li><span className={`by by-${by}`}>{by[0].toUpperCase() + by.slice(1)}</span><div><p>{children}</p></div></li>;
+
+/** What went wrong, said at once to whoever listens to the page */
+export const Wrong = ({ children }: { children?: ReactNode }) => <p className="wrong" role="alert">{children}</p>;
+
+export const Facts = ({ rows }: { rows: [string, ReactNode][] }) => <dl className="facts">{rows.map(([name, value]) => <Fragment key={name}><dt>{name}</dt><dd>{value}</dd></Fragment>)}</dl>;
+
+/** Calls `look` each `ms`, unless nobody is seeing the page, until it is closed. One look never begins before the earlier one has ended */
+export function useEvery(ms: number, look: () => Promise<void>) {
+  const now = useRef(look);
+  useEffect(() => { now.current = look; });
+  useEffect(() => {
+    let on = true, t = setTimeout(async function again() {
+      if (!document.hidden) await now.current();
+      if (on) t = setTimeout(again, ms);
+    }, ms);
+    return () => { on = false; clearTimeout(t); };
+  }, [ms]);
+}

@@ -1,9 +1,9 @@
 "use client";
 // What this person can do, and the last things in the record about them: /profile.
 import { Screen } from "@/frame/screen";
+import { moment } from "@/lib/words";
 
 type Record = { by: string; what: string; about: string; at: string };
-const when = (at: string) => new Date(at).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
 
 export default function Profile() {
   return <Screen name="profile" load={desk => desk.call<{ can: string[]; record: Record[] }>("home")}>{({ me }, { can, record }) => <>
@@ -14,7 +14,7 @@ export default function Profile() {
     </section>
     <section className="panel">
       <h2>Your last activity</h2>
-      {record.length ? <ul className="rows">{record.map((r, n) => <li key={n} className="row"><span>{r.by} {r.what}: {r.about}</span><time className="note push" dateTime={r.at}>{when(r.at)}</time></li>)}</ul>
+      {record.length ? <ul className="rows">{record.map((r, n) => <li key={n} className="row"><span>{r.by} {r.what}: {r.about}</span><time className="note push" dateTime={r.at}>{moment(r.at)}</time></li>)}</ul>
         : <p className="note">Nothing yet. What you do here will be noted.</p>}
     </section>
   </>}</Screen>;

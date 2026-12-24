@@ -6,7 +6,8 @@ import { type ReactNode, useState } from "react";
 import { useFrame } from "@/frame/frame";
 import { Screen } from "@/frame/screen";
 import type { Desk, Model } from "@/lib/desk";
-import { Choices, Command, many, Step } from "@/parts/parts";
+import { many } from "@/lib/words";
+import { Choices, Command, Step } from "@/parts/parts";
 
 type Answer = { market: string; name: string; text: string };
 type Question = { question: string; topic: string; reviewed?: string; answers: Answer[] };
