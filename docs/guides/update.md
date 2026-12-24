@@ -6,7 +6,7 @@ commands: [load.py --replace, load.py --export]
 ---
 ## In short
 
-Stop the web, bring the code, load the content again and start. The database updates itself and keeps what it has. If somebody has published changes from the console, loading stops and tells you, so that you do not lose them.
+Stop the two programs, bring the code, load the content again and start. The database updates itself and keeps what it has. If somebody has published changes from the console, loading stops and tells you, so that you do not lose them.
 
 ## When to use it
 
@@ -15,7 +15,7 @@ When there is a new version of the program or of the files in `knowledge/`.
 ## Steps
 
 1. [Make a copy](back-up-restore.md) of the database, if what is in it matters to you.
-2. Stop the web with Ctrl+C.
+2. Press Ctrl+C in the two terminals.
 3. Bring the new version:
 
 ```
@@ -25,7 +25,15 @@ uv run python load.py
 uv run python server.py
 ```
 
-4. If the invented customers have changed, press **Reset data** in the [test bench](../screens/bench.md). It puts their data as they were at the beginning, and deletes all the conversations and cases of the company.
+4. And in the other terminal:
+
+```
+cd web
+npm install
+npm run dev
+```
+
+5. If the invented customers have changed, press **Reset data** in the [test bench](../screens/bench.md). It puts their data as they were at the beginning, and deletes all the conversations and cases of the company.
 
 ### If loading stops
 `load.py` lists the changes that were published from the console and that the files would undo. That company keeps what it had, and the others are loaded. You choose:

@@ -19,7 +19,7 @@ def words():
 # ---- Small pieces
 
 def short(text):
-    """The first sentences of a comment, as docs/ can show them: in one line, and without what a table or web/markdown.js would take for something else."""
+    """The first sentences of a comment, as docs/ can show them: in one line, and without what a table or web/lib/markdown.ts would take for something else."""
     text = " ".join((text or "").split())
     if len(text) > LONGEST:
         cut = text[:LONGEST]
@@ -48,14 +48,24 @@ class Where:
         return ", ".join(f"[{self.pages[k]['header']['title']}](../{k}.md)" for k in found[:most])
 
 
+WEB = {".js", ".ts", ".tsx"}
+
+
+def of_the_web():
+    """The files of code of the web, without what npm brings, what Next makes and what tests it."""
+    return sorted(f for folder in ("app", "frame", "lib", "parts", "screens") for f in (HERE / "web" / folder).rglob("*.*") if f.suffix in WEB)
+
+
 def _js(text):
-    """The comment with which a module of the web begins."""
-    return " ".join(x.removeprefix("//").strip() for x in re.match(r"(?://[^\n]*\n)*", text)[0].splitlines())
+    """The comment with which a module of the web begins, or the first one of what it exports."""
+    text = re.sub(r'\A"use client";\n', "", text)
+    lines = " ".join(x.removeprefix("//").strip() for x in re.match(r"(?://[^\n]*\n)*", text)[0].splitlines())
+    return lines or " ".join(x.strip() for x in (re.findall(r"/\*\*\s*(.*?)\s*\*/", text, re.S) or [""])[:1])
 
 
 def _doc(file):
     text = file.read_text(encoding="utf-8")
-    if file.suffix == ".js":
+    if file.suffix in WEB:
         return _js(text)
     found = re.match(r'"""(.*?)"""', text, re.S)
     return found[1].partition("\nuv run")[0].partition("Usage:")[0] if found else ""
@@ -171,9 +181,9 @@ def tests(where, _):
 
 
 def modules(where, _):
-    parts = [("Programs", "*.py"), ("The assistant", "assistant/*.py"), ("The pages of the staff, on the server", "desk/*.py"), ("The rules of the content", "knowledge/*.py"), ("The web", "web/*.js")]
+    parts = [("Programs", "*.py"), ("The assistant", "assistant/*.py"), ("The pages of the staff, on the server", "desk/*.py"), ("The rules of the content", "knowledge/*.py"), ("The web", None)]
     return "\n\n".join(f"### {title}\n\n" + table(["File", "What it does", "Explained in"], [
-        (f"`{f.relative_to(HERE).as_posix()}`", short(_doc(f)), where("code", f.relative_to(HERE).as_posix())) for f in sorted(HERE.glob(which)) if f.name != "__init__.py"]) for title, which in parts)
+        (f"`{f.relative_to(HERE).as_posix()}`", short(_doc(f)), where("code", f.relative_to(HERE).as_posix())) for f in (sorted(HERE.glob(which)) if which else of_the_web()) if f.name != "__init__.py"]) for title, which in parts)
 
 
 LISTS = {f.__name__: f for f in (pages, calls, tables, settings, permissions, kinds, commands, variables, tests, modules)}

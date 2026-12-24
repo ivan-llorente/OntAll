@@ -5,7 +5,7 @@ also: [quality, signals, problems, dashboard, samples, solved, metrics, improve]
 pages: [quality]
 calls: [desk/quality_list, desk/quality_again, desk/quality_get, desk/quality_set, desk/quality_assign, desk/quality_split, desk/quality_draft, desk/quality_propose, desk/quality_solved, desk/quality_said, desk/quality_read]
 tables: [signal_group, signal_run, reading]
-code: [web/quality.js, desk/quality.py, desk/signals.py]
+code: [web/screens/quality.js, desk/quality.py, desk/signals.py]
 tests: [tests/test_quality.py]
 ---
 ## In short

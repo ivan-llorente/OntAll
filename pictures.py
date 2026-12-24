@@ -1,14 +1,18 @@
 """Takes the pictures of README.md again, in docs/pictures. Run it when a screen that is in them looks different.
 Usage: uv run --with playwright python pictures.py [name ...]      without names, all of them
-The first time: uv run --with playwright playwright install chromium. --browser PATH uses a Chromium that you already have.
-It calls no model: a stand-in says what is written here, and everything around it is the real program. It works in a database of its own, which it deletes at the end."""
+The first time: uv run --with playwright playwright install chromium, and npm install in web/. --browser PATH uses a Chromium that you already have.
+It builds the web first. It calls no model: a stand-in says what is written here, and everything around it is the real program. It works in a database of its own, which it deletes at the end."""
 import argparse
 import contextlib
 import json
 import os
 import pathlib
+import socket
+import subprocess
 import threading
+import time
 import urllib.parse
+import urllib.request
 import uuid
 
 import psycopg
@@ -23,6 +27,7 @@ from tests.scripted import Scripted
 
 HERE = pathlib.Path(__file__).parent
 FOLDER = HERE / "docs" / "pictures"
+WEB = HERE / "web"
 COMPANY = "banco-alisio"
 WIDE = {"width": 1440, "height": 900}
 
@@ -33,8 +38,25 @@ class Studio:
     def __init__(self, db, browser):
         self.db, self.browser, self.turns, self.signals, self.speaks, self.case = db, browser, [], [], "en", ""
         self.app = server.App(db, make_model=self.model, notice=lambda *_: {"signals": self.signals, "language": self.speaks, "case_in_english": self.case})
-        self.web = server.serve(self.app, 0)      # any port that is free
-        threading.Thread(target=self.web.serve_forever, daemon=True).start()
+        self.python = server.serve(self.app, 0)      # any port that is free
+        threading.Thread(target=self.python.serve_forever, daemon=True).start()
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            self.port = s.getsockname()[1]
+        self.web = subprocess.Popen(["node", "node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", str(self.port)], cwd=WEB, stdout=subprocess.DEVNULL,
+                                    env={**os.environ, "API_URL": f"http://127.0.0.1:{self.python.server_port}"})
+        try:
+            self.wait()
+        except BaseException:
+            self.close()
+            raise
+
+    def wait(self):
+        for _ in range(100):
+            with contextlib.suppress(OSError):
+                return urllib.request.urlopen(f"http://127.0.0.1:{self.port}/icon.svg").close()
+            time.sleep(.2)
+        raise RuntimeError("The web has not started.")
 
     def model(self, *_):
         one = Scripted()
@@ -64,12 +86,14 @@ class Studio:
             context.add_init_script(f"localStorage.setItem('person-{COMPANY}', '{who}')")
         context.set_default_timeout(8000)
         page = context.new_page()
-        page.goto(f"http://localhost:{self.web.server_port}{path}?company={COMPANY}", wait_until="networkidle")
+        page.goto(f"http://localhost:{self.port}{path}?company={COMPANY}", wait_until="networkidle")
         return page
 
     def close(self):
-        self.web.shutdown()
-        self.web.server_close()
+        self.web.terminate()
+        self.web.wait()
+        self.python.shutdown()
+        self.python.server_close()
 
 
 def save(page, name, **how):
@@ -163,6 +187,7 @@ def main():
     from playwright.sync_api import sync_playwright      # only here, so that nobody else needs it
     os.environ.update(MODEL_PROVIDER="compatible", MODEL_ID="stand-in", MODEL_URL="http://localhost:9/v1")      # the name that the pages show. Nothing listens there
     FOLDER.mkdir(exist_ok=True)
+    subprocess.run(["npm", "run", "build"], cwd=WEB, check=True, stdout=subprocess.DEVNULL)
     with own_database() as db, sync_playwright() as p:
         browser = p.chromium.launch(executable_path=given.browser)
         for name in given.names or SCENES:

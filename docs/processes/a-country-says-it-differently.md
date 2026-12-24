@@ -2,7 +2,7 @@
 title: A country says it differently
 summary: How one country gets its own answer, and what happens when the common one changes.
 also: [market, variant, country, local text, adapt, original]
-code: [assistant/variants.py, desk/variants.py, web/markets.js]
+code: [assistant/variants.py, desk/variants.py, web/screens/markets.js]
 tests: [tests/test_variants.py]
 ---
 ## In short

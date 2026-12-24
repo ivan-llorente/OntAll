@@ -2,7 +2,7 @@
 title: From a problem in the conversations to its fix
 summary: How to find what goes wrong most often, correct it and know whether it was solved.
 also: [quality, what to fix, improve, signals, unanswered questions, priorities]
-code: [desk/signals.py, desk/quality.py, web/quality.js]
+code: [desk/signals.py, desk/quality.py, web/screens/quality.js]
 tests: [tests/test_quality.py]
 tables: [snapshot]
 ---

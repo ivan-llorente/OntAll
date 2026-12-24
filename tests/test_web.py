@@ -1,4 +1,4 @@
-"""The addresses of the web, those that changed and the files that the pages need. No key."""
+"""What the web asks of the program in Python, and that every page of the menu exists in it. No key. The web has tests of its own, in web/."""
 import http.client
 import re
 import threading
@@ -25,35 +25,22 @@ def get(db):
     web.server_close()
 
 
-def test_every_page_is_the_same_frame(get):
-    frame = (server.WEB / "index.html").read_text(encoding="utf-8")
-    for path in (*(f"/{name}" for name in {*api.SECTIONS, *api.INSIDE} - {"reviews"}), "/", "/?company=tienda-marejada", "/profile", "/drafts/12?kind=article", "/reviews/12", "/bench/lucia", "/experiments/12?against=3", "/content/article/a.b?company=tienda-marejada", "/cases/"):
-        assert get(path) == (200, "text/html", frame), path
-    assert get("/nothing") == get("/evaluate.py") == (404, "text/html", frame)       # which says that there is no such page
+def test_it_only_gives_what_the_web_asks_for(get):
+    for path in ("/", "/inbox", "/static/style.css", "/server.py"):
+        status, kind, text = get(path)
+        assert (status, kind) == (404, "application/json") and server.WEB in text, path      # whoever opens it in a browser reads where the web is
+    assert get("/docs/index.json", host="example.com")[0] == get("/", host="example.com")[0] == 404
+    assert server.WEB not in get("/", host="example.com")[2]
 
 
-@pytest.mark.parametrize("old, new", [
-    ("/agent", "/cases"), ("/agent/", "/cases"), ("/console", "/profile"), ("/console?company=x", "/profile?company=x"),
-    ("/console/content", "/content"), ("/console/content/topic/a.b?company=x&market=ES", "/content/topic/a.b?company=x&market=ES"), ("/how-it-works.html", "/how-it-works"), ("/reviews?company=x", "/inbox?company=x"),
-    ("/console//example.com", "/example.com")])      # never to another site
-def test_the_earlier_addresses_still_lead_to_their_page(get, old, new):
-    assert get(old)[:2] == (302, new)
-
-
-def test_the_files_of_the_web(get):
-    assert get("/static/frame.js")[1] == "text/javascript" and get("/static/style.css")[1] == "text/css"
-    assert "The model talks." in get("/static/how-it-works.html")[2]
-    for path in ("/static/nothing.js", "/static/../server.py", "/static/server.py", "/static/", "/static/%2e%2e/explain.py"):
-        assert get(path)[:2] == (404, "application/json"), path
-    assert get("/chat", host="example.com")[0] == get("/static/frame.js", host="example.com")[0] == get("/", host="example.com")[0] == 404
-
-
-def test_every_page_built_has_its_module_and_what_it_imports(get):
-    for name in (*api.READY, *api.INSIDE, "profile", "home"):
-        status, _, text = get(f"/static/{name}.js")
-        assert status == 200 and "export async function show(" in text, name
-        for file in re.findall(r'from "\./([a-z-]+\.js)"', text):
-            assert get(f"/static/{file}")[0] == 200, file
+def test_every_page_of_the_menu_is_in_the_web():
+    web = server.HERE / "web"
+    listed = set(re.findall(r'(\w+): \(\) => import\("\./\1\.js"\)', (web / "screens/index.ts").read_text(encoding="utf-8")))
+    folders = {f.name for f in (web / "app/(staff)").iterdir() if f.is_dir()}
+    for name in {*api.READY, *api.INSIDE, "profile"}:
+        assert (name in listed) != (name in folders), f"{name} has to be in web/screens/index.ts or in web/app/(staff), and only in one"
+    for name in listed:
+        assert "export async function show(" in (web / f"screens/{name}.js").read_text(encoding="utf-8"), name
 
 
 def test_how_it_works_alone_looks_like_the_web():
@@ -64,13 +51,13 @@ def test_how_it_works_alone_looks_like_the_web():
 def test_the_documentation(get):
     status, kind, text = get("/docs/screens/inbox.md")
     assert status == 200 and "text/markdown" in kind and "## In short" in text
-    assert "screens/inbox" in get("/docs/index.json")[2]
+    assert "screens/inbox" in get("/docs/index.json")[2] and "The model talks." in get("/docs/tour.html")[2]
     for path in ("/docs/../server.py", "/docs/..%2fserver.py", "/docs/pending.yaml", "/docs/screens/nothing.md", "/docs/screens/../../README.md", "/docs/"):
         assert get(path)[0] == 404, path
 
 
 def test_the_product_has_one_name():
-    pages = {name: (server.WEB / name).read_text(encoding="utf-8") for name in ("index.html", "frame.js", "home.js")}
+    pages = {name: (server.HERE / "web" / name).read_text(encoding="utf-8") for name in ("app/(staff)/layout.tsx", "app/(staff)/page.tsx", "frame/frame.tsx", "frame/screen.tsx")}
     pages["tour"] = explain.PAGE.read_text(encoding="utf-8")
-    assert "<title>OntAll</title>" in pages["index.html"] and "<span>OntAll</span>" in pages["index.html"]
+    assert 'default: "OntAll"' in pages["app/(staff)/layout.tsx"] and "<span>OntAll</span>" in pages["frame/frame.tsx"]
     assert all("OntAll" in text and "Service assistant" not in text for text in pages.values())

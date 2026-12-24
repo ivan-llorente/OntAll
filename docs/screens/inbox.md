@@ -6,7 +6,7 @@ pages: [inbox]
 calls: [desk/inbox_list, desk/inbox_draft, desk/inbox_nothing]
 settings: [due]
 tables: [fault_decision, clash_seen, proof_lost]
-code: [web/inbox.js, web/review-dates.js, desk/inbox.py]
+code: [web/screens/inbox.js, web/screens/review-dates.js, desk/inbox.py]
 tests: [tests/test_inbox.py, tests/test_expiry.py]
 ---
 ## In short
@@ -115,6 +115,6 @@ No. It closes the report inside the company. Human agents do see what was decide
 
 - `desk/inbox.py` builds every row, and `ORDER` is the order. The page only paints them.
 - Nothing is saved as "a row of the inbox". Rows are worked out each time from drafts, reports, stops and the rest, so there is nothing to clean.
-- To add a kind of notice: a function that yields rows with their `what`, one more item in `look` of `list_`, and a branch in `item` of `web/inbox.js`.
+- To add a kind of notice: a function that yields rows with their `what`, one more item in `look` of `list_`, and a branch in `item` of `web/screens/inbox.js`.
 - A decision on a report counts for all the equal reports of that moment. Those that arrive later open it again.
 - Days are working days of the company, in its time zone.

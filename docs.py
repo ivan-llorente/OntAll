@@ -30,7 +30,7 @@ TEMPLATE = {      # the headings of each kind of page, in their order
 OF_THE_WEB = {"home": "Home", "profile": "Profile", "chat": "Customer's chat"}      # pages that are not in the menu
 EVERYWHERE = {"Cancel", "Try again", "Undo", "See how it is now", "Remove the filters", "Got it"}      # buttons that say by themselves what they do
 NOTE = re.compile(r"<!--\s*(.*?)\s*-->")
-BUTTON = re.compile(r"""\b(?:button|opener|sender)\("([^"]+)\"""")
+BUTTON = re.compile(r"""\b(?:button|opener|sender)\("([^"]+)"|>([^<>{}]+)</button>""")      # in web/screens, and in React
 LINK = re.compile(r"(!?)\[([^\]]*)\]\(([^)\s]+)\)")
 
 
@@ -86,7 +86,7 @@ def contents():
 
 
 def slug(text):
-    """The anchor of a heading, as GitHub and web/markdown.js make it."""
+    """The anchor of a heading, as GitHub and web/lib/markdown.ts make it."""
     return re.sub(r"\s", "-", re.sub(r"[^\w\s-]", "", re.sub(r"[`*]", "", NOTE.sub("", text)).strip().lower()))
 
 
@@ -168,7 +168,7 @@ def _of_the_text(page, pages):
     for line in text.splitlines():
         shown = re.sub(r"`[^`]*`", "`", NOTE.sub("", line))
         if "<" in shown or re.match(r"(#{4,}|[*+] |\s+\S|---|\d+\) )", shown):
-            yield f"{where}: web/markdown.js does not show this: “{line[:60]}”"
+            yield f"{where}: web/lib/markdown.ts does not show this: “{line[:60]}”"
     if section == "reference" and headings(body, "{2}")[:1] != ["How to read it"]:
         yield f"{where}: it has to begin with How to read it"
     if section in TEMPLATE and headings(body, "{2}") != TEMPLATE[section]:
@@ -196,10 +196,10 @@ def _of_a_screen(page):
     where, code = f"docs/{page['path']}.md", {f: (HERE / f).read_text(encoding="utf-8") for f in page["header"].get("code", []) if f.startswith("web/") and (HERE / f).is_file()}
     said = set(re.findall(r"\*\*(.+?)\*\*", page["body"]))
     for file, text in code.items():
-        for label in dict.fromkeys(BUTTON.findall(text)):
+        for label in dict.fromkeys(made or painted for made, painted in BUTTON.findall(text)):
             if label not in said and label not in EVERYWHERE:
                 yield f"{where}: it does not explain the button “{label}”, of {file}. Write it in bold where it says what it does"
-    everything = "\n".join(f.read_text(encoding="utf-8") for f in [*(f for folder in ("web", "desk", "assistant") for f in (HERE / folder).glob("*.*")),
+    everything = "\n".join(f.read_text(encoding="utf-8") for f in [*reference.of_the_web(), *(f for folder in ("desk", "assistant") for f in (HERE / folder).glob("*.*")),
                                                                   *HERE.glob("knowledge/*/languages.yaml")])      # the buttons of the customer's chat are texts of the company
     table = page["body"].partition("\n## What you can do\n")[2].partition("\n## ")[0]
     for row in re.findall(r"^\| (.+?) \|", table, re.M):

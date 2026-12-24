@@ -7,7 +7,7 @@ calls: [desk/autonomy_list, desk/autonomy_get, desk/autonomy_propose, desk/auton
 permissions: [actions]
 settings: [signatures.autonomy]
 tables: [autonomy, autonomy_plan, plan_signature, shadow_proposal]
-code: [web/autonomy.js, desk/autonomy.py, assistant/autonomy.py]
+code: [web/screens/autonomy.js, desk/autonomy.py, assistant/autonomy.py]
 tests: [tests/test_autonomy.py]
 ---
 ## In short

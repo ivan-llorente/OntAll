@@ -2,7 +2,7 @@
 title: Review the texts of a language
 summary: How a native speaker checks the fixed texts that customers read.
 also: [translation, native speaker, language reviewer, fixed texts, words]
-code: [desk/languages.py, desk/words.py, web/words.js]
+code: [desk/languages.py, desk/words.py, web/screens/words.js]
 tests: [tests/test_words.py]
 ---
 ## In short

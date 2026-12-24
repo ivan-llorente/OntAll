@@ -7,7 +7,7 @@ calls: [desk/policy_list, desk/policy_get, desk/policy_save, desk/policy_replay,
 settings: [policies.country_may_tighten]
 tables: [replay, replay_case, replay_check, rule_sound]
 kinds: [policy]
-code: [web/policies.js, desk/policies.py, desk/rules.py, desk/replaying.py]
+code: [web/screens/policies.js, desk/policies.py, desk/rules.py, desk/replaying.py]
 tests: [tests/test_policies.py]
 ---
 ## In short

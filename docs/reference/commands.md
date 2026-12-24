@@ -144,7 +144,7 @@ uv run python pictures.py
 
 ### server.py
 
-Starts the web, at the port 8000 or at the one that you write after it.
+Starts what the web asks for its data, at the port 8000 or at the one that you write after it.
 
 ```
 uv run python server.py

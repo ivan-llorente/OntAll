@@ -80,7 +80,7 @@ kinds:
   action: Something that can be done for a customer.
   escalation: When a person has to come in.
 commands:
-  server.py: Starts the web, at the port 8000 or at the one that you write after it.
+  server.py: Starts what the web asks for its data, at the port 8000 or at the one that you write after it.
   docs.py --affected: Which pages are about code that has changed since a branch and have not been touched.
   docs.py --write: Writes the contents of docs/README.md and the lists of the reference again.
   evaluate.py: Asks the tests to the real model and checks the replies. It costs money.

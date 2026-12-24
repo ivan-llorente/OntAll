@@ -7,7 +7,7 @@ calls: [desk/words_list, desk/words_texts, desk/words_text, desk/words_review, d
 permissions: [language_reviewer]
 tables: [text_review, text_question]
 kinds: [concept]
-code: [web/words.js, desk/words.py, desk/languages.py, assistant/texts.py]
+code: [web/screens/words.js, desk/words.py, desk/languages.py, assistant/texts.py]
 tests: [tests/test_words.py]
 ---
 ## In short

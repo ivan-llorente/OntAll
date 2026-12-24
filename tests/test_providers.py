@@ -74,7 +74,7 @@ def test_it_says_what_is_missing(set_, given, key):
 
 
 def test_where_people_choose_it():
-    home = (explain.HERE / "web/home.js").read_text(encoding="utf-8")
+    home = (explain.HERE / "web/app/(staff)/page.tsx").read_text(encoding="utf-8")
     assert re.findall(r'^  \["(\w+)", "[^"]+", \["export', home, re.M) == list(providers.PROVIDERS)
     readme = (explain.HERE / "README.md").read_text(encoding="utf-8")
     assert all(f"`{id}`" in readme and (not p.key or p.key in readme and p.key in home) for id, p in providers.PROVIDERS.items())

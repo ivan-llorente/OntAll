@@ -6,7 +6,7 @@ pages: [versions]
 calls: [desk/version_list, desk/version_compare, desk/version_restore, desk/quality_effect, desk/trace_remark, desk/trace_export]
 permissions: [audit]
 tables: [piece_version]
-code: [web/versions.js, desk/versions.py]
+code: [web/screens/versions.js, desk/versions.py]
 tests: [tests/test_versions.py]
 ---
 ## In short

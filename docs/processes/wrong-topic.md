@@ -2,7 +2,7 @@
 title: Customers do not reach the right topic
 summary: What to do when the answer exists but the assistant opens another topic.
 also: [retrieval, not found, confused topics, description, finding, misunderstood]
-code: [desk/finding.py, desk/suggesting.py, web/finding.js]
+code: [desk/finding.py, desk/suggesting.py, web/screens/finding.js]
 tests: [tests/test_finding.py, tests/test_suggestions.py]
 ---
 ## In short

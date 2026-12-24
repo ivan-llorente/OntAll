@@ -6,7 +6,7 @@ pages: [conversations]
 calls: [desk/trace_list, desk/trace_get, desk/trace_reveal, desk/trace_hide, desk/trace_remark, desk/trace_draft, desk/trace_export, desk/trace_accesses]
 settings: [trace.days, trace.keep_values]
 tables: [conversation, event, event_text, reveal, should_hide, remark]
-code: [web/conversations.js, desk/conversations.py, desk/masking.py, assistant/tracing.py]
+code: [web/screens/conversations.js, desk/conversations.py, desk/masking.py, assistant/tracing.py]
 tests: [tests/test_tracing.py]
 ---
 ## In short

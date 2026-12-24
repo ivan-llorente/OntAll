@@ -1,13 +1,14 @@
 # For whoever changes this repository
 
-OntAll makes assistants built on a company's ontology and knowledge graph: they answer with signed content, and code decides what may be done. Customer support is the first use, and the only one built. Python 3.13 with the HTTP server of its library, PostgreSQL 16, Strands Agents, and a web of plain JavaScript modules without a build. How it all works is in `docs/`, or at `/how-it-works` in the web.
+OntAll makes assistants built on a company's ontology and knowledge graph: they answer with signed content, and code decides what may be done. Customer support is the first use, and the only one built. Python 3.13 with the HTTP server of its library, PostgreSQL 16, Strands Agents, and a web in Next.js and React, in `web/`, that asks everything of the Python program. How it all works is in `docs/`, or at `/how-it-works` in the web.
 
 ## Commands
 
 - Install: `uv venv && uv pip install -r requirements.txt`, and `docker compose up -d` for the database.
 - Load the invented companies: `uv run python load.py`. Before the tests too, on a new database.
-- Web: `uv run python server.py`, at http://localhost:8000
+- Web: `uv run python server.py` for the program, and in another terminal `cd web && npm install && npm run dev`, at http://localhost:3000. It needs Node 22.18 or later.
 - Tests: `uv run python -m pytest -q`. They need the database, and no key: no test calls a model.
+- Tests of the web, in `web/`: `npm run types`, `npm test`, and `npm run build && npm run e2e`, which opens every page in a browser. The first time: `npx playwright install chromium`.
 - Documentation: `uv run python docs.py`, `uv run python docs.py --write` for the lists that are made from the code, and `uv run python docs.py --affected main` for what a change touches.
 - Pictures of `README.md`, when a screen in them looks different: `uv run --with playwright python pictures.py`.
 - After changing `web/style.css`, the pieces of `knowledge/` or a rule: `uv run python explain.py`.
@@ -17,7 +18,7 @@ OntAll makes assistants built on a company's ontology and knowledge graph: they 
 - Nothing runs without the gate (`knowledge/check.py`, `assistant/guard.py`). The model never decides whether an action may be done.
 - Nobody signs what they have written, and the AI signs nothing.
 - Customers only get what is published. A conversation keeps the release with which it began.
-- The server checks each permission. The page only shows.
+- The Python program checks each permission. The web only shows, and never reads the database.
 - `check.py` never reads the database.
 - The tables change with a new file in `migrations/`. The one before is never edited. Pieces never go in a migration: `load.py` brings them.
 - The code asks for a rule of the company with `setting()`, and never has its value written.

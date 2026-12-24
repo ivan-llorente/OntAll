@@ -59,11 +59,11 @@ It comes with an invented bank, Banco Alisio, with customers in six countries wh
 
 **New here? Open `how-it-works.html` in a browser.** It needs no installation and no key. It follows real messages step by step and lets you explore the cards, the graph that links them and the rules.
 
-**The whole documentation** is in [docs](docs/README.md): each screen, each process and how the system decides. With the server on it is at `/how-it-works`, with a search, and **Help** in the header opens the page about what you have in front.
+**The whole documentation** is in [docs](docs/README.md): each screen, each process and how the system decides. With the web on it is at `/how-it-works`, with a search, and **Help** in the header opens the page about what you have in front.
 
 ## Run it
 
-Needs [uv](https://docs.astral.sh/uv/getting-started/installation/), Docker, and a model of the vendor you prefer: Anthropic, OpenAI, Google Gemini, Mistral, Amazon Bedrock, any service compatible with OpenAI, or one on your own computer with Ollama. uv brings Python if you do not have it: it has to be 3.12 or later.
+Needs [uv](https://docs.astral.sh/uv/getting-started/installation/), Docker, Node, and a model of the vendor you prefer: Anthropic, OpenAI, Google Gemini, Mistral, Amazon Bedrock, any service compatible with OpenAI, or one on your own computer with Ollama. uv brings Python if you do not have it: it has to be 3.12 or later.
 
 ```bash
 git clone https://github.com/ivan-llorente/OntAll.git
@@ -73,7 +73,15 @@ uv pip install -r requirements.txt
 docker compose up -d --wait          # PostgreSQL 16, only reachable from this computer
 uv run python load.py                # loads the cards and the invented customers
 export ANTHROPIC_API_KEY=...         # or the vendor you prefer: see "Choose your model"   (Windows PowerShell: $env:ANTHROPIC_API_KEY="...")
-uv run python server.py              # open http://localhost:8000
+uv run python server.py              # what the web asks for its data. Leave it running
+```
+
+And the web, in another terminal, with [Node](https://nodejs.org) 22.18 or later:
+
+```bash
+cd web
+npm install                          # only the first time, and after each update
+npm run dev                          # open http://localhost:3000
 ```
 
 | Variable | Use |
@@ -84,7 +92,7 @@ uv run python server.py              # open http://localhost:8000
 
 If your copy is from when the repository was called `poc-chatbot-ontology-context-layer`, it goes on working. To use the new address: `git remote set-url origin https://github.com/ivan-llorente/OntAll.git`. Keep the name of its folder, because Docker names the database after it: in a folder with another name you begin with an empty one.
 
-To update a copy you already had: `git pull`, `uv pip install -r requirements.txt`, `uv run python load.py` and `uv run python server.py`. The database updates itself without losing anything, and `load.py` publishes the cards again, because the customer's page and the confirmation cards need their texts, and visitors need their own rows. Press **Reset data** in the test bench to give the cards of the invented customers their names.
+To update a copy you already had: `git pull`, `uv pip install -r requirements.txt`, `uv run python load.py` and `uv run python server.py`, and in `web/`, `npm install` and `npm run dev`. The database updates itself without losing anything, and `load.py` publishes the cards again, because the customer's page and the confirmation cards need their texts, and visitors need their own rows. Press **Reset data** in the test bench to give the cards of the invented customers their names.
 
 What you write, the customer's invented data and the cards are sent to the provider you choose. Nothing else leaves your computer, and with Ollama on it, not even that.
 
@@ -286,8 +294,8 @@ About 110 actions per second, ten at a time, each one asked for and read again. 
 | `assistant/tracing.py` | What is written of each conversation so that it can be rebuilt, the promises that nobody has, and deleting the values and the figures when their days end |
 | `assistant/db.py` | The connection, the customer's role, and where Strands saves conversations |
 | `desk/` | The server's side of the pages that depend on who you are: `autonomy.py` has what the chat does by itself in each country and the plans by which it grows (`assistant/autonomy.py` is what the gate reads), `expiry.py` has the review dates: whoever signs says before which day a piece has to be looked at again (compulsory in high risk), three notices come before, and if nobody does it the chat stops using what states a price, a deadline or a requirement, `people.py` has the people, their permissions and the record of what they do, `content.py` reads the content, `drafts.py` changes it without customers noticing and builds the release to test each draft, `finding.py` measures which topic opens and keeps the phrases, `testing.py` tests a draft against what is published, `full_check.py` asks all the tests with both before a signature and `reserved.py` says who may read the reserved ones, `proposing.py` asks the model for a text when somebody says in their own words what to change, with the rules of `writing.md`, and checks it, `signals.py` counts what is seen in the conversations and `quality.py` is what people decide on it, `suggesting.py` sees what could be better by counting words and `suggestions.py` keeps it for each release, with what people decide on it, `organise.py` moves, splits and joins articles without touching the database and `reorganising.py` does it in a draft, `failing.py` finds where a failure broke and who corrects it, `risk.py` says how risky a change is, `signing.py` who signs it, `evidence.py` what proves each sentence, `inbox.py` what waits for each person, `publishing.py` makes it reach customers, `versions.py` says what has changed in each piece and goes back, `sources.py` keeps the documents, `reading.py` turns each type of file into passages, `hiding.py` takes customers' data out of them, `extracting.py` turns the passages into draft pieces, `proving.py` checks that what the AI wrote is in them, `settling.py` shows what came out and what did not, `clashes.py` has what to do when two documents do not agree, `updating.py` what a new version changes in the pieces, `conversations.py` finds and rebuilds a conversation, `masking.py` hides what is personal in it, `cases.py` has what a person can see and do in a case, `replying.py` the draft, the translation and what is sent, `leaks.py` looks for internal sentences in it, `complaints.py` who can review a complaint, what they decide and the answer, `shift.py` puts in order what a supervisor has to look at and gives cases to people, `second.py` asks for the second signature of an action and signs it, `excepting.py` asks for exceptions to a policy and authorises them, `settings.py` proposes and signs the changes of the settings, `scheduled.py` publishes what was signed for a later day, `runs.py` lets one long run go at a time, `wording.py` says its problems in plain words, and `api.py` has what the page can ask for `policies.py` is the editor of the rules, `rules.py` says what each one can read, in words, and whether a change widens or restricts, and `replaying.py` asks the gate again with the decisions of the last days. |
-| `web/` | The pages, in plain JavaScript: `customer.html`, `customer.js` and `customer-person.js` are the customer's, and the others are for the staff: `frame.js` is the header and what they share, `style.css` the design of all of them, and each page is a module with the name of its address |
-| `server.py`, `how-it-works.html` | The local web server, and the page that explains it all |
+| `web/` | The web, in Next.js and React. `app/` has a folder for each address, `frame/` the header, the side and how a page opens, `parts/` the pieces that pages share, `lib/` what has no screen, `style.css` the design of all of them, and `screens/` the pages that are still elements made by hand, with the customer's |
+| `server.py`, `how-it-works.html` | What the web asks for its data, and the tour that explains it all |
 | `explain.py` | Plays the messages of `how-it-works.html`, records each step and statement, and writes it into the page |
 | `pictures.py` | Takes the pictures of this page again, with a stand-in for the model |
 | `docs/`, `docs.py` | The documentation, and what checks that it says everything and that it is still so |

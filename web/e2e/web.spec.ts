@@ -1,0 +1,168 @@
+import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
+import { SCREENS } from "../screens/index.ts";
+
+const COMPANY = "banco-alisio", AT = `company=${COMPANY}`;
+let failed: string[];
+
+test.beforeEach(({ page }) => {      // no page may fail in silence
+  failed = [];
+  page.on("pageerror", e => failed.push(e.message));
+  page.on("console", m => { if (m.type() === "error") failed.push(m.text()); });
+});
+test.afterEach(() => expect(failed).toEqual([]));
+
+const as = (page: Page, person: string) => page.addInitScript(([key, who]) => { if (!localStorage.getItem(key)) localStorage.setItem(key, who); }, [`person-${COMPANY}`, person]);
+const open = async (page: Page, path: string) => { await page.goto(path); await ready(page); };
+const ready = async (page: Page) => { await expect(page.locator("#f-main:not([aria-busy]) h1")).toBeVisible(); };
+const ask = async (request: APIRequestContext, name: string, person?: string) => (await request.post(`/api/desk/${name}`, { data: { company: COMPANY }, headers: person ? { "X-Person": person } : {} })).json();
+
+for (const screen of Object.keys(SCREENS)) test(`/${screen} opens`, async ({ page, request }) => {
+  let who = "alba";
+  for (const p of (await ask(request, "sign_in")).people) if ((await ask(request, "me", p.id)).menu.some((g: any) => g.pages.some((x: any) => x.id === screen))) { who = p.id; break; }
+  await as(page, who); await open(page, `/${screen}?${AT}`);
+  await expect(page.locator("#f-main h1")).not.toHaveText(/did not open|Who are you|no such/);
+  expect((await page.locator("#f-main").innerText()).length).toBeGreaterThan(40);
+});
+
+test("the home page, and what each country answers", async ({ page }) => {
+  await open(page, "/");
+  await expect(page).toHaveURL(/company=banco-alisio/);
+  await expect(page).toHaveTitle("OntAll, Banco Alisio");
+  const answer = page.locator(".answer"), before = await answer.innerText(), countries = page.getByRole("group", { name: "Country" });
+  await countries.getByRole("button", { pressed: false }).first().click();
+  await expect(answer).not.toHaveText(before);
+  await page.getByRole("button", { name: "Google Gemini" }).click();
+  await expect(page.getByText("export GEMINI_API_KEY=...", { exact: true })).toBeVisible();
+});
+
+test("a page that needs a person asks who you are, and then opens", async ({ page }) => {
+  await open(page, `/content?${AT}`);
+  await expect(page.locator("#f-main h1")).toHaveText("Who are you?");
+  await expect(page).toHaveTitle("Content, Banco Alisio");
+  await page.getByRole("button", { name: "Choose", exact: true }).click();
+  await page.getByLabel("Department").selectOption("*all");
+  await page.locator("#f-picker").getByRole("button", { name: "Alba Rey" }).click();
+  await expect(page.locator("#f-main h1")).toHaveText("Content");
+  await page.getByRole("link", { name: "Profile" }).click();
+  await expect(page.locator("#f-main h1")).toHaveText("Alba Rey");
+  await page.reload();
+  await expect(page.locator("#f-main h1")).toHaveText("Alba Rey");      // it is remembered
+});
+
+test("who you are, by department and then the person", async ({ page }) => {
+  await open(page, `/?${AT}`);
+  const button = page.locator("#f-person"), list = page.locator("#f-picker");
+  await button.click();
+  await expect(page.getByLabel("Department")).toBeFocused();
+  await page.getByLabel("Department").selectOption("cards");
+  await expect(list.getByRole("heading")).toHaveText(["Person", "Also works in every department"]);
+  const one = list.locator("section").first().getByRole("button").first(), name = await one.locator("b").innerText();
+  await one.click();
+  await expect(list).toBeHidden(); await expect(button).toBeFocused(); await expect(button).toContainText(name);
+  await button.click();
+  await expect(list.locator("select option:checked")).toHaveText(/^Cards/);      // it opens where they were found
+  await expect(list.locator("[aria-current]")).toContainText(name);
+  await page.keyboard.press("Escape"); await expect(list).toBeHidden();
+  await button.click(); await page.locator("#f-main h1").click(); await expect(list).toBeHidden();
+  await button.click(); await list.getByRole("button", { name: "Sign out" }).click();
+  await expect(button).toContainText("Nobody yet");
+  await button.click(); await expect(list.getByRole("heading").first()).toHaveText("Recent");
+  await list.getByRole("button", { name }).first().click(); await expect(button).toContainText(name);
+});
+
+test("from page to page without loading the web again, and back to where one was", async ({ page }) => {
+  await as(page, "alba"); await open(page, `/policies?${AT}`);
+  await page.evaluate(() => { (window as any).same = true; });
+  const link = page.locator("#f-main a[href^='/policies/']").last(), name = await link.innerText();
+  await link.scrollIntoViewIfNeeded();
+  const y = await page.evaluate(() => scrollY);
+  expect(y).toBeGreaterThan(0);
+  await link.click();
+  await expect(page).not.toHaveURL(/\/policies\?/); await ready(page);
+  await expect(page.locator("#f-main h1")).not.toHaveText("Policies");
+  expect(await page.evaluate(() => scrollY), name).toBe(0);
+  await page.goBack();
+  await expect(page.locator("#f-main h1")).toHaveText("Policies");
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(y);
+  await page.locator(".nav").getByRole("link", { name: "Quality" }).click();
+  await expect(page).toHaveURL(/\/quality\?/); await ready(page);
+  expect(await page.evaluate(() => (window as any).same)).toBe(true);
+});
+
+test("a link pressed while the company is being read is not lost", async ({ page }) => {
+  let go = () => {}; const wait = new Promise<void>(r => { go = r; });
+  await page.route("**/api/desk/sign_in", async r => { await wait; await r.continue(); });
+  await page.route(/\/how-it-works\/screens\/inbox/, async r => { go(); await new Promise(r => setTimeout(r, 600)); await r.continue(); });      // the company arrives while the page is on its way
+  await page.goto("/how-it-works");
+  await page.getByLabel("Search the documentation").fill("inbox");
+  await page.locator("#f-side").getByRole("link", { name: /^Inbox/ }).first().click();
+  await expect(page.locator("#f-main h1")).toHaveText("Inbox");
+  await expect(page).toHaveURL(`/how-it-works/screens/inbox?${AT}`);
+});
+
+test("another company opens the same page of that company", async ({ page }) => {
+  await open(page, `/experiments?${AT}`);
+  await page.locator("#f-l-company select").selectOption("tienda-marejada");
+  await expect(page).toHaveURL(/\/experiments\?company=tienda-marejada/);
+  await expect(page).toHaveTitle("Experiments, Tienda Marejada");
+  await page.goBack();
+  await expect(page).toHaveTitle("Experiments, Banco Alisio");
+  await open(page, "/experiments?company=nobody");
+  await expect(page.locator("#f-main h1")).toHaveText("There is no such company");
+});
+
+test("the documentation is painted by the server, and is searched at the side", async ({ page, request }) => {
+  expect(await (await request.get("/how-it-works/screens/inbox")).text()).toContain('<h2 id="in-short">In short</h2>');
+  await open(page, `/how-it-works?${AT}`);
+  await page.getByLabel("Search the documentation").fill("inbox");
+  await expect(page).toHaveURL(/q=inbox/);
+  await page.locator("#f-side").getByRole("link", { name: /^Inbox/ }).first().click();
+  await expect(page.locator("#f-main h1")).toHaveText("Inbox");
+  await expect(page).toHaveTitle(/^Inbox, /);
+  await page.getByRole("navigation", { name: "On this page" }).getByRole("link", { name: "What you can do" }).click();
+  await expect(page).toHaveURL(/#what-you-can-do$/);
+  await expect(page.getByRole("link", { name: "Open this page" })).toHaveAttribute("href", `/inbox?${AT}`);
+});
+
+test("the interactive tour runs inside the web", async ({ page }) => {
+  await open(page, `/how-it-works?${AT}#gate`);
+  await expect(page).toHaveURL(/\/how-it-works\/tour\?.*#gate$/);
+  await expect(page.locator("#stories button").first()).toBeVisible();
+  await page.getByRole("button", { name: "Next step" }).click();
+});
+
+test("the customer's page", async ({ page }) => {
+  await page.goto(`/chat/lucia?${AT}`);
+  await expect(page.locator("#said .msg").first()).toBeVisible();
+  await expect(page.locator(".nav")).toHaveCount(0);
+});
+
+test("on a phone, the menu opens and nothing is wider than the screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await as(page, "alba");
+  for (const path of ["/", "/inbox", "/content", "/how-it-works/screens/inbox"]) {
+    await open(page, `${path}?${AT}`);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(390);
+  }
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.locator(".nav").getByRole("link", { name: "Rules" }).click();
+  await expect(page).toHaveURL(/\/policies/);
+});
+
+test("addresses", async ({ request }) => {
+  for (const [old, now] of [["/agent", "/cases"], ["/console", "/profile"], ["/console?company=x", "/profile?company=x"], ["/console/content/topic/a.b?company=x&market=ES", "/content/topic/a.b?company=x&market=ES"], ["/how-it-works.html", "/how-it-works"], ["/reviews?company=x", "/inbox?company=x"]]) {
+    const r = await request.get(old, { maxRedirects: 0 });
+    expect([r.status(), r.headers().location], old).toEqual([307, now]);
+  }
+  expect(new URL((await request.get("/console//example.com")).url()).hostname).toBe("localhost");      // never to another site
+  for (const path of ["/nothing", "/server.py", "/how-it-works/nothing", "/docs/..%2fserver.py", "/docs/pending.yaml"]) expect((await request.get(path)).status(), path).toBe(404);
+});
+
+test("only this computer can use it", async ({ request }) => {
+  const data = {}, other = await request.post("/api/desk/companies", { data, headers: { Host: "example.com" } });
+  expect(other.status()).toBe(404);
+  expect((await request.post("/api/desk/companies", { data: "{}", headers: { "Content-Type": "text/plain" } })).status()).toBe(403);      // what a form of another web can send
+  expect((await request.post("/api/desk/companies", { data })).status()).toBe(200);
+  const big = await request.post("/api/desk/companies", { data: Buffer.alloc(30_000_001, " "), headers: { "Content-Type": "application/json" } });
+  expect([big.status(), (await big.json()).error]).toEqual([413, "This is too big: 20 MB at most."]);
+});

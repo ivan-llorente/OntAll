@@ -6,7 +6,7 @@ pages: [signatures]
 calls: [desk/second_list, desk/second_get, desk/second_answer, desk/second_decide]
 permissions: [second_signer]
 tables: [second_signature]
-code: [web/signatures.js, desk/second.py, assistant/signatures.py]
+code: [web/screens/signatures.js, desk/second.py, assistant/signatures.py]
 tests: [tests/test_second.py]
 ---
 ## In short

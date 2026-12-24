@@ -2,7 +2,7 @@
 title: A document has a new version
 summary: How to bring the new text of a document and correct only the answers that it touches.
 also: [update a source, new conditions, valid from, proof, replace, obsolete]
-code: [desk/updating.py, desk/scheduled.py, web/sources-turn.js]
+code: [desk/updating.py, desk/scheduled.py, web/screens/sources-turn.js]
 tests: [tests/test_clashes.py, tests/test_sources.py]
 ---
 ## In short
