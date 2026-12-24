@@ -26,8 +26,8 @@ export function doing({ ask, update, address, reports, visit, say }) {
   function option(x) {
     const [tag, name] = x.rule === "stopped" ? ["bad", "Stopped"] : TAG[x.result] || ["good", "Allowed"];
     const head = [make("div", "row", make("b", "", x.name), make("span", `tag ${tag}`, name)), ...(x.rule === "stopped" ? [] : [make("p", "", x.says.replace(/^(Allowed|Blocked)\. (?=.)/, ""))]), ...(x.why ? [make("p", "note", x.why)] : []), ...(x.policy ? [link("See the policy", address(`/content/policy/${encodeURIComponent(x.policy.card)}`))] : [])];
-    if (!x.chat && !x.phone) return make("li", "stack tight", ...head, ...(x.may_ask ? [opener("Ask for authorisation", asking(x))] : []));
-    return make("li", "stack tight", ...head, opener("Prepare the change", preparing(x)));
+    if (!x.chat && !x.phone && !x.sign && !x.prove) return make("li", "stack tight", ...head, ...(x.may_ask ? [opener("Ask for authorisation", asking(x))] : []));
+    return make("li", "stack tight", ...head, ...(x.prove ? [proving(x)] : []), ...(x.chat || x.phone ? [opener("Prepare the change", preparing(x))] : []), ...(x.sign ? [opener("Ask for the second signature", signing(x))] : []));
   }
 
   /** The data that an action needs, and how to read them */
@@ -45,6 +45,28 @@ export function doing({ ask, update, address, reports, visit, say }) {
     const wrong = alarm(), given = data_(x, values), r = reasoned(x, given.read, wrong, () => node), node = make("div", "boxed stack", ...given.labels, ...r.fields, make("div", "row", r.go, button("Cancel", leave, "plain")), wrong); return node;
   };
 
+  // ---- What nobody may do alone
+  /** Why, what proves it and the button that asks for the second signature. `given`: what is asked for */
+  function second(proofs, given, wrong, node, says) {
+    const reason = make("textarea"); reason.name = "reason"; reason.rows = 2; reason.maxLength = 500;
+    const all = proofs.map(f => { const c = make("input"); c.type = "checkbox"; c.name = "proof"; c.value = f.id; return make("label", "check", c, make("span", "", `${f.text}. `, make("span", "note", [f.origin, f.at].filter(Boolean).join(", ")))); }), proof = make("fieldset", "", make("legend", "", "What proves it?"), ...all);
+    const go = sender("Ask for the second signature", async () => update(await ask("second_ask", { ...given(), reason: reason.value, proof: [...proof.querySelectorAll("input:checked")].map(c => c.value) }), "It is asked for. Until somebody else signs, nothing runs."), wrong, node);
+    return { fields: [make("label", "field", "Why it should be done", reason), proof, make("p", "note", says ?? "Until somebody else signs, nothing runs. They see what you write only after saying themselves what proves it.")], go };
+  }
+  const signing = x => leave => {
+    const wrong = alarm(), given = data_(x), [phone, label] = box("phone", "The customer has confirmed by phone");
+    const s = second(x.proofs, () => ({ action: x.action, target: x.target, parameters: given.read(), phone: phone.checked }), wrong, () => node), node = make("div", "boxed stack", ...given.labels, label, ...s.fields, make("div", "row", s.go, button("Cancel", leave, "plain")), wrong); return node;
+  };
+  const lacking = (a, proofs) => leave => { const wrong = alarm(), s = second(proofs, () => ({ prepared: a.id }), wrong, () => node), node = make("div", "boxed stack", ...s.fields, make("div", "row", s.go, button("Cancel", leave, "plain")), wrong); return node; };
+  function proving(x) {
+    const wrong = alarm(), go = sender("Ask them to prove who they are", async () => update(await ask("case_prepare", { action: x.action, target: x.target }), "The customer has the question in the chat."), wrong, () => node), node = make("div", "stack", go, wrong); return node;
+  }
+  const answering = r => leave => {
+    const wrong = alarm(), text = make("textarea"); text.name = "text"; text.rows = 3; text.maxLength = 500;
+    const all = r.proofs.map(f => { const c = make("input"); c.type = "checkbox"; c.name = "proof"; c.value = f.id; c.checked = r.proof.includes(f.id); return make("label", "check", c, make("span", "", f.text)); }), proof = make("fieldset", "", make("legend", "", "What proves it?"), ...all);
+    const go = sender("Send it", async () => update(await ask("second_reply", { id: r.id, text: text.value, proof: [...proof.querySelectorAll("input:checked")].map(c => c.value) }), "It is sent. The time goes on."), wrong, () => node), node = make("div", "boxed stack", make("label", "field", "Your answer", text), proof, make("div", "row", go, button("Cancel", leave, "plain")), wrong); return node;
+  };
+
   /** `values`: those that were authorised, which cannot be others */
   function preparing(x, values) {
     return leave => {
@@ -54,6 +76,7 @@ export function doing({ ask, update, address, reports, visit, say }) {
       const go = sender("", async () => {
         may.replaceChildren(); let got;
         try { got = await ask("case_prepare", { action: x.action, target: x.target, parameters: given.read(), phone: phone.checked }); } catch (e) {
+          if (e.now?.proofs) { const s = second(e.now.proofs, () => ({ action: x.action, target: x.target, parameters: given.read(), phone: true }), wrong, () => node); may.replaceChildren(...s.fields, s.go); }
           if (e.now?.may_ask) { const r = reasoned(x, given.read, wrong, () => node); may.replaceChildren(...r.fields, r.go); }
           throw e;
         }
@@ -66,8 +89,9 @@ export function doing({ ask, update, address, reports, visit, say }) {
   }
 
   // ---- What was asked of a supervisor
-  const HOW = { asked: "wait", authorised: "good", another: "wait", refused: "bad" }, asked = make("div", "stack");
+  const HOW = { asked: "wait", authorised: "good", another: "wait", refused: "bad" }, SIGNED = { asked: "wait", more: "wait", signed: "good", refused: "bad", expired: "bad" }, asked = make("div", "stack"), able = make("div", "stack");
   let shown = "";
+  const now = data => JSON.stringify([data.exceptions, data.seconds, data.prepared, data.lacks, data.can.map(x => [x.sign, x.prove, x.result])]);
   function exceptions(data) {
     const one = r => {
       const x = data.can.find(o => o.action === r.action && o.target === r.target);
@@ -75,8 +99,11 @@ export function doing({ ask, update, address, reports, visit, say }) {
         ...(data.acts && x && (r.chat || r.phone) ? [opener("Prepare it", preparing({ ...x, chat: r.chat, phone: r.phone, fields: r.fields }, r.parameters), "main")] : []),
         ...(data.acts && x && r.other ? [opener("Ask for that", asking({ ...x, fields: r.fields }, r.other))] : []));
     };
-    shown = JSON.stringify(data.exceptions);
-    asked.replaceChildren(...(data.exceptions.length ? [make("h3", "", "What you have asked a supervisor"), make("ul", "rows", ...data.exceptions.map(one))] : []));
+    const signature = r => make("li", "stack tight", make("div", "row", make("b", "", r.name), make("span", `tag ${SIGNED[r.state] ?? ""}`, r.state_says)), make("p", "", r.says), ...(r.why ? [make("p", "quote small", r.why)] : []), ...(r.asks ? [make("p", "quote small", r.asks)] : []),
+      ...(data.acts && r.asks ? [opener("Answer", answering(r), "main")] : []));
+    shown = now(data);
+    asked.replaceChildren(...(data.prepared.length ? [make("ul", "rows", ...data.prepared.map(a => make("li", "stack tight", make("p", "", `${a.says} ${a.state_says}`), ...(data.acts && data.lacks[a.id] ? [opener("Ask for the second signature", lacking(a, data.lacks[a.id]), "main")] : []))))] : []),
+      ...(data.seconds.length ? [make("h3", "", "Second signatures"), make("ul", "rows", ...data.seconds.map(signature))] : []), ...(data.exceptions.length ? [make("h3", "", "What you have asked a supervisor"), make("ul", "rows", ...data.exceptions.map(one))] : []));
   }
 
   function fault(data) {
@@ -111,15 +138,18 @@ export function doing({ ask, update, address, reports, visit, say }) {
 
   let told = "";
   /** Whether a supervisor has decided something. It waits while a form is open in it, so nobody loses what they were writing */
-  const news = data => { if (JSON.stringify(data.exceptions) === shown || asked.querySelector("input,textarea")) return false; exceptions(data); return true; };
-  return { news, paint(data) {
-    exceptions(data);
-    const own = data.can.filter(x => x.about), rest = data.can.filter(x => !x.about), first = own.length ? own : rest, things = [...new Set(rest.map(x => x.thing))], done = make("p", "note", told); done.setAttribute("role", "status");
+  const news = data => { if (now(data) === shown || [asked, able].some(x => x.querySelector("input,textarea"))) return false; exceptions(data); actions(data); return true; };
+  function actions(data) {
+    const own = data.can.filter(x => x.about), rest = data.can.filter(x => !x.about), first = own.length ? own : rest, things = [...new Set(rest.map(x => x.thing))];
     const none = data.known ? data.acts || data.can.length ? "There is no action on what they have." : data.stop : "It is not known who writes, so nothing can be done in anybody's name.";
+    able.replaceChildren(...(first.length && data.acts ? [...(own.length ? [make("ul", "rows", ...own.map(option))] : []), ...things.map(t => fold(t, make("ul", "rows", ...rest.filter(x => x.thing === t).map(option))))] : [make("p", "note", none)]));
+  }
+  return { news, paint(data) {
+    exceptions(data); actions(data);
+    const done = make("p", "note", told); done.setAttribute("role", "status");
     return [
       make("section", "panel", make("h2", "", data.complaint ? "What applied that day" : "What it is based on"), ...(data.basis.length ? data.basis.map(based) : [make("p", "note", "The chat used no piece in this conversation.")])),
-      make("section", "panel", make("h2", "", "What you can do"), ...(data.prepared.length ? [make("ul", "rows", ...data.prepared.map(a => make("li", "", `${a.says} ${a.state_says}`)))] : []), asked,
-        ...(first.length && data.acts ? [...(own.length ? [make("ul", "rows", ...own.map(option))] : []), ...things.map(t => fold(t, make("ul", "rows", ...rest.filter(x => x.thing === t).map(option))))] : [make("p", "note", none)]),
+      make("section", "panel", make("h2", "", "What you can do"), asked, able,
         ...(data.services.length ? [fold("What else the team has", make("ul", "rows", ...data.services.map(s => make("li", "stack tight", make("b", "", s.name), make("p", "", s.text), ...(s.hours ? [make("p", "note", s.hours)] : []), ...(s.phone ? [make("p", "note", s.phone)] : [])))))] : [])),
       make("section", "panel", make("h2", "", "Something is wrong here"), fault(data), done, ...(data.reports.length ? [reports(data.reports)] : [])),
       ...(data.acts && !data.complaint ? [make("section", "panel", make("h2", "", "How it ends"), ending(data))] : [])];

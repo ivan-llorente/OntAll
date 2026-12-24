@@ -1,4 +1,4 @@
--- depends: 0038.complaints-desk
+-- depends: 0039.second-signature
 
 -- Before which day somebody has to look again at what a piece says. It is not in its text, so a new date makes no version and no release.
 -- The last row of a piece and a place is the one in force, whatever its version: a typo that is corrected without a date keeps the one that there was.

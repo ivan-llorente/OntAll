@@ -219,20 +219,22 @@ def decide(db, company, who, given):
 
 def quick(db, who, systems):
     """Who has authorised almost everything, in a few seconds, in the last seven days: [{yours, who, says, review}]. Each person sees only their own; Quality sees all of them, with some to review."""
-    rows = db.all("""select r.*, s.body->>'department' as department, s.body->>'market' as market, c.number as talk from exception_request r join support_case s on s.id = r.case_id join conversation c on c.id = s.conversation
-                     where s.space = %s and r.decided_by is not null and r.decided_at > %s - interval '7 days' order by md5(r.id::text)""", systems.space, hours.clock())
+    rows = db.all("""select r.*, s.body->>'department' as department, s.body->>'market' as market, c.number as talk
+                     from (select id, case_id, decided_by, decided_at, opened, state in ('authorised', 'used') as yes, false as signs from exception_request
+                           union all select id, case_id, signed_by, decided_at, opened, state = 'signed', true from second_signature) r join support_case s on s.id = r.case_id join conversation c on c.id = s.conversation
+                     where s.space = %s and r.decided_by is not null and r.decided_at > %s - interval '7 days' order by md5(r.id::text), r.signs""", systems.space, hours.clock())
     people_, found = {r["id"]: r["name"] for r in db.all("select id, name from person where company = %s", who.company)}, []
     for person in sorted({r["decided_by"] for r in rows}):
         reviews = [r for r in rows if r["decided_by"] == person and people.may(who, "sign_test", r["department"], r["market"])]
         if person != who.id and not reviews:
             continue
         own = [r for r in rows if r["decided_by"] == person] if person == who.id else reviews
-        yes = [r for r in own if r["state"] in ("authorised", "used")]
+        yes = [r for r in own if r["yes"]]
         took = [(r["decided_at"] - hours.datetime.datetime.fromisoformat(r["opened"][person])).total_seconds() for r in own if person in r["opened"]]
         if len(own) < QUICK["least"] or len(yes) < QUICK["share"] * len(own) or not took or statistics.median(took) > QUICK["seconds"]:
             continue
         median = round(statistics.median(took))
-        found.append({"yours": person == who.id, "who": people_.get(person, person), "says": f"{len(yes)} of {len(own)} authorised this week, with a median of {median} second{'' if median == 1 else 's'}. Quality will review {min(REVIEWED, len(yes))} at random.",
+        found.append({"yours": person == who.id, "who": people_.get(person, person), "says": f"{len(yes)} of {len(own)} {'authorised or signed' if any(r['signs'] for r in own) else 'authorised'} this week, with a median of {median} second{'' if median == 1 else 's'}. Quality will review {min(REVIEWED, len(yes))} at random.",
                       "review": [{"talk": r["talk"], "number": requests.number(r["case_id"]), "at": r["decided_at"].isoformat()} for r in yes[:REVIEWED]] if reviews and person != who.id else []})
     return found
 

@@ -76,7 +76,7 @@ def with_the_rest(model, state, case, action, steps):
     places = {action["target"]: state[action["target"]][case["target"]], "customer": state["customer"][case["customer"]], "parameter": case["parameter"], "conversation": {k: case[k] for k in model["conversation"] if k != "customer"},
               **({"agent": state["agent"][case["agent"]]} if "agent" in case else {})}
     for s in steps:
-        if s["holds"] is None and s["check"] in ("condition", "policy", "verification", "level"):
+        if s["holds"] is None and s["check"] in ("condition", "policy", "verification", "level", "second_signature"):
             names = [f"agent.{k}" for k in ("department", "market") if "agent" in places] if s["check"] == "level" else [x for x in (s["left"], s["right"]) if check.is_datum(x, places)]
             s["values"] = {x: v for x in names if (v := places[x.split(".", 1)[0]].get(x.split(".", 1)[1])) is not None}
 
@@ -86,7 +86,7 @@ def decide(company, state, session, action, target, parameters, confirmed):
     if target not in state.get(action["target"], {}):
         return {"result": "denied", "rule": "ownership", "say": "You can only help with this customer's own products.", "department": None, "steps": [failed("ownership", f"{action['target']}.owner", "=", "customer")]}
     case = {"action": action["id"], "target": target, "customer": session.customer, "parameter": parameters, "confirmed": confirmed,
-            "verification": session.verification, "language": session.language, **({"agent": session.agent, "exception": state.get("exception")} if session.agent else {}), **({"stopped": bool(state["stop"])} if "stop" in state else {}),
+            "verification": session.verification, "language": session.language, **({"agent": session.agent, "exception": state.get("exception"), "signed": state.get("signed")} if session.agent else {}), **({"stopped": bool(state["stop"])} if "stop" in state else {}),
             **({"autonomy": autonomy.of(state["autonomy"], session.customer, action["id"], session.market)} if "autonomy" in state else {})}
     steps = []
     try:
@@ -110,6 +110,7 @@ def decide(company, state, session, action, target, parameters, confirmed):
     else:
         say = {"ownership": "You can only help with this customer's own products.",
                "not_in_market": "This is not offered in the customer's country.", "not_available": "This is not available in the customer's country."}.get(rule) or {
+               "needs_second_signature": "Nothing is done yet. It needs the signature of a second person, and that is asked for in the page of the case.",
                "to_the_app": "It is prepared. The customer has to sign it in the app.",
                "to_a_person": "A person has to do this."}.get(result, "This cannot be done from this chat.")
     return {"result": result, "rule": rule, "say": say, "department": department, "steps": steps}

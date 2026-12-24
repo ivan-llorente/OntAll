@@ -169,7 +169,7 @@ async function one(box, desk, number) {
     if (!document.hidden && data.case.mine && !dialog.open) try {
       const got = await fresh(); if (!alive()) return;
       const moved = got.state !== data.state || JSON.stringify(got.readings) !== JSON.stringify(data.readings);
-      data = { ...data, state: got.state, state_says: got.state_says, due: got.due, readings: got.readings, case: { ...data.case, messages: got.case.messages, prepared: got.case.prepared, exceptions: got.case.exceptions } };
+      data = { ...data, state: got.state, state_says: got.state_says, due: got.due, readings: got.readings, case: { ...data.case, messages: got.case.messages, prepared: got.case.prepared, exceptions: got.case.exceptions, seconds: got.case.seconds, lacks: got.case.lacks, can: got.case.can } };
       if (moved && !box_busy()) { paint(); say(`${data.state_says}.`); } else { if (side.news(data.case)) say("There is something new about what you asked for."); if (middle.news(data.case)) say("There is something new in the conversation."); }
     } catch { /* the next time */ }
     clock = setTimeout(look, EVERY);

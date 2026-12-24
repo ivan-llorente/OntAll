@@ -152,6 +152,7 @@ action_texts:
     no_longer: {en: "This is no longer waiting for your answer. Nothing has changed.", es: "Esto ya no espera tu respuesta. No ha cambiado nada.", pt: "Isto já não está à espera da sua resposta. Nada mudou."}
     not_proved: {en: "It could not be confirmed that it is you, so I have not changed anything.", es: "No se ha podido confirmar que eres tú, así que no he cambiado nada.", pt: "Não foi possível confirmar que é você, por isso não alterei nada."}
     to_sign: {en: "It has to be signed in the app: it cannot be confirmed here. Until then, nothing changes.", es: "Se tiene que firmar en la app: aquí no se puede confirmar. Hasta entonces no cambia nada.", pt: "Tem de ser assinado na app: aqui não se pode confirmar. Até lá, nada muda."}
+    second_person: {en: "Thank you. Nothing has changed yet: a second person of the team has to review it first.", es: "Gracias. Todavía no ha cambiado nada: antes tiene que revisarlo una segunda persona del equipo.", pt: "Obrigado. Ainda nada mudou: primeiro, uma segunda pessoa da equipa tem de o rever."}
   lasts:
     until_changed: {en: "Until you change it", es: "Hasta que lo cambies", pt: "Até que o altere"}
     for_good: {en: "It cannot be undone", es: "No se puede deshacer", pt: "Não se pode desfazer"}
