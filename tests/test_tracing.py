@@ -244,7 +244,7 @@ def test_no_data_of_any_invented_customer_reach_quality(chats, desk, companies):
     for folder, number in kept:
         who = {BANK: "lena"}.get(folder) or next(k for k, p in loading.read(folder, "people").items() if any(x["key"] in ("quality", "risk", "audit") for x in p["permissions"]))
         got = json.dumps([desk("trace_get", who, company=folder, number=number), desk("trace_list", who, company=folder)], ensure_ascii=False)
-        plain = re.sub(r'"[a-z]+:[0-9a-f]{16}"|"\d{4}-\d\d-\d\dt[^"]+"', "", masking.flat(got)[0])      # the marks of each datum and the hours have digits by chance
+        plain = re.sub(r'"[a-z]+:[0-9a-f]{16}"|"[0-9a-f]{6}"|"\d{4}-\d\d-\d\dt[^"]+"', "", masking.flat(got)[0])      # the marks of each datum, the numbers of the cases and the hours have digits by chance
         for name in names:
             assert not re.search(rf"(?<!\w){re.escape(masking.flat(name)[0])}(?!\w)", plain), (name, number)
         for n in numbers:

@@ -1,8 +1,10 @@
 """The complaints desk: who can review a complaint, by when, what they decide and what the customer gets. No key."""
 import copy
 import json
+import re
 
 import pytest
+import yaml
 from test_cases import DEFER, drafted, model, news, page, passed, prepared, sentence, translated  # noqa: F401
 from test_customer import BANK
 from test_requests import SIGNED, passes
@@ -153,6 +155,8 @@ def test_a_deadline_that_is_signed_later_counts_from_the_day_of_the_complaint(pa
     (seen,) = queue(ask)["complaints"]
     assert seen["due"]["says"] == "Answer before 11 January 2027" and str(row(page, number)["due"]) == "2027-01-11" == str(case_of(page, number)["due"])
     assert page.call("open", company=BANK, customer="lucia")[1]["complaints"][0]["due"] == "2027-01-11"
+    now("2027-01-12T12:00+01:00")
+    assert page.call("open", company=BANK, customer="lucia")[1]["complaints"][0]["late"]      # the page does not promise a day that has passed
 
 
 def test_the_order_of_the_queue(page, ask, signed, now, monkeypatch):      # noqa: F811
@@ -200,6 +204,13 @@ def test_whether_it_stops_is_yes_or_no(wrong):
     documents, cards = loading.from_files(BANK)
     documents["company"]["complaint_rules"]["ES"]["waiting_stops"] = wrong
     assert any("waiting_stops" in e for e in loading.check_all(documents, cards))
+
+
+def test_the_example_of_how_to_sign_works():
+    text = (loading.FOLDER / BANK / "company.yaml").read_text(encoding="utf-8")
+    documents, cards = loading.from_files(BANK)
+    documents["company"]["complaint_rules"]["ES"]["signed"] = yaml.safe_load(re.search(r"To sign: signed: (\{.*?\})", text)[1])
+    assert not loading.check_all(documents, cards)
 
 
 # ---- 3, 4 and 6. The words of the customer, the answer and where it is read

@@ -95,10 +95,10 @@ export function people(on) {
   const cards = new Map();     // number: {place, same, state}
   const said = m => [Object.assign(make("p", "said-text"), { textContent: m.text, lang: m.language }), ...(m.original ? [live(make("small"), e => { e.textContent = t("auto_translated"); }), make("details", "fold", named(make("summary"), "see_original"), Object.assign(make("p", "said-text"), { textContent: m.original, lang: m.written_in }))] : [])];
   function how(c) {
-    const by = line(() => c.due ? t("complaint_by", { date: date(c.due) }) : t("complaint_no_date"));
+    const by = c.late ? [] : [line(() => c.due ? t("complaint_by", { date: date(c.due) }) : t("complaint_no_date"))];     // a day that has passed is not promised
     if (c.state === "answered") return [named(make("p", "strong"), "complaint_answered"), ...said(c.answer)];
-    if (c.state === "waiting_customer") return [named(make("p", "strong"), "complaint_waiting"), ...(c.question ? said(c.question) : []), answering(c), by];
-    return [named(make("p"), c.state === "looking" ? "complaint_looking" : "complaint_review"), by, ...promise(c).slice(2)];
+    if (c.state === "waiting_customer") return [named(make("p", "strong"), "complaint_waiting"), ...(c.question ? said(c.question) : []), answering(c), ...by];
+    return [named(make("p"), c.state === "looking" ? "complaint_looking" : "complaint_review"), ...by, ...promise(c).slice(2)];
   }
   function answering(c) {     // what they write here reaches the team, whatever the conversation in which they are now
     const own = make("textarea"), error = make("p", "wrong"), go = named(make("button", "main"), "send"), form = make("form", "stack", live(make("label", "field"), e => { e.replaceChildren(t("write"), own); }), error, make("div", "row", go));
@@ -112,7 +112,7 @@ export function people(on) {
   /** Those that there are now. Only what has changed is painted again, so nobody loses what they were writing */
   function status(all, first = false) {
     for (const c of [...all].reverse()) {
-      const same = JSON.stringify([c.state, c.due, c.question, c.answer]), had = cards.get(c.number); if (had?.same === same) continue;
+      const same = JSON.stringify([c.state, c.due, c.late, c.question, c.answer]), had = cards.get(c.number); if (had?.same === same) continue;
       if (!had) { const place = make("div", "stack"); place.tabIndex = -1; cards.set(c.number, { place, same, state: c.state }); if (first) add("fixed wide", "assistant", make("div", "change", kept(c, place))); } else had.same = same;
       const { place } = cards.get(c.number); place.replaceChildren(...how(c)); if (had && had.state !== c.state) { had.state = c.state; tell(`${c.number}. ${place.innerText}`, on.language()); }
     }

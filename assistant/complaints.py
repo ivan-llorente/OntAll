@@ -214,7 +214,7 @@ def of_customer(db, space, customer):
         left join lateral (select * from case_message where case_id = q.case_id and q.state = 'waiting_customer' order by id desc limit 1) m on true
         where q.space = %s and q.customer = %s order by q.id desc""", space, customer)
     question = lambda r: {"text": r["translated"] or r["asked"], "language": r["asked_in"], "original": r["asked"] if r["translated"] else None, "written_in": r["written_in"]} if r["asked"] else None      # noqa: E731
-    return [{"number": r["number"], "text": r["text"], "at": r["at"].isoformat(), "state": "answered" if r["answer"] else r["state"], "due": r["due"] and r["due"].isoformat(), "next": r["about"]["next"], "until": r["about"]["until"],
+    return [{"number": r["number"], "text": r["text"], "at": r["at"].isoformat(), "state": "answered" if r["answer"] else r["state"], "due": r["due"] and r["due"].isoformat(), "late": bool(r["due"] and r["due"] < hours.clock().date()), "next": r["about"]["next"], "until": r["about"]["until"],
              "question": question(r), "answer": r["answer"] and {k: r["answer"][k] for k in ("text", "language", "original", "written_in")}} for r in rows]
 
 

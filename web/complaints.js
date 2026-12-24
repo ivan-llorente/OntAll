@@ -26,7 +26,7 @@ async function list(box, desk) {
   }); b.setAttribute("aria-label", `Take the complaint ${c.number}`); return b; };
   const who = c => [make("span", "", c.assigned ? (c.mine ? "You" : c.assigned) : "Nobody"), ...(c.can_take ? [take(c)] : []), ...(c.why_not ? [make("span", "note", c.why_not)] : []), ...(c.nobody ? [make("span", "tag bad", "Nobody can review this complaint")] : [])];
   const row = c => [[link(c.number, address(path(c))), ...(c.test ? [make("span", "tag", "Test")] : [])], c.customer, [make("span", "", c.subject), make("span", "note small", c.words.length > 140 ? `“${c.words.slice(0, 140)}…”` : `“${c.words}”`)], c.country,
-    c.lacks ? make("span", "strong", c.language) : c.language, who(c), [due(c.due), make("span", `tag ${TAG[c.state]}`, c.state_says)]];
+    c.lacks ? make("span", "strong", c.language) : c.language, make("div", "row", ...who(c)), make("div", "row", due(c.due), make("span", `tag ${TAG[c.state]}`, c.state_says))];
 
   /** An answer for whoever reviews the language. They read it and say whether it reads well: the text is not theirs to change */
   function reading(r) {

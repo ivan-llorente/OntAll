@@ -65,7 +65,7 @@ class Page:
         return list(self.app.systems(BANK).cases().values())
 
     def reports(self):
-        return self.app.db.all("select * from fault_report where conversation = %s", self.id)
+        return self.app.db.all("select * from fault_report where conversation = %s order by id", self.id)
 
 
 @pytest.fixture
