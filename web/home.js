@@ -17,6 +17,14 @@ const STEPS = [     // the way of the knowledge, in its order. Each page is [add
   { name: "Find what fails", what: "Ask the same tests again after each change. Each failure says which part broke and what to change.",
     now: (c, last) => `${many(c.tests, "test")}. ${last ? `Last run: ${last.good} of ${last.done} passed` : "Not run yet"}`,
     pages: [["experiments", "Experiments"], ["quality", "What to fix"], ["conversations", "Conversations"]] }];
+const VENDORS = [     // the providers of assistant/providers.py, [id, name, what to set where the server runs, what to know]
+  ["anthropic", "Anthropic", ["export ANTHROPIC_API_KEY=..."]],
+  ["openai", "OpenAI", ["export OPENAI_API_KEY=..."]],
+  ["gemini", "Google Gemini", ["export GEMINI_API_KEY=..."]],
+  ["mistral", "Mistral", ["export MISTRAL_API_KEY=..."]],
+  ["bedrock", "Amazon Bedrock", ["export MODEL_PROVIDER=bedrock", "export AWS_REGION=...", "export AWS_PROFILE=..."], "It uses your AWS credentials, wherever you keep them, and any model that your account has with tools."],
+  ["ollama", "Ollama, on your computer", ["export MODEL_ID=ollama/qwen3"], "No key, and nothing leaves your computer. Any model that you have pulled and that takes tools."],
+  ["compatible", "Another one", ["export MODEL_PROVIDER=compatible", "export MODEL_URL=https://.../v1", "export MODEL_KEY=...", "export MODEL_ID=..."], "Any service that speaks as OpenAI's Chat Completions: OpenRouter, Groq, vLLM, LM Studio..."]];
 const RULES = [["policies", "Policies"], ["autonomy", "Autonomy"], ["access", "Access"], ["settings", "Settings"]];
 
 export async function show(box, desk) {
@@ -36,9 +44,26 @@ export async function show(box, desk) {
   const c = found?.counts, rules = make("div", "rules", make("h3", "", "Your rules hold at every step"),
     make("p", "", c?.actions ? `${many(c.policies, "rule")} and ${many(c.actions, "action")} now. Before an action runs, code checks the rules that it has, and the model cannot skip it.` : "Code checks them before any action. The model cannot skip it."), ...(company ? [pages(RULES)] : []));
   box.append(hero,
-    ...(model && !model.ready ? [make("div", "notice", make("p", "", `Nobody answers in the chat yet: the server has no model key. Stop it, set ${model.key} and start it again. The rest of the pages work without it.`))] : []),
+    ...(model && !model.ready ? [vendors(desk, model)] : []),
     make("section", "", title, way, rules),
+    ...(model?.ready ? [vendors(desk, model)] : []),
     ...(company ? [make("section", "yours", make("div", "", make("h2", "", "Try it with your own documents"), make("p", "", `${desk.companyName} can stay: yours is another company, and you change from one to the other in the header. Nothing reaches customers until somebody signs it.`)), bring(desk))] : []));
+}
+
+/** Whose model answers: any of them, and how to choose it. `model` is the one that the server has now; without it, nothing is loaded yet */
+function vendors(desk, model) {
+  const { make, say } = desk, tabs = make("div", "tabs"), how = make("div", "stack");
+  const pick = id => {
+    const [, name, lines, note] = VENDORS.find(v => v[0] === id);
+    [...tabs.children].forEach((b, i) => b.setAttribute("aria-pressed", VENDORS[i][0] === id));
+    how.replaceChildren(...lines.map(x => command(desk, x)), ...(note ? [make("p", "note", note)] : []));
+    return name;
+  };
+  tabs.append(...VENDORS.map(([id, name]) => button(name, () => say(`${pick(id)}: how to use it`))));
+  tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", "Vendor");
+  pick(model?.provider ?? "anthropic");
+  const now = model?.ready ? `Now it answers with ${model.model}. To change, set another one and start the server again.` : "Pick one, set it in the terminal of the server and start it again: the chat begins to answer. The rest of the pages already work.";
+  return make("section", "yours", make("div", "", make("h2", "", "Use the vendor you prefer"), make("p", "", "Your content, your rules and your tests are the same with any of them. Compare several in the experiments and keep the one that answers your customers best."), make("p", "", now)), make("div", "stack", tabs, how));
 }
 
 /** A command to copy */
@@ -48,13 +73,13 @@ function command({ make, say }, text) {
   return make("div", "command", code, copy);
 }
 const bring = desk => desk.make("div", "stack", command(desk, "uv run python bring.py my-company ~/docs"),
-  desk.make("p", "note", "A folder, a file or a Git repository, with any structure or none. It proposes the ontology, writes the drafts and writes the tests. It calls the model, so it needs your key and costs money."));
+  desk.make("p", "note", "A folder, a file or a Git repository, with any structure or none. It proposes the ontology, writes the drafts and writes the tests. It calls the model of the vendor you prefer, and that vendor charges for it."));
 
 function begin(desk) {     // nothing is loaded
   const { make } = desk;
   return make("div", "sheet", make("h2", "", "Nothing is loaded yet"), make("p", "", "Run one of these in the folder of the project, in another terminal."),
     make("h3", "", "Look around with an invented company"), command(desk, "uv run python load.py"), make("p", "note", "A bank in six countries and a small shop. No key, and it takes a few seconds."),
-    make("h3", "", "Begin with your own documents"), bring(desk),
+    make("h3", "", "Begin with your own documents"), bring(desk), make("p", "note", `Use the vendor you prefer: ${VENDORS.slice(0, -1).map(v => v[1]).join(", ")}, or any service compatible with OpenAI. The README says what to set for each one.`),
     make("div", "", button("Look again", desk.begin, "main")));
 }
 
