@@ -1,5 +1,7 @@
 """Finding a demand and reading it. What it needs from outside is in the two ports: where the demands are kept, and what looks for words in some texts."""
 import dataclasses
+import re
+import unicodedata
 from typing import Protocol
 
 from .demand import Demand
@@ -22,6 +24,20 @@ class Found:
     where: list | None = None
 
 
+@dataclasses.dataclass(frozen=True)
+class Called:
+    """A demand found by its name. `exactly`: what was typed is its whole name, or its id."""
+    demand: Demand
+    exactly: bool
+    replaced_by: Demand | None = None
+
+
+def plain(text):
+    """The words of a name, to compare it with another: capitals, accents and signs do not count."""
+    bare = "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c))
+    return re.findall(r"[^\W_]+", bare.casefold())
+
+
 class Reading:
     def __init__(self, demands: Demands, words: Words):
         self.demands, self.words = demands, words
@@ -41,6 +57,15 @@ class Reading:
         found = self.words.find(typed, {d.id: self._texts(d, day) for d in demands})
         every = {d.id: d for d in demands}
         return [Found(every[id], title, None if len(title) > 1 else next((t for t in others[:-1] if len(t) > 1), None)) for id, (title, *others) in found.items()]
+
+    def called(self, company, day, typed):
+        """Those whose name or id has every word typed, or a longer one that begins like it. What a demand says does not count: that is `list`."""
+        every, asked, found = {d.id: d for d in self.readable(company, day)}, plain(typed), []
+        for d in every.values() if asked else ():
+            names = [plain(d.shown(day).text.title), plain(d.id)]
+            if all(any(word.startswith(w) for name in names for word in name) for w in asked):
+                found.append(Called(d, asked in names, every.get(d.replaced_by)))
+        return found
 
     def one(self, company, id, day):
         """The demand and the one that replaces it, if there is one. (None, None): there is no such demand, or it is only a draft."""

@@ -174,6 +174,7 @@ All of them are `POST /api/` and the name, with JSON. The server only answers to
 |---|---|---|
 | `desk/demand_list` | The demands by area and, apart, the retired ones; all of them, or those that have some words. | [Demands](../screens/demands.md) |
 | `desk/demand_get` | A demand: what it asks, why, when it applies and who answers for it. If it is retired, the one that replaces it. | [Demands](../screens/demands.md) |
+| `desk/demand_called` | The demands with a name, or with one like it, for whoever looks for them from another product. | [Go to another product](../mechanisms/portal.md) |
 
 ### `desk/drafts.py`
 
