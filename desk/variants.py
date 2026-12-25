@@ -16,7 +16,7 @@ from assistant.loading import check
 
 from . import drafts, people, proposing, risk, signing
 from .content import EDITED, number, one_of, place, release_of, text, title
-from .errors import Changed, Mistake, NotAllowed
+from .errors import Changed, Missing, Mistake, NotAllowed
 from .wording import OWN, label, texts_in
 
 PATIENCE = 10      # working days until the owner is told that nobody has decided
@@ -80,8 +80,10 @@ class Here:
         self.market = one_of(given, "market", self.markets, "There is no such country.")
         self.kind, self.id = one_of(given, "kind", KINDS, "There is no such kind of piece."), text(given, "card")
         self.card = drafts.plain(self.cards.get(self.kind, {}).get(self.id))
-        if not self.card or not self.market:
-            raise Mistake("There is no such piece in what customers get now." if self.market else drafts.ODD, "card")
+        if not self.market:
+            raise Mistake(drafts.ODD, "card")
+        if not self.card:
+            raise Missing("There is no such piece in what customers get now.", self.id, "card")
         self.name, self.country = title(self.kind, self.card), self.markets[self.market]["name"]
         self.mine, self.version = variants.own(self.card, self.market), _version(db, company, self.kind, self.id)
         self.exists, self.fields = variants.exists(self.card, self.market), {**drafts.fields_of(self.documents["model"], self.kind), **({"checks": "conditions"} if self.kind == "policy" else {})}

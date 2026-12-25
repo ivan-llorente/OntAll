@@ -12,7 +12,7 @@ from assistant.settings import setting
 
 from . import drafts, masking, people, stopping, versions
 from .content import number, one_of, text, title
-from .errors import Changed, Mistake, NotAllowed
+from .errors import Changed, Missing, Mistake, NotAllowed
 
 ROWS = 30                                      # of the list, in a page
 SHOWN = datetime.timedelta(minutes=30)         # for how long a datum is seen
@@ -65,7 +65,7 @@ def _conversation(db, company, who, given):
     people.need_somewhere(who, "see_conversation")
     row = db.one("select * from conversation where space in (%s, %s) and number = %s", company, company + INVENTED, number(given, "number"))
     if not row:
-        raise Mistake("There is no such conversation. “Reset data” deletes them.", "number")
+        raise Missing("There is no such conversation. “Reset data” deletes them.", given["number"], "number")
     how = _opens(db, who, row)
     if not how:
         raise NotAllowed(NOBODY)

@@ -28,7 +28,9 @@ PUBLISHED = "read_published"      # what every employee may do, without anybody 
 CONVERSATIONS = ("see_conversation", "reveal")      # whoever gives the permissions never has these, whatever else they were given. `reveal`: read them masked, and see one datum with a reason
 VERBS = {verb for verbs in KEYS.values() for verb in verbs}
 SIGNS_PIECES = ("owner", "market", "risk")
-NO = "You do not have permission to do this. Ask the access administrator."
+ASK = "Ask the access administrator."      # as it is written. Whoever reads it gets the names: `whom`
+NOBODY = "Nobody else can give access yet."
+NO = f"You do not have permission to do this. {ASK}"
 
 
 @dataclasses.dataclass(frozen=True)
@@ -42,6 +44,20 @@ class Person:
     permissions: tuple      # only those that count today
     speaks: list | None = None      # the languages in which they attend customers. None: nobody has written them
     answers: bool = False           # whether somebody has them as responsible for their permissions
+
+
+def whom(db, company, reader):
+    """The names of whoever gives access today, for the person `reader` to ask them. None if there is nobody else."""
+    names = [p.name for p in staff(db, company) if p.id != reader and somewhere(p, "give_access")]
+    return f"{', '.join(names[:-1])} or {names[-1]}" if len(names) > 1 else names[0] if names else None
+
+
+def refused(db, company, reader, text):
+    """Why the person `reader` may not do something, with the name of the person to ask."""
+    if ASK not in text:
+        return text
+    name = whom(db, company, reader)
+    return text.replace(ASK, f"Ask {name}." if name else NOBODY)
 
 
 def clock():

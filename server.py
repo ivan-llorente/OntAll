@@ -220,7 +220,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.app.may(name, given, id)
             self.reply(200, getattr(self.app, name)(given, id) if name in ("info", "test_report") else getattr(self.app, name)(given))
         except NotAllowed as error:
-            self.reply(error.status, {"error": str(error)})
+            self.reply(error.status, {"error": people.refused(self.app.db, given.get("company"), id, str(error))})
         except Exception as error:   # shown in the page: this is a tool for whoever is testing
             traceback.print_exc()
             self.reply(500, {"error": f"{type(error).__name__}: {error}"})

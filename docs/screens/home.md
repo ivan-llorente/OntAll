@@ -74,10 +74,11 @@ Four steps with what there is now in each one:
 | **Nothing is loaded yet** <!-- home.nothing-loaded --> | Run one of the two commands of the page and press **Look again**. |
 | **Customers get no answers yet** <!-- home.no-answers --> | Nothing is published. Sign what is in drafts, or write the first article. |
 | “Pick one, set it in the terminal of the server and start it again” <!-- home.no-key --> | There is no key of a model, so nobody can chat. The other pages already work. |
-| “You do not have permission to see this.” <!-- frame.not-allowed --> | Ask whoever administers access for the permission. |
+| “You do not have permission to see this.” <!-- frame.not-allowed --> | Ask the person whom the page names: they administer access. If it names nobody, nobody else gives access yet. |
 | “Your access is not active” <!-- frame.inactive --> | The person is suspended. Somebody has to give the access back. |
+| **Nothing here called…** <!-- frame.nothing-called --> | The link is wrong, or what it names is gone. It is not a permission that you lack. Check the link, or look for it in the page that it offers. |
 | **There is no such company**, **Nothing is loaded** <!-- frame.no-company --> | Choose another company in the header, or load one. |
-| **There is no such page** <!-- frame.no-page --> | The address is wrong. Pick a page in the header. |
+| **There is no such page** <!-- frame.no-page --> | The address is wrong. Check the link, or pick a page in the header. |
 | “The server does not answer” <!-- frame.server-down --> | The program in Python is not running. Start it with `uv run python server.py` and press **Try again**. |
 | “See how it is now” <!-- frame.changed --> | Somebody changed the same thing before you. Look at it again before you decide. |
 

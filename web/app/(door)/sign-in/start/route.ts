@@ -10,5 +10,5 @@ export async function GET(request: Request) {
     const { to: there, going } = await go(at(request, "/sign-in/callback"), quietly);
     await leaving(going, to);
     return send(there);
-  } catch (e) { if (!(e instanceof Closed)) throw e; note(e); return ask(request, to, quietly ? undefined : "closed"); }
+  } catch (e) { if (!(e instanceof Closed)) throw e; note(e); return ask(request, to, "closed"); }
 }

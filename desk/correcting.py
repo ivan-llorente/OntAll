@@ -14,7 +14,7 @@ from assistant.loading import FOLDER, check
 
 from . import drafts, failing, finding, people, reserved
 from .content import in_market, number, one_of, release_of, text, title
-from .errors import Changed, Mistake, NotAllowed
+from .errors import Changed, Missing, Mistake, NotAllowed
 from .extracting import _asks
 
 DAYS, MOST = 90, 500                             # saved replies that are checked again: those of the last days, or the last ones if they are more
@@ -263,7 +263,7 @@ def _row(db, company, who, given):
     reserved.need(db, company, who, key)
     row = db.one("select * from test_item where company = %s and id = %s order by current desc, version desc limit 1", company, key)
     if not row:
-        raise Mistake("There is no such test in this company.", "item")
+        raise Missing("There is no such test in this company.", key, "item")
     return row
 
 
@@ -530,7 +530,7 @@ def _spoken(db, company, who, given):
         raise Mistake("There is no such conversation. It may have been deleted when the data was reset.", "conversation")
     market = row["session"].get("market")
     if not people.may(who, "see_conversation", None, market):
-        raise NotAllowed("You do not have permission to read conversations. Ask the access administrator.")
+        raise NotAllowed(f"You do not have permission to read conversations. {people.ASK}")
     said = [r["text"] for r in db.all("select body->>'text' as text from event where space = %s and conversation = %s and body->>'kind' = 'said' order by id", company, id)]
     return market, row["session"].get("language"), list(dict.fromkeys(x for x in said if x and len(x) <= finding.LONGEST))
 

@@ -2,6 +2,7 @@
 // What the parts of the content share: how it is asked for, the links that keep the country and the list chosen, and what is said when something does not come.
 import { createContext, type ReactNode, useContext, useEffect } from "react";
 import { useFrame } from "@/frame/frame";
+import { nothingCalled } from "@/lib/desk";
 import { To } from "@/parts/to";
 
 export const HOME = "/content";
@@ -20,8 +21,8 @@ export const Open = ({ path, kind, children }: { path: string; kind: string; chi
 export const Marks = ({ all }: { all: string[] }) => <>{all.map((x, n) => n % 2 ? <mark key={n}>{x}</mark> : x)}</>;
 
 /** In the place of what did not come, so that the rest of the page stays */
-export function Failed({ e, again }: { e: Error & { status?: number }; again: () => void }) {
+export function Failed({ e, again }: { e: Error & { status?: number; missing?: string }; again: () => void }) {
   const { say } = useFrame();
   useEffect(() => say(e.message), [e, say]);
-  return <div className="stack"><p className="notice">{e.message}</p>{![400, 403].includes(e.status!) && <button type="button" onClick={again}>Try again</button>}</div>;
+  return <div className="stack">{e.missing !== undefined && <h1>{nothingCalled(e.missing)}</h1>}<p className="notice">{e.message}{e.missing !== undefined && " Check the link, or search for it in the list."}</p>{![400, 403].includes(e.status!) && <button type="button" onClick={again}>Try again</button>}</div>;
 }

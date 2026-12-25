@@ -4,7 +4,7 @@
 // the causes come from the server only once somebody has said that the reply is not correct.
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Screen, useRest } from "@/frame/screen";
-import { type Desk, Refused } from "@/lib/desk";
+import { absent, type Desk } from "@/lib/desk";
 import type { Attempt } from "@/lib/experiment";
 import type { Named } from "@/lib/happened";
 import { capital, when, words } from "@/lib/words";
@@ -21,7 +21,7 @@ const STATE = { new: ["Nobody has looked at it", "tag"], watching: ["It did not 
 export default function Page() {
   const [experiment, item] = useRest(), key = { experiment: Number(experiment), item };
   return <Screen name="experiments" exact={false} load={async (desk): Promise<Failure> => {
-    if (!/^\d{1,9}$/.test(experiment)) throw new Refused("There is no such experiment. Go back to Experiments.", 400);
+    if (!/^\d{1,9}$/.test(experiment)) throw absent("experiment", experiment);
     return desk.call<Failure>("failure_get", key);
   }}>{(desk, data) => <><Crumbs><To href="/experiments">Experiments</To><To href={`/experiments/${experiment}`}>Experiment {experiment}</To></Crumbs>
     <Broken desk={desk} key_={key} first={data} /></>}</Screen>;

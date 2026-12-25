@@ -3,7 +3,7 @@
 // Nothing here calls the model until somebody presses a button that says how much it costs.
 import { useRef, useState } from "react";
 import { Screen } from "@/frame/screen";
-import type { Desk, Refused } from "@/lib/desk";
+import { askFor, type Desk, type Refused } from "@/lib/desk";
 import { many } from "@/lib/words";
 import { Crumbs, NoModel, Table, useAct, useAfter } from "@/parts/parts";
 import { To } from "@/parts/to";
@@ -37,7 +37,7 @@ function Finding({ desk, first, draft, problem }: { desk: Desk; first: Data; dra
     <section className="panel boxed"><div className="pair"><label className="field">Content to test<select value={draft ?? ""} onChange={e => desk.visit(HOME, { draft: e.target.value })}><option value="">Published: what customers get</option>{drafts.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
         <label className="field">Department<select value={team} onChange={e => { setTeam(e.target.value); after(() => desk.say(buttons.current?.firstElementChild?.textContent ?? "")); }}>{data.departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label></div>
       {data.can && !problem && <div className="row" ref={buttons}><Tester {...given} name={mine.name} n={mine.phrases} scope={{ department: team }} cls="main" /><Tester {...given} name={data.topics === 1 ? "the only topic" : `the ${data.topics} topics`} n={data.phrases} scope={{}} /></div>}{act.wrong}
-      {!data.can ? <p className="note">You can read the results. To run a test you need permission to propose changes.</p> : !data.engine.ready ? <NoModel engine={data.engine} />
+      {!data.can ? <p className="note">You can read the results. To run a test you need permission to propose changes. {askFor(desk.me)}</p> : !data.engine.ready ? <NoModel engine={data.engine} />
         : <p className="note">It calls {data.engine.model} with your key and costs money. {data.each == null ? "After the first test, this page estimates the price from it." : "The price is an estimate from the last test with this model."}{data.busy && !data.run?.running && " Another test is running now: wait until it finishes."}</p>}</section>
     {(problem || data.run) && <div className="stack">{problem && <div className="notice bad"><p>{problem}</p><To className="button" href={`/drafts/${draft}`}>Open the draft</To></div>}<Running desk={desk} run={data.run} /></div>}
     {!problem && <><div className="stack">{data.model ? <><dl className="metrics"><div className="first"><dt>phrases open the right topic</dt><dd>{data.right} of {data.tested}</dd></div><div><dt>phrases tested</dt><dd>{data.tested + data.errors} of {data.phrases}</dd></div>{!!data.errors && <div><dt>no result: the model failed</dt><dd>{data.errors}</dd></div>}</dl><p className="note">{whose(data)}</p></>

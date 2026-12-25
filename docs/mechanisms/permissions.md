@@ -57,4 +57,6 @@ Somebody may sign for Portugal. A change of the common text affects every countr
 - `KEYS` in `desk/people.py` says what each permission allows. `may` answers in a place, and `somewhere` only serves to show a page.
 - A permission without a limit counts everywhere. Somebody limited to a country cannot change what has no country.
 - `EVERYBODY` in `desk/api.py` has the calls for whoever has no permission. Any other one is refused before it begins, so a new call is closed until it is written there.
+- A refusal names whoever gives access today: `people.refused` puts the names. If a page only shows less, `askFor` in `web/lib/desk.ts` says it.
+- What an address names and does not exist raises `Missing`, in `desk/errors.py`. The page then says that there is nothing called so, and never speaks of permissions. Whoever may not see that kind of piece is refused before, so they do not learn whether it exists.
 - Read them with `people.staff` and `people.may`, never from the table.

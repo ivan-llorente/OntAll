@@ -65,7 +65,7 @@ def menu(allowed):
 
 def me(db, company, who, given):
     """The person of the header and their menu."""
-    return {"id": who.id, "name": who.name, "role": people.role(who, names_in(db, company)), "only_reads": people.only_reads(who),
+    return {"id": who.id, "name": who.name, "role": people.role(who, names_in(db, company)), "only_reads": people.only_reads(who), "ask": people.whom(db, company, who.id),
             "menu": menu(lambda section: opens(who, section))}
 
 
@@ -78,7 +78,7 @@ def screen(db, company, who, given):
         raise Mistake("There is no such page.")
     name, _, *inside = {**SECTIONS, **INSIDE}[section]
     if not opens(who, section):
-        raise NotAllowed("You do not have permission to see this. Ask the access administrator.")
+        raise NotAllowed(f"You do not have permission to see this. {people.ASK}")
     return {"name": name, "ready": bool(inside) or section in READY, **({"inside": inside[0]} if inside else {})}
 
 
@@ -111,6 +111,7 @@ def _outside(who, name):
 
 def answer(db, name, person, body, called=None):
     """Status and reply for a call. `person` is who the sign-on says that is asking, `called` their name there, and `body` what came, as it came."""
+    company = None
     try:
         if name not in WITHOUT_COMPANY and name not in CALLS:
             return 404, {"error": "not found"}
@@ -129,13 +130,14 @@ def answer(db, name, person, body, called=None):
             raise Mistake("There is no such company. If it is new, run: uv run python load.py", "company")
         who = people.employee(db, company, person, called or person)
         if not who.active:
-            raise NotAllowed("Your access is not active. Ask the access administrator.")
+            raise NotAllowed(f"Your access is not active. {people.ASK}")
         if _outside(who, name):
             raise NotAllowed(people.NO)
         return 200, CALLS[name](db, company, who, given)
     except (Mistake, NotAllowed, NotSignedIn, Changed) as error:
-        more = {k: getattr(error, k, None) for k in ("field", "now")}
-        return error.status, {"error": str(error), **{k: v for k, v in more.items() if v}}
+        more = {k: getattr(error, k, None) for k in ("field", "now", "missing")}
+        said = people.refused(db, company, person, str(error)) if isinstance(error, NotAllowed) else str(error)
+        return error.status, {"error": said, **{k: v for k, v in more.items() if v}}
     except Exception:
         traceback.print_exc()
         return 500, {"error": "Something failed in the server. Try again. The details are in the window where it runs."}

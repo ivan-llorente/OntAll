@@ -4,7 +4,7 @@
 import { useParams } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Screen } from "@/frame/screen";
-import type { Desk, Refused } from "@/lib/desk";
+import { type Desk, type Refused, whole } from "@/lib/desk";
 import { Facts, useEvery, Wrong } from "@/parts/parts";
 import { To } from "@/parts/to";
 import { left } from "../left";
@@ -19,8 +19,8 @@ const WRITING = { more: ["Ask for more proof", "Which proof is missing"], refuse
 type How = keyof typeof WRITING;
 
 export default function One() {
-  const id = Number(useParams<{ id: string }>().id);
-  return <Screen name="signatures" exact={false} load={async desk => held(await desk.call<Signature>("second_get", { id }))}>{(desk, first) => <Asked desk={desk} id={id} first={first} />}</Screen>;
+  const said = useParams<{ id: string }>().id, id = Number(said);
+  return <Screen name="signatures" exact={false} load={async desk => held(await desk.call<Signature>("second_get", { id: whole("request", said) }))}>{(desk, first) => <Asked desk={desk} id={id} first={first} />}</Screen>;
 }
 
 const Block = ({ name, children }: { name: string; children: ReactNode }) => <section className="panel"><h2>{name}</h2>{children}</section>;

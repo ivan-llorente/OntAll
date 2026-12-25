@@ -8,7 +8,7 @@ from assistant.db import as_jsonb
 
 from . import conversations, drafts, finding, masking, people, signals, versions
 from .content import number, one_of, text, title
-from .errors import Changed, Mistake, NotAllowed
+from .errors import Changed, Missing, Mistake, NotAllowed
 
 ROWS = 25                                      # groups in a page, and conversations of one of them
 LONGEST = 500                                  # letters of a reason or of a note
@@ -52,7 +52,7 @@ def _group(db, company, who, given, c=None):
     values = (company, number(given, "id"))
     g = c.execute(sql, values).fetchone() if c else db.one(sql, *values)
     if not g:
-        raise Mistake("This is not there any more: nothing like it has been seen in the last 7 days.", "id")
+        raise Missing("This is not there any more: nothing like it has been seen in the last 7 days.", given["id"], "id")
     if not _sees(who, g):
         raise NotAllowed(people.NO)
     return g

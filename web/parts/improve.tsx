@@ -2,7 +2,7 @@
 // "Does it improve?", in a draft: the same questions with the draft and with what customers get now, side by side.
 // Nothing here calls the model until somebody presses a button that says how much it costs.
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
-import type { Desk, Refused } from "@/lib/desk";
+import { askFor, type Desk, type Refused } from "@/lib/desk";
 import { and, many } from "@/lib/words";
 import { Choices, type Engine, NoModel, price, Table, useHold, Wrong } from "./parts";
 import { To } from "./to";
@@ -121,7 +121,7 @@ export function Improve({ desk, id, title = "Does it improve?", changed, ready, 
     const name = !p.n && !p.repeat ? "Use the results without the stops" : !p.n ? `Finish repeating ${many(p.repeat, "phrase")}` : half && p.n === d.versions.reduce((n, v) => n + v.result.missing, 0) ? `Repeat the ${p.n} without a result` : r ? "Test again" : "Test the draft";
     return <>{p.few.map(t => <div key={t.id} className="notice"><p>{t.n ? `${t.name}: only ${many(t.n, "phrase")}. This says little.` : `${t.name} has no phrases, so nobody can know whether it is found.`}</p><To className="button" href={`/finding/${encodeURIComponent(t.id)}`} more={{ draft: id }}>Write more phrases</To></div>)}
       {d.can && (d.stopped || heeds) && <div><label className="check"><input type="checkbox" id="improve-stops" checked={heeds} onChange={e => other({ heeds: e.target.checked })} />Count what is stopped now, as the chat does</label><p className="note">Without it, the test answers as if nothing were stopped. A test that counts the stops cannot be sent to sign.</p></div>}
-      {!nothing && (!d.can ? <p className="note">You can read the result. To run a test you need permission to propose changes.</p> : <><div className="row"><button type="button" id="improve-go" className="main" disabled={busy || !d.engine.ready || d.busy} onClick={begin}>{name}{!!p.n && ` · ${many(p.n, "conversation")} · ${p.cost == null ? "price not known yet" : `${price(p.cost)}, more if something changes`}`}</button></div>
+      {!nothing && (!d.can ? <p className="note">You can read the result. To run a test you need permission to propose changes. {askFor(desk.me)}</p> : <><div className="row"><button type="button" id="improve-go" className="main" disabled={busy || !d.engine.ready || d.busy} onClick={begin}>{name}{!!p.n && ` · ${many(p.n, "conversation")} · ${p.cost == null ? "price not known yet" : `${price(p.cost)}, more if something changes`}`}</button></div>
         {d.engine.ready ? <p className="note">{d.busy ? "Another test is running now: wait until it finishes." : `It calls ${d.engine.model} with your key and costs money.${p.cost == null ? "" : " The price is an estimate from the last test."}`}</p> : <NoModel engine={d.engine} />}</>)}
       {(!nothing || !!p.targets.length && d.can) && what(d, p)}</>;
   }

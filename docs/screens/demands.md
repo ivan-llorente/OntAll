@@ -41,7 +41,7 @@ In [a portal](../mechanisms/portal.md) this is the first page, and its title is 
 | On the screen | What happens | Who may | Can it be undone? |
 |---|---|---|---|
 | **Search** <!-- demands.find --> | Shows the demands that have all the words, also the retired ones. The words are marked. The address keeps the search, so you can share it. | Everybody | **Clear search** |
-| A demand | Opens it. | Everybody | Nothing changes |
+| A demand <!-- demands.open --> | Opens it. Its address is always the same, though its title, its area or its version change, so you can send it. Whoever opens it signs in first, if they have not. | Everybody | Nothing changes |
 | **Team knowledge** <!-- demands.guides --> | After a search in a portal, leads to the guides on how to do something. They are not demands. | Everybody | Nothing changes |
 
 Nothing is decided or written here.
@@ -57,7 +57,7 @@ Nothing is decided or written here.
 | “These were loaded to try things out. Nobody has approved them.” | None of the demands in the list has been approved. |
 | “No demands yet.” <!-- demands.none --> | Nobody has loaded any for this company. It does not mean that the work meets everything. |
 | “No demands match” your words | Try another word, or clear the search. |
-| “There is no such demand.” | The address is wrong, or it is only a draft. |
+| **Nothing here called…** and “There is no such demand.” | The address is wrong, or it is only a draft. Check the link, or look for it in the list. |
 
 ## What happens next
 

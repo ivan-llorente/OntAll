@@ -49,6 +49,7 @@ test("somebody who has not come in signs in with the company, and gets to the pa
   await page.goto(`/content?${AT}`);
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();      // the company did not know them, so it was not asked twice
   await expect(page.locator("body")).not.toContainText("Marta");      // nobody to pick
+  await expect(page.locator("body")).toContainText("Sign in to open the page you were sent."); await expect(page.getByRole("link", { name: "Sign in" })).toBeFocused();
   await page.getByRole("link", { name: "Sign in" }).click();
   await page.getByLabel("Name").fill("alba"); await page.getByRole("button", { name: "Go on" }).click();
   await ready(page);
@@ -78,9 +79,9 @@ test("whoever has no permission reads what is published, and sees nothing of how
   await expect(page.locator("#f-main")).not.toContainText(/do not have permission|could not be read/);
   for (const name of ["Change", "Stop now"]) await expect(page.getByRole("button", { name })).toHaveCount(0);
   await expect(page.locator("#f-main").getByRole("link", { name: "Versions" })).toHaveCount(0);
-  await open(page, `/profile?${AT}`); await expect(page.locator("#f-main")).toContainText("You can read what is published");
+  await open(page, `/profile?${AT}`); await expect(page.locator("#f-main")).toContainText("a permission. Ask Iker Sola for it.");
   for (const path of ["/drafts", "/inbox", "/bench/lucia", "/experiments"]) {
-    await open(page, `${path}?${AT}`); await expect(page.locator("#f-main")).toContainText("You do not have permission to see this.");
+    await open(page, `${path}?${AT}`); await expect(page.locator("#f-main")).toContainText("You do not have permission to see this. Ask Iker Sola.");
     expect(failed.splice(0), path).toHaveLength(1);      // the browser notes the refused call
   }
   expect((await ask(request, "draft_list", "jon")).error).toContain("You do not have permission");
@@ -126,7 +127,46 @@ test("what could not be done when signing out is said, and nobody comes in with 
 
 test("somebody whom the company does not let in is told", async ({ page }) => {
   await as(page, "nobody"); await page.goto(`/content?${AT}`);
-  await expect(page.getByRole("alert").filter({ hasText: "The company does not let you in here" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "Your company account can't open this portal. Ask Nora Vidal." })).toBeVisible();
+  await expect(page.locator("a.button, button")).toHaveCount(0);      // to try again would give the same
+});
+
+test("a link to a part of a page leads to that part, also through signing in", async ({ page }) => {
+  const link = `/demands/no-offers-after-a-no?${AT}#examples`;
+  await page.goto(link); await expect(page.locator("body")).not.toContainText("no-offers-after-a-no");      // the page is not named
+  await page.getByRole("link", { name: "Sign in" }).click();
+  await page.getByLabel("Name").fill("jon"); await page.getByRole("button", { name: "Go on" }).click();
+  await ready(page); await expect(page).toHaveURL(link);
+});
+
+test("whoever takes too long to sign in is told, and goes on to the same page", async ({ page }) => {
+  await page.goto(`/content?${AT}`); await page.getByRole("link", { name: "Sign in" }).click(); await expect(page.getByLabel("Name")).toBeVisible();
+  for (const c of (await page.context().cookies("http://localhost:3010/sign-in")).filter(c => c.name.startsWith("ontall-going-"))) {      // eleven minutes go by
+    const kept = JSON.parse(decodeURIComponent(c.value)); await page.context().addCookies([{ ...c, value: encodeURIComponent(JSON.stringify({ ...kept, at: kept.at - 11 * 60_000 })) }]);
+  }
+  await page.getByLabel("Name").fill("alba"); await page.getByRole("button", { name: "Go on" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Your sign-in expired before you finished. Sign in again." })).toBeVisible();
+  await page.getByRole("link", { name: "Sign in again" }).click(); await ready(page); await expect(page).toHaveURL(`/content?${AT}`);
+});
+
+test("a sign-on that does not answer is said at once, and is not taken for a permission", async ({ page }) => {
+  await page.goto(`http://localhost:3012/content?${AT}`);
+  await expect(page.getByRole("alert").filter({ hasText: "The company sign-in isn't responding. This isn't about your permissions. Try again later." })).toBeVisible();
+  const again = page.getByRole("link", { name: "Try again" }); await expect(again).toBeFocused();
+  await again.click(); await expect(page.getByRole("alert").filter({ hasText: "isn't responding" })).toBeVisible(); expect(new URL(page.url()).searchParams.get("to")).toBe(`/content?${AT}`);
+});
+
+test("a link to something that is not there says so, and where to look for it", async ({ page }) => {
+  await as(page, "alba"); const main = page.locator("#f-main");
+  for (const [path, called, look, title = look] of [["/demands/no-such-one", "no-such-one", "Demands", "Company knowledge"], ["/drafts/999999", "999999", "Drafts"], ["/drafts/none", "none", "Drafts"], ["/words/concept/nothing", "nothing", "Words and texts", "Words of customers"]]) {
+    await open(page, `${path}?${AT}`); await expect(main.locator("h1"), path).toHaveText(`Nothing here called ${called}`); await expect(main).not.toContainText("permission");
+    await expect(main).toContainText(`Check the link, or look for it in ${look}.`); failed.splice(0);      // the browser notes the refused call
+    await main.getByRole("link", { name: look }).click(); await ready(page); await expect(main.locator("h1")).toHaveText(title);
+  }
+  await open(page, `/content/topic/nothing?${AT}`); await expect(main.getByRole("heading", { name: "Nothing here called nothing" })).toBeVisible(); await expect(main).toContainText("Check the link, or search for it in the list."); failed.splice(0);
+  await open(page, `/content/banana/x?${AT}`); await expect(main.getByRole("heading", { name: "Nothing here called banana" })).toBeVisible(); failed.splice(0);
+  await open(page, `/demands/${"x".repeat(150)}?${AT}`); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); failed.splice(0);      // a long one does not push the page
+  await open(page, `/no-such-place?${AT}`); await expect(main).toContainText("Check the link"); failed.splice(0);
 });
 
 test("when the working day is over, they sign in and come back to the same page", async ({ page }) => {

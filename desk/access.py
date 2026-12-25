@@ -12,7 +12,7 @@ from assistant import requests
 from . import drafts, people, second, settings, signing
 from .content import number, one_of, text
 from .days import in_words, later
-from .errors import Changed, Mistake, NotAllowed
+from .errors import Changed, Missing, Mistake, NotAllowed
 from .people import NAMES, SCOPES, listed, within
 from .publishing import PROGRAM
 
@@ -82,7 +82,7 @@ def _reads(who):
 def _person(o, given, name="person"):
     id = text(given, name)
     if id not in o.by_id:
-        raise Mistake("There is no such person.", name)
+        raise Missing("There is no such person.", id, name)
     return o.by_id[id]
 
 

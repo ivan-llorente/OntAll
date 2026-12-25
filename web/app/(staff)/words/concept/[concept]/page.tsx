@@ -2,7 +2,7 @@
 // The words of one concept, a panel for each language. What is written goes to a draft: the server says what is wrong, what else has the same word and what the assistant would read.
 import { useEffect, useRef, useState } from "react";
 import { Screen, useRest } from "@/frame/screen";
-import type { Desk, Refused } from "@/lib/desk";
+import { absent, askFor, type Desk, type Refused } from "@/lib/desk";
 import { useAfter, Wrong } from "@/parts/parts";
 import { To } from "@/parts/to";
 import type { Concept, Words } from "../../page";
@@ -13,11 +13,13 @@ const same = (a: string[], b: string[]) => JSON.stringify(a) === JSON.stringify(
 
 export default function Page() {
   const id = useRest()[1];
-  return <Screen name="words" exact={false} load={desk => desk.call<Words>("words_list")}>{(desk, { concepts, languages, write }) => {
-    const c = concepts.find(x => x.id === id);
-    if (!c) return <><Trail /><div className="head"><h1>This concept is not there</h1></div><div className="empty"><p>It may have been removed.</p><To className="button" href="/words">See all the words</To></div></>;
+  return <Screen name="words" exact={false} load={async desk => {
+    const { concepts, ...words } = await desk.call<Words>("words_list"), c = concepts.find(x => x.id === id);
+    if (!c) throw absent("concept", id);
+    return { ...words, c };
+  }}>{(desk, { c, languages, write }) => {
     return <><div><Trail /><div className="head"><div><h1>Words for «{c.name}»</h1><p className="note">{c.department}. The first word of each language is also the name that customers read when the assistant asks them to confirm something.</p></div><To className="button" href={`/content/concept/${encodeURIComponent(id)}`}>See the concept</To></div></div>
-      <div className="stack wide">{!write && <p className="notice">You can read them. To change them you need a permission to propose changes.</p>}{Object.keys(languages).map(x => <Language key={x} desk={desk} c={c} language={x} name={languages[x]} write={write} />)}</div></>;
+      <div className="stack wide">{!write && <p className="notice">You can read them. To change them you need a permission to propose changes. {askFor(desk.me)}</p>}{Object.keys(languages).map(x => <Language key={x} desk={desk} c={c} language={x} name={languages[x]} write={write} />)}</div></>;
   }}</Screen>;
 }
 
