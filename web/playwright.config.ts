@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 
-const SIGN_ON = "http://localhost:8012", ENV = { SIGN_ON_ISSUER: SIGN_ON, SIGN_ON_CLIENT_ID: "ontall", SIGN_ON_CLIENT_SECRET: "x", ASK_FOR_ACCESS: "Nora Vidal" };
+const SIGN_ON = "http://localhost:8012", ENV = { SIGN_ON_ISSUER: SIGN_ON, SIGN_ON_CLIENT_ID: "ontall", SIGN_ON_CLIENT_SECRET: "x", ASK_FOR_ACCESS: "Nora Vidal", PORTAL_KEY: "only for the tests of the web in a browser" };
 
 // It opens every page in a browser, with the real program and database behind and without calling any model. It only reads: nothing of what you have loaded changes.
 // First: uv run python load.py, at the root, and npm run build, here. It uses ports of its own, so it can run while you work.

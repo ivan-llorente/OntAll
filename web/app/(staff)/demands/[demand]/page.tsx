@@ -1,5 +1,6 @@
 "use client";
 // A demand: what it asks, why, when it applies and who answers for it. If it is not what applies today, that is said first.
+import { Back } from "@/parts/back";
 import { Screen, useRest } from "@/frame/screen";
 import { Crumbs, Facts } from "@/parts/parts";
 import { To } from "@/parts/to";
@@ -17,6 +18,7 @@ export default function Page() {
 function One({ d }: { d: Demand }) {
   const { name, ask } = d.area;
   return <>
+    <Back />
     <Crumbs><To href={HOME}>Demands</To></Crumbs>
     {d.standing === "retired" && <div className="notice"><p>Retired {on(d.retired_on!)}. {d.replaced_by ? <>This one replaces it: <To href={`${HOME}/${encodeURIComponent(d.replaced_by.id)}`}>{d.replaced_by.title}</To></> : "Nothing replaces it."}</p></div>}
     {d.standing === "coming" && <p className="notice">It doesn&apos;t apply yet. It applies from {d.since}.</p>}

@@ -71,6 +71,7 @@ It is OpenID Connect, with a code and PKCE. `docker compose` starts a small one,
 | `WEB_URL` | The web | Its address, if it is not on your computer. With `https`, the cookies only travel encrypted |
 | `WORK_URL` | The web | The address of the other web of the portal. Without it, this one signs out alone and does not have [the bar of the portal](portal.md) |
 
+- The other web of the portal asks for a demand with a key of its own, and never with the token of a person: [Go to another product](portal.md).
 - The sign-on has to let people come back to `/sign-in/callback`, and to `/signed-out` once they are out.
 - The id that it gives to each person, `sub`, is the id in the table `person`. That is how their permissions are found.
 - The other web has three addresses with the same names: `/sign-out/next`, `/sign-out/end` and `/signed-out`. Neither web takes the address of the other from what the browser says.

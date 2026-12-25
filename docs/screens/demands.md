@@ -30,6 +30,7 @@ In [a portal](../mechanisms/portal.md) this is the first page, and its title is 
 
 ### A demand
 
+- <!-- demands.back -->**Back to** and the name of the work, if you came from it. See [Go to another product](../mechanisms/portal.md).
 - <!-- demands.first -->First, if it does not apply today: that it is retired and which one replaces it, or from when it applies.
 - <!-- demands.asks -->What it asks, in one sentence and then with its detail.
 - <!-- demands.why -->**Why** it is asked, and **When it applies**.
