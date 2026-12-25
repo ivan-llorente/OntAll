@@ -34,6 +34,7 @@ HERE = pathlib.Path(__file__).parent
 WEB = "http://localhost:3000"     # where the web is, to say it to whoever opens the address of this program in a browser
 KINDS = {".md": "text/markdown", ".png": "image/png"}
 BIGGEST = 30_000_000     # bytes of what a page sends: a document of 20 MB, as it travels
+OF_THE_PORTAL = {"portal/demand": portal.demand, "portal/demands": portal.demands}     # POST /api/<name> for its other web, that brings a key of its own
 CALLS = ("info", "customer", "start", "message", "answer", "news", "reset", "tests", "test_run", "test_stop", "test_report")     # POST /api/<name>, apart from those of the customer's chat and of the staff
 
 
@@ -206,10 +207,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(413, {"error": "This is too big: 20 MB at most."})
         if name.startswith("chat/"):
             return self.reply(*front.answer(self.app, name.removeprefix("chat/"), self.rfile.read(int(self.headers.get("Content-Length", 0)))))
-        if name == "portal/demand":
+        if name in OF_THE_PORTAL:
             who = self.app.other.who(self.headers.get("Authorization"))
             body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
-            return self.reply(*portal.demand(self.app.db, who, body)) if who else self.reply(401, {"error": "This is only for the other web of the portal."})
+            return self.reply(*OF_THE_PORTAL[name](self.app.db, who, body)) if who else self.reply(401, {"error": "This is only for the other web of the portal."})
         who = self.who()      # the customer's chat is above: customers do not work here
         if not who:
             return None

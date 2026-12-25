@@ -1,9 +1,10 @@
 ---
 title: Go to another product
-summary: The bar over the header, how you go from this web to Work and Team knowledge, and what you see if one does not answer.
-also: [portal, bar, preview, back to, way back, switcher, switch product, home, work, team knowledge, company knowledge, not responding, down]
-code: [desk/portal.py, web/lib/back.ts, web/parts/back.tsx, web/app/portal/demand/route.ts, web/frame/portal.tsx, web/frame/frame.tsx, web/lib/door.ts, "web/app/(staff)/go/[product]/page.tsx", "web/app/(staff)/go/[product]/silent.tsx"]
+summary: The bar over the header, how you go from this web to Work and Team knowledge, how you find something of any of them by its name, and what you see if one does not answer.
+also: [portal, bar, find, search box, name, code, preview, back to, way back, switcher, switch product, home, work, team knowledge, company knowledge, not responding, down]
+code: [desk/portal.py, web/lib/back.ts, web/parts/back.tsx, web/app/portal/demand/route.ts, web/app/portal/demands/route.ts, web/frame/portal.tsx, web/frame/frame.tsx, web/lib/door.ts, "web/app/(staff)/go/[product]/page.tsx", "web/app/(staff)/go/[product]/silent.tsx"]
 tests: [tests/test_portal.py, web/tests/back.test.ts, web/e2e/web.spec.ts]
+calls: [desk/demand_called]
 variables: [PORTAL_KEY]
 ---
 ## In short
@@ -23,6 +24,17 @@ Somebody who works with three products should not have to remember three address
 5. If it does not, you stay here and read which one it is. **Try again** asks once more.
 
 Opening the list asks nothing of anybody, so it opens at once even if every other product is down.
+### To something that you know by its name
+You remember that it was OFE-2, or the name of a decision, and not which product has it. Write it in the box of the bar, **Find something by name or code**, and press Enter. The key `/` takes you to the box from anywhere in the page.
+
+- If only one thing is called exactly that, it opens.
+- If not, you see those that have a name like it, each with its product, and you choose. What no longer applies is marked, with what replaced it.
+
+Work is the one that looks, because it knows the pieces of the work and of the teams. It asks this web for the demands at that moment, for the person who looks, and keeps no copy. That is why the box here gives no names while you write, and there it does.
+
+It looks at names and codes, not at what a demand says. For that there is **Search the demands**, in [Demands](../screens/demands.md).
+
+On a narrow screen the box is a button that opens it over the whole page. **Close** and the Escape key put it away, and what you wrote stays.
 ### Coming from a piece of work, and going back
 Whoever reads an epic in Work can look at a demand there, without leaving it. Work asks this web for it at that moment, for that person, and keeps no copy. If they open it whole, here they see **Back to OFE-2** over the title, with the name of the epic.
 
@@ -38,7 +50,8 @@ Marta reads a policy in Company knowledge and wants to see the work that it affe
 
 - It does not know what is happening inside another product, only whether its page answers.
 - It does not show which products are down before you pick one.
-- It gives the other web one demand at a time, and nothing else: no list, no draft and nothing of the assistant.
+- It gives the other web a demand, or the names of the ones called something, and nothing else: no draft and nothing of the assistant.
+- The box does not answer questions. It finds things by their name.
 - It does not mix pages. Each web draws its own, and loads nothing from the other.
 - It does not decide what you may do. That is in [Permissions](permissions.md).
 
@@ -47,6 +60,7 @@ Marta reads a policy in Company knowledge and wants to see the work that it affe
 | What you read | What to do |
 |---|---|
 | “Work isn't responding” | Try again in a while. What you have open in Company knowledge still works. |
+| “The search isn't responding” | The web that looks for names does not answer. **Search the demands** still works here. |
 | “Company knowledge isn't responding” | The program in Python does not answer. Whoever maintains it can see why in its log. |
 
 ## For whoever maintains it
@@ -54,9 +68,9 @@ Marta reads a policy in Company knowledge and wants to see the work that it affe
 The bar appears when the web has `WORK_URL`, the address of the other web. Without it, the header is the one of OntAll alone. See the variables in [Sign in and out](sign-in.md).
 
 - The two webs draw the same bar, each with its own code. If you change its order, its names or its colours here, change them in the other one too.
-- The other web needs three pages: `/` for Home, `/work` and `/team-knowledge`. A page that sends you to sign in counts as an answer.
-- `PORTAL_KEY` lets the other web ask for a demand, in `POST /portal/demand`. It is the same key in the two webs, of 32 bytes at least: the other one calls it `HIVE_COMPANY_KNOWLEDGE_KEY`. Without it, nobody can ask. Give it to the program in Python, and never write it in a file of the repository.
+- The other web needs four pages: `/` for Home, `/work`, `/team-knowledge`, and `/find?q=` for the box. A page that sends you to sign in counts as an answer.
+- `PORTAL_KEY` lets the other web ask for a demand, in `POST /portal/demand`, and for the ones with a name, in `POST /portal/demands`: 50<!-- = desk.portal.MOST --> at most, and how many there are. It is the same key in the two webs, of 32 bytes at least: the other one calls it `HIVE_COMPANY_KNOWLEDGE_KEY`. Without it, nobody can ask. Give it to the program in Python, and never write it in a file of the repository.
 - What comes is signed with that key, says for which person it is and counts for a minute. Python checks it in `desk/portal.py`, and then the permissions of that person.
 - The way back is `back` in the address of a demand. Only the address of a piece of the other web is accepted, and the name comes from it (`web/lib/back.ts`). `/go/<product>?to=` leads there, with `returned=1` so that the other web finds the place where they were.
-- The links go to `/go/<product>` in this web, and that page sends you on. It only knows those three, so nobody can use it to send people to another site.
+- The links go to `/go/<product>` in this web, and that page sends you on. It only knows those three and `find`, so nobody can use it to send people to another site.
 - The bar is light and keeps its colours when this web is dark, so that it does not change when you go from one product to another.

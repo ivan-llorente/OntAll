@@ -44,6 +44,17 @@ def list_(db, company, who, given):
             "retired": [{**x, "area": d.area.name} for d, x in lines if d.retired(day)]}
 
 
+def called(db, company, who, given):
+    """The demands with a name, or with one like it, for whoever looks for them from another product."""
+    people.need(who, people.PUBLISHED)
+    typed = given.get("called")
+    if not isinstance(typed, str):
+        raise Mistake("Write the name to look for.", "called")
+    day = today()
+    return {"demands": [{"id": f.demand.id, "title": f.demand.shown(day).text.title, "area": f.demand.area.name, "standing": f.demand.standing(day), "since": _said(f.demand.shown(day).text.since),
+                         "replaced_by": f.replaced_by and f.replaced_by.shown(day).text.title, "exactly": f.exactly} for f in _reading(db).called(company, day, typed[:LONGEST])]}
+
+
 def get(db, company, who, given):
     """A demand: what it asks, why, when it applies and who answers for it. If it is retired, the one that replaces it."""
     people.need(who, people.PUBLISHED)
@@ -76,4 +87,4 @@ def seed(db, company):
             raise ValueError(f"demands.yaml of {company}, {error}") from None
 
 
-CALLS = {"demand_list": list_, "demand_get": get}
+CALLS = {"demand_list": list_, "demand_get": get, "demand_called": called}

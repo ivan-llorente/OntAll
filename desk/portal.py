@@ -1,4 +1,4 @@
-"""What the other web of the portal asks for: a demand, to show it beside the work that has to meet it. It has a key of its own, PORTAL_KEY, and it says for which person it asks.
+"""What the other web of the portal asks for: a demand, to show it beside the work that has to meet it, and the ones with a name, for whoever looks for it there. It has a key of its own, PORTAL_KEY, and it says for which person it asks.
 Nothing else can be asked with that key, and the permissions of that person count as in any other call."""
 import os
 
@@ -8,6 +8,7 @@ from . import api
 
 FROM, TO = "hive-ui", "ontall"
 SHORTEST = 32      # bytes of the key
+MOST = 50      # demands in a reply
 
 
 class Portal:
@@ -37,3 +38,19 @@ def demand(db, who, body):
         if "missing" not in reply:
             return status, reply if "error" in reply else {**reply, "company": company}
     return 404, reply
+
+
+def demands(db, who, body):
+    """Status and reply: the demands with a name, or with one like it, of every company where this person may read them. First the ones with exactly that name, and last the retired ones."""
+    person, called = who
+    found, wrong = [], None
+    for company in api.companies(db):
+        status, reply = api.answer(db, "demand_called", person, api.within(body, company), called)
+        if status == 200:
+            found += [{**d, "company": company} for d in reply["demands"]]
+        else:
+            wrong = wrong or (status, reply)
+    if wrong and (wrong[0] != 403 or not found):      # where they may not read, there is nothing to say if another company has it
+        return wrong
+    found.sort(key=lambda d: (not d["exactly"], d["standing"] == "retired", d["title"], d["company"]))
+    return 200, {"demands": found[:MOST], "matched": len(found)}

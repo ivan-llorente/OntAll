@@ -31,8 +31,17 @@ def web(db, named):
     web.server_close()
 
 
-def ask(web, id, header, path="portal/demand"):
-    request = urllib.request.Request(f"{web}/api/{path}", json.dumps({"id": id}).encode(), {"Content-Type": "application/json", "Authorization": header})
+def ask(web, id, header):
+    return send(web, "portal/demand", {"id": id}, header)
+
+
+def called(web, name, header=None):
+    status, reply = send(web, "portal/demands", {"called": name}, header or said())
+    return [d["id"] for d in reply["demands"]] if status == 200 else status
+
+
+def send(web, path, body, header):
+    request = urllib.request.Request(f"{web}/api/{path}", json.dumps(body).encode(), {"Content-Type": "application/json", "Authorization": header})
     try:
         with urllib.request.urlopen(request) as answer:
             return answer.status, json.load(answer)
@@ -52,9 +61,31 @@ def test_a_draft_or_one_that_does_not_exist_is_not_there(web):
         assert ask(web, id, said())[0] == 404, id
 
 
+def test_the_demands_with_a_name_are_found_and_the_retired_one_says_which_replaced_it(web):
+    status, reply = send(web, "portal/demands", {"called": "a NOTICE card"}, said())
+    assert status == 200 and reply["matched"] == 2
+    now, old = reply["demands"]
+    assert (now["id"], now["company"], now["standing"], now["area"], now["exactly"]) == ("no-card-number-in-notices", BANK, "in_force", "Security", False)
+    assert (old["id"], old["standing"], old["replaced_by"]) == ("last-four-figures-in-notices", "retired", now["title"])
+
+
+def test_only_the_whole_name_or_the_id_is_exactly_it(web):
+    for name in ("A customer who has said no to personal offers gets none", "a customer who has said no to personal offers, gets none.", "no-offers-after-a-no"):
+        assert send(web, "portal/demands", {"called": name}, said())[1]["demands"][0]["exactly"], name
+    assert not send(web, "portal/demands", {"called": "personal offers"}, said())[1]["demands"][0]["exactly"]
+
+
+def test_neither_a_draft_nor_what_a_demand_says_inside_is_found_by_its_name(web):
+    for name in ("each personal offer says why", "offers-say-why", "ocked phone", "", "?", "nothinglikethis"):
+        assert called(web, name) == [], name
+    for wrong in (None, 7):
+        assert called(web, wrong) == 400, wrong
+
+
 def test_nobody_else_gets_in_and_the_key_opens_nothing_else(web):
     for wrong in ("", "Bearer jon", said("another key, as long as the one it should be"), said(aud="hive"), said(iss="another"), said(exp=NOW - MINUTE), said(exp=None), said(sub=None)):
         assert ask(web, "no-offers-after-a-no", wrong)[0] == 401, wrong
+        assert called(web, "offers", wrong or "none") == 401, wrong
     assert portal.Portal().who(said()) is None      # without a key, the door is closed
 
 
@@ -67,3 +98,4 @@ def test_whoever_is_suspended_does_not_read_it_from_the_other_web_either(web, mo
     monkeypatch.setattr(people, "person", lambda db, company, id: people.Person(company, id, "Jon", False, None, None, ()))
     status, reply = ask(web, "no-offers-after-a-no", said())
     assert status == 403 and "Your access is not active." in reply["error"] and "title" not in reply
+    assert called(web, "offers") == 403

@@ -25,7 +25,7 @@ Everybody who works in the company. It shows only what customers can read and pl
 - <!-- frame.person -->Your name and what you are here. It opens a small menu, with <!-- frame.profile-link -->**Profile** and **Sign out**.
 - **Help**, which opens the documentation of the screen where you are.
 
-If this web is one of several products, [the bar of the portal](../mechanisms/portal.md) is over the header. Then the name of the product and yours are in that bar, the first page is [Demands](demands.md), and **Overview**, in the menu, brings you here.
+If this web is one of several products, [the bar of the portal](../mechanisms/portal.md) is over the header. Then the name of the product and yours are in that bar, with a box to [find anything by its name](../mechanisms/portal.md) (on a narrow screen, **Close** puts it away), the first page is [Demands](demands.md), and **Overview**, in the menu, brings you here.
 
 <!-- frame.menu-narrow -->On a narrow screen the menu folds behind the button **Menu**. The Escape key closes it.
 

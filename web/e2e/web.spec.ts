@@ -635,9 +635,20 @@ test("whoever goes on by the bar has changed the subject, and a made-up way back
   const { headers } = await page.request.get(`/go/work?to=${encodeURIComponent("https://elsewhere.test/epics/OFE-2")}`, { maxRedirects: 0 }).then(async r => ({ headers: r.headers() })); expect(headers.location).toBe("http://localhost:8012/work");
 });
 
+test("the box of the bar takes what is written to the other web, that looks for it in every product", async ({ page }) => {
+  await as(page, "jon"); await open(page, `/demands?${AT}`); const box = page.getByRole("textbox", { name: "Find something by name or code" });
+  await page.locator("#f-main h1").click(); await page.keyboard.press("/"); await expect(box).toBeFocused(); await box.fill("DEC-040 & more"); await box.press("Enter");
+  await expect(page).toHaveURL("http://localhost:8012/find?q=DEC-040+%26+more");
+  await open(page, `/demands?${AT}`); await page.getByLabel("Search the demands").fill("a/b"); await expect(page.getByLabel("Search the demands")).toHaveValue("a/b");      // a slash that is written is a slash
+  await page.setViewportSize({ width: 390, height: 844 }); await expect(box).toBeHidden(); await page.getByRole("button", { name: "Find something by name or code" }).click(); await expect(box).toBeFocused();
+  await box.fill("OFE-2"); await page.keyboard.press("Escape"); await expect(box).toBeHidden(); await page.getByRole("button", { name: "Find something by name or code" }).click(); await expect(box).toHaveValue("OFE-2");
+  await page.getByRole("button", { name: "Close" }).click(); await expect(box).toBeHidden(); await expect(page.getByRole("button", { name: "Find something by name or code" })).toBeFocused(); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test("the other web asks for a demand with its key, and nobody else can", async ({ request }) => {
   expect((await request.post("/portal/demand", { data: { id: "no-offers-after-a-no" } })).status()).toBe(401);
   expect((await request.post("/portal/demand", { data: { id: "no-offers-after-a-no" }, headers: await signed(request, "alba") })).status()).toBe(401);      // to have signed in is not enough
+  expect((await request.post("/portal/demands", { data: { called: "offers" }, headers: await signed(request, "alba") })).status()).toBe(401);
 });
 
 test("without the other web, there is no bar of the portal and the header has everything", async ({ page }) => {
