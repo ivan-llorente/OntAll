@@ -10,6 +10,7 @@ What OntAll is, what each screen does, how each process goes and how the system 
 - [Home](screens/home.md): what the product does, how much there is in each part, and the way to every page.
 - [Profile](screens/profile.md): what you may do, and your last activity.
 - [How it works](screens/how-it-works.md): this documentation, with its contents, a search and an interactive tour.
+- [Demands](screens/demands.md): what the company asks of the work that its teams build, by area, with why, when it applies and who answers for it.
 - [The customer's chat](screens/chat.md): what a customer sees and can do, from the first question to a formal complaint, also without signing in.
 - [Test bench](screens/bench.md): talk to the assistant as an invented customer, and see every step that it takes inside.
 - [Cases](screens/cases.md): the conversations that the chat could not solve, and everything needed to finish them.

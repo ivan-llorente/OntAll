@@ -36,6 +36,9 @@ The tables that begin with `_yoyo` or `yoyo` are of the tool that runs the migra
 | `complaint_note` | What whoever looks into a complaint writes down. Internal. | 0038 | [Complaints](../screens/complaints.md) |
 | `complaint_reading` | An answer in a language that nobody of the team speaks, for a language reviewer to read it before it is sent. It counts for those texts and no others. | 0038 | [Complaints](../screens/complaints.md) |
 | `conversation` | Each conversation, with the release that it uses and what waits for an answer. | 0001 | [Conversations](../screens/conversations.md), [Pauses to confirm and to identify](../mechanisms/interrupts.md) |
+| `demand` | What the company asks of the work that is built. What each one says is in its versions, and none is deleted. The chat for customers never reads it. | 0044 | [Demands](../screens/demands.md) |
+| `demand_area` | The areas of the company that ask something of the work that is built, such as Legal, and whom to ask in each one. They are not the departments that answer customers. | 0044 | [Demands](../screens/demands.md) |
+| `demand_version` | What a demand says, each time that it was written. A published one never changes: the next one is another row. | 0044 | [Demands](../screens/demands.md) |
 | `document` | Company, languages, model and effects, as they are. | 0001 | [Words and fixed texts](../mechanisms/words-texts.md) |
 | `draft` | Changes to the content that customers do not see yet. A draft is a set of edits on top of what is published. | 0008 | [Drafts](../screens/drafts.md) |
 | `draft_alternative` | Version A of a topic, kept while version B is written in the draft itself. | 0012 | [Drafts](../screens/drafts.md) |

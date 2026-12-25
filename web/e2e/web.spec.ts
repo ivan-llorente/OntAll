@@ -24,7 +24,7 @@ const ask = async (request: APIRequestContext, name: string, person: string) => 
 /** Everybody to whom somebody has given a permission */
 const staff = async (request: APIRequestContext): Promise<{ id: string }[]> => (await ask(request, "access_list", "claire")).people;
 
-const SCREENS = ["access", "autonomy", "bench", "cases", "complaints", "content", "conversations", "drafts", "experiments", "finding", "history", "inbox", "markets", "policies", "quality", "reviews", "settings", "shift", "signatures", "sources", "tests", "topics", "versions", "words"];
+const SCREENS = ["access", "autonomy", "bench", "cases", "complaints", "content", "conversations", "demands", "drafts", "experiments", "finding", "history", "inbox", "markets", "policies", "quality", "reviews", "settings", "shift", "signatures", "sources", "tests", "topics", "versions", "words"];
 for (const screen of SCREENS) test(`/${screen} opens`, async ({ page, request }) => {
   let who = "alba";
   for (const p of await staff(request)) if ((await ask(request, "me", p.id)).menu.some((g: any) => g.pages.some((x: any) => x.id === screen))) { who = p.id; break; }
@@ -35,9 +35,9 @@ for (const screen of SCREENS) test(`/${screen} opens`, async ({ page, request })
 
 test("the home page, and what each country answers", async ({ page }) => {
   await as(page, "alba");
-  await open(page, "/");
+  await open(page, "/overview");
   await expect(page).toHaveURL(/company=banco-alisio/);
-  await expect(page).toHaveTitle("Company knowledge, Banco Alisio");
+  await expect(page).toHaveTitle("Overview, Banco Alisio");
   const answer = page.locator(".answer"), before = await answer.innerText(), countries = page.getByRole("group", { name: "Country" });
   await countries.getByRole("button", { pressed: false }).first().click();
   await expect(answer).not.toHaveText(before);
@@ -66,8 +66,8 @@ test("whoever has signed in to another product is not asked again", async ({ pag
 });
 
 test("whoever has no permission reads what is published, and sees nothing of how it is made", async ({ page, request }) => {
-  await as(page, "jon"); await open(page, "/");
-  await expect(page.locator(".nav a")).toHaveText(["Overview", "Content", "How it works"]); await expect(page.locator("#f-person")).toContainText("Jon Arana");
+  await as(page, "jon"); await open(page, "/overview");
+  await expect(page.locator(".nav a")).toHaveText(["Demands", "Overview", "Content", "How it works"]); await expect(page.locator("#f-person")).toContainText("Jon Arana");
   await expect(page.locator("#f-main")).not.toContainText(/draft waiting|drafts? to sign/);
   await page.getByRole("link", { name: "Read what is published" }).click(); await ready(page);
   for (const name of ["Drafts", "Without a review date", "See how it is found", "Write a new one"]) await expect(page.getByRole("link", { name })).toHaveCount(0);
@@ -512,7 +512,7 @@ test("a product that does not answer is said, and the others are still there", a
   await as(page, "alba"); await open(page, `/content?${AT}`);
   await (await products(page)).getByRole("link", { name: "Team knowledge" }).click(); await ready(page);
   await expect(page.locator("#f-main h1")).toHaveText("Team knowledge isn't responding"); await expect(page.getByRole("button", { name: "Team knowledge, switch product" })).toBeVisible();
-  await expect(page).toHaveTitle("Team knowledge"); await expect(page.locator(".nav a")).toContainText(["Overview", "Content"]); await expect(page.locator("#f-help, #f-l-company")).toHaveCount(0);      // what is of a page of this web would lead nowhere
+  await expect(page).toHaveTitle("Team knowledge"); await expect(page.locator(".nav a")).toContainText(["Demands", "Overview", "Content"]); await expect(page.locator("#f-help, #f-l-company")).toHaveCount(0);      // what is of a page of this web would lead nowhere
   const again = page.waitForRequest(r => r.isNavigationRequest() && new URL(r.url()).pathname === "/go/team-knowledge"); await page.getByRole("button", { name: "Try again" }).click(); await again; await ready(page);
   await (await products(page)).getByRole("link", { name: "Company knowledge" }).click(); await expect(page).toHaveTitle("Company knowledge, Banco Alisio");
   expect((await page.request.get("/go/company-knowledge")).status()).toBe(404); expect((await page.request.get("/go/constructor")).status()).toBe(404);      // only the products of the other web
@@ -533,10 +533,54 @@ test("a program in Python that never answers is not waited for without end", asy
   await page.goto(`/content?${AT}`); await expect(page.locator("#f-main h1")).toHaveText("Company knowledge isn't responding", { timeout: 20_000 });
 });
 
+test("the first page is what the company asks, by area, and the ones that nobody has approved say so", async ({ page }) => {
+  await as(page, "jon"); await open(page, `/?${AT}`);
+  await expect(page).toHaveURL(`/demands?${AT}`); await expect(page).toHaveTitle("Company knowledge, Banco Alisio"); await expect(page.locator(".nav [aria-current]")).toHaveText("Demands");
+  const main = page.locator("#f-main"), area = (name: string) => main.locator("section", { has: page.getByRole("heading", { name, exact: true }) });
+  await expect(main.locator("h2")).toHaveText(["Legal", "Data Protection", "Security", "Trust & Safety"]);
+  await expect(area("Data Protection").getByRole("link")).toHaveCount(2); await expect(area("Data Protection")).toContainText("Ask Samir Haddad"); await expect(area("Trust & Safety")).toContainText("Nobody has been named to ask yet");
+  await expect(main).toContainText("Nobody has approved them."); await expect(area("Legal").getByRole("listitem")).toContainText("Loaded, not approved by anyone");
+  await expect(main).not.toContainText("Each personal offer says why");      // only a draft
+  await expect(main.getByRole("button", { name: /write|change|retire/i })).toHaveCount(0);
+  const old = main.getByRole("link", { name: "A notice shows at most the last four figures of a card" }); await expect(old).toBeHidden();
+  await main.getByText("Retired, 1 demand").click(); await expect(old).toBeVisible(); await expect(main).toContainText("Retired since 14 October");
+});
+
+test("a demand is found by a word, and says what it asks, why, when and who answers", async ({ page }) => {
+  await as(page, "jon"); await open(page, `/demands?${AT}`);
+  const main = page.locator("#f-main"), box = page.getByLabel("Search the demands"); await expect(box).not.toBeFocused();
+  await box.fill("notices"); await box.press("Enter");
+  await expect(main.locator("h1")).toHaveText("Results for “notices”"); await expect(page).toHaveURL(/words=notices/); await expect(main.locator("mark").first()).toHaveText("notice");
+  await expect(main.getByRole("link", { name: "Team knowledge" })).toHaveAttribute("href", "/go/team-knowledge");
+  await main.getByRole("link", { name: "A notice sent outside the app never shows a card number" }).click();
+  await expect(main.locator("h1")).toHaveText("A notice sent outside the app never shows a card number");
+  for (const text of ["Demand from Security", "also the last four", "Anybody near a locked phone", "without opening the app", "Vera Lindqvist", "not a company decision", "No source. Ask Vera Lindqvist why."]) await expect(main).toContainText(text);
+  await page.goBack(); await expect(box).toHaveValue("notices"); await main.getByRole("link", { name: "Clear search" }).click(); await expect(main.locator("h1")).toHaveText("Company knowledge");
+  await box.fill("nothinglikethis"); await box.press("Enter"); await expect(main).toContainText("No demands match “nothinglikethis”.");
+});
+
+test("a search is cleared also by whoever came in without the company in the address", async ({ page }) => {
+  await as(page, "jon"); await open(page, "/"); await expect(page).toHaveURL(`/demands?${AT}`);
+  const title = page.locator("#f-main h1"), search = async () => { await page.getByLabel("Search the demands").fill("notices"); await page.getByRole("button", { name: "Search", exact: true }).click(); await expect(title).toHaveText("Results for “notices”"); };
+  for (const back of [() => page.getByRole("link", { name: "Clear search" }).click(), () => page.locator(".nav").getByRole("link", { name: "Demands" }).click(), () => page.goBack()]) {
+    await search(); await back(); await expect(title).toHaveText("Company knowledge"); await expect(page.locator("#f-main h2")).toHaveCount(4);
+  }
+});
+
+test("an old link to a retired demand says first that it is, and leads to the new one", async ({ page }) => {
+  await as(page, "jon"); await open(page, `/demands/last-four-figures-in-notices?${AT}`);
+  const said = page.locator("#f-main .notice").first(); await expect(said).toContainText("Retired on 14 October. This one replaces it:");
+  expect((await said.boundingBox())!.y).toBeLessThan((await page.locator("#f-main h1").boundingBox())!.y);
+  await said.getByRole("link").click(); await expect(page.locator("#f-main h1")).toHaveText("A notice sent outside the app never shows a card number");
+  await open(page, `/demands/offers-say-why?${AT}`); await expect(page.locator("#f-main")).toContainText("There is no such demand."); expect(failed.splice(0)).toHaveLength(1);      // a draft is not even said to exist
+  await open(page, "/demands?company=tienda-marejada"); await expect(page.locator("#f-main")).toContainText("No demands yet. Until there are, nothing here applies to your work.");
+});
+
 test("without the other web, there is no bar of the portal and the header has everything", async ({ page }) => {
   await as(page, "alba"); await open(page, `http://localhost:3011/?${AT}`);
   await expect(page).toHaveTitle("OntAll, Banco Alisio"); await expect(page.locator(".portal")).toHaveCount(0);
   await expect(page.locator(".top .brand")).toHaveText("OntAll"); await expect(page.locator(".top #f-person")).toContainText("Alba"); await expect(page.locator(".nav")).not.toContainText("Overview");
+  await page.locator(".nav").getByRole("link", { name: "Demands" }).click(); await expect(page.locator("#f-main h1")).toHaveText("Demands");
   expect((await page.request.get("http://localhost:3011/go/work")).status()).toBe(404);
 });
 

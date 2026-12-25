@@ -42,7 +42,7 @@ def known():
     from assistant import front, settings
     from desk import api, people
     model = yaml.safe_load((HERE / "knowledge" / "model.yaml").read_text(encoding="utf-8"))
-    programs = {f: f.read_text(encoding="utf-8") for f in [*HERE.glob("*.py"), *HERE.glob("assistant/*.py"), *HERE.glob("desk/*.py")]}
+    programs = {f: f.read_text(encoding="utf-8") for f in [*HERE.glob("*.py"), *HERE.glob("assistant/*.py"), *HERE.glob("desk/*.py"), *HERE.glob("demands/*.py")]}
     own = {f.name: text for f, text in programs.items() if f.parent == HERE and '__name__ == "__main__"' in text}
     tables = set()
     for f in sorted((HERE / "migrations").glob("*.sql")):

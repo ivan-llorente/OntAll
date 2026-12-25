@@ -280,7 +280,7 @@ def test_whoever_works_here_reads_what_is_published_without_asking(ask):
     for person in ("jon", "olga", "' or 1=1 --"):       # nobody has given them anything here. olga works in the shop
         status, me = ask("me", person)
         assert status == 200 and me["role"] == "Reads what is published" and me["only_reads"] and me["name"] == person.capitalize()
-        assert [p["id"] for g in me["menu"] for p in g["pages"]] == ["content", "how-it-works"]
+        assert [p["id"] for g in me["menu"] for p in g["pages"]] == ["demands", "content", "how-it-works"]
     assert ask("companies", "jon")[1] == {"companies": {BANK: "Banco Alisio", SHOP: "Tienda Marejada"}, "id": "jon", "name": "Jon"}
     article = ask("content_search", "jon", words="card limit")[1]["articles"]["items"][0]["id"]
     status, found = ask("content_article", "jon", article=article)
@@ -291,11 +291,11 @@ def test_whoever_works_here_reads_what_is_published_without_asking(ask):
 
 
 def test_whoever_only_reads_gets_nothing_else(ask):
-    assert api.EVERYBODY == {"me", "screen", "home", "overview", "stop_list", "content_tree", "content_topic", "content_article", "content_card", "content_search"}
+    assert api.EVERYBODY == {"me", "screen", "home", "overview", "stop_list", "content_tree", "content_topic", "content_article", "content_card", "content_search", "demand_list", "demand_get"}
     for name in api.CALLS.keys() - api.EVERYBODY:
         assert ask(name, "jon") == (403, {"error": "You do not have permission to do this. Ask the access administrator."}), name
     for screen in {**api.SECTIONS, **api.INSIDE}:
-        assert (ask("screen", "jon", screen=screen)[0] == 200) == (screen in ("content", "how-it-works")), screen
+        assert (ask("screen", "jon", screen=screen)[0] == 200) == (screen in ("demands", "content", "how-it-works")), screen
 
 
 def test_a_draft_is_not_found_by_whoever_only_reads(ask, seeded):
@@ -349,7 +349,7 @@ def test_the_bench_and_the_experiments_need_a_permission(seeded, named):
 
 def test_the_menu_changes_with_the_person(ask, monkeypatch):
     seen = lambda person: [p["id"] for g in ask("me", person)[1]["menu"] for p in g["pages"]]  # noqa: E731
-    assert seen("iker") == ["bench", "content", "topics", "words", "markets", "sources", "inbox", "history", "experiments", "policies", "autonomy", "access", "settings", "how-it-works"] and set(seen("nuria")) - set(seen("claire")) == {"inbox", "quality"} and "conversations" in seen("claire") and "conversations" not in seen("nuria")        # what is built. Iker maintains the assistant, so failures reach their inbox
+    assert seen("iker") == ["demands", "bench", "content", "topics", "words", "markets", "sources", "inbox", "history", "experiments", "policies", "autonomy", "access", "settings", "how-it-works"] and set(seen("nuria")) - set(seen("claire")) == {"inbox", "quality"} and "conversations" in seen("claire") and "conversations" not in seen("nuria")        # what is built. Iker maintains the assistant, so failures reach their inbox
     monkeypatch.setattr(api, "READY", set())
     assert seen("nuria") == []
     monkeypatch.setattr(api, "READY", {"content", "inbox", "access"})

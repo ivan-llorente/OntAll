@@ -59,7 +59,7 @@ def test_the_documentation_is_only_for_who_works_here(get):
 
 
 def test_the_product_has_one_name():
-    pages = {name: (server.HERE / "web" / name).read_text(encoding="utf-8") for name in ("app/(staff)/page.tsx", "frame/frame.tsx", "lib/desk.ts")}
+    pages = {name: (server.HERE / "web" / name).read_text(encoding="utf-8") for name in ("app/(staff)/overview/page.tsx", "frame/frame.tsx", "lib/desk.ts")}
     for name in ("app/(staff)/layout.tsx", "frame/screen.tsx"):      # the titles of the tabs take it from one place
         assert "webName(" in (server.HERE / "web" / name).read_text(encoding="utf-8")
     pages["tour"] = explain.PAGE.read_text(encoding="utf-8")

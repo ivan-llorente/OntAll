@@ -7,7 +7,7 @@ tests: [web/e2e/web.spec.ts]
 ---
 ## In short
 
-OntAll can work alone or be one of the products of a portal. In the portal it is called **Company knowledge**, and a bar over the header takes you to the others: **Home**, **Work** and **Team knowledge**. If one of them does not answer, you are told, and the rest goes on.
+OntAll can work alone or be one of the products of a portal. In the portal it is called **Company knowledge**, it begins with [what the company asks](../screens/demands.md), and a bar over the header takes you to the others: **Home**, **Work** and **Team knowledge**. If one of them does not answer, you are told, and the rest goes on.
 
 ## The problem it solves
 

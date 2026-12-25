@@ -3,7 +3,7 @@
 // It knows the company, and who has signed in. The server checks every permission: here nothing is decided.
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createContext, Fragment, type ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { addressOf, type Group, type Me, type More, post, SILENT, silent, store, stored } from "@/lib/desk";
 import { Account } from "./account";
@@ -42,7 +42,7 @@ export function Frame({ portal, children }: { portal: boolean; children: ReactNo
 
   if (here !== seen) {      // while painting, so that the page of the new address already gets the new turn
     setSeen(here);
-    if (here !== quiet) { setTurn(turn + 1); setMenuOpen(false); }
+    if (here !== quiet) { setQuiet(""); setTurn(turn + 1); setMenuOpen(false); }      // coming back later to the quiet address does open it
   }
   const state: State = known.kind === "loading" || known.asked === asked || known.kind === "ready" && (!asked || known.company === asked) ? known : { kind: "loading" };      // the address is already of another company
   const company = state.kind === "ready" ? state.company : undefined;
@@ -119,21 +119,21 @@ export function Frame({ portal, children }: { portal: boolean; children: ReactNo
 
   return <Context value={value}>
     <a className="skip" href="#f-main">Skip to the page</a>
-    {portal && <Portal front={address("/")} at={screen === "go" ? pathname.split("/")[2] : undefined} page={pathname}>{account}</Portal>}
+    {portal && <Portal front={address("/demands")} at={screen === "go" ? pathname.split("/")[2] : undefined} page={pathname}>{account}</Portal>}
     <header className={menuOpen ? "top open" : "top"} onKeyDown={e => { if (e.key === "Escape" && menuOpen) { setMenuOpen(false); bar.current?.focus(); } }}>
       {!portal && <Link className="brand" href={address("/")} aria-current={pathname === "/" ? "page" : undefined}><span>OntAll</span></Link>}
       <button ref={bar} id="f-open" type="button" aria-expanded={menuOpen} aria-controls="f-bar" onClick={() => setMenuOpen(!menuOpen)}>Menu</button>
       <div className="bar" id="f-bar">
         <nav className="nav" aria-label="Main">
-          {portal && ready && <Link href={address("/")} prefetch={false} aria-current={pathname === "/" ? "page" : undefined}>Overview</Link>}
-          {ready && menu.map(({ name, pages }) => <Link key={name} href={address(`/${pages[0].id}`)} prefetch={false} aria-current={pages.some(p => p.id === at?.group) ? pages[0].id === at?.group && at.exact ? "page" : "true" : undefined}>{name}</Link>)}
+          {ready && menu.map(({ name, pages }) => <Fragment key={name}><Link href={address(`/${pages[0].id}`)} prefetch={false} aria-current={pages.some(p => p.id === at?.group) ? pages[0].id === at?.group && at.exact ? "page" : "true" : undefined}>{name}</Link>
+            {portal && pages[0].id === "demands" && <Link href={address("/overview")} prefetch={false} aria-current={pathname === "/overview" ? "page" : undefined}>Overview</Link>}</Fragment>)}
         </nav>
         <div className="who">
           {screen !== "go" && (Object.keys(companies).length > 1 || Object.keys(companies).length > 0 && state.kind === "trouble") &&
             <label id="f-l-company"><span>Company</span><select value={company ?? ""} onChange={e => router.push(addressOf(e.target.value, `/${screen}`))}>
               {!company && <option value="" />}{Object.entries(companies).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </select></label>}
-          {screen !== "how-it-works" && screen !== "go" && <a id="f-help" href={address(`/how-it-works/screens/${screen || "home"}`)} target="_blank" rel="noopener">Help<span className="only-read"> with this page, in another tab</span></a>}
+          {screen !== "how-it-works" && screen !== "go" && <a id="f-help" href={address(`/how-it-works/screens/${!screen || screen === "overview" ? "home" : screen}`)} target="_blank" rel="noopener">Help<span className="only-read"> with this page, in another tab</span></a>}
           {!portal && account}
         </div>
       </div>

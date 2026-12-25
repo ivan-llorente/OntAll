@@ -168,6 +168,13 @@ All of them are `POST /api/` and the name, with JSON. The server only answers to
 | `desk/test_new` | Writes a question. It runs once somebody else has accepted it. | [Tests](../screens/tests.md) |
 | `desk/test_sign` | Accepts or refuses what somebody else wrote, or takes back one's own. | [Tests](../screens/tests.md) |
 
+### `desk/demands.py`
+
+| Call | What it does | Explained in |
+|---|---|---|
+| `desk/demand_list` | The demands by area and, apart, the retired ones; all of them, or those that have some words. | [Demands](../screens/demands.md) |
+| `desk/demand_get` | A demand: what it asks, why, when it applies and who answers for it. If it is retired, the one that replaces it. | [Demands](../screens/demands.md) |
+
 ### `desk/drafts.py`
 
 | Call | What it does | Explained in |
