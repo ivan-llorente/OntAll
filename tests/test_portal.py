@@ -1,0 +1,69 @@
+"""What the other web of the portal may ask for: a demand, for one person, with a key of its own. It needs the database, and no key of a model."""
+import datetime
+import json
+import threading
+import urllib.error
+import urllib.request
+
+import jwt
+import pytest
+
+import server
+from desk import demands, people, portal
+
+BANK, KEY = "banco-alisio", "a key that only the two webs of the tests have"
+NOW, MINUTE = datetime.datetime.now(datetime.UTC), datetime.timedelta(minutes=1)
+
+
+def said(key=KEY, **more):
+    all_ = {"iss": "hive-ui", "aud": "ontall", "sub": "jon", "name": "Jon Arana", "exp": NOW + MINUTE * 30, **more}
+    return "Bearer " + jwt.encode({k: v for k, v in all_.items() if v is not None}, key, "HS256")
+
+
+@pytest.fixture(scope="module")
+def web(db, named):
+    demands.seed(db, BANK)
+    app = server.App(db, entry=named, other=portal.Portal(KEY))
+    web = server.serve(app, 0)
+    threading.Thread(target=web.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{web.server_port}"
+    web.shutdown()
+    web.server_close()
+
+
+def ask(web, id, header, path="portal/demand"):
+    request = urllib.request.Request(f"{web}/api/{path}", json.dumps({"id": id}).encode(), {"Content-Type": "application/json", "Authorization": header})
+    try:
+        with urllib.request.urlopen(request) as answer:
+            return answer.status, json.load(answer)
+    except urllib.error.HTTPError as error:
+        return error.code, json.load(error)
+
+
+def test_the_other_web_reads_a_demand_for_somebody_with_its_company(web):
+    status, d = ask(web, "no-offers-after-a-no", said())
+    assert (status, d["company"], d["title"], d["area"]) == (200, BANK, "A customer who has said no to personal offers gets none", {"name": "Legal", "ask": "Irene Campos"})
+    assert {"asks", "standing", "version", "since", "approved", "replaced_by"} <= set(d)
+    assert ask(web, "last-four-figures-in-notices", said())[1]["replaced_by"] == {"id": "no-card-number-in-notices", "title": "A notice sent outside the app never shows a card number"}
+
+
+def test_a_draft_or_one_that_does_not_exist_is_not_there(web):
+    for id in ("offers-say-why", "none", None, 7):
+        assert ask(web, id, said())[0] == 404, id
+
+
+def test_nobody_else_gets_in_and_the_key_opens_nothing_else(web):
+    for wrong in ("", "Bearer jon", said("another key, as long as the one it should be"), said(aud="hive"), said(iss="another"), said(exp=NOW - MINUTE), said(exp=None), said(sub=None)):
+        assert ask(web, "no-offers-after-a-no", wrong)[0] == 401, wrong
+    assert portal.Portal().who(said()) is None      # without a key, the door is closed
+
+
+def test_a_short_key_is_refused_at_once():
+    with pytest.raises(ValueError, match="32 bytes"):
+        portal.Portal("short")
+
+
+def test_whoever_is_suspended_does_not_read_it_from_the_other_web_either(web, monkeypatch):
+    monkeypatch.setattr(people, "person", lambda db, company, id: people.Person(company, id, "Jon", False, None, None, ()))
+    status, reply = ask(web, "no-offers-after-a-no", said())
+    assert status == 403 and "Your access is not active." in reply["error"] and "title" not in reply

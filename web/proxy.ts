@@ -9,5 +9,5 @@ export function proxy(request: NextRequest) {
   return NextResponse.redirect(new URL(`/sign-in/start?${new URLSearchParams({ to: pathname + search, quietly: "1" })}`, ours(request)));
 }
 
-// Open: the customer's chat, which is not for the staff; signing in and out; and what has no page. Python answers for /api and /docs
-export const config = { matcher: "/((?!api/|docs/|_next/|icon\\.svg|chat(?:/|$)|sign-in(?:/|$)|sign-out(?:/|$)|signed-out$).*)" };
+// Open: the customer's chat, which is not for the staff; signing in and out; and what has no page. Python answers for /api, /portal and /docs
+export const config = { matcher: "/((?!api/|portal/|docs/|_next/|icon\\.svg|chat(?:/|$)|sign-in(?:/|$)|sign-out(?:/|$)|signed-out$).*)" };

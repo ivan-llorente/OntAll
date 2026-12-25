@@ -27,7 +27,7 @@ from assistant.noticing import notice
 from assistant.settings import setting
 from assistant.systems import Systems
 from desk import api as desk
-from desk import access, finding, people, reserved, runs, scheduled, sign_on, signals, suggestions
+from desk import access, finding, people, portal, reserved, runs, scheduled, sign_on, signals, suggestions
 from desk.errors import NotAllowed
 
 HERE = pathlib.Path(__file__).parent
@@ -38,8 +38,9 @@ CALLS = ("info", "customer", "start", "message", "answer", "news", "reset", "tes
 
 
 class App:
-    def __init__(self, db=None, make_model=None, notice=notice, entry=None):
+    def __init__(self, db=None, make_model=None, notice=notice, entry=None, other=None):
         self.db, self.make_model, self.notice, self.entry = db or Database(), make_model, notice, entry or sign_on.SignOn()
+        self.other = other or portal.Portal()      # the other web of the portal
         self.db.prepare()
         self.company = functools.lru_cache(maxsize=50)(functools.partial(Company, self.db))    # by release: a release never changes
         self.run = None     # the tests that are running, or the last ones
@@ -205,6 +206,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(413, {"error": "This is too big: 20 MB at most."})
         if name.startswith("chat/"):
             return self.reply(*front.answer(self.app, name.removeprefix("chat/"), self.rfile.read(int(self.headers.get("Content-Length", 0)))))
+        if name == "portal/demand":
+            who = self.app.other.who(self.headers.get("Authorization"))
+            body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+            return self.reply(*portal.demand(self.app.db, who, body)) if who else self.reply(401, {"error": "This is only for the other web of the portal."})
         who = self.who()      # the customer's chat is above: customers do not work here
         if not who:
             return None

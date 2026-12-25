@@ -7,6 +7,7 @@ import { Screen } from "@/frame/screen";
 import type { Desk } from "@/lib/desk";
 import { webName } from "@/lib/desk";
 import { many } from "@/lib/words";
+import { Back } from "@/parts/back";
 import { Fold } from "@/parts/parts";
 import { To } from "@/parts/to";
 import { HOME, type Stands, State } from "./shared";
@@ -21,6 +22,7 @@ function Demands({ desk, list: { words, none, areas, retired } }: { desk: Desk; 
   const { portal } = useFrame(), all = areas.flatMap(a => a.demands), untried = all.length > 0 && all.every(d => !d.approved);
   const gone = !!retired.length && <Fold title={`Retired, ${many(retired.length, "demand")}`} open={!!words}><ul className="rows">{retired.map(d => <One key={d.id} d={d}>{d.area}</One>)}</ul></Fold>;
   return <>
+    <Back />
     <div className="head"><div><h1>{words ? `Results for “${words}”` : portal ? webName(portal) : "Demands"}</h1><p className="note">What the company asks of the work we build. A team can&apos;t turn one off.</p></div></div>
     {none ? <p className="notice">No demands yet. Until there are, nothing here applies to your work.</p> : <>
       <Search desk={desk} words={words} />
@@ -35,7 +37,7 @@ function Demands({ desk, list: { words, none, areas, retired } }: { desk: Desk; 
 
 function Search({ desk, words }: { desk: Desk; words: string }) {
   const [typed, setTyped] = useState(words);
-  return <form className="row adding" role="search" onSubmit={e => { e.preventDefault(); desk.visit(HOME, { words: typed.trim() }); }}>
+  return <form className="row adding" role="search" onSubmit={e => { e.preventDefault(); desk.visit(HOME, { words: typed.trim(), back: new URLSearchParams(location.search).get("back") }); }}>
     <label className="field">Search the demands<input type="search" maxLength={200} value={typed} onChange={e => setTyped(e.target.value)} /></label>
     <button>Search</button>{words && <To className="button" href={HOME}>Clear search</To>}
   </form>;

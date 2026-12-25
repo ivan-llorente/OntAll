@@ -16,11 +16,11 @@ export const local = (host: string | null) => HERE.has((host ?? "").replace(/:\d
 /** Who asks, as the sign-on signed it. What the browser says of itself is not looked at. */
 export const signed = async (): Promise<Record<string, string>> => { const token = await signedIn(); return token ? { Authorization: `Bearer ${token}` } : {}; };
 
-/** Sends to Python what the browser asks for, with who asks, and gives back its answer as it is. */
-export async function forward(request: Request, path: string) {
+/** Sends to Python what the browser asks for, with who asks, and gives back its answer as it is. `who`: what says who asks, if it is not whoever has signed in here */
+export async function forward(request: Request, path: string, who = signed) {
   if (!local(request.headers.get("host"))) return refuse(404, "not found");
   if (Number(request.headers.get("content-length")) > BIGGEST) return refuse(413, "This is too big: 20 MB at most.");
-  const headers = new Headers(await signed()), kind = request.headers.get("content-type");
+  const headers = new Headers(await who()), kind = request.headers.get("content-type");
   if (kind) headers.set("content-type", kind);
   try {
     const answer = await fetch(PYTHON + path, { method: request.method, headers, body: request.method === "GET" ? undefined : await request.arrayBuffer(), cache: "no-store", redirect: "manual" });

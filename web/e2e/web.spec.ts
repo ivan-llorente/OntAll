@@ -616,6 +616,30 @@ test("an old link to a retired demand says first that it is, and leads to the ne
   await open(page, "/demands?company=tienda-marejada"); await expect(page.locator("#f-main")).toContainText("No demands yet. Until there are, nothing here applies to your work.");
 });
 
+test("whoever came from an epic goes back to it, also after reading three demands", async ({ page }) => {
+  await as(page, "jon"); await open(page, `/demands/last-four-figures-in-notices?${AT}&back=${encodeURIComponent("/epics/OFE-2/requirements#file-prd")}`);
+  const main = page.locator("#f-main"), back = main.getByRole("link", { name: "Back to OFE-2" }); await expect(back).toBeVisible();
+  expect((await back.boundingBox())!.y).toBeLessThan((await main.locator("h1").boundingBox())!.y);
+  await main.locator(".notice").first().getByRole("link").click(); await expect(main.locator("h1")).toHaveText("A notice sent outside the app never shows a card number"); await expect(back).toBeVisible();
+  await main.getByRole("link", { name: "Demands" }).click(); await expect(main.locator("h1")).toHaveText("Company knowledge"); await expect(back).toBeVisible();
+  await page.getByLabel("Search the demands").fill("offers"); await page.getByRole("button", { name: "Search", exact: true }).click(); await expect(main.locator("h1")).toHaveText("Results for “offers”");
+  await main.getByRole("link", { name: /personal offers gets none/ }).click(); await expect(main.locator("h1")).toHaveText("A customer who has said no to personal offers gets none");
+  await page.keyboard.press("Escape"); await back.click(); await expect(page).toHaveURL("http://localhost:8012/epics/OFE-2/requirements?returned=1#file-prd");
+});
+
+test("whoever goes on by the bar has changed the subject, and a made-up way back is not offered", async ({ page }) => {
+  await as(page, "jon"); await open(page, `/demands/no-offers-after-a-no?${AT}&back=/epics/OFE-2`); const back = page.getByRole("link", { name: /^Back to/ }); await expect(back).toBeVisible();
+  await (await products(page)).getByRole("link", { name: "Company knowledge" }).click(); await expect(page.locator("#f-main h1")).toHaveText("Company knowledge"); await expect(back).toHaveCount(0);
+  await open(page, `/demands/no-offers-after-a-no?${AT}`); await expect(back).toHaveCount(0);
+  await open(page, `/demands/no-offers-after-a-no?${AT}&back=${encodeURIComponent("//elsewhere.test/epics/OFE-2")}`); await expect(back).toHaveCount(0);
+  const { headers } = await page.request.get(`/go/work?to=${encodeURIComponent("https://elsewhere.test/epics/OFE-2")}`, { maxRedirects: 0 }).then(async r => ({ headers: r.headers() })); expect(headers.location).toBe("http://localhost:8012/work");
+});
+
+test("the other web asks for a demand with its key, and nobody else can", async ({ request }) => {
+  expect((await request.post("/portal/demand", { data: { id: "no-offers-after-a-no" } })).status()).toBe(401);
+  expect((await request.post("/portal/demand", { data: { id: "no-offers-after-a-no" }, headers: await signed(request, "alba") })).status()).toBe(401);      // to have signed in is not enough
+});
+
 test("without the other web, there is no bar of the portal and the header has everything", async ({ page }) => {
   await as(page, "alba"); await open(page, `http://localhost:3011/?${AT}`);
   await expect(page).toHaveTitle("OntAll, Banco Alisio"); await expect(page.locator(".portal")).toHaveCount(0);

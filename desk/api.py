@@ -109,6 +109,15 @@ def _outside(who, name):
     return name not in EVERYBODY and people.only_reads(who) and not who.answers and who.id != loading.maintainer(who.company)
 
 
+def within(body, company):
+    """What came, asked of a company. What cannot be read stays as it is, and `answer` says so."""
+    try:
+        given = json.loads(body or "{}")
+    except ValueError:
+        return body
+    return json.dumps({**given, "company": company}) if isinstance(given, dict) else body
+
+
 def answer(db, name, person, body, called=None):
     """Status and reply for a call. `person` is who the sign-on says that is asking, `called` their name there, and `body` what came, as it came."""
     company = None
