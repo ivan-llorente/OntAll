@@ -71,7 +71,7 @@ export function useOpen<T>(screen: string, exact: boolean, open: (desk: Desk) =>
   useEffect(() => {
     if (!now) return;
     const company = state.kind === "ready" ? frame.companies[state.company] : null, heading = document.querySelector("#f-main h1")?.textContent;
-    const web = webName(frame.portal), title = !screen && !now.trouble ? web : heading && !now.trouble ? heading : now.name;
+    const web = webName(frame.portal), title = !screen && !now.trouble ? frame.portal ? "Overview" : web : heading && !now.trouble ? heading : now.name;
     frame.shown(company ? `${title}, ${company}` : web);
   }, [now]);
   return { now, busy };

@@ -16,6 +16,7 @@ After the address may come the number or the name of something, such as `/drafts
 | [Home](../screens/home.md) | `/` | Everybody |
 | [Profile](../screens/profile.md) | `/profile` | Everybody |
 | [Customer's chat](../screens/chat.md) | `/chat` | Everybody |
+| [Demands](../screens/demands.md) | `/demands` | — |
 | [Test bench](../screens/bench.md) | `/bench` | Whoever has any permission |
 | [Cases](../screens/cases.md) | `/cases` | Human agent |
 | [Complaints](../screens/complaints.md) | `/complaints` | Human agent, Language reviewer |

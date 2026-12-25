@@ -1,5 +1,5 @@
 """Loads the companies in knowledge/ into the database.
-uv run python load.py                         loads every company, its tests, and the invented customers and people of the console if there are none
+uv run python load.py                         loads every company, its tests, what it asks of the work that is built, and the invented customers and people of the console if there are none
 uv run python load.py banco-alisio            loads one, for example after changing its cards
 uv run python load.py banco-alisio --draft    builds a release to test: customers keep the one they have
 uv run python load.py banco-alisio --replace  loads its files although somebody has changed the published content in the console, and undoes those changes
@@ -18,7 +18,7 @@ import items
 from assistant.db import Database
 from assistant.loading import FOLDER, Edited, activate, build, check, companies, delete, export, from_files, load, seed
 from assistant.settings import of_file
-from desk import finding, people, sources, suggestions
+from desk import demands, finding, people, sources, suggestions
 
 
 def draft(db, company, note):
@@ -60,7 +60,7 @@ def show(db):
 
 
 def bring(db, company, note="", replace=False):
-    """Publishes a company from its files and brings in, if they are not there, its invented customers and people and its tests. Returns why its cards were not published, if they were not."""
+    """Publishes a company from its files and brings in, if they are not there, its invented customers and people, its demands and its tests. Returns why its cards were not published, if they were not."""
     stopped = None
     try:
         load(db, company, note, replace)
@@ -69,6 +69,7 @@ def bring(db, company, note="", replace=False):
     if not db.one("select 1 from thing where space = %s limit 1", company):
         seed(db, company)
     people.seed(db, company)
+    demands.seed(db, company)
     items.seed(db, company)
     finding.questions(db, company)
     suggestions.compute(db, company)
@@ -104,6 +105,7 @@ def main():
                 of_file(company)      # a wrong setting stops everything before anything is loaded
                 items.from_files(company)
                 people.of_file(company)
+                demands.of_file(company)
         if options.sources:
             return print(f"{sources.examples(db, options.company)} documents loaded in Sources. Each one waits for somebody of its department to say how much it weighs.")
         if options.draft:

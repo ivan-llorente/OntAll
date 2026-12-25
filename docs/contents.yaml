@@ -12,6 +12,9 @@ sections:
     - home
     - profile
     - how-it-works
+  - name: What the company asks
+    pages:
+    - demands
   - name: The customer
     pages:
     - chat

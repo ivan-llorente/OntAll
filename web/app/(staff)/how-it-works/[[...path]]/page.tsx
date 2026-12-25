@@ -8,7 +8,7 @@ import { To } from "@/parts/to";
 import { OnThisPage, SavedTour } from "./here";
 
 const COVERS = { code: "Files", tests: "Tests", calls: "Calls", tables: "Tables", permissions: "Permissions", settings: "Settings", kinds: "Kinds of piece", commands: "Commands", variables: "Environment variables", jobs: "Work in the background" };
-const OWN: Record<string, string> = { home: "/", "how-it-works": "" };      // where a page of the web is, if it is not at its name
+const OWN: Record<string, string> = { home: "/overview", "how-it-works": "" };      // where a page of the web is, if it is not at its name
 type Props = PageProps<"/how-it-works/[[...path]]">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

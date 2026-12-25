@@ -4,7 +4,7 @@ summary: What the product does, how much there is in each part, and the way to e
 also: [start, header, menu, sign out, account, role, company, permissions, vendors, install, first time]
 pages: [home]
 calls: [desk/overview, desk/screen, desk/companies, info]
-code: ["web/app/(staff)/page.tsx", web/frame/frame.tsx, web/frame/portal.tsx, web/frame/account.tsx, web/frame/screen.tsx, web/lib/server.ts, desk/overview.py, desk/api.py, desk/people.py]
+code: ["web/app/(staff)/page.tsx", "web/app/(staff)/overview/page.tsx", web/frame/frame.tsx, web/frame/portal.tsx, web/frame/account.tsx, web/frame/screen.tsx, web/lib/server.ts, desk/overview.py, desk/api.py, desk/people.py]
 tests: [tests/test_overview.py, tests/test_web.py, tests/test_people.py]
 ---
 ## In short
@@ -20,12 +20,12 @@ Everybody who works in the company. It shows only what customers can read and pl
 ### The header
 
 - <!-- frame.brand -->**OntAll**, the name of the product, which brings you here. Its symbol is two things and the relation between them, which is what a knowledge graph is made of. On a window of medium width only the symbol is left.
-- <!-- frame.menu -->The menu: **Test bench**, **Cases**, **Content**, **Review**, **Quality**, **Rules** and **How it works**. You see only what you may open. Without any permission, **Content** and **How it works**. A group with several pages shows them at the side.
+- <!-- frame.menu -->The menu: **Demands**, **Test bench**, **Cases**, **Content**, **Review**, **Quality**, **Rules** and **How it works**. You see only what you may open. Without any permission, **Demands**, **Content** and **How it works**. A group with several pages shows them at the side.
 - <!-- frame.company -->**Company**. It is hidden if there is only one. When you change it, you stay in the same section.
 - <!-- frame.person -->Your name and what you are here. It opens a small menu, with <!-- frame.profile-link -->**Profile** and **Sign out**.
 - **Help**, which opens the documentation of the screen where you are.
 
-If this web is one of several products, [the bar of the portal](../mechanisms/portal.md) is over the header. Then the name of the product and yours are in that bar, and the menu begins with **Overview**, which brings you here.
+If this web is one of several products, [the bar of the portal](../mechanisms/portal.md) is over the header. Then the name of the product and yours are in that bar, the first page is [Demands](demands.md), and **Overview**, in the menu, brings you here.
 
 <!-- frame.menu-narrow -->On a narrow screen the menu folds behind the button **Menu**. The Escape key closes it.
 
@@ -104,4 +104,5 @@ Yes. They sign in, and get to that page. <!-- frame.address -->The address carri
 - <!-- frame.size -->`server.py` refuses a request of more than 20 MB.
 - <!-- frame.announce -->What changes without a new page is also said to screen readers, through `desk.say`. <!-- frame.skip -->The first link of each page jumps to the content.
 - `COUNTS` in `desk/overview.py` has every count of the page. An answer longer than 180<!-- = desk.overview.SHORT --> characters is not an example.
-- The vendors of `web/app/(staff)/page.tsx` follow those of `assistant/providers.py`. A test compares them.
+- The address is `/` when this web is alone, and `/overview` in both cases. In a portal, `/` goes to `/demands`.
+- The vendors of `web/app/(staff)/overview/page.tsx` follow those of `assistant/providers.py`. A test compares them.

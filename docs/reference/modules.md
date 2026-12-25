@@ -5,7 +5,7 @@ also: [code, files, architecture, source, where is]
 ---
 ## How to read it
 
-The web is in Next.js, in `web/`. In Python, `assistant/` is what customers use, and `desk/` what the staff use. `desk/` may use `assistant/`, and not the opposite.
+The web is in Next.js, in `web/`. In Python, `assistant/` is what customers use, `desk/` what the staff use, and `demands/` what the company asks of the work, with its rules apart from the database and from the web. `desk/` may use `assistant/`, and not the opposite.
 
 ## The list
 
@@ -61,6 +61,16 @@ The web is in Next.js, in `web/`. In Python, `assistant/` is what customers use,
 | `assistant/tracing.py` | What a conversation leaves written, so that it can be rebuilt later, and for how long. The figures that the gate looked at go apart from the events, because they are deleted after some days and the result stays. | [Conversations](../screens/conversations.md), [Rebuild what happened to a customer](../processes/rebuild-a-conversation.md) |
 | `assistant/variants.py` | Countries with a text of their own, when the original changes. Their text stays as it is, and here it is noted that somebody has to look at it. | [Countries](../screens/markets.md), [A country says it differently](../processes/a-country-says-it-differently.md) |
 
+### What the company asks of the work
+
+| File | What it does | Explained in |
+|---|---|---|
+| `demands/bringing.py` | Bringing the demands that are written in a file. Nobody has approved them, and they say so. A demand that is no longer in the file stays: it is retired, never deleted. | [Demands](../screens/demands.md) |
+| `demands/demand.py` | What the company asks of the work that is built: a demand, its versions, and whether it holds on a day. Only the rules: it knows neither the database nor the web. | [Demands](../screens/demands.md) |
+| `demands/files.py` | The demands written in demands.yaml, in the folder of a company. All of them are invented: this repository is public. | [Demands](../screens/demands.md) |
+| `demands/postgres.py` | The demands in the database, and looking for words in some texts with its dictionary of English. | [Demands](../screens/demands.md) |
+| `demands/reading.py` | Finding a demand and reading it. What it needs from outside is in the two ports: where the demands are kept, and what looks for words in some texts. | [Demands](../screens/demands.md) |
+
 ### The pages of the staff, on the server
 
 | File | What it does | Explained in |
@@ -75,6 +85,7 @@ The web is in Next.js, in `web/`. In Python, `assistant/` is what customers use,
 | `desk/conversations.py` | The trace of a conversation: finding one, reading what was said and what happened inside, step by step, and what independent control needs of it. Personal data are hidden here, before they are sent. Nothing changes a trace. | [Conversations](../screens/conversations.md), [Rebuild what happened to a customer](../processes/rebuild-a-conversation.md) |
 | `desk/correcting.py` | Correcting a test without giving the pass away. If a good reply does not pass, the test is wrong; but loosening it is also the easiest way of turning a failure into a pass. | [Tests](../screens/tests.md), [Correct or write a test](../processes/correct-a-test.md) |
 | `desk/days.py` | Counting working days, and saying a day to a person. | — |
+| `desk/demands.py` | What the web asks for of the demands: the list with its search, and one of them. Everybody in the company reads what is published; a draft is not even said to exist. | [Demands](../screens/demands.md) |
 | `desk/drafts.py` | Changing the content without customers noticing. A draft is a set of edits on top of what is published: whole cards, in the format of the files. Saving never asks for a card to be right; building the release to test it, and signing, do. | [Drafts](../screens/drafts.md), [Change what customers read](../processes/change-an-answer.md) |
 | `desk/errors.py` | What can go wrong for whoever uses the console. The text is for them; the rest of the errors never reach the page. | — |
 | `desk/evidence.py` | What proves each sentence of a proposal, and the question that whoever signs has to answer when the risk is high. It only reads what the pieces say about their sources: it never judges whether a source is good. | [Review](../screens/reviews.md), [Risk and signatures](../mechanisms/risk-signatures.md) |
@@ -182,6 +193,9 @@ The web is in Next.js, in `web/`. In Python, `assistant/` is what customers use,
 | `web/app/(staff)/conversations/[number]/page.tsx` | One conversation, `/conversations/<number>`: what was said, and what happened inside. What is personal has already been hidden by the server. | [Conversations](../screens/conversations.md), [Rebuild what happened to a customer](../processes/rebuild-a-conversation.md) |
 | `web/app/(staff)/conversations/page.tsx` | The conversations with customers: /conversations finds one, with what is looked for in the address. What is personal has already been hidden by the server: what this page does not show, it does not have. | [Conversations](../screens/conversations.md), [Rebuild what happened to a customer](../processes/rebuild-a-conversation.md) |
 | `web/app/(staff)/conversations/result.tsx` | A conversation in a list: without what was said. | [Conversations](../screens/conversations.md), [Rebuild what happened to a customer](../processes/rebuild-a-conversation.md) |
+| `web/app/(staff)/demands/[demand]/page.tsx` | A demand: what it asks, why, when it applies and who answers for it. If it is not what applies today, that is said first. | [Demands](../screens/demands.md) |
+| `web/app/(staff)/demands/page.tsx` | What the company asks of the work that is built, by area, with a search. In a portal it is the first page of this web. Addresses: /demands, and ?words= after it. | [Demands](../screens/demands.md) |
+| `web/app/(staff)/demands/shared.tsx` | How a demand stands, said the same in the list and in its page. | [Demands](../screens/demands.md) |
 | `web/app/(staff)/drafts/[draft]/check/page.tsx` | The full check of a draft before it is signed: `/drafts/<id>/check`. All the tests, several times, with the draft and with what customers use. | [Drafts](../screens/drafts.md) |
 | `web/app/(staff)/drafts/[draft]/fields.tsx` | The fields of a piece, one for each type of model.yaml: a text, a list, another piece, several, or rows of texts. What is said of each one is below it. | [Drafts](../screens/drafts.md) |
 | `web/app/(staff)/drafts/[draft]/page.tsx` | One draft, `/drafts/<id>`, with ?kind= and &card= for one of its pieces. What is typed is saved by itself a second later, and what is said of it is painted without touching what is being typed. &edit=1. | [Drafts](../screens/drafts.md) |
@@ -226,7 +240,8 @@ The web is in Next.js, in `web/`. In Python, `assistant/` is what customers use,
 | `web/app/(staff)/markets/[[...piece]]/page.tsx` | What each country says of its own: /markets?market= (what has changed in the originals, and all its own texts) and `/markets/<kind>/<id>?market=` (&original=, the draft that is going to change it), to decide on one. | [Countries](../screens/markets.md), [A country says it differently](../processes/a-country-says-it-differently.md) |
 | `web/app/(staff)/markets/[[...piece]]/shared.ts` | What the list of a country and the decision on one of its pieces have in common. | [Countries](../screens/markets.md) |
 | `web/app/(staff)/not-found.tsx` | What an address that is not of this web shows. | — |
-| `web/app/(staff)/page.tsx` | The home page, /: what this is, a published question with its answer in each country, and the way from a document to an answer, with the pages of each step. Without a company (nothing is loaded yet) it says how to begin. | [Home](../screens/home.md) |
+| `web/app/(staff)/overview/page.tsx` | The overview of the assistant: what this is, a published question with its answer in each country, and the way from a document to an answer, with the pages of each step. | [Home](../screens/home.md) |
+| `web/app/(staff)/page.tsx` | The first page, /: in a portal, what the company asks of the work; alone, the overview of the assistant. | [Demands](../screens/demands.md), [Home](../screens/home.md) |
 | `web/app/(staff)/policies/[...rule]/conditions.tsx` | What the code checks: a line for each condition, with the datum, how it is compared and with what. | [Policies](../screens/policies.md) |
 | `web/app/(staff)/policies/[...rule]/page.tsx` | The editor of a policy, `/policies/<id>`, or of an action, `/policies/actions/<id>`, with ?market= (what one country asks for) and ?draft=. Its three forms side by side, whether they say the same, and what would have happened with it. | [Policies](../screens/policies.md), [Change a policy or an action](../processes/change-a-rule.md) |
 | `web/app/(staff)/policies/[...rule]/shared.ts` | What the editor of a rule gets from the server. A condition is what is compared, how, and with what. | [Policies](../screens/policies.md) |

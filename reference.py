@@ -181,7 +181,7 @@ def tests(where, _):
 
 
 def modules(where, _):
-    parts = [("Programs", "*.py"), ("The assistant", "assistant/*.py"), ("The pages of the staff, on the server", "desk/*.py"), ("The rules of the content", "knowledge/*.py"), ("The web", None)]
+    parts = [("Programs", "*.py"), ("The assistant", "assistant/*.py"), ("What the company asks of the work", "demands/*.py"), ("The pages of the staff, on the server", "desk/*.py"), ("The rules of the content", "knowledge/*.py"), ("The web", None)]
     return "\n\n".join(f"### {title}\n\n" + table(["File", "What it does", "Explained in"], [
         (f"`{f.relative_to(HERE).as_posix()}`", short(_doc(f)), where("code", f.relative_to(HERE).as_posix())) for f in (sorted(HERE.glob(which)) if which else of_the_web()) if f.name != "__init__.py"]) for title, which in parts)
 

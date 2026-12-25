@@ -5,12 +5,13 @@ import traceback
 
 from assistant import loading
 
-from . import access, autonomy, cases, clashes, complaints, content, conversations, correcting, drafts, excepting, expiry, extracting, failing, finding, full_check, inbox, overview, people, policies, proposing, publishing, quality, reorganising, replying, second, settings, settling, shift, signing, sources, stopping, suggestions, testing, updating, variants, versions, words
+from . import access, autonomy, cases, clashes, complaints, content, conversations, correcting, demands, drafts, excepting, expiry, extracting, failing, finding, full_check, inbox, overview, people, policies, proposing, publishing, quality, reorganising, replying, second, settings, settling, shift, signing, sources, stopping, suggestions, testing, updating, variants, versions, words
 from .errors import Changed, Mistake, NotAllowed, NotSignedIn
 
 # The pages of the web: the name of each one, which is also its address, and the permissions that open it: any of them, in any place.
 # None: everybody who works in the company, as with what people.PUBLISHED allows. Those that are not in READY are not built yet, and nobody sees them in the menu.
 SECTIONS = {
+    "demands": ("Demands", [people.PUBLISHED]),
     "bench": ("Test bench", ["read"]), "cases": ("Cases", ["handle_case"]), "complaints": ("Complaints", ["handle_case", "sign_language"]), "shift": ("The shift", list(shift.READS)), "signatures": ("Second signatures", ["sign_second"]),
     "content": ("Content", [people.PUBLISHED]), "topics": ("Topic map", ["read"]), "words": ("Words and texts", ["read"]), "markets": ("Countries", ["read"]), "sources": ("Sources", ["read"]),
     "inbox": ("Inbox", ["sign_as_owner", "sign_as_market", "sign_as_risk", "sign_as_actions", "sign_language", "sign_restore", "propose", "stop", "give_access"]), "history": ("History", ["read"]),
@@ -18,10 +19,10 @@ SECTIONS = {
     "policies": ("Policies", ["read"]), "autonomy": ("Autonomy", ["read"]), "access": ("Access", ["give_access", "export"]), "settings": ("Settings", ["read"]),
     "how-it-works": ("How it works", None)}
 INSIDE = {"drafts": ("Drafts", ["read"], "content"), "finding": ("How topics are found", ["read"], "content"), "reviews": ("Review", ["read"], "inbox"), "versions": ("Versions", ["read"], "content"), "tests": ("Tests", ["read"], "experiments")}     # pages inside another one, that is the last value. They are not in the menu
-READY = {"access", "autonomy", "bench", "cases", "complaints", "shift", "signatures", "content", "topics", "words", "markets", "sources", "inbox", "history", "quality", "experiments", "conversations", "policies", "settings", "how-it-works"}     # each one needs its folder in web/app/(staff)
+READY = {"demands", "access", "autonomy", "bench", "cases", "complaints", "shift", "signatures", "content", "topics", "words", "markets", "sources", "inbox", "history", "quality", "experiments", "conversations", "policies", "settings", "how-it-works"}     # each one needs its folder in web/app/(staff)
 
 # The menu of the header, in its order. A group with more than one page built shows them at the side of each of them
-MENU = {"Test bench": ["bench"], "Cases": ["cases", "complaints", "shift", "signatures"], "Content": ["content", "topics", "words", "markets", "sources"], "Review": ["inbox", "history"], "Quality": ["quality", "experiments", "conversations"],
+MENU = {"Demands": ["demands"], "Test bench": ["bench"], "Cases": ["cases", "complaints", "shift", "signatures"], "Content": ["content", "topics", "words", "markets", "sources"], "Review": ["inbox", "history"], "Quality": ["quality", "experiments", "conversations"],
         "Rules": ["policies", "autonomy", "access", "settings"], "How it works": ["how-it-works"]}
 
 
@@ -96,11 +97,11 @@ def home(db, company, who, given):
                         else titles.get(r["about_id"]) if r["about_kind"] == "draft" else loaded.get(r["about_id"]) if r["about_kind"] == "source" else suggested.get(r["about_id"]) if r["about_kind"] == "suggestion" else f"case {r['about_id'][:6].upper()}" if r["about_kind"] == "case" else f"{r['about_kind'].replace('_', ' ')} {r['about_id']}"} for r in rows]}
 
 
-CALLS = {"me": me, "screen": screen, "home": home, **access.CALLS, **autonomy.CALLS, **cases.CALLS, **complaints.CALLS, **excepting.CALLS, **expiry.CALLS, **shift.CALLS, **second.CALLS, **replying.CALLS, **content.CALLS, **conversations.CALLS, **drafts.CALLS, **finding.CALLS, **failing.CALLS, **correcting.CALLS, **testing.CALLS, **full_check.CALLS, **policies.CALLS, **proposing.CALLS, **reorganising.CALLS, **signing.CALLS, **publishing.CALLS, **quality.CALLS, **inbox.CALLS, **sources.CALLS, **overview.CALLS, **extracting.CALLS, **clashes.CALLS, **updating.CALLS, **settings.CALLS, **settling.CALLS, **stopping.CALLS, **suggestions.CALLS, **variants.CALLS, **versions.CALLS, **words.CALLS}
+CALLS = {"me": me, "screen": screen, "home": home, **access.CALLS, **autonomy.CALLS, **cases.CALLS, **complaints.CALLS, **excepting.CALLS, **expiry.CALLS, **shift.CALLS, **second.CALLS, **replying.CALLS, **content.CALLS, **conversations.CALLS, **demands.CALLS, **drafts.CALLS, **finding.CALLS, **failing.CALLS, **correcting.CALLS, **testing.CALLS, **full_check.CALLS, **policies.CALLS, **proposing.CALLS, **reorganising.CALLS, **signing.CALLS, **publishing.CALLS, **quality.CALLS, **inbox.CALLS, **sources.CALLS, **overview.CALLS, **extracting.CALLS, **clashes.CALLS, **updating.CALLS, **settings.CALLS, **settling.CALLS, **stopping.CALLS, **suggestions.CALLS, **variants.CALLS, **versions.CALLS, **words.CALLS}
 WITHOUT_COMPANY = {"companies"}     # to know which ones there are
 
 
-EVERYBODY = {"me", "screen", "home", "overview", "stop_list", *content.CALLS}     # what whoever has no permission may ask for: who they are and what is published. Any other call is refused to them before it begins, so a new one is closed until it is written here
+EVERYBODY = {"me", "screen", "home", "overview", "stop_list", *content.CALLS, *demands.CALLS}     # what whoever has no permission may ask for: who they are and what is published. Any other call is refused to them before it begins, so a new one is closed until it is written here
 
 
 def _outside(who, name):
