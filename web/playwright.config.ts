@@ -12,5 +12,6 @@ export default defineConfig({
     { command: "node e2e/sign-on.ts 8012 http://localhost:3010", url: `${SIGN_ON}/keys` },      // the company's sign-on, in small
     { command: "uv run python server.py 8010", cwd: "..", env: ENV, port: 8010 },
     { command: "npm start -- --port 3010", env: { API_URL: "http://127.0.0.1:8010", WORK_URL: SIGN_ON, ...ENV }, url: "http://localhost:3010/icon.svg" },
+    { command: "npm start -- --port 3011", env: { API_URL: "http://127.0.0.1:8010", ...ENV }, url: "http://localhost:3011/icon.svg" },      // the same web alone, without the other one
   ],
 });

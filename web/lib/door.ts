@@ -1,9 +1,9 @@
 // What the steps of signing in and out share: where this web and the other one of the portal are, and how to go from one step to the next.
-// The two webs know nothing of each other but three addresses, the same in both: /sign-out/next forgets the person and goes back to the other web,
-// /sign-out/end takes them to the sign-on to be forgotten there too, and /signed-out says it.
+// To sign out, the two webs know three addresses of each other, the same in both: /sign-out/next forgets the person and goes back to the other web,
+// /sign-out/end takes them to the sign-on to be forgotten there too, and /signed-out says it. To go to another product, /go/<product> is the same idea: it sees first whether it answers.
 import { ours } from "./server";
 
-const WAITS = 2000;      // milliseconds for the other web to answer, when somebody signs out
+const WAITS = 2000;      // milliseconds for the other web to answer, when somebody signs out or goes to it
 
 /** Where Work and Team knowledge are. Without WORK_URL, this web is alone */
 export const other = (path: string) => process.env.WORK_URL ? new URL(path, process.env.WORK_URL) : null;

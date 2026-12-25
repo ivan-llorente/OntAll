@@ -88,6 +88,22 @@ a{color:var(--main);text-underline-offset:3px}
 .who a{display:flex;align-items:center;min-height:44px;padding:0 var(--s2);color:var(--on-band-soft);text-decoration:none}.who a:hover{color:#fff;text-decoration:underline}.who a[aria-current]{color:#fff;font-weight:650;box-shadow:inset 0 -3px #cdea92}
 #f-open{display:none;margin:6px 0 6px auto;background:none;border-color:#7fa89d;color:#fff}
 
+/* The bar of the portal, over the header: the same in its other web, so it is light and has its own colours also when this one is dark. The header goes away with the page, and the bar stays */
+:root:has(.portal){--bar:60px}
+.portal{position:sticky;top:0;z-index:7;display:flex;align-items:center;justify-content:space-between;gap:var(--s3);height:var(--bar);padding:0 16px 0 10px;border-top:4px solid var(--product);border-bottom:1px solid #e6dfd3;background:#fff;color:#1f1c17;color-scheme:light;--focus:#1f1c17;--paper:#fff;--ink:#1f1c17;--edge:#d6cdbd;--hover:#f6f2ea}
+.portal+.top{position:static}@media(min-width:901px){.portal~.shell .page.fill{height:calc(100dvh - 2*var(--bar))}}
+[data-product]{--product:#1f1c17;--on-product:#fff}[data-product=work]{--product:#e3a41f;--on-product:#1f1c17}[data-product=team-knowledge]{--product:#2f6389}[data-product=company-knowledge]{--product:#0b6251}
+.portal .mark{flex:none;width:28px;height:28px;fill:none;stroke:var(--on-product);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.portal .mark>:first-child{fill:var(--product);stroke:none}
+.jump,.account{position:relative}.portal b{display:block;font-size:16px;font-weight:700;line-height:1.3}
+:is(.jump,.account)>button{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px 0 8px;border:0;border-radius:10px;background:none;color:inherit;text-align:left;white-space:nowrap}:is(.jump,.account)>button:is(:hover,[aria-expanded=true]){background:#f6f2ea;color:inherit}
+:is(.jump,.account)>button::after{content:"";width:7px;height:7px;margin:-4px 4px 0;border:solid;border-width:0 1.5px 1.5px 0;rotate:45deg}
+.account>button{gap:8px;font-size:14.5px;font-weight:500}.account i{display:grid;place-items:center;width:32px;height:32px;border:1px solid #d6cdbd;border-radius:50%;background:#f3eee5;font-size:13.5px;font-style:normal;font-weight:700}
+#f-products{position:absolute;left:0;top:calc(100% + 8px);width:min(400px,calc(100vw - 20px));max-height:calc(100dvh - var(--bar) - 16px);overflow-y:auto;padding:8px;border:1px solid #d6cdbd;border-radius:14px;background:#fff;box-shadow:0 2px 6px #1f1c1714,0 18px 48px #1f1c172e}
+#f-products ul{list-style:none;padding:0}#f-products a{display:flex;align-items:center;gap:14px;min-height:44px;padding:8px 12px;border-radius:10px;color:inherit;text-decoration:none}#f-products a:hover{background:#f6f2ea}#f-products a[aria-current]{background:#f6f2ea;box-shadow:inset 4px 0 #1f1c17}
+#f-products small{display:block;color:#5e574c;font-size:13.5px}#f-products li:first-child{margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #e6dfd3}
+.portal #f-l-person{width:auto}.portal #f-account{position:absolute;margin:0;box-shadow:0 12px 32px #0004}#f-account>p{padding:var(--s1) var(--s3);color:#5e574c}
+@media(max-width:600px){.account>button>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+
 .shell{display:grid;grid-template-columns:minmax(0,1fr)}
 .shell:has(>.side:not([hidden])){grid-template-columns:var(--side) minmax(0,1fr)}
 .side{background:var(--ground);border-right:1px solid var(--line)}

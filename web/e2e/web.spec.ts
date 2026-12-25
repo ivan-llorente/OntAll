@@ -37,7 +37,7 @@ test("the home page, and what each country answers", async ({ page }) => {
   await as(page, "alba");
   await open(page, "/");
   await expect(page).toHaveURL(/company=banco-alisio/);
-  await expect(page).toHaveTitle("OntAll, Banco Alisio");
+  await expect(page).toHaveTitle("Company knowledge, Banco Alisio");
   const answer = page.locator(".answer"), before = await answer.innerText(), countries = page.getByRole("group", { name: "Country" });
   await countries.getByRole("button", { pressed: false }).first().click();
   await expect(answer).not.toHaveText(before);
@@ -67,7 +67,7 @@ test("whoever has signed in to another product is not asked again", async ({ pag
 
 test("whoever has no permission reads what is published, and sees nothing of how it is made", async ({ page, request }) => {
   await as(page, "jon"); await open(page, "/");
-  await expect(page.locator(".nav a")).toHaveText(["Content", "How it works"]); await expect(page.locator("#f-person")).toContainText("Jon Arana");
+  await expect(page.locator(".nav a")).toHaveText(["Overview", "Content", "How it works"]); await expect(page.locator("#f-person")).toContainText("Jon Arana");
   await expect(page.locator("#f-main")).not.toContainText(/draft waiting|drafts? to sign/);
   await page.getByRole("link", { name: "Read what is published" }).click(); await ready(page);
   for (const name of ["Drafts", "Without a review date", "See how it is found", "Write a new one"]) await expect(page.getByRole("link", { name })).toHaveCount(0);
@@ -491,6 +491,53 @@ test("on a phone, the menu opens and nothing is wider than the screen", async ({
   await page.getByRole("button", { name: "Menu" }).click();
   await page.locator(".nav").getByRole("link", { name: "Rules" }).click();
   await expect(page).toHaveURL(/\/policies/);
+});
+
+const products = async (page: Page) => { await page.getByRole("button", { name: "switch product" }).click(); return page.getByRole("navigation", { name: "Products" }); };
+
+test("from here to another product of the portal, always in the same order", async ({ page }) => {
+  await as(page, "alba"); await open(page, `/content?${AT}`);
+  const button = page.getByRole("button", { name: "Company knowledge, switch product" }), list = await products(page);
+  await expect(list.locator("b")).toHaveText(["Home", "Work", "Team knowledge", "Company knowledge"]);
+  await expect(list.locator("[aria-current]")).toHaveCount(1); await expect(list.getByRole("link", { name: "Company knowledge" })).toHaveAttribute("aria-current", "true");
+  await page.keyboard.press("Escape"); await expect(list).toBeHidden(); await expect(button).toBeFocused();
+  await products(page); await page.locator("#f-main h1").click(); await expect(list).toBeHidden();
+  await products(page); await list.getByRole("link", { name: "Company knowledge" }).click(); await expect(page).toHaveTitle("Company knowledge, Banco Alisio"); await expect(list).toBeHidden();
+  await products(page); await list.getByRole("link", { name: /^Work/ }).click();
+  await expect(page).toHaveURL("http://localhost:8012/work");
+  await page.goBack(); await ready(page); await products(page); await list.getByRole("link", { name: "Home" }).click(); await expect(page).toHaveURL("http://localhost:8012/");
+});
+
+test("a product that does not answer is said, and the others are still there", async ({ page }) => {
+  await as(page, "alba"); await open(page, `/content?${AT}`);
+  await (await products(page)).getByRole("link", { name: "Team knowledge" }).click(); await ready(page);
+  await expect(page.locator("#f-main h1")).toHaveText("Team knowledge isn't responding"); await expect(page.getByRole("button", { name: "Team knowledge, switch product" })).toBeVisible();
+  await expect(page).toHaveTitle("Team knowledge"); await expect(page.locator(".nav a")).toContainText(["Overview", "Content"]); await expect(page.locator("#f-help, #f-l-company")).toHaveCount(0);      // what is of a page of this web would lead nowhere
+  const again = page.waitForRequest(r => r.isNavigationRequest() && new URL(r.url()).pathname === "/go/team-knowledge"); await page.getByRole("button", { name: "Try again" }).click(); await again; await ready(page);
+  await (await products(page)).getByRole("link", { name: "Company knowledge" }).click(); await expect(page).toHaveTitle("Company knowledge, Banco Alisio");
+  expect((await page.request.get("/go/company-knowledge")).status()).toBe(404); expect((await page.request.get("/go/constructor")).status()).toBe(404);      // only the products of the other web
+});
+
+test("when it is this one that does not answer, the way to the others is still there", async ({ page }) => {
+  await as(page, "alba"); await page.route("**/api/desk/*", r => r.abort());
+  await open(page, `/content?${AT}`);
+  await expect(page.locator("#f-main h1")).toHaveText("Company knowledge isn't responding"); await expect(page.locator("#f-main")).toContainText("You can still go to Work and Team knowledge.");
+  await expect(page.locator("#f-person")).toBeVisible(); await expect((await products(page)).getByRole("link", { name: /^Work/ })).toBeVisible();
+  await page.unroute("**/api/desk/*"); await page.keyboard.press("Escape"); await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.locator("#f-main h1")).toHaveText("Content"); expect(failed.splice(0).length).toBeGreaterThan(0);      // the browser notes the calls that did not arrive
+});
+
+test("a program in Python that never answers is not waited for without end", async ({ page }) => {
+  test.setTimeout(40_000);
+  await as(page, "alba"); await page.route("**/api/desk/companies", () => {});
+  await page.goto(`/content?${AT}`); await expect(page.locator("#f-main h1")).toHaveText("Company knowledge isn't responding", { timeout: 20_000 });
+});
+
+test("without the other web, there is no bar of the portal and the header has everything", async ({ page }) => {
+  await as(page, "alba"); await open(page, `http://localhost:3011/?${AT}`);
+  await expect(page).toHaveTitle("OntAll, Banco Alisio"); await expect(page.locator(".portal")).toHaveCount(0);
+  await expect(page.locator(".top .brand")).toHaveText("OntAll"); await expect(page.locator(".top #f-person")).toContainText("Alba"); await expect(page.locator(".nav")).not.toContainText("Overview");
+  expect((await page.request.get("http://localhost:3011/go/work")).status()).toBe(404);
 });
 
 test("addresses", async ({ page: { request }, page }) => {

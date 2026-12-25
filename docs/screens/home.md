@@ -4,7 +4,7 @@ summary: What the product does, how much there is in each part, and the way to e
 also: [start, header, menu, sign out, account, role, company, permissions, vendors, install, first time]
 pages: [home]
 calls: [desk/overview, desk/screen, desk/companies, info]
-code: ["web/app/(staff)/page.tsx", web/frame/frame.tsx, web/frame/account.tsx, web/frame/screen.tsx, web/lib/server.ts, desk/overview.py, desk/api.py, desk/people.py]
+code: ["web/app/(staff)/page.tsx", web/frame/frame.tsx, web/frame/portal.tsx, web/frame/account.tsx, web/frame/screen.tsx, web/lib/server.ts, desk/overview.py, desk/api.py, desk/people.py]
 tests: [tests/test_overview.py, tests/test_web.py, tests/test_people.py]
 ---
 ## In short
@@ -24,6 +24,8 @@ Everybody who works in the company. It shows only what customers can read and pl
 - <!-- frame.company -->**Company**. It is hidden if there is only one. When you change it, you stay in the same section.
 - <!-- frame.person -->Your name and what you are here. It opens a small menu, with <!-- frame.profile-link -->**Profile** and **Sign out**.
 - **Help**, which opens the documentation of the screen where you are.
+
+If this web is one of several products, [the bar of the portal](../mechanisms/portal.md) is over the header. Then the name of the product and yours are in that bar, and the menu begins with **Overview**, which brings you here.
 
 <!-- frame.menu-narrow -->On a narrow screen the menu folds behind the button **Menu**. The Escape key closes it.
 

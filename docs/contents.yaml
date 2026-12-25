@@ -120,6 +120,7 @@ sections:
     - signals-escalation
     - people-outside
     - sign-in
+    - portal
     - cases
     - complaints
   - name: How content changes

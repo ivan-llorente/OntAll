@@ -86,6 +86,7 @@ What OntAll is, what each screen does, how each process goes and how the system 
 - [Signals and passing to a person](mechanisms/signals-escalation.md): how it is known that a person has to come in, and who decides it.
 - [Visitors and representatives](mechanisms/people-outside.md): what somebody gets who has not signed in, or who writes for another person.
 - [Sign in and out](mechanisms/sign-in.md): how the web knows who you are, why nobody asks you twice, and what is forgotten when you sign out.
+- [Go to another product](mechanisms/portal.md): the bar over the header, how you go from this web to Work and Team knowledge, and what you see if one does not answer.
 - [Cases](mechanisms/cases.md): what a case has inside, who sees it and how it goes back to the chat.
 - [Complaints](mechanisms/complaints.md): what makes a formal complaint different from any other message.
 - [From documents to pieces](mechanisms/sources-extraction.md): how the AI writes drafts from documents, and how code makes sure that nothing is invented.

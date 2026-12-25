@@ -66,7 +66,7 @@ It is OpenID Connect, with a code and PKCE. `docker compose` starts a small one,
 | `SIGN_ON_CLIENT_ID` | The two programs | How the sign-on calls OntAll. `ontall` without it |
 | `SIGN_ON_CLIENT_SECRET` | The web | What proves to the sign-on that it is this web. Never in a file of the repository |
 | `WEB_URL` | The web | Its address, if it is not on your computer. With `https`, the cookies only travel encrypted |
-| `WORK_URL` | The web | The address of the other web of the portal. Without it, this one signs out alone |
+| `WORK_URL` | The web | The address of the other web of the portal. Without it, this one signs out alone and does not have [the bar of the portal](portal.md) |
 
 - The sign-on has to let people come back to `/sign-in/callback`, and to `/signed-out` once they are out.
 - The id that it gives to each person, `sub`, is the id in the table `person`. That is how their permissions are found.
