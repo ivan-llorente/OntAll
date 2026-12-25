@@ -10,13 +10,13 @@ from desk import api
 
 
 @pytest.fixture(scope="module")
-def get(db, named):
-    web = server.serve(server.App(db, entry=named), 0)
+def get(db):
+    web = server.serve(server.App(db), 0)
     threading.Thread(target=web.serve_forever, daemon=True).start()
 
-    def one(path, host=None, person="jon"):
+    def one(path, host=None):
         c = http.client.HTTPConnection("localhost", web.server_address[1])
-        c.request("GET", path, headers={**({"Host": host} if host else {}), **({"Authorization": f"Bearer {person}"} if person else {})})
+        c.request("GET", path, headers={"Host": host} if host else {})
         r = c.getresponse()
         return r.status, r.headers.get("Location") or r.headers["Content-Type"].split(";")[0], r.read().decode()
     yield one
@@ -52,16 +52,8 @@ def test_the_documentation(get):
         assert get(path)[0] == 404, path
 
 
-def test_the_documentation_is_only_for_who_works_here(get):
-    for path in ("/docs/index.json", "/docs/screens/inbox.md", "/docs/tour.html", "/docs/nothing.md"):
-        status, _, text = get(path, person=None)
-        assert status == 401 and "Sign in" in text, path
-
-
 def test_the_product_has_one_name():
-    pages = {name: (server.HERE / "web" / name).read_text(encoding="utf-8") for name in ("app/(staff)/overview/page.tsx", "frame/frame.tsx", "lib/desk.ts")}
-    for name in ("app/(staff)/layout.tsx", "frame/screen.tsx"):      # the titles of the tabs take it from one place
-        assert "webName(" in (server.HERE / "web" / name).read_text(encoding="utf-8")
+    pages = {name: (server.HERE / "web" / name).read_text(encoding="utf-8") for name in ("app/(staff)/layout.tsx", "app/(staff)/page.tsx", "frame/frame.tsx", "frame/screen.tsx")}
     pages["tour"] = explain.PAGE.read_text(encoding="utf-8")
-    assert '"Company knowledge" : "OntAll"' in pages["lib/desk.ts"] and "<span>OntAll</span>" in pages["frame/frame.tsx"]
+    assert 'default: "OntAll"' in pages["app/(staff)/layout.tsx"] and "<span>OntAll</span>" in pages["frame/frame.tsx"]
     assert all("OntAll" in text and "Service assistant" not in text for text in pages.values())

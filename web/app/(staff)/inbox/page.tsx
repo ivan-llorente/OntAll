@@ -3,7 +3,7 @@
 // and what they have to look at without signing. Nothing can be approved from here.
 import { useEffect, useRef, useState } from "react";
 import { Screen } from "@/frame/screen";
-import { askFor, type Desk } from "@/lib/desk";
+import type { Desk } from "@/lib/desk";
 import { and, many, or, sort, when } from "@/lib/words";
 import type { About } from "@/parts/dates";
 import { Risk, Table, useAfter, Wrong } from "@/parts/parts";
@@ -40,7 +40,7 @@ function Inbox({ desk, first }: { desk: Desk; first: { filters: Filters; tab: Ta
   const again = async (said?: string) => { await load(); if (said) desk.say(said); after(() => (rows.current?.querySelector<HTMLElement>("a, button") ?? tabs.current?.querySelector<HTMLElement>("[aria-pressed=true]"))?.focus()); };
 
   const { totals, risks, away } = data, n = totals.sign, all = data[tab], next = data.sign[0], filtered = Object.values(filters).some(Boolean), counted = Object.entries(risks).filter(([, x]) => x).map(([k, x]) => `${x} ${k} risk`);
-  const none = filtered && totals[tab] ? "Nothing with these filters." : tab !== "sign" ? NONE[tab] : data.signs ? "Nothing waits for your signature." : `You do not sign changes. If you should, you need a permission. ${askFor(desk.me)}`;
+  const none = filtered && totals[tab] ? "Nothing with these filters." : tab !== "sign" ? NONE[tab] : data.signs ? "Nothing waits for your signature." : "You do not sign changes. Ask the access administrator if you should.";
   const choices: [keyof Filters, string, [string, string][]][] = [["market", "Country", Object.entries(first.data.markets)], ["kind", "Kind of piece", [...new Set([...first.data.kinds, ...(first.filters.kind ? [first.filters.kind] : [])])].map(k => [k, sort(k)])], ["risk", "Risk", [["high", "High"], ["medium", "Medium"], ["low", "Low"]]]];
   return <>
     <div className="head"><div><h1>{n ? `${many(n, "proposal")} ${n === 1 ? "waits" : "wait"} for your signature` : "Nothing waits for your signature"}</h1>

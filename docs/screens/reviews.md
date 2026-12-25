@@ -15,7 +15,7 @@ No change reaches customers until a person signs it here. The page puts in order
 
 ## Who can open it
 
-Everybody with a permission in the company can read a review. Only the people who have to sign it see the buttons to decide. You arrive from the [inbox](inbox.md).
+Everybody of the staff can read a review. Only the people who have to sign it see the buttons to decide. You arrive from the [inbox](inbox.md).
 
 ## What you see
 

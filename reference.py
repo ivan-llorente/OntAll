@@ -93,7 +93,7 @@ def calls(where, said):
     groups = {}
     for key, f in api.CALLS.items():
         groups.setdefault(inspect.getsourcefile(inspect.unwrap(f)) if not isinstance(f, functools.partial) else f.func.__code__.co_filename, []).append((f"desk/{key}", f))
-    parts = [("From the customer's chat", [(f"chat/{k}", f) for k, f in front.CALLS.items()]), ("From the test pages and the start", [*((k, getattr(server.App, k)) for k in server.CALLS), *((f"desk/{k}", None) for k in sorted(api.WITHOUT_COMPANY))]),
+    parts = [("From the customer's chat", [(f"chat/{k}", f) for k, f in front.CALLS.items()]), ("From the test pages and the start", [*((k, getattr(server.App, k)) for k in server.CALLS), *((f"desk/{k}", None) for k in sorted(api.WITHOUT_PERSON))]),
              *((f"`{pathlib.Path(file).relative_to(HERE).as_posix()}`", all_) for file, all_ in sorted(groups.items()))]
     return "\n\n".join(f"### {title}\n\n" + table(["Call", "What it does", "Explained in"], [
         (f"`{key}`", short(said.get(key) or inspect.getdoc(f)), where("calls", key)) for key, f in all_]) for title, all_ in parts)
@@ -181,7 +181,7 @@ def tests(where, _):
 
 
 def modules(where, _):
-    parts = [("Programs", "*.py"), ("The assistant", "assistant/*.py"), ("What the company asks of the work", "demands/*.py"), ("The pages of the staff, on the server", "desk/*.py"), ("The rules of the content", "knowledge/*.py"), ("The web", None)]
+    parts = [("Programs", "*.py"), ("The assistant", "assistant/*.py"), ("The pages of the staff, on the server", "desk/*.py"), ("The rules of the content", "knowledge/*.py"), ("The web", None)]
     return "\n\n".join(f"### {title}\n\n" + table(["File", "What it does", "Explained in"], [
         (f"`{f.relative_to(HERE).as_posix()}`", short(_doc(f)), where("code", f.relative_to(HERE).as_posix())) for f in (sorted(HERE.glob(which)) if which else of_the_web()) if f.name != "__init__.py"]) for title, which in parts)
 

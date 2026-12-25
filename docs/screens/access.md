@@ -116,4 +116,4 @@ Not always. It counts the signatures of content and the second signatures. It do
 - `desk/access.py` has a task that looks at the clock every 5 minutes. It begins and ends the reviews, and ends what has expired.
 - A permission counts only if its state is `active` and today is between its dates. Read them with `people.staff` and `people.may`, never from the table.
 - Anything new that waits for a signature has to be added to `_asked_again`, so that it moves to others when somebody leaves.
-- The people come from `people.yaml` when the company is loaded. Who signs in is said by [the company's sign-on](../mechanisms/sign-in.md). Whoever only reads what is published is not on this page.
+- The people come from `people.yaml` when the company is loaded. The sign-in is simulated.

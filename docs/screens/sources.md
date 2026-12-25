@@ -14,7 +14,7 @@ This is where the company's documents come in. You say how much each document we
 
 ## Who can open it
 
-Everybody with a permission in the company can see the list. A source with internal content is only read by people with a permission in its department.
+Everybody of the staff can see the list. A source with internal content is only read by people with a permission in its department.
 
 - **To add a document:** the owner of the department, or whoever administers access.
 - **To say how much it weighs, and to turn it into pieces:** only the owner of the department, in every country where the document applies.

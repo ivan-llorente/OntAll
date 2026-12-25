@@ -5,7 +5,7 @@ from assistant.settings import setting
 
 from . import drafts, evidence, expiry, full_check, people, proposing, publishing, replaying, risk, scheduled, stopping, suggestions, testing
 from .content import number, one_of, title
-from .errors import Changed, Missing, Mistake, NotAllowed
+from .errors import Changed, Mistake, NotAllowed
 from .languages import KIND
 from .wording import OWN, texts_in, the
 
@@ -143,7 +143,7 @@ def _row(db, company, given, name="id"):
     id = given.get(name)
     row = db.one("select * from draft where company = %s and id = %s", company, id) if isinstance(id, int) and not isinstance(id, bool) else None
     if not row:
-        raise Missing("There is no such draft.", id, name)
+        raise Mistake("There is no such draft.", name)
     return row
 
 

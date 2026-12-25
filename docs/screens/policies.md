@@ -16,7 +16,7 @@ A policy says what has to be met before the assistant acts, whatever the custome
 
 ## Who can open it
 
-Everybody with a permission in the company can read them. Whoever may propose changes to that rule can edit it. If you may only do it in one country, choose that country first.
+Everybody of the staff can read them. Whoever may propose changes to that rule can edit it. If you may only do it in one country, choose that country first.
 
 ## What you see
 

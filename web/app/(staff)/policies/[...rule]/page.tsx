@@ -3,7 +3,7 @@
 // Its three forms side by side, whether they say the same, and what would have happened with it. Code works all of that out; the AI is only called by the button that says how much it costs.
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Screen, useRest } from "@/frame/screen";
-import { askFor, type Desk, type Refused } from "@/lib/desk";
+import type { Desk, Refused } from "@/lib/desk";
 import { and, many } from "@/lib/words";
 import { dates, NextReview } from "@/parts/dates";
 import { Crumbs, Fold, NoModel, Origin, price, useAct, useAfter, Wrong } from "@/parts/parts";
@@ -67,7 +67,7 @@ function Editor({ desk, piece: begin, first, dated }: { desk: Desk; piece: Piece
     <div><Crumbs><To href="/policies">Policies</To></Crumbs><div className="head"><div><h1>{data.changed ? data.heading : data.name}</h1>
       <p className="row"><span className="tag">{data.country ?? "All countries"}</span><span className="note">{data.department}</span><span className="note">{d?.changed ? `Draft on version ${data.version}` : `Version ${data.version}`}</span>{data.says && <span className={WAY[data.way!] ?? "tag"}>{data.says}</span>}</p></div>
       <label className="field narrow">Country<select value={data.market ?? ""} onChange={e => country(e.target.value)}><option value="">All countries</option>{data.markets.map(m => <option key={m.id} value={m.id}>{m.own ? `${m.name}, its own` : m.name}</option>)}</select></label></div></div>
-    <Top me={desk.me} data={data} where={where} market={piece.current.market} />
+    <Top data={data} where={where} market={piece.current.market} />
     <div className="stack wide">
       <form className="panel policy" ref={form} onSubmit={e => { e.preventDefault(); save(); }}><h2>{kind === "policy" ? "The rule, in its three forms" : "What it asks for"}</h2>
         {kind === "policy" ? <>{text("rule")}{conditions}{text("if_fails")}{sounds}{source}</> : <>{conditions}{text("say_if_not")}{sounds}
@@ -83,7 +83,7 @@ function Editor({ desk, piece: begin, first, dated }: { desk: Desk; piece: Piece
 }
 
 /** Where the rule is used, and what whoever is going to change it has to know first */
-function Top({ me, data, where, market }: { me: Desk["me"]; data: Rule; where: string; market?: string }) {
+function Top({ data, where, market }: { data: Rule; where: string; market?: string }) {
   const d = data.draft;
   return <div className="stack">
     {!!data.used.length && <p className="note">Checked before: {data.used.map((a, n) => <span key={a.id}>{!!n && ", "}<To href={at("action", a.id)}>{a.name}</To></span>)}</p>}
@@ -93,7 +93,7 @@ function Top({ me, data, where, market }: { me: Desk["me"]; data: Rule; where: s
     {data.phases && d?.changed && <p className="notice">{data.phases}</p>}
     {d && ["in_review", "scheduled"].includes(d.state) ? <div className="notice"><p>This draft is {STATE[d.state]}. Withdraw the request to change it.</p><To className="button" href={`/reviews/${d.id}`}>See it as whoever signs</To></div>
       : d && !["open", "returned"].includes(d.state) ? <div className="notice"><p>This draft is {d.state} and does not change any more.</p><To className="button" href={where} more={{ market }}>See the rule as it is now</To></div>
-      : !data.can && <p className="notice">You can read it, and not change it: that needs another permission. {askFor(me)}</p>}
+      : !data.can && <p className="notice">You can read it, and not change it: that needs another permission.</p>}
     {!!d && d.pieces > 1 && <p className="note">This draft changes other pieces too. <To href={`/drafts/${d.id}`}>Open the draft</To></p>}
   </div>;
 }

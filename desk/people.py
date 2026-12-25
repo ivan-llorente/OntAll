@@ -1,4 +1,4 @@
-"""Who uses the console and what each one may do. Who they are is said by the company's sign-on (sign_on.py). Everybody who works in the company reads what is published; for the rest they need a permission."""
+"""Who uses the console and what each one may do. The sign-in is simulated; the permissions are not."""
 import dataclasses
 
 from assistant.db import as_jsonb
@@ -24,13 +24,10 @@ KEYS = {
     "language_reviewer": {"read": ANY, "sign_language": None},
     "supervisor": {"read": ANY, "supervise": None},      # only the cases that they may also handle
 }
-PUBLISHED = "read_published"      # what every employee may do, without anybody giving it: read what customers get now. Never drafts
 CONVERSATIONS = ("see_conversation", "reveal")      # whoever gives the permissions never has these, whatever else they were given. `reveal`: read them masked, and see one datum with a reason
 VERBS = {verb for verbs in KEYS.values() for verb in verbs}
 SIGNS_PIECES = ("owner", "market", "risk")
-ASK = "Ask the access administrator."      # as it is written. Whoever reads it gets the names: `whom`
-NOBODY = "Nobody else can give access yet."
-NO = f"You do not have permission to do this. {ASK}"
+NO = "You do not have permission to do this. Ask the access administrator."
 
 
 @dataclasses.dataclass(frozen=True)
@@ -46,20 +43,6 @@ class Person:
     answers: bool = False           # whether somebody has them as responsible for their permissions
 
 
-def whom(db, company, reader):
-    """The names of whoever gives access today, for the person `reader` to ask them. None if there is nobody else."""
-    names = [p.name for p in staff(db, company) if p.id != reader and somewhere(p, "give_access")]
-    return f"{', '.join(names[:-1])} or {names[-1]}" if len(names) > 1 else names[0] if names else None
-
-
-def refused(db, company, reader, text):
-    """Why the person `reader` may not do something, with the name of the person to ask."""
-    if ASK not in text:
-        return text
-    name = whom(db, company, reader)
-    return text.replace(ASK, f"Ask {name}." if name else NOBODY)
-
-
 def clock():
     """The day for which the permissions are looked at. None: that of the database, which is also the one that dates each permission. The tests put another one."""
     return None
@@ -68,11 +51,6 @@ def clock():
 def person(db, company, id):
     """The person with today's permissions, or nothing."""
     return next(iter(staff(db, company, id)), None)
-
-
-def employee(db, company, id, name):
-    """Whoever has signed in. Somebody whom nobody has given a permission is not in the database, and reads what is published."""
-    return person(db, company, id) or Person(company, id, name, True, None, None, ())
 
 
 def staff(db, company, id=None):
@@ -91,8 +69,6 @@ def staff(db, company, id=None):
 def may(person, verb, department=None, market=None, kind=None, language=None):
     """Whether they may do it there. What is not said counts as all of it: somebody limited to Portugal may not change
     what has no market, because it is every country's. To know if they may do it in some place, use `somewhere`."""
-    if verb == PUBLISHED:
-        return person.active
     asked = {"departments": department, "markets": market, "kinds": kind, "languages": language}
     for p in _that_give(person, verb):
         limit = KEYS[p["key"]][verb]
@@ -105,12 +81,7 @@ def may(person, verb, department=None, market=None, kind=None, language=None):
 
 def somewhere(person, verb):
     """Whether they may do it in at least one place. It is for showing a page, never for allowing a change."""
-    return person.active if verb == PUBLISHED else bool(_that_give(person, verb))
-
-
-def only_reads(person):
-    """Whether they have no permission: they see what is published, and nothing of how it is made."""
-    return not somewhere(person, "read")
+    return bool(_that_give(person, verb))
 
 
 def proposes(person, kind):
@@ -226,7 +197,7 @@ def role(person, names):
     """One line for the bar: the first of their permissions, in the order of KEYS. `names` are those of departments, markets and languages."""
     keys = [k for k in KEYS if k in {p["key"] for p in person.permissions}]
     if not keys:
-        return "Reads what is published"
+        return "No permissions now"
     mine = [p for p in person.permissions if p["key"] == keys[0]]
 
     def of(scope, everything):
@@ -237,6 +208,50 @@ def role(person, names):
             "actions": "Owner of actions", "access": "Access administrator", "audit": "Independent control",
             "care": f"{'Supervisor' if 'supervisor' in keys else 'Human agent'}, {markets}", "on_call": "On call", "second_signer": "Second signer",
             "language_reviewer": f"Language reviewer, {of('languages', 'all languages')}", "supervisor": f"Supervisor, {markets}"}[keys[0]]
+
+
+ACROSS = {"every": "Every department", "market": "Countries", "risk": "Risk and compliance", "rest": "Quality, control and support"}     # the groups of those whose work is not of some departments
+GROUP = {"owner": "every", "care": "every", "supervisor": "every", "market": "market", "risk": "risk"}     # where a permission that names no department puts its person. The others: the rest
+
+
+def functions(person, names, everybody, department=None):
+    """All that they are, in a line: heads first, then supervisors, then the others. With `department`, only what counts there, without repeating its name. `everybody`: the names, for whoever covers one."""
+    keys, said = {p["key"] for p in person.permissions}, []
+    for key in sorted(keys - ({"care"} if "supervisor" in keys else set()), key=_first):
+        mine = [p for p in person.permissions if p["key"] == key and (not department or not p["departments"] or department in p["departments"])]
+        if not mine:
+            continue
+
+        def of(scope):
+            return listed(list(dict.fromkeys(names[scope].get(x, x) for p in mine for x in p[scope]))) if all(p[scope] for p in mine) else ""
+
+        there = "" if department else of("departments")
+        name = "Head" if key == "owner" else NAMES[key]
+        what = f"{name} of {there}" if there else "Head of every department" if key == "owner" and not department else name
+        covers = [everybody.get(p["deputy_of"], p["deputy_of"]) for p in mine if p["deputy_of"]] if department else []
+        said.append(", ".join([what, *filter(None, [of("markets"), of("languages")]), *([f"covering for {listed(covers)}"] if covers else [])]))
+    return " · ".join(said) or "No permissions now"
+
+
+def groups(found, names, everybody):
+    """Where to look for each person: under each department that their permissions name, and those that name none, under what they do. Somebody can be in several; without permissions, in none."""
+    def places(p):
+        return p["departments"] or [f"*{GROUP.get(p['key'], 'rest')}"]
+    put = {**{d: [] for d in sorted(names["departments"], key=names["departments"].get)}, **{f"*{k}": [] for k in ACROSS}}     # * is never in the id of a department
+    for person in found:
+        for place in dict.fromkeys(x for p in person.permissions for x in places(p)):
+            if place in put:
+                put[place].append(person)
+
+    def rank(person, place):
+        return min(_first(p["key"]) for p in person.permissions if place in places(p))
+    return [{"id": place, "name": names["departments"].get(place) or ACROSS[place[1:]], "across": place not in names["departments"],
+             "people": [{"id": p.id, "does": functions(p, names, everybody, None if place not in names["departments"] else place)} for p in sorted(those, key=lambda p: rank(p, place))]}
+            for place, those in put.items() if those]
+
+
+def _first(key):
+    return -1 if key == "owner" else 0 if key == "supervisor" else 1 if key == "care" else 2 + list(KEYS).index(key)
 
 
 SAYS = {     # {of}: the departments. {there}: departments and markets, or nothing if there is no limit

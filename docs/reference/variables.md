@@ -25,7 +25,4 @@ Each provider also reads its own variables, such as `AWS_REGION`, `AWS_PROFILE` 
 | `MODEL_URL` | Where the service is, for one compatible with OpenAI. | `assistant/providers.py` |
 | `OLLAMA_CONTEXT_LENGTH` | How many tokens Ollama keeps. 32,768 without it. | `assistant/providers.py` |
 | `OPENAI_API_KEY` | The key of OpenAI. | `assistant/providers.py` |
-| `PORTAL_KEY` | None | `desk/portal.py` |
 | `PULL_REQUEST` | The description of a pull request. Only GitHub sets it, to check the documentation. | `docs.py` |
-| `SIGN_ON_CLIENT_ID` | None | `desk/sign_on.py` |
-| `SIGN_ON_ISSUER` | None | `desk/sign_on.py` |

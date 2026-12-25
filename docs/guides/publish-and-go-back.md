@@ -49,7 +49,6 @@ Open conversations go on with the release with which they began.
 `uv run python load.py banco-alisio --delete 7` deletes a release that nobody uses. It cannot be undone.
 ### Load other things
 - **Invented documents**, in [Sources](../screens/sources.md): `uv run python load.py banco-alisio --sources`. Each one waits for its weight.
-- **What the company asks of the work**, in [Demands](../screens/demands.md): `uv run python load.py` brings `demands.yaml` each time. It is not part of a release, so going back does not change it.
 - **Reserved questions**, which whoever writes does not see: `uv run python load.py banco-alisio --reserved FILE`. Keep the file outside this folder, because the repository is public.
 ### Turn documents into drafts
 `uv run python ingest.py banco-alisio` does the same as the button of the console. It calls the model and costs money. Nothing is published.

@@ -14,7 +14,7 @@ A good answer is worth nothing if the assistant opens another topic. This page a
 
 ## Who can open it
 
-Everybody with a permission in the company can read the results. To run a test or to write phrases you need permission to propose articles.
+Everybody of the staff can read the results. To run a test or to write phrases you need permission to propose articles.
 
 ## What you see
 

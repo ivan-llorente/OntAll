@@ -16,7 +16,7 @@ For each action and country, this page says how much the chat does by itself. It
 
 ## Who can open it
 
-Everybody with a permission in the company can read it. The owner of the actions writes the plans and moves the phases. Another person signs each plan. Whoever may stop an action can also take it back.
+Everybody of the staff can read it. The owner of the actions writes the plans and moves the phases. Another person signs each plan. Whoever may stop an action can also take it back.
 
 ## What you see
 

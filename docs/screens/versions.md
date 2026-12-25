@@ -15,7 +15,7 @@ Every time that a piece is published, it gets a new version. This page lists the
 
 ## Who can open it
 
-Everybody with a permission in the company. You arrive with **Versions** from a piece of [Content](content.md) or from the [history](history.md).
+Everybody of the staff. You arrive with **Versions** from a piece of [Content](content.md) or from the [history](history.md).
 
 ## What you see
 

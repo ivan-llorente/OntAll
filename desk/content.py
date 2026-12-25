@@ -9,7 +9,7 @@ from assistant.loading import check
 from assistant.texts import KIND
 
 from . import people
-from .errors import Missing, Mistake
+from .errors import Mistake
 
 IN_TREE, IN_TOPIC, IN_SEARCH = 50, 20, 20      # how many come at a time
 READER = "customer"                            # whose view "What the assistant sees" shows
@@ -24,10 +24,10 @@ def release_of(db, company, release):
     return Company(db, company, release)     # it never changes
 
 
-def on_published(work, verb="read"):
+def on_published(work):
     """Makes a call of the API from a function that reads one release."""
     def call(db, company, who, given):
-        people.need(who, verb)
+        people.need(who, "read")
         c = release_of(db, company, db.one("select id from release where company = %s and active", company)["id"])
         return {"release": c.release, **work(c, who, given)}
     return call
@@ -206,7 +206,7 @@ def topic(c, who, given):
     id, market, page = text(given, "topic"), market_in(c, given), number(given, "page")
     found = topic_of(c, id)
     if not found:
-        raise Missing("There is no such topic in what customers get now.", id, "topic")
+        raise Mistake("There is no such topic in what customers get now.", "topic")
     rows = c.db.all("select body from source_card where release = %s and kind = 'article' and topic = %s order by position, id limit %s offset %s", c.release, id, IN_TOPIC, page * IN_TOPIC)
     total = c.db.one("select count(*) as n from source_card where release = %s and kind = 'article' and topic = %s", c.release, id)["n"]
     sees, ties = what_it_sees(c, id, market or place(c, who))
@@ -221,7 +221,7 @@ def article(c, who, given):
     id, market = text(given, "article"), market_in(c, given)
     row = card_of(c, "article", id)
     if not row:
-        raise Missing("There is no such article in what customers get now.", id, "article")
+        raise Mistake("There is no such article in what customers get now.", "article")
     card, exists = row["body"], markets_of(c, row["body"])
     by_country = []
     for m, about in c.info["markets"].items():
@@ -263,12 +263,10 @@ def field_of(c, kind, name, wanted, value, card):
 
 def card(c, who, given):
     """A piece of any other kind, with the fields that model.yaml gives it."""
-    if isinstance(kind := given.get("kind"), str) and kind not in (*KINDS, "department"):
-        raise Missing("There is no such kind of piece.", kind, "kind")
-    kind, id = text(given, "kind"), text(given, "id")
+    kind, id = one_of(given, "kind", [*KINDS, "department"], "There is no such kind of piece."), text(given, "id")
     row = card_of(c, kind, id) if kind else None
     if not row:
-        raise Missing("There is no such piece in what customers get now.", id, "id")
+        raise Mistake("There is no such piece in what customers get now.", "id")
     body, hidden, names = row["body"], c.model["internal"]["fields"], {k: m["name"] for k, m in c.info["markets"].items()}
     exists = markets_of(c, body)
 
@@ -354,4 +352,4 @@ def search(c, who, given):
             "others": [{"kind": k, "name": check.PLURAL[k].capitalize(), **groups[k]} for k in KINDS if k in groups]}
 
 
-CALLS = {f"content_{f.__name__}": on_published(f, people.PUBLISHED) for f in (tree, topic, article, card, search)}
+CALLS = {f"content_{f.__name__}": on_published(f) for f in (tree, topic, article, card, search)}

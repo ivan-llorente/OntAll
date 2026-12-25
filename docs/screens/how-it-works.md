@@ -13,7 +13,7 @@ Here is everything about the product, for those who use it and for those who mai
 
 ## Who can open it
 
-Everybody who works in the company, once they have [signed in](../mechanisms/sign-in.md). It needs neither a permission nor a company, so it also opens before anything is loaded.
+Everybody. It needs neither a person nor a company, so it also opens before anything is loaded.
 
 ## What you see
 

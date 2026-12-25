@@ -5,24 +5,23 @@ import traceback
 
 from assistant import loading
 
-from . import access, autonomy, cases, clashes, complaints, content, conversations, correcting, demands, drafts, excepting, expiry, extracting, failing, finding, full_check, inbox, overview, people, policies, proposing, publishing, quality, reorganising, replying, second, settings, settling, shift, signing, sources, stopping, suggestions, testing, updating, variants, versions, words
-from .errors import Changed, Mistake, NotAllowed, NotSignedIn
+from . import access, autonomy, cases, clashes, complaints, content, conversations, correcting, drafts, excepting, expiry, extracting, failing, finding, full_check, inbox, overview, people, policies, proposing, publishing, quality, reorganising, replying, second, settings, settling, shift, signing, sources, stopping, suggestions, testing, updating, variants, versions, words
+from .errors import Changed, Mistake, NotAllowed
 
 # The pages of the web: the name of each one, which is also its address, and the permissions that open it: any of them, in any place.
-# None: everybody who works in the company, as with what people.PUBLISHED allows. Those that are not in READY are not built yet, and nobody sees them in the menu.
+# None: everybody, also without having said who they are. Those that are not in READY are not built yet, and nobody sees them in the menu.
 SECTIONS = {
-    "demands": ("Demands", [people.PUBLISHED]),
-    "bench": ("Test bench", ["read"]), "cases": ("Cases", ["handle_case"]), "complaints": ("Complaints", ["handle_case", "sign_language"]), "shift": ("The shift", list(shift.READS)), "signatures": ("Second signatures", ["sign_second"]),
-    "content": ("Content", [people.PUBLISHED]), "topics": ("Topic map", ["read"]), "words": ("Words and texts", ["read"]), "markets": ("Countries", ["read"]), "sources": ("Sources", ["read"]),
+    "bench": ("Test bench", None), "cases": ("Cases", ["handle_case"]), "complaints": ("Complaints", ["handle_case", "sign_language"]), "shift": ("The shift", list(shift.READS)), "signatures": ("Second signatures", ["sign_second"]),
+    "content": ("Content", ["read"]), "topics": ("Topic map", ["read"]), "words": ("Words and texts", ["read"]), "markets": ("Countries", ["read"]), "sources": ("Sources", ["read"]),
     "inbox": ("Inbox", ["sign_as_owner", "sign_as_market", "sign_as_risk", "sign_as_actions", "sign_language", "sign_restore", "propose", "stop", "give_access"]), "history": ("History", ["read"]),
-    "quality": ("What to fix", ["sign_test", "sign_as_owner", "sign_language"]), "experiments": ("Experiments", ["read"]), "conversations": ("Conversations", ["see_conversation"]),
+    "quality": ("What to fix", ["sign_test", "sign_as_owner", "sign_language"]), "experiments": ("Experiments", None), "conversations": ("Conversations", ["see_conversation"]),
     "policies": ("Policies", ["read"]), "autonomy": ("Autonomy", ["read"]), "access": ("Access", ["give_access", "export"]), "settings": ("Settings", ["read"]),
     "how-it-works": ("How it works", None)}
 INSIDE = {"drafts": ("Drafts", ["read"], "content"), "finding": ("How topics are found", ["read"], "content"), "reviews": ("Review", ["read"], "inbox"), "versions": ("Versions", ["read"], "content"), "tests": ("Tests", ["read"], "experiments")}     # pages inside another one, that is the last value. They are not in the menu
-READY = {"demands", "access", "autonomy", "bench", "cases", "complaints", "shift", "signatures", "content", "topics", "words", "markets", "sources", "inbox", "history", "quality", "experiments", "conversations", "policies", "settings", "how-it-works"}     # each one needs its folder in web/app/(staff)
+READY = {"access", "autonomy", "bench", "cases", "complaints", "shift", "signatures", "content", "topics", "words", "markets", "sources", "inbox", "history", "quality", "experiments", "conversations", "policies", "settings", "how-it-works"}     # each one needs its folder in web/app/(staff)
 
 # The menu of the header, in its order. A group with more than one page built shows them at the side of each of them
-MENU = {"Demands": ["demands"], "Test bench": ["bench"], "Cases": ["cases", "complaints", "shift", "signatures"], "Content": ["content", "topics", "words", "markets", "sources"], "Review": ["inbox", "history"], "Quality": ["quality", "experiments", "conversations"],
+MENU = {"Test bench": ["bench"], "Cases": ["cases", "complaints", "shift", "signatures"], "Content": ["content", "topics", "words", "markets", "sources"], "Review": ["inbox", "history"], "Quality": ["quality", "experiments", "conversations"],
         "Rules": ["policies", "autonomy", "access", "settings"], "How it works": ["how-it-works"]}
 
 
@@ -46,10 +45,11 @@ def everybody(db, company):
 
 
 def opens(who, section):
+    """Without a person, only what is open to everybody."""
     verbs = {**SECTIONS, **INSIDE}[section][1]
-    return (verbs is None or any(people.somewhere(who, verb) for verb in verbs)
-            or section == "inbox" and who.active and who.id == loading.maintainer(who.company)      # who maintains the assistant gets failures there
-            or section in ("inbox", "access") and who.active and who.answers)      # whoever is responsible for somebody decides on their permissions
+    return verbs is None or bool(who) and (any(people.somewhere(who, verb) for verb in verbs)
+                                         or section == "inbox" and who.active and who.id == loading.maintainer(who.company)      # who maintains the assistant gets failures there
+                                         or section in ("inbox", "access") and who.active and who.answers)      # whoever is responsible for somebody decides on their permissions
 
 
 def menu(allowed):
@@ -63,23 +63,30 @@ def menu(allowed):
     return result
 
 
+def sign_in(db, company):
+    """Who there is to pick from, in which groups to look for them, and the menu until somebody is picked: all that is built, so that it can be found. Each page then asks who they are."""
+    names, all_ = names_in(db, company), everybody(db, company)
+    found = [p for p in people.staff(db, company) if p.active]
+    return {"people": [{"id": p.id, "name": p.name, "role": people.role(p, names), "does": people.functions(p, names, all_)} for p in found], "groups": people.groups(found, names, all_), "menu": menu(lambda _: True)}
+
+
 def me(db, company, who, given):
     """The person of the header and their menu."""
-    return {"id": who.id, "name": who.name, "role": people.role(who, names_in(db, company)), "only_reads": people.only_reads(who), "ask": people.whom(db, company, who.id),
+    return {"id": who.id, "name": who.name, "role": people.role(who, names_in(db, company)),
             "menu": menu(lambda section: opens(who, section))}
 
 
 def screen(db, company, who, given):
-    """Whether the page of an address may be opened."""
+    """Whether the page of an address may be opened. `person`: it depends on who they are, so without one it cannot be shown yet."""
     section = given.get("screen")
     if section == "":      # the home page, which is not in the menu: the name of the web leads to it
-        return {"name": "Home", "ready": True}
+        return {"name": "Home", "ready": True, "person": False}
     if not isinstance(section, str) or section not in {**SECTIONS, **INSIDE}:
         raise Mistake("There is no such page.")
-    name, _, *inside = {**SECTIONS, **INSIDE}[section]
-    if not opens(who, section):
-        raise NotAllowed(f"You do not have permission to see this. {people.ASK}")
-    return {"name": name, "ready": bool(inside) or section in READY, **({"inside": inside[0]} if inside else {})}
+    name, verbs, *inside = {**SECTIONS, **INSIDE}[section]
+    if who and not opens(who, section):
+        raise NotAllowed("You do not have permission to see this. Ask the access administrator.")
+    return {"name": name, "ready": bool(inside) or section in READY, "person": verbs is not None, **({"inside": inside[0]} if inside else {})}
 
 
 def home(db, company, who, given):
@@ -97,35 +104,16 @@ def home(db, company, who, given):
                         else titles.get(r["about_id"]) if r["about_kind"] == "draft" else loaded.get(r["about_id"]) if r["about_kind"] == "source" else suggested.get(r["about_id"]) if r["about_kind"] == "suggestion" else f"case {r['about_id'][:6].upper()}" if r["about_kind"] == "case" else f"{r['about_kind'].replace('_', ' ')} {r['about_id']}"} for r in rows]}
 
 
-CALLS = {"me": me, "screen": screen, "home": home, **access.CALLS, **autonomy.CALLS, **cases.CALLS, **complaints.CALLS, **excepting.CALLS, **expiry.CALLS, **shift.CALLS, **second.CALLS, **replying.CALLS, **content.CALLS, **conversations.CALLS, **demands.CALLS, **drafts.CALLS, **finding.CALLS, **failing.CALLS, **correcting.CALLS, **testing.CALLS, **full_check.CALLS, **policies.CALLS, **proposing.CALLS, **reorganising.CALLS, **signing.CALLS, **publishing.CALLS, **quality.CALLS, **inbox.CALLS, **sources.CALLS, **overview.CALLS, **extracting.CALLS, **clashes.CALLS, **updating.CALLS, **settings.CALLS, **settling.CALLS, **stopping.CALLS, **suggestions.CALLS, **variants.CALLS, **versions.CALLS, **words.CALLS}
-WITHOUT_COMPANY = {"companies"}     # to know which ones there are
+CALLS = {"me": me, "screen": screen, "home": home, **access.CALLS, **autonomy.CALLS, **cases.CALLS, **complaints.CALLS, **excepting.CALLS, **expiry.CALLS, **shift.CALLS, **second.CALLS, **replying.CALLS, **content.CALLS, **conversations.CALLS, **drafts.CALLS, **finding.CALLS, **failing.CALLS, **correcting.CALLS, **testing.CALLS, **full_check.CALLS, **policies.CALLS, **proposing.CALLS, **reorganising.CALLS, **signing.CALLS, **publishing.CALLS, **quality.CALLS, **inbox.CALLS, **sources.CALLS, **overview.CALLS, **extracting.CALLS, **clashes.CALLS, **updating.CALLS, **settings.CALLS, **settling.CALLS, **stopping.CALLS, **suggestions.CALLS, **variants.CALLS, **versions.CALLS, **words.CALLS}
+WITHOUT_PERSON = {"companies", "sign_in"}     # to pick a company, and then who you are in it
+OPTIONAL = {"screen", "overview"}     # some pages, and the home page, are open to whoever has not said who they are
 
 
-EVERYBODY = {"me", "screen", "home", "overview", "stop_list", *content.CALLS, *demands.CALLS}     # what whoever has no permission may ask for: who they are and what is published. Any other call is refused to them before it begins, so a new one is closed until it is written here
-
-
-def _outside(who, name):
-    """Whether this call is not for them. Whoever is responsible for somebody, and whoever maintains the assistant, have work without a permission of their own: each call looks at it."""
-    return name not in EVERYBODY and people.only_reads(who) and not who.answers and who.id != loading.maintainer(who.company)
-
-
-def within(body, company):
-    """What came, asked of a company. What cannot be read stays as it is, and `answer` says so."""
+def answer(db, name, person, body):
+    """Status and reply for a call. `person` is the header X-Person and `body` what came, as it came."""
     try:
-        given = json.loads(body or "{}")
-    except ValueError:
-        return body
-    return json.dumps({**given, "company": company}) if isinstance(given, dict) else body
-
-
-def answer(db, name, person, body, called=None):
-    """Status and reply for a call. `person` is who the sign-on says that is asking, `called` their name there, and `body` what came, as it came."""
-    company = None
-    try:
-        if name not in WITHOUT_COMPANY and name not in CALLS:
+        if name not in WITHOUT_PERSON and name not in CALLS:
             return 404, {"error": "not found"}
-        if not person:
-            raise NotSignedIn("Sign in to go on.")
         try:
             given = json.loads(body or "{}")
         except ValueError:
@@ -134,19 +122,20 @@ def answer(db, name, person, body, called=None):
             raise Mistake("The server did not understand what the page sent.")
         loaded, company = companies(db), given.get("company")
         if name == "companies":
-            return 200, {"companies": loaded, "id": person, "name": called or person}
+            return 200, {"companies": loaded}
         if not isinstance(company, str) or company not in loaded:
             raise Mistake("There is no such company. If it is new, run: uv run python load.py", "company")
-        who = people.employee(db, company, person, called or person)
-        if not who.active:
-            raise NotAllowed(f"Your access is not active. {people.ASK}")
-        if _outside(who, name):
-            raise NotAllowed(people.NO)
+        if name == "sign_in":
+            return 200, sign_in(db, company)
+        who = people.person(db, company, person) if person else None
+        if not who and (person or name not in OPTIONAL):
+            raise NotAllowed("Pick who you are first.")
+        if who and not who.active:
+            raise NotAllowed("Your access is not active. Ask the access administrator.")
         return 200, CALLS[name](db, company, who, given)
-    except (Mistake, NotAllowed, NotSignedIn, Changed) as error:
-        more = {k: getattr(error, k, None) for k in ("field", "now", "missing")}
-        said = people.refused(db, company, person, str(error)) if isinstance(error, NotAllowed) else str(error)
-        return error.status, {"error": said, **{k: v for k, v in more.items() if v}}
+    except (Mistake, NotAllowed, Changed) as error:
+        more = {k: getattr(error, k, None) for k in ("field", "now")}
+        return error.status, {"error": str(error), **{k: v for k, v in more.items() if v}}
     except Exception:
         traceback.print_exc()
         return 500, {"error": "Something failed in the server. Try again. The details are in the window where it runs."}

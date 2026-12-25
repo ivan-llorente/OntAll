@@ -12,9 +12,6 @@ sections:
     - home
     - profile
     - how-it-works
-  - name: What the company asks
-    pages:
-    - demands
   - name: The customer
     pages:
     - chat
@@ -122,8 +119,6 @@ sections:
     pages:
     - signals-escalation
     - people-outside
-    - sign-in
-    - portal
     - cases
     - complaints
   - name: How content changes

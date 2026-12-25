@@ -20,7 +20,7 @@ from assistant.settings import setting
 
 from . import drafts, people, reserved, runs
 from .content import EDITED, READER, in_market, may_change, number, one_of, release_of, text, title
-from .errors import Changed, Missing, Mistake, NotAllowed
+from .errors import Changed, Mistake, NotAllowed
 
 LONGEST = 2000                # letters of a reason
 CAUSES = {"missing": "The answer is missing", "topic": "Another topic opened", "card": "The card is not clear", "country": "The country is not theirs", "links": "The ontology: something is not linked", "rule": "A policy or a rule", "assistant": "The assistant", "unknown": "I do not know yet"}
@@ -38,11 +38,11 @@ def _failure(db, company, who, given):
     key, item = number(given, "experiment"), text(given, "item")
     e = db.one("select * from experiment where company = %s and id = %s", company, key)
     if not e:
-        raise Missing("There is no such experiment in this company.", key, "experiment")
+        raise Mistake("There is no such experiment in this company.", "experiment")
     reserved.need(db, company, who, item)
     results = db.all("select * from experiment_result where experiment = %s and item = %s order by attempt", key, item)
     if not results or results[0]["attempt"] != 1:
-        raise Missing("There is no such question in this experiment.", item, "item")
+        raise Mistake("There is no such question in this experiment.", "item")
     if results[0]["outcome"] != "fail":
         raise Mistake(f"This question did not fail in experiment {key}, so there is nothing to look for here.", "item")
     r = results[0]

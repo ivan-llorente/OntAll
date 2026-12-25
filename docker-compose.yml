@@ -1,4 +1,4 @@
-# Only for your computer: the ports are not open to the network and the passwords are public.
+# Only for your computer: the port is not open to the network and the password is public.
 services:
   db:
     image: postgres:16
@@ -6,12 +6,4 @@ services:
     ports: ["127.0.0.1:5433:5432"]
     volumes: ["data:/var/lib/postgresql/data"]
     healthcheck: {test: ["CMD-SHELL", "pg_isready -U assistant -h 127.0.0.1"], interval: 2s, retries: 30}
-  # The company's sign-on, in small: Keycloak with the invented staff. Each one comes in with their id, such as marta, and the password ontall.
-  sign-on:
-    image: quay.io/keycloak/keycloak:26.8.2
-    command: [start-dev, --import-realm, --http-port=8081]
-    environment: {KC_BOOTSTRAP_ADMIN_USERNAME: admin, KC_BOOTSTRAP_ADMIN_PASSWORD: ontall, KC_HEALTH_ENABLED: "true"}
-    ports: ["127.0.0.1:8081:8081"]
-    volumes: ["./sign-on/realm.json:/opt/keycloak/data/import/realm.json:ro"]
-    healthcheck: {test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\r\n\r\n' >&3 && grep -q UP <&3"], interval: 3s, retries: 60}
 volumes: {data: {}}

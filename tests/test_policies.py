@@ -299,7 +299,7 @@ def test_only_whoever_may_propose_it_writes_it(ask, past):
     view = write(ask, "birgit", checks=TWO)
     for name in ("policy_replay", "policy_wanted"):
         ask(name, "diego", 403, **RULE, draft=view["draft"]["id"], answers={"1": True})
-    ask("policy_get", "jon", 403, **RULE)
+    ask("policy_get", None, 403, **RULE)
     old = {**RULE, "version": view["version"], "revision": 0, "draft": view["draft"]["id"], "fields": {"checks": TODAY}}
     ask("policy_save", "birgit", 409, **old), ask("policy_save", "birgit", 409, **{**old, "version": 99, "revision": view["draft"]["revision"]})
     ask("policy_replay", "birgit", 400, **RULE, draft=999999), ask("policy_wanted", "birgit", 409, **RULE, draft=view["draft"]["id"], answers={"1": True})

@@ -11,7 +11,7 @@ from assistant.knowledge import as_json
 
 from . import drafts, people, replaying, risk, rules
 from .content import number, one_of, text, title
-from .errors import Changed, Missing, Mistake, NotAllowed
+from .errors import Changed, Mistake, NotAllowed
 from .wording import OWN, label
 
 PROMPT = """You are the customer service assistant of {company}. A customer has asked for “{action}”, and it cannot be done. Tell them what `text` says, in each of the languages of the list, as you would write it in the chat.
@@ -46,7 +46,7 @@ class Rule:
         self.market = one_of(given, "market", self.markets, "There is no such country.")
         self.card = drafts.plain(self.published.get(self.kind, {}).get(self.id))
         if not self.card:
-            raise Missing("There is no such rule in what customers get now.", self.id, "card")
+            raise Mistake("There is no such rule in what customers get now.", "card")
         if self.market and not variants.exists(self.card, self.market):
             raise Mistake(f"“{title(self.kind, self.card)}” does not exist in {self.markets[self.market]['name']}.", "market")
         self.name, self.checks, self.hears = title(self.kind, self.here(self.card)), rules.CHECKS[self.kind], rules.HEARS[self.kind]

@@ -42,14 +42,14 @@ def known():
     from assistant import front, settings
     from desk import api, people
     model = yaml.safe_load((HERE / "knowledge" / "model.yaml").read_text(encoding="utf-8"))
-    programs = {f: f.read_text(encoding="utf-8") for f in [*HERE.glob("*.py"), *HERE.glob("assistant/*.py"), *HERE.glob("desk/*.py"), *HERE.glob("demands/*.py")]}
+    programs = {f: f.read_text(encoding="utf-8") for f in [*HERE.glob("*.py"), *HERE.glob("assistant/*.py"), *HERE.glob("desk/*.py")]}
     own = {f.name: text for f, text in programs.items() if f.parent == HERE and '__name__ == "__main__"' in text}
     tables = set()
     for f in sorted((HERE / "migrations").glob("*.sql")):
         for how, name in re.findall(r"^\s*(create|drop) table (?:if (?:not )?exists )?(\w+)", f.read_text(encoding="utf-8"), re.M | re.I):
             (tables.add if how.lower() == "create" else tables.discard)(name)
     return {"pages": {*api.SECTIONS, *api.INSIDE, *OF_THE_WEB},
-            "calls": {*(f"desk/{x}" for x in {*api.CALLS, *api.WITHOUT_COMPANY}), *(f"chat/{x}" for x in front.CALLS), *server.CALLS},
+            "calls": {*(f"desk/{x}" for x in {*api.CALLS, *api.WITHOUT_PERSON}), *(f"chat/{x}" for x in front.CALLS), *server.CALLS},
             "settings": set(settings.SETTINGS), "permissions": set(people.KEYS), "tables": tables, "kinds": set(model["types"]),
             "commands": {*own, *(f"{name} {option}" for name, text in own.items() for option in re.findall(r"""add_argument\("(--[\w-]+)\"""", text))},
             "variables": {x for text in programs.values() for x in [*re.findall(r"\"(\w+_API_KEY)\"", text), *re.findall(r"""os\.environ(?:\.get\(|\[)"(\w+)\"""", text)]},

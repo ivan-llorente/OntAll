@@ -4,7 +4,7 @@ from assistant import texts
 
 from . import drafts, people
 from .content import text
-from .errors import Changed, Missing, Mistake, NotAllowed
+from .errors import Changed, Mistake, NotAllowed
 from .languages import CARD, GROUPS, KIND, known
 from .people import listed
 
@@ -108,7 +108,7 @@ def words_text(db, company, who, given):
     documents, t = _at(db, company)
     id, all_ = text(given, "text"), _texts(t)
     if id not in all_:
-        raise Missing("There is no such text in what customers get now.", id, "text")
+        raise Mistake("There is no such text in what customers get now.", "text")
     states, pending, first = _states(db, company, t), _drafts(db, company, who), f"{id}.{t.original}"
     return {"id": id, "name": t.called(first), "group": GROUPS[id.split(".")[0]], "seen": t.seen(id), "emergency": t.is_emergency(first), "department": t.cards["department"][t.department(first)]["name"],
             "blanks": texts.blanks(t.source(first)), "asked": _asked(db, company, t, id), "original": t.original,
