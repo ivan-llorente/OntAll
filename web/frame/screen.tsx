@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import type { Desk, Me } from "@/lib/desk";
-import { post, SILENT, silent } from "@/lib/desk";
+import { post, SILENT, silent, webName } from "@/lib/desk";
 import { type State, useFrame } from "./frame";
 
 const DeskContext = createContext<Desk | null>(null);
@@ -71,7 +71,7 @@ export function useOpen<T>(screen: string, exact: boolean, open: (desk: Desk) =>
   useEffect(() => {
     if (!now) return;
     const company = state.kind === "ready" ? frame.companies[state.company] : null, heading = document.querySelector("#f-main h1")?.textContent;
-    const web = frame.portal ? "Company knowledge" : "OntAll", title = !screen && !now.trouble ? web : heading && !now.trouble ? heading : now.name;
+    const web = webName(frame.portal), title = !screen && !now.trouble ? web : heading && !now.trouble ? heading : now.name;
     frame.shown(company ? `${title}, ${company}` : web);
   }, [now]);
   return { now, busy };

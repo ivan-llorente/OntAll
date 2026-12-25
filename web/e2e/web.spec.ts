@@ -512,7 +512,8 @@ test("a product that does not answer is said, and the others are still there", a
   await as(page, "alba"); await open(page, `/content?${AT}`);
   await (await products(page)).getByRole("link", { name: "Team knowledge" }).click(); await ready(page);
   await expect(page.locator("#f-main h1")).toHaveText("Team knowledge isn't responding"); await expect(page.getByRole("button", { name: "Team knowledge, switch product" })).toBeVisible();
-  await page.getByRole("button", { name: "Try again" }).click(); await expect(page.locator("#f-main h1")).toHaveText("Team knowledge isn't responding");
+  await expect(page).toHaveTitle("Team knowledge"); await expect(page.locator(".nav a")).toContainText(["Overview", "Content"]); await expect(page.locator("#f-help, #f-l-company")).toHaveCount(0);      // what is of a page of this web would lead nowhere
+  const again = page.waitForRequest(r => r.isNavigationRequest() && new URL(r.url()).pathname === "/go/team-knowledge"); await page.getByRole("button", { name: "Try again" }).click(); await again; await ready(page);
   await (await products(page)).getByRole("link", { name: "Company knowledge" }).click(); await expect(page).toHaveTitle("Company knowledge, Banco Alisio");
   expect((await page.request.get("/go/company-knowledge")).status()).toBe(404); expect((await page.request.get("/go/constructor")).status()).toBe(404);      // only the products of the other web
 });
@@ -524,6 +525,12 @@ test("when it is this one that does not answer, the way to the others is still t
   await expect(page.locator("#f-person")).toBeVisible(); await expect((await products(page)).getByRole("link", { name: /^Work/ })).toBeVisible();
   await page.unroute("**/api/desk/*"); await page.keyboard.press("Escape"); await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.locator("#f-main h1")).toHaveText("Content"); expect(failed.splice(0).length).toBeGreaterThan(0);      // the browser notes the calls that did not arrive
+});
+
+test("a program in Python that never answers is not waited for without end", async ({ page }) => {
+  test.setTimeout(40_000);
+  await as(page, "alba"); await page.route("**/api/desk/companies", () => {});
+  await page.goto(`/content?${AT}`); await expect(page.locator("#f-main h1")).toHaveText("Company knowledge isn't responding", { timeout: 20_000 });
 });
 
 test("without the other web, there is no bar of the portal and the header has everything", async ({ page }) => {

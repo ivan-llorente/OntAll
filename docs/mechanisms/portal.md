@@ -23,7 +23,7 @@ Somebody who works with three products should not have to remember three address
 
 Opening the list asks nothing of anybody, so it opens at once even if every other product is down.
 ### If this one does not answer
-The web and the program in Python are two. If Python does not answer, the page says that Company knowledge does not respond. The bar is still there to go to the others.
+The web and the program in Python are two. If Python does not answer when a page opens, and 10 seconds are enough to say so, the page says that Company knowledge does not respond. The bar is still there to go to the others.
 
 ## An example
 

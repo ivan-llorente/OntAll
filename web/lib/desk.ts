@@ -19,6 +19,9 @@ export type Desk = {
   /** false once another page has been opened */ alive: () => boolean;
 };
 
+/** What this web is called for whoever uses it: `portal`, as one of its products */
+export const webName = (portal: boolean) => portal ? "Company knowledge" : "OntAll";
+
 export class Refused extends Error {      // the server said no, and why
   constructor(text: string, readonly status?: number, readonly field?: string, readonly now?: unknown) { super(text); }
 }
@@ -37,10 +40,11 @@ function toSignIn() {
   return true;
 }
 
-export async function post(path: string, body: object) {
+/** `within`: milliseconds after which it counts as no answer. Without it, it waits: some calls ask a model */
+export async function post(path: string, body: object, within?: number) {
   let r: Response;
   try {
-    r = await fetch(`/api/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    r = await fetch(`/api/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: within ? AbortSignal.timeout(within) : undefined });
   } catch { throw new Refused("The web does not answer. Is it still running?"); }
   const data = await r.json().catch(() => ({ error: "The server gave an answer that this page does not understand." }));
   if (r.status === 401) { if (toSignIn()) return new Promise<never>(() => {}); throw new Refused("You have signed in, but the server does not accept it. Whoever runs it has to see that it uses the same sign-on as the web.", 401); }

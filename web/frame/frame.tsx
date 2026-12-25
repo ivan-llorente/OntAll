@@ -28,6 +28,7 @@ const Context = createContext<Frame | null>(null);
 export const useFrame = () => useContext(Context)!;
 
 const LOOKS = 60_000;      // milliseconds between looking at who is signed in, in a page that nobody touches
+const ANSWERS = 10_000;      // milliseconds for the program in Python to say who has signed in. After that, it is told that it does not answer
 const narrow = () => matchMedia("(max-width: 900px)").matches;
 
 export function Frame({ portal, children }: { portal: boolean; children: ReactNode }) {
@@ -49,7 +50,7 @@ export function Frame({ portal, children }: { portal: boolean; children: ReactNo
   const load = useCallback(async () => {      // who has signed in, and the company
     const now = ++order.current, asked = new URLSearchParams(location.search).get("company"), set = (state: State) => { if (now === order.current) { setKnown({ ...state, asked }); setTurn(t => t + 1); } };
     try {
-      const { companies, id, name } = await post("desk/companies", {}), names = Object.keys(companies);
+      const { companies, id, name } = await post("desk/companies", {}, ANSWERS), names = Object.keys(companies);
       if (now !== order.current) return;
       setCompanies(companies); setName(name); who.current = id;
       if (!names.length) return set({ kind: "empty" });
@@ -118,7 +119,7 @@ export function Frame({ portal, children }: { portal: boolean; children: ReactNo
 
   return <Context value={value}>
     <a className="skip" href="#f-main">Skip to the page</a>
-    {portal && <Portal front={address("/")} at={screen === "go" ? pathname.split("/")[2] : undefined} page={here}>{account}</Portal>}
+    {portal && <Portal front={address("/")} at={screen === "go" ? pathname.split("/")[2] : undefined} page={pathname}>{account}</Portal>}
     <header className={menuOpen ? "top open" : "top"} onKeyDown={e => { if (e.key === "Escape" && menuOpen) { setMenuOpen(false); bar.current?.focus(); } }}>
       {!portal && <Link className="brand" href={address("/")} aria-current={pathname === "/" ? "page" : undefined}><span>OntAll</span></Link>}
       <button ref={bar} id="f-open" type="button" aria-expanded={menuOpen} aria-controls="f-bar" onClick={() => setMenuOpen(!menuOpen)}>Menu</button>
@@ -128,11 +129,11 @@ export function Frame({ portal, children }: { portal: boolean; children: ReactNo
           {ready && menu.map(({ name, pages }) => <Link key={name} href={address(`/${pages[0].id}`)} prefetch={false} aria-current={pages.some(p => p.id === at?.group) ? pages[0].id === at?.group && at.exact ? "page" : "true" : undefined}>{name}</Link>)}
         </nav>
         <div className="who">
-          {(Object.keys(companies).length > 1 || Object.keys(companies).length > 0 && state.kind === "trouble") &&
+          {screen !== "go" && (Object.keys(companies).length > 1 || Object.keys(companies).length > 0 && state.kind === "trouble") &&
             <label id="f-l-company"><span>Company</span><select value={company ?? ""} onChange={e => router.push(addressOf(e.target.value, `/${screen}`))}>
               {!company && <option value="" />}{Object.entries(companies).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </select></label>}
-          {screen !== "how-it-works" && <a id="f-help" href={address(`/how-it-works/screens/${screen || "home"}`)} target="_blank" rel="noopener">Help<span className="only-read"> with this page, in another tab</span></a>}
+          {screen !== "how-it-works" && screen !== "go" && <a id="f-help" href={address(`/how-it-works/screens/${screen || "home"}`)} target="_blank" rel="noopener">Help<span className="only-read"> with this page, in another tab</span></a>}
           {!portal && account}
         </div>
       </div>
