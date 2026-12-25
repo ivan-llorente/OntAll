@@ -82,3 +82,4 @@ A [policy](policies.md) says what the assistant may do for a customer, and code 
 - The rules are in `demands/demand.py`, which knows neither the database nor the web. `demands/reading.py` finds and reads, and says what it needs from outside. `demands/postgres.py` and `demands/files.py` give it. `desk/demands.py` is the door for the web.
 - `RECENT` in `demands/demand.py` is for how long a change is said: 7<!-- = demands.demand.RECENT --> days.
 - The search uses the English dictionary of the database, so a word finds its plural.
+- Looking for a demand by its name from [the bar of the portal](../mechanisms/portal.md) is another search: only its title and its id count, and each word may be the beginning of a longer one. It does not use the dictionary.
