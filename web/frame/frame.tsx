@@ -42,7 +42,7 @@ export function Frame({ portal, children }: { portal: boolean; children: ReactNo
 
   if (here !== seen) {      // while painting, so that the page of the new address already gets the new turn
     setSeen(here);
-    if (here !== quiet) { setTurn(turn + 1); setMenuOpen(false); }
+    if (here !== quiet) { setQuiet(""); setTurn(turn + 1); setMenuOpen(false); }      // coming back later to the quiet address does open it
   }
   const state: State = known.kind === "loading" || known.asked === asked || known.kind === "ready" && (!asked || known.company === asked) ? known : { kind: "loading" };      // the address is already of another company
   const company = state.kind === "ready" ? state.company : undefined;

@@ -559,6 +559,14 @@ test("a demand is found by a word, and says what it asks, why, when and who answ
   await box.fill("nothinglikethis"); await box.press("Enter"); await expect(main).toContainText("No demands match “nothinglikethis”.");
 });
 
+test("a search is cleared also by whoever came in without the company in the address", async ({ page }) => {
+  await as(page, "jon"); await open(page, "/"); await expect(page).toHaveURL(`/demands?${AT}`);
+  const title = page.locator("#f-main h1"), search = async () => { await page.getByLabel("Search the demands").fill("notices"); await page.getByRole("button", { name: "Search", exact: true }).click(); await expect(title).toHaveText("Results for “notices”"); };
+  for (const back of [() => page.getByRole("link", { name: "Clear search" }).click(), () => page.locator(".nav").getByRole("link", { name: "Demands" }).click(), () => page.goBack()]) {
+    await search(); await back(); await expect(title).toHaveText("Company knowledge"); await expect(page.locator("#f-main h2")).toHaveCount(4);
+  }
+});
+
 test("an old link to a retired demand says first that it is, and leads to the new one", async ({ page }) => {
   await as(page, "jon"); await open(page, `/demands/last-four-figures-in-notices?${AT}`);
   const said = page.locator("#f-main .notice").first(); await expect(said).toContainText("Retired on 14 October. This one replaces it:");
