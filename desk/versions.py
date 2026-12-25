@@ -5,7 +5,7 @@ import datetime
 
 from . import drafts, expiry, finding, people, proposing, risk, words
 from .content import READER, number, text, title
-from .errors import Mistake, NotAllowed
+from .errors import Missing, Mistake, NotAllowed
 from .languages import CARD, KIND
 
 # When a version is better or worse than the one before: a proposal, to be calibrated with real runs. Both have to be reached
@@ -145,7 +145,7 @@ def _rows(db, company, kind, id):
     rows = db.all("""select v.*, p.how, p.note from piece_version v join publication p on p.id = v.publication
                      where v.company = %s and v.kind = %s and v.card = %s order by v.version""", company, kind, id)
     if not rows:
-        raise Mistake("There is no such piece, and there has never been one.", "card")
+        raise Missing("There is no such piece, and there has never been one.", id, "card")
     return rows
 
 

@@ -2,7 +2,7 @@
 title: Sign in and out
 summary: How the web knows who you are, why nobody asks you twice, and what is forgotten when you sign out.
 also: [login, log in, logout, sso, single sign-on, openid connect, oidc, session, password, account, keycloak, portal]
-code: [desk/sign_on.py, server.py, sign-on/realm.json, web/proxy.ts, web/lib/sign-on.ts, web/lib/session.ts, web/lib/door.ts, web/lib/server.ts, web/frame/account.tsx, "web/app/(door)/layout.tsx", "web/app/(door)/sign-in/page.tsx", "web/app/(door)/sign-in/start/route.ts", "web/app/(door)/sign-in/callback/route.ts", "web/app/(door)/sign-out/route.ts", "web/app/(door)/sign-out/next/route.ts", "web/app/(door)/sign-out/end/route.ts", "web/app/(door)/signed-out/page.tsx"]
+code: [desk/sign_on.py, server.py, sign-on/realm.json, web/proxy.ts, web/lib/sign-on.ts, web/lib/session.ts, web/lib/door.ts, web/lib/server.ts, web/frame/account.tsx, "web/app/(door)/layout.tsx", "web/app/(door)/sign-in/page.tsx", "web/app/(door)/sign-in/go.tsx", "web/app/(door)/sign-in/start/route.ts", "web/app/(door)/sign-in/callback/route.ts", "web/app/(door)/sign-out/route.ts", "web/app/(door)/sign-out/next/route.ts", "web/app/(door)/sign-out/end/route.ts", "web/app/(door)/signed-out/page.tsx"]
 tests: [tests/test_sign_on.py, tests/test_people.py]
 variables: [SIGN_ON_ISSUER, SIGN_ON_CLIENT_ID]
 ---
@@ -20,6 +20,8 @@ A list of people to pick from is enough to look around, but anybody can be anybo
 1. You open a page. If the web does not know you, it asks the company's sign-on, without showing you anything.
 2. If the sign-on knows you, because you came in to another product, you are on your page.
 3. If it does not, you see **Sign in**, with one button. It takes you to your company's page, and then back to the page that you wanted.
+
+That works for a link that somebody sent you too, even if it leads to a part of a page. Until you are in, nobody tells you what that page is.
 
 The first time is the same as the others: there is nothing to fill in. Whoever has no permission here reads what is published.
 ### In each call
@@ -48,9 +50,9 @@ Marta is in Work and opens an address of Company knowledge. Nobody asks her anyt
 
 | What you read | What to do |
 |---|---|
-| “The company's sign-in does not answer.” | Wait a few minutes and try again. |
-| “The company does not let you in here.” | Ask your company's support team. It is not decided in OntAll. |
-| “The sign-in was not finished.” | It took more than 10 minutes, or the address was an old one. Press **Sign in**. |
+| “The company sign-in isn't responding.” | It is not about your permissions. Wait a few minutes and press **Try again**. |
+| “Your company account can't open this portal.” | Ask whoever the page names. To try again gives the same, so there is no button. |
+| “Your sign-in expired before you finished.” | It took more than 10 minutes, or the address was an old one. Press **Sign in again**: you go on to the same page. |
 | **You have signed out** | You are out of the products of the portal, in this browser. |
 | “Work and Team knowledge did not answer” | You may still be in them. Open them and sign out there. |
 | “The company's sign-in did not answer, so it may still know you” | If others use the computer, close the browser. The next person who opens this web is asked who they are. |
@@ -65,6 +67,7 @@ It is OpenID Connect, with a code and PKCE. `docker compose` starts a small one,
 | `SIGN_ON_ISSUER` | The two programs | The address of the sign-on. It has to be the same in both |
 | `SIGN_ON_CLIENT_ID` | The two programs | How the sign-on calls OntAll. `ontall` without it |
 | `SIGN_ON_CLIENT_SECRET` | The web | What proves to the sign-on that it is this web. Never in a file of the repository |
+| `ASK_FOR_ACCESS` | The web | Whom to ask to be let in: the name of a person or a team, the same for everybody. Without it, “the team that runs this portal” |
 | `WEB_URL` | The web | Its address, if it is not on your computer. With `https`, the cookies only travel encrypted |
 | `WORK_URL` | The web | The address of the other web of the portal. Without it, this one signs out alone and does not have [the bar of the portal](portal.md) |
 

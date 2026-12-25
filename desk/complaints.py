@@ -8,7 +8,7 @@ from assistant.hiding import hide
 
 from . import cases, conversations, drafts, people, replying, shift
 from .content import number, one_of, text
-from .errors import Changed, Mistake, NotAllowed
+from .errors import Changed, Missing, Mistake, NotAllowed
 
 STATES = {"received": "Received", "looking": "Looking into it", "waiting_customer": "Waiting for the customer", "answered": "Answered", "closed": "Closed"}
 OUTCOMES = replying.OUTCOMES
@@ -30,7 +30,7 @@ class Complaint:
         complaints.settle(db, systems.company, systems.space)
         self.row = db.one("select * from complaint where space = %s and number = %s and case_id is not null", systems.space, self.number)
         if not self.row:
-            raise Mistake(NONE, "number")
+            raise Missing(NONE, given["number"], "number")
         self.given = {**given, "case": self.row["case_id"]}
         self.case = cases.Case(db, company, who, self.given)
 

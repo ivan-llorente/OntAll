@@ -9,7 +9,7 @@ from assistant.loading import check
 from assistant.texts import KIND
 
 from . import people
-from .errors import Mistake
+from .errors import Missing, Mistake
 
 IN_TREE, IN_TOPIC, IN_SEARCH = 50, 20, 20      # how many come at a time
 READER = "customer"                            # whose view "What the assistant sees" shows
@@ -206,7 +206,7 @@ def topic(c, who, given):
     id, market, page = text(given, "topic"), market_in(c, given), number(given, "page")
     found = topic_of(c, id)
     if not found:
-        raise Mistake("There is no such topic in what customers get now.", "topic")
+        raise Missing("There is no such topic in what customers get now.", id, "topic")
     rows = c.db.all("select body from source_card where release = %s and kind = 'article' and topic = %s order by position, id limit %s offset %s", c.release, id, IN_TOPIC, page * IN_TOPIC)
     total = c.db.one("select count(*) as n from source_card where release = %s and kind = 'article' and topic = %s", c.release, id)["n"]
     sees, ties = what_it_sees(c, id, market or place(c, who))
@@ -221,7 +221,7 @@ def article(c, who, given):
     id, market = text(given, "article"), market_in(c, given)
     row = card_of(c, "article", id)
     if not row:
-        raise Mistake("There is no such article in what customers get now.", "article")
+        raise Missing("There is no such article in what customers get now.", id, "article")
     card, exists = row["body"], markets_of(c, row["body"])
     by_country = []
     for m, about in c.info["markets"].items():
@@ -263,10 +263,12 @@ def field_of(c, kind, name, wanted, value, card):
 
 def card(c, who, given):
     """A piece of any other kind, with the fields that model.yaml gives it."""
-    kind, id = one_of(given, "kind", [*KINDS, "department"], "There is no such kind of piece."), text(given, "id")
+    if isinstance(kind := given.get("kind"), str) and kind not in (*KINDS, "department"):
+        raise Missing("There is no such kind of piece.", kind, "kind")
+    kind, id = text(given, "kind"), text(given, "id")
     row = card_of(c, kind, id) if kind else None
     if not row:
-        raise Mistake("There is no such piece in what customers get now.", "id")
+        raise Missing("There is no such piece in what customers get now.", id, "id")
     body, hidden, names = row["body"], c.model["internal"]["fields"], {k: m["name"] for k, m in c.info["markets"].items()}
     exists = markets_of(c, body)
 

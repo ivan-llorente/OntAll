@@ -3,7 +3,8 @@
 import { usePathname } from "next/navigation";
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import type { Desk, Me } from "@/lib/desk";
-import { post, SILENT, silent, webName } from "@/lib/desk";
+import { nothingCalled, post, type Refused, SILENT, silent, webName } from "@/lib/desk";
+import { To } from "@/parts/to";
 import { type State, useFrame } from "./frame";
 
 const DeskContext = createContext<Desk | null>(null);
@@ -12,16 +13,16 @@ export const useDesk = () => useContext(DeskContext)!;
 export const useRest = () => usePathname().split("/").slice(2).filter(Boolean).map(x => { try { return decodeURIComponent(x); } catch { return x; } });
 type Work = { name: string; run: () => void };
 
-/** A page that cannot be shown says why, and what to do if there is something */
-export function Tell({ title, text, work }: { title: string; text: string; work?: Work }) {
+/** A page that cannot be shown says why, and what to do if there is something. `look`: where to look for what the address names */
+export function Tell({ title, text, work, look }: Trouble) {
   return <main className="page" id="f-main" tabIndex={-1}>
     <div className="head"><h1>{title}</h1></div>
-    <div className="notice" role="alert"><p>{text}</p>{work && <button type="button" className="main" onClick={work.run}>{work.name}</button>}</div>
+    <div className="notice" role="alert"><p>{text}{look && <> Check the link, or look for it in <To href={look.href}>{look.name}</To>.</>}</p>{work && <button type="button" className="main" onClick={work.run}>{work.name}</button>}</div>
   </main>;
 }
 export const Loading = () => <main className="page" id="f-main" tabIndex={-1} aria-busy><div className="loading"><span className="only-read">Loading…</span></div></main>;
 
-type Trouble = { title: string; text: string; work?: Work; name?: string };
+type Trouble = { title: string; text: string; work?: Work; look?: { href: string; name: string }; name?: string };
 type Frame = ReturnType<typeof useFrame>;
 
 /** Opens the page `screen`: its desk and its name, or what to say if it does not open. null: it is no longer wanted */
@@ -61,7 +62,8 @@ export function useOpen<T>(screen: string, exact: boolean, open: (desk: Desk) =>
         const data = await open(found.desk);
         if (on) setNow({ ...found, data, turn });
       } catch (e) {
-        if (on) setNow({ name, turn, trouble: { ...(frame.portal && silent(e) ? SILENT : { title: name, text: (e as Error).message }), work: [400, 403].includes((e as { status?: number }).status ?? 0) ? undefined : retry } });
+        const { message, status = 0, missing } = e as Refused;
+        if (on) setNow({ name, turn, trouble: missing !== undefined ? { title: nothingCalled(missing), text: message, look: { href: `/${screen}`, name } } : { ...(frame.portal && silent(e) ? SILENT : { title: name, text: message }), work: [400, 403].includes(status) ? undefined : retry } });
       }
     }
     setBusy(true);

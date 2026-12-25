@@ -2,7 +2,7 @@
 // One experiment, alone or compared with another: /experiments/<n>?against=<n>.
 import { useEffect, useRef, useState } from "react";
 import { Screen, useRest } from "@/frame/screen";
-import { type Desk, Refused } from "@/lib/desk";
+import { absent, type Desk } from "@/lib/desk";
 import { checked, heading, type Reading, reading, type Report, type Result, some, wrong } from "@/lib/experiment";
 import { Crumbs, NoModel, useAct, useAfter } from "@/parts/parts";
 import { To } from "@/parts/to";
@@ -17,7 +17,7 @@ const WAIT = 1500;
 export default function Page() {
   const id = useRest()[0];
   return <Screen name="experiments" exact={false} load={async (desk): Promise<Data> => {
-    if (!/^\d+$/.test(id)) throw new Refused("There is no such experiment. Go back to Experiments.", 400);
+    if (!/^\d+$/.test(id)) throw absent("experiment", id);
     const asked = new URLSearchParams(location.search).get("against"), [found, report] = await Promise.all([desk.api<Found>("tests"), desk.api<Report>("test_report", { id: Number(id) })]);
     if (report.company !== desk.company) { location.replace(`/experiments/${id}?${new URLSearchParams({ company: report.company })}`); return new Promise(() => {}); }      // a link to the experiment of another company
     return { found, report, other: found.runs.some(r => String(r.id) === asked && r.id !== report.id) ? await desk.api<Report>("test_report", { id: Number(asked) }) : null };

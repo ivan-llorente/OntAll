@@ -2,7 +2,7 @@
 // One of the things to fix, /quality/<id>: its conversations and what can be decided. With ?do=propose, it begins in the question of a new article.
 import { useRef, useState } from "react";
 import { Screen, useRest } from "@/frame/screen";
-import type { Desk } from "@/lib/desk";
+import { type Desk, whole } from "@/lib/desk";
 import { many, when } from "@/lib/words";
 import { place } from "@/lib/happened";
 import { Area, Crumbs, Fold, useAct, useAfter, Wrong } from "@/parts/parts";
@@ -14,8 +14,8 @@ type Data = Group & { department?: string; affected: number; size: number; state
 type Step = (work: () => Promise<Data | void>, text: string) => Promise<unknown>;
 
 export default function Page() {
-  const id = Number(useRest()[0]);
-  return <Screen name="quality" exact={false} load={desk => desk.call<Data>("quality_get", { id: Number.isInteger(id) && id > 0 ? id : 0 })}>{(desk, data) => <One desk={desk} first={data} />}</Screen>;
+  const id = useRest()[0];
+  return <Screen name="quality" exact={false} load={async desk => desk.call<Data>("quality_get", { id: whole("signal", id) })}>{(desk, data) => <One desk={desk} first={data} />}</Screen>;
 }
 
 function One({ desk, first }: { desk: Desk; first: Data }) {

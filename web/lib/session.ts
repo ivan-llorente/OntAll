@@ -10,14 +10,15 @@ export type Missed = "work" | "sign-on";
 
 const kept = (maxAge: number, path = "/") => ({ httpOnly: true, sameSite: "lax" as const, secure: !!process.env.WEB_URL?.startsWith("https:"), maxAge, path });
 
-/** Remembers that somebody has gone to sign in, and which page they wanted. One for each time, so that several pages opened at once do not mix */
-export const leaving = async (g: Going, to: string) => { (await cookies()).set(going(g.state), JSON.stringify({ ...g, to }), kept(SOON, "/sign-in")); };
-/** What `leaving` remembered, only once */
-export async function returning(state: string | null): Promise<(Going & { to: string }) | null> {
+/** Remembers that somebody has gone to sign in, and which page they wanted. One for each time, so that several pages opened at once do not mix. It is kept longer than what one may take, so that whoever comes back late begins again for the same page */
+export const leaving = async (g: Going, to: string) => { (await cookies()).set(going(g.state), JSON.stringify({ ...g, to, at: Date.now() }), kept(DAY, "/sign-in")); };
+/** What `leaving` remembered, only once. `late`: they have taken too long, so it no longer counts */
+export async function returning(state: string | null): Promise<(Going & { to: string; late: boolean }) | null> {
   const jar = await cookies(), name = going(state ?? ""), said = jar.get(name)?.value;
   if (!said) return null;
   jar.set(name, "", kept(0, "/sign-in"));
-  return JSON.parse(said);
+  const { at, ...rest } = JSON.parse(said);
+  return { ...rest, late: !(Date.now() - at < SOON * 1000) };
 }
 
 export async function enter(token: string) {

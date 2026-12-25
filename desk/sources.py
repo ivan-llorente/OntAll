@@ -14,7 +14,7 @@ from assistant.loading import FOLDER, check
 from . import hiding, people, reading
 from .content import made_topics, number, on_published, one_of, own_topics, release_of
 from .drafts import ODD
-from .errors import Changed, Mistake
+from .errors import Changed, Missing, Mistake
 
 WEIGHTS = {"rules": "Rules", "helps": "Helps", "signal": "Signal only"}
 AT_A_TIME, TOPICS, TICKETS = 100, 12, 3000      # passages of a page, topics to start with, and passages read to order them
@@ -48,7 +48,7 @@ def _all(db, company, on=None):
 def _one(db, company, id):
     row = db.one(f"{TODAY} and s.id = %s", company, id)
     if not row:
-        raise Mistake("There is no such source.")
+        raise Missing("There is no such source.", id)
     return row
 
 

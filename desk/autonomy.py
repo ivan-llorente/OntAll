@@ -8,7 +8,7 @@ from assistant.settings import setting
 
 from . import drafts, people, risk, signing
 from .content import number, one_of, release_of, text
-from .errors import Changed, Mistake, NotAllowed
+from .errors import Changed, Missing, Mistake, NotAllowed
 
 SHARES = (5, 25, 100)
 STEPS = [(OFF, 100), (PERSON, 100), (SHADOW, 100), *((CHAT, n) for n in SHARES)]      # from less to more
@@ -70,7 +70,7 @@ def _actions(c):
 def _place(c, given):
     action, market, all_ = text(given, "action"), text(given, "market"), _actions(c)
     if action not in all_:
-        raise Mistake("There is no such action for the customers' chat in what is published now.", "action")
+        raise Missing("There is no such action for the customers' chat in what is published now.", action, "action")
     if market not in all_[action]:
         raise Mistake("It is not offered in that country.", "market")
     return _Place(c, action, market)

@@ -159,7 +159,8 @@ The web is in Next.js, in `web/`. In Python, `assistant/` is what customers use,
 | `web/app/(customer)/layout.tsx` | What a customer sees: no menu, and nothing about how it works inside. | — |
 | `web/app/(door)/layout.tsx` | The pages of whoever has not come in: nothing of the company is in them. | [Sign in and out](../mechanisms/sign-in.md) |
 | `web/app/(door)/sign-in/callback/route.ts` | GET /sign-in/callback: the sign-on brings somebody back, and they go on to the page that they wanted. | [Sign in and out](../mechanisms/sign-in.md) |
-| `web/app/(door)/sign-in/page.tsx` | Nobody is asked for a name or a password here, and nobody is shown: the company's sign-on knows who they are. | [Sign in and out](../mechanisms/sign-in.md) |
+| `web/app/(door)/sign-in/go.tsx` | The button that takes somebody to the company's sign-on, and then to the page that they wanted. | [Sign in and out](../mechanisms/sign-in.md) |
+| `web/app/(door)/sign-in/page.tsx` | Why somebody is not in, and what to do about it. "no": to ask again would give the same, so there is no button but somebody to ask: ASK_FOR_ACCESS, one name for everybody. | [Sign in and out](../mechanisms/sign-in.md) |
 | `web/app/(door)/sign-in/start/route.ts` | GET `/sign-in/start?to=<page>`: to the company's sign-on. With &quietly=1 nobody is asked anything: whoever has already signed in to another product goes straight on. | [Sign in and out](../mechanisms/sign-in.md) |
 | `web/app/(door)/sign-out/end/route.ts` | GET /sign-out/end: the last step, once the other web has forgotten them. The company's sign-on forgets them in this browser, and brings them back to be told. | [Sign in and out](../mechanisms/sign-in.md) |
 | `web/app/(door)/sign-out/next/route.ts` | GET /sign-out/next: somebody has signed out in the other web. They are forgotten here too, and go back there. | [Sign in and out](../mechanisms/sign-in.md) |

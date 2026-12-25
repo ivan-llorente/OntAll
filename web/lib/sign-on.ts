@@ -4,6 +4,8 @@ import * as oidc from "openid-client";
 const HERE = { issuer: "http://localhost:8081/realms/ontall", id: "ontall", secret: "only-for-your-computer" };      // the one of docker-compose.yml, with the invented staff
 const ASKS = ["login_required", "interaction_required", "consent_required", "account_selection_required"];      // what it says when it was asked to show nothing, and cannot
 
+const WAITS = 5;      // seconds for it to answer. After them, whoever waits is told
+
 /** The sign-on does not answer, or it is not set as it should: now nobody can come in */
 export class Closed extends Error {}
 /** What has to be remembered until the person is back */
@@ -18,7 +20,7 @@ function settings() {
 
 async function service() {
   const { issuer, id, secret } = settings(), url = new URL(issuer), near = url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname);
-  try { return await oidc.discovery(url, id, secret, undefined, near ? { execute: [oidc.allowInsecureRequests] } : undefined); }
+  try { return await oidc.discovery(url, id, secret, undefined, { timeout: WAITS, ...(near && { execute: [oidc.allowInsecureRequests] }) }); }
   catch (cause) { throw new Closed(`The sign-on does not answer at ${issuer}`, { cause }); }
 }
 

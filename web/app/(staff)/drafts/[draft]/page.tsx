@@ -3,7 +3,7 @@
 // &edit=1: it waits for a signature, and somebody wants to change it all the same. &with=: the other of two topics that are being told apart. &ask=: a request that is already chosen.
 import { type ReactNode, useEffect, useReducer, useRef, useState } from "react";
 import { Screen, useRest } from "@/frame/screen";
-import type { Desk } from "@/lib/desk";
+import { type Desk, whole } from "@/lib/desk";
 import { and, many, sort } from "@/lib/words";
 import { Before, dates, type Dated } from "@/parts/dates";
 import { Improve } from "@/parts/improve";
@@ -27,8 +27,8 @@ async function open(desk: Desk, id: number) {
 }
 
 export default function Draft() {
-  const id = Number(useRest()[0]);
-  return <Screen name="drafts" exact={false} load={desk => open(desk, id)}>{(desk, all) => <Edit desk={desk} {...all} />}</Screen>;
+  const id = useRest()[0];
+  return <Screen name="drafts" exact={false} load={async desk => open(desk, whole("draft", id))}>{(desk, all) => <Edit desk={desk} {...all} />}</Screen>;
 }
 
 function Edit({ desk, id, asked, page, edit, first, dated, passages, pair }: { desk: Desk } & Awaited<ReturnType<typeof open>>) {

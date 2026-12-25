@@ -239,6 +239,22 @@ def test_need_refuses_and_a_verb_that_does_not_exist_is_our_mistake(firm):
             ask(who, "sign")
 
 
+def test_a_refusal_names_whoever_gives_access_today(db, firm):
+    text = "This is not yours. Ask the access administrator."
+    refused = lambda reader, text=text: people.refused(db, firm.company, reader, text)  # noqa: E731
+    firm("bob", "owner")
+    alone = "This is not yours. Nobody else can give access yet."
+    assert refused("bob") == alone and people.whom(db, firm.company, "bob") is None      # nobody gives access
+    firm("ann", "access", name="Ann One")
+    firm("gone", "access", active=False)
+    firm("late", {"key": "access", "from_date": -9, "until_date": -1})
+    assert refused("bob") == "This is not yours. Ask Ann One."
+    assert refused("ann") == alone, "nobody is told to ask themselves"
+    firm("cat", "access", name="Cat Two")
+    assert refused("bob") == "This is not yours. Ask Ann One or Cat Two."
+    assert refused("bob", "Another person has to sign.") == "Another person has to sign."
+
+
 def test_a_permission_that_does_not_exist_is_not_saved(firm):
     with pytest.raises(psycopg.errors.CheckViolation):
         firm("ann", "director")
@@ -293,9 +309,19 @@ def test_whoever_works_here_reads_what_is_published_without_asking(ask):
 def test_whoever_only_reads_gets_nothing_else(ask):
     assert api.EVERYBODY == {"me", "screen", "home", "overview", "stop_list", "content_tree", "content_topic", "content_article", "content_card", "content_search", "demand_list", "demand_get"}
     for name in api.CALLS.keys() - api.EVERYBODY:
-        assert ask(name, "jon") == (403, {"error": "You do not have permission to do this. Ask the access administrator."}), name
+        assert ask(name, "jon") == (403, {"error": "You do not have permission to do this. Ask Iker Sola."}), name
     for screen in {**api.SECTIONS, **api.INSIDE}:
         assert (ask("screen", "jon", screen=screen)[0] == 200) == (screen in ("demands", "content", "how-it-works")), screen
+
+
+def test_a_wrong_address_says_what_it_names_and_not_that_a_permission_is_missing(ask):
+    for person, call, given, called in (
+            ("jon", "demand_get", {"id": "no-such-one"}, "no-such-one"), ("jon", "content_topic", {"topic": "nothing"}, "nothing"),
+            ("jon", "content_article", {"article": "nothing"}, "nothing"), ("nuria", "draft_get", {"id": 999999}, "999999")):
+        status, said = ask(call, person, **given)
+        assert (status, said["missing"]) == (400, called) and "permission" not in said["error"], call
+    status, said = ask("draft_get", "jon", id=999999)      # whoever may not see them is not told whether it exists
+    assert status == 403 and "missing" not in said
 
 
 def test_a_draft_is_not_found_by_whoever_only_reads(ask, seeded):
@@ -354,7 +380,7 @@ def test_the_menu_changes_with_the_person(ask, monkeypatch):
     assert seen("nuria") == []
     monkeypatch.setattr(api, "READY", {"content", "inbox", "access"})
     assert (seen("nuria"), seen("iker"), seen("carmen"), seen("claire")) == (["content", "inbox"], ["content", "inbox", "access"], ["content"], ["content", "access"])
-    assert ask("screen", "nuria", screen="access") == (403, {"error": "You do not have permission to see this. Ask the access administrator."})
+    assert ask("screen", "nuria", screen="access") == (403, {"error": "You do not have permission to see this. Ask Iker Sola."})
     assert ask("screen", "iker", screen="access") == (200, {"name": "Access", "ready": True})
     assert ask("screen", "iker", screen="autonomy") == (200, {"name": "Autonomy", "ready": False})
     for screen in ("nothing", None, ["access"], "__class__"):

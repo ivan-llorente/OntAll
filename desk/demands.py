@@ -7,7 +7,7 @@ from demands.reading import Reading
 from assistant.loading import read
 
 from . import days, people
-from .errors import Mistake
+from .errors import Missing, Mistake
 
 LONGEST = 200      # letters of what is searched
 
@@ -50,7 +50,7 @@ def get(db, company, who, given):
     day = today()
     d, by = _reading(db).one(company, given.get("id"), day)
     if not d:
-        raise Mistake("There is no such demand.", "id")
+        raise Missing("There is no such demand.", given.get("id"), "id")
     now, coming = d.shown(day), d.coming(day)
     return {**_stands(d, day), "title": now.text.title, "asks": now.text.asks, "why": now.text.why, "applies_when": now.text.applies_when, "area": {"name": d.area.name, "ask": d.area.ask},
             "approved_by": now.approved_by and (one.name if (one := people.person(db, company, now.approved_by)) else now.approved_by), "approved_on": _said(now.approved),
