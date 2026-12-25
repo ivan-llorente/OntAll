@@ -34,7 +34,7 @@ HERE = pathlib.Path(__file__).parent
 WEB = "http://localhost:3000"     # where the web is, to say it to whoever opens the address of this program in a browser
 KINDS = {".md": "text/markdown", ".png": "image/png"}
 BIGGEST = 30_000_000     # bytes of what a page sends: a document of 20 MB, as it travels
-OF_THE_PORTAL = {"portal/demand": portal.demand, "portal/demands": portal.demands}     # POST /api/<name> for its other web, that brings a key of its own
+OF_THE_PORTAL = {"portal/demand": portal.demand, "portal/demands": portal.demands, "portal/saying": portal.saying}     # POST /api/<name> for its other web, that brings a key of its own
 CALLS = ("info", "customer", "start", "message", "answer", "news", "reset", "tests", "test_run", "test_stop", "test_report")     # POST /api/<name>, apart from those of the customer's chat and of the staff
 
 

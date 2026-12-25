@@ -2,9 +2,9 @@
 title: Go to another product
 summary: The bar over the header, how you go from this web to Work and Team knowledge, how you find something of any of them by its name, and what you see if one does not answer.
 also: [portal, bar, find, search box, name, code, preview, back to, way back, switcher, switch product, home, work, team knowledge, company knowledge, not responding, down]
-code: [desk/portal.py, web/lib/back.ts, web/parts/back.tsx, web/app/portal/demand/route.ts, web/app/portal/demands/route.ts, web/frame/portal.tsx, web/frame/frame.tsx, web/lib/door.ts, "web/app/(staff)/go/[product]/page.tsx", "web/app/(staff)/go/[product]/silent.tsx"]
+code: [desk/portal.py, web/lib/back.ts, web/parts/back.tsx, web/app/portal/demand/route.ts, web/app/portal/demands/route.ts, web/app/portal/saying/route.ts, web/frame/portal.tsx, web/frame/frame.tsx, web/lib/door.ts, "web/app/(staff)/go/[product]/page.tsx", "web/app/(staff)/go/[product]/silent.tsx"]
 tests: [tests/test_portal.py, web/tests/back.test.ts, web/e2e/web.spec.ts]
-calls: [desk/demand_called]
+calls: [desk/demand_called, desk/demand_saying]
 variables: [PORTAL_KEY]
 ---
 ## In short
@@ -35,6 +35,10 @@ Work is the one that looks, because it knows the pieces of the work and of the t
 It looks at names and codes, not at what a demand says. For that there is **Search the demands**, in [Demands](../screens/demands.md).
 
 On a narrow screen the box is a button that opens it over the whole page. **Close** and the Escape key put it away, and what you wrote stays.
+### When you ask a question in Work
+In Work and Team knowledge a person may ask a question in their own words. The answer is written there, not here. Work asks this web for the demands that say any of the words of the question, for that person, and gets each one whole, with whether it is in force and since when. It quotes them word for word and shows where each one comes from. Nothing of the question is kept here.
+
+If this web does not answer in time, the answer there says that Company knowledge was not looked at.
 ### Coming from a piece of work, and going back
 Whoever reads an epic in Work can look at a demand there, without leaving it. Work asks this web for it at that moment, for that person, and keeps no copy. If they open it whole, here they see **Back to OFE-2** over the title, with the name of the epic.
 
@@ -50,8 +54,8 @@ Marta reads a policy in Company knowledge and wants to see the work that it affe
 
 - It does not know what is happening inside another product, only whether its page answers.
 - It does not show which products are down before you pick one.
-- It gives the other web a demand, or the names of the ones called something, and nothing else: no draft and nothing of the assistant.
-- The box does not answer questions. It finds things by their name.
+- It gives the other web a demand, the names of the ones called something, or the ones that say some words, and nothing else: no draft and nothing of the assistant.
+- The box here does not answer questions. It takes you to what it finds, and there you can ask.
 - It does not mix pages. Each web draws its own, and loads nothing from the other.
 - It does not decide what you may do. That is in [Permissions](permissions.md).
 
@@ -69,7 +73,7 @@ The bar appears when the web has `WORK_URL`, the address of the other web. Witho
 
 - The two webs draw the same bar, each with its own code. If you change its order, its names or its colours here, change them in the other one too.
 - The other web needs four pages: `/` for Home, `/work`, `/team-knowledge`, and `/find?q=` for the box. A page that sends you to sign in counts as an answer.
-- `PORTAL_KEY` lets the other web ask for a demand, in `POST /portal/demand`, and for the ones with a name, in `POST /portal/demands`: 50<!-- = desk.portal.MOST --> at most, and how many there are. It is the same key in the two webs, of 32 bytes at least: the other one calls it `HIVE_COMPANY_KNOWLEDGE_KEY`. Without it, nobody can ask. Give it to the program in Python, and never write it in a file of the repository.
+- `PORTAL_KEY` lets the other web ask for a demand, in `POST /portal/demand`, and for the ones with a name, in `POST /portal/demands`: 50<!-- = desk.portal.MOST --> at most, and how many there are. For a question it asks `POST /portal/saying` with a list of words, 20<!-- = desk.demands.MOST_WORDS --> at most, and one of them is enough: 8<!-- = desk.demands.MOST_SAYING --> demands of each company at most. It is the same key in the two webs, of 32 bytes at least: the other one calls it `HIVE_COMPANY_KNOWLEDGE_KEY`. Without it, nobody can ask. Give it to the program in Python, and never write it in a file of the repository.
 - What comes is signed with that key, says for which person it is and counts for a minute. Python checks it in `desk/portal.py`, and then the permissions of that person.
 - The way back is `back` in the address of a demand. Only the address of a piece of the other web is accepted, and the name comes from it (`web/lib/back.ts`). `/go/<product>?to=` leads there, with `returned=1` so that the other web finds the place where they were.
 - The links go to `/go/<product>` in this web, and that page sends you on. It only knows those three and `find`, so nobody can use it to send people to another site.

@@ -82,10 +82,32 @@ def test_neither_a_draft_nor_what_a_demand_says_inside_is_found_by_its_name(web)
         assert called(web, wrong) == 400, wrong
 
 
+def test_the_demands_that_say_some_words_come_whole_and_first_those_that_have_more(web):
+    status, reply = send(web, "portal/saying", {"words": ["zebra", "offers", "refuses", "personal", "declined"]}, said())
+    first = reply["demands"][0]
+    assert status == 200 and (first["id"], first["company"], first["standing"]) == ("no-offers-after-a-no", BANK, "in_force")
+    assert {"title", "asks", "why", "applies_when", "area", "since", "approved", "replaced_by"} <= set(first)
+    assert reply["matched"] >= len(reply["demands"])
+
+
+def test_one_of_the_words_is_enough_and_a_draft_is_never_among_them(web):
+    assert send(web, "portal/demands", {"called": "zebra notice"}, said())[1]["demands"] == []
+    ids = [d["id"] for d in send(web, "portal/saying", {"words": ["zebra", "notice"]}, said())[1]["demands"]]
+    assert "no-card-number-in-notices" in ids
+    assert "offers-say-why" not in [d["id"] for d in send(web, "portal/saying", {"words": ["offer", "says", "why"]}, said())[1]["demands"]]
+    assert send(web, "portal/saying", {"words": ["zebra", "?", "the"]}, said())[1] == {"demands": [], "matched": 0}
+
+
+def test_what_is_not_a_list_of_words_is_refused(web):
+    for wrong in (None, "offers", [], [7], ["offers"] * 21):
+        assert send(web, "portal/saying", {"words": wrong}, said())[0] == 400, wrong
+
+
 def test_nobody_else_gets_in_and_the_key_opens_nothing_else(web):
     for wrong in ("", "Bearer jon", said("another key, as long as the one it should be"), said(aud="hive"), said(iss="another"), said(exp=NOW - MINUTE), said(exp=None), said(sub=None)):
         assert ask(web, "no-offers-after-a-no", wrong)[0] == 401, wrong
         assert called(web, "offers", wrong or "none") == 401, wrong
+        assert send(web, "portal/saying", {"words": ["offers"]}, wrong)[0] == 401, wrong
     assert portal.Portal().who(said()) is None      # without a key, the door is closed
 
 
@@ -99,3 +121,5 @@ def test_whoever_is_suspended_does_not_read_it_from_the_other_web_either(web, mo
     status, reply = ask(web, "no-offers-after-a-no", said())
     assert status == 403 and "Your access is not active." in reply["error"] and "title" not in reply
     assert called(web, "offers") == 403
+    status, reply = send(web, "portal/saying", {"words": ["offers"]}, said())
+    assert status == 403 and "demands" not in reply

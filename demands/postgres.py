@@ -46,9 +46,22 @@ class English:
     def __init__(self, db):
         self.db = db
 
-    def find(self, typed, texts):
+    def _query(self, typed):
         words = " ".join(re.findall(r"[^\W_]+", typed))      # only letters and figures reach the database
-        query = self.db.one("select string_agg(quote_literal(w) || ':*', ' & ') as q from unnest(tsvector_to_array(to_tsvector('english', %s))) w", words)["q"]
+        return self.db.one("select string_agg(quote_literal(w) || ':*', ' & ') as q from unnest(tsvector_to_array(to_tsvector('english', %s))) w", words)["q"]
+
+    def some(self, words, texts):
+        queries = [q for w in words if (q := self._query(w))]
+        if not queries or not texts:
+            return []
+        return [r["id"] for r in self.db.all("""
+            with t as (select id, setweight(to_tsvector('english', title), 'A') || to_tsvector('english', rest) as v from unnest(%s::text[], %s::text[], %s::text[]) as x(id, title, rest)),
+            q as (select distinct q::tsquery as q from unnest(%s::text[]) q)
+            select id from t join q on v @@ q group by id order by count(*) desc, sum(ts_rank(v, q)) desc, id""",
+            list(texts), [t[0] for t in texts.values()], [" ".join(t[1:]) for t in texts.values()], queries)]
+
+    def find(self, typed, texts):
+        query = self._query(typed)
         if not query:
             return {}
         rows = self.db.all("""

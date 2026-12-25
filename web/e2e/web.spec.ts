@@ -649,6 +649,7 @@ test("the other web asks for a demand with its key, and nobody else can", async 
   expect((await request.post("/portal/demand", { data: { id: "no-offers-after-a-no" } })).status()).toBe(401);
   expect((await request.post("/portal/demand", { data: { id: "no-offers-after-a-no" }, headers: await signed(request, "alba") })).status()).toBe(401);      // to have signed in is not enough
   expect((await request.post("/portal/demands", { data: { called: "offers" }, headers: await signed(request, "alba") })).status()).toBe(401);
+  expect((await request.post("/portal/saying", { data: { words: ["offers"] }, headers: await signed(request, "alba") })).status()).toBe(401);
 });
 
 test("without the other web, there is no bar of the portal and the header has everything", async ({ page }) => {
