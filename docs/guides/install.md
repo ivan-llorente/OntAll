@@ -2,7 +2,7 @@
 title: Install it
 summary: From nothing to the web open on your computer, with the invented companies in it.
 also: [node, npm, next, setup, start, run, requirements, docker, uv, first time, quick start]
-code: [requirements.txt, docker-compose.yml, sign-on/realm.json, load.py]
+code: [requirements.txt, docker-compose.yml, load.py]
 tests: [tests/test_web.py, tests/test_poc.py]
 commands: [load.py, server.py]
 ---
@@ -15,7 +15,7 @@ You need uv, Docker, Node and the key of a model. There are two programs: one in
 The first time, on each computer. If you already have it and want the last version, see [Update it](update.md).
 
 - [uv](https://docs.astral.sh/uv/getting-started/installation/) brings Python if you do not have it. It has to be 3.12 or later.
-- Docker runs the database, PostgreSQL 16, and a small sign-on, so that you can come in as somebody of the invented staff.
+- Docker runs the database, PostgreSQL 16.
 - [Node](https://nodejs.org/) runs the web. It has to be 22.18 or later.
 - For the model, see [Use a real model](real-model.md).
 
@@ -35,7 +35,7 @@ uv venv --python 3.13
 uv pip install -r requirements.txt
 ```
 
-3. Start the database and the sign-on, and load the content, the invented customers and the invented staff:
+3. Start the database and load the content, the invented customers and the invented staff:
 
 ```
 docker compose up -d --wait
@@ -57,14 +57,13 @@ npm install
 npm run dev
 ```
 
-6. Open `http://localhost:3000` and sign in as somebody of the invented staff: their id, such as `marta`, and the password `ontall`. The ids are in `knowledge/<company>/people.yaml`. `jon` is somebody to whom nobody has given a permission.
+6. Open `http://localhost:3000`.
 
 ### If you want something different
-- **Another port for the web**: `npm run dev -- --port 3001`. The sign-on has to know that address: add it in `sign-on/realm.json`, and start the sign-on again with `docker compose up -d --force-recreate sign-on`.
+- **Another port for the web**: `npm run dev -- --port 3001`.
 - **Another port for the program**: write it after its name, as in `uv run python server.py 8080`, and tell the web: `API_URL=http://127.0.0.1:8080 npm run dev`.
 - **A faster web**, if you are not going to change it: `npm run build` once, and then `npm start` instead of `npm run dev`.
 - **Windows PowerShell**: the key is given with `$env:ANTHROPIC_API_KEY="..."`.
-- **The sign-on of your company**: see [Sign in and out](../mechanisms/sign-in.md).
 - **Another PostgreSQL**: put its address in `DATABASE_URL`. It has to use UTF-8.
 
 ## How to know that it worked
@@ -81,8 +80,7 @@ npm run dev
 | “The server does not answer” on a page | The program in Python is not running: `uv run python server.py` |
 | The home page says how to begin | Nothing is loaded: `uv run python load.py` |
 | Your data is gone after renaming the folder | Docker names the database after the folder. Give it its earlier name, and the data is there again |
-| It does not open from another computer | It only answers on its own. To put it somewhere else, it needs the sign-on of your company and `WEB_URL` |
-| “The company's sign-in does not answer” | `docker compose up -d --wait`. The sign-on takes up to a minute the first time |
+| It does not open from another computer | It only answers on its own. It has no real sign-in, so do not open it to others |
 
 ## How to go back
 

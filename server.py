@@ -27,21 +27,18 @@ from assistant.noticing import notice
 from assistant.settings import setting
 from assistant.systems import Systems
 from desk import api as desk
-from desk import access, finding, people, portal, reserved, runs, scheduled, sign_on, signals, suggestions
-from desk.errors import NotAllowed
+from desk import access, finding, people, reserved, runs, scheduled, signals, suggestions
 
 HERE = pathlib.Path(__file__).parent
 WEB = "http://localhost:3000"     # where the web is, to say it to whoever opens the address of this program in a browser
 KINDS = {".md": "text/markdown", ".png": "image/png"}
 BIGGEST = 30_000_000     # bytes of what a page sends: a document of 20 MB, as it travels
-OF_THE_PORTAL = {"portal/demand": portal.demand, "portal/demands": portal.demands, "portal/saying": portal.saying}     # POST /api/<name> for its other web, that brings a key of its own
 CALLS = ("info", "customer", "start", "message", "answer", "news", "reset", "tests", "test_run", "test_stop", "test_report")     # POST /api/<name>, apart from those of the customer's chat and of the staff
 
 
 class App:
-    def __init__(self, db=None, make_model=None, notice=notice, entry=None, other=None):
-        self.db, self.make_model, self.notice, self.entry = db or Database(), make_model, notice, entry or sign_on.SignOn()
-        self.other = other or portal.Portal()      # the other web of the portal
+    def __init__(self, db=None, make_model=None, notice=notice):
+        self.db, self.make_model, self.notice = db or Database(), make_model, notice
         self.db.prepare()
         self.company = functools.lru_cache(maxsize=50)(functools.partial(Company, self.db))    # by release: a release never changes
         self.run = None     # the tests that are running, or the last ones
@@ -52,30 +49,11 @@ class App:
             raise ValueError(f"{company} is not loaded. Run: uv run python load.py")
         return Systems(self.db, self.company(company, row["id"]))
 
-    def may(self, name, given, id):
-        """The test bench and the experiments show what is not published and cost money, so whoever asks needs a permission in that company."""
-        if name == "test_stop":
-            company = self.run and self.run.company.folder
-        elif name == "test_report":
-            company = (self.db.one("select company from experiment where id = %s", given["id"]) or {}).get("company")
-        elif name in ("message", "answer", "news"):      # of a conversation: that of an experiment has a space of its own
-            company = (self.db.one("select r.company from conversation c join release r on r.id = c.release where c.id = %s", given["id"]) or {}).get("company")
-        else:
-            company = given["company"]
-        who = company and people.person(self.db, company, id)
-        if company and not (who and people.may(who, "read")):
-            raise NotAllowed(people.NO)
-
-    def info(self, _, person=None):
-        """The companies, and which model answers. The customers to test with, only for whoever may test."""
+    def info(self, _):
         result = {}
         for row in self.db.all("select company from release where active and company not like '%%~check' order by company"):
             systems = self.systems(row["company"])
             c, markets = systems.company, systems.company.info["markets"]
-            who = people.person(self.db, row["company"], person) if person else None
-            if not who or people.only_reads(who):
-                result[row["company"]] = {"name": c.info["name"], "customers": {}, "examples": {}, "tests": {}}
-                continue
             result[row["company"]] = {
                 "name": c.info["name"],
                 "customers": {k: {"name": x["name"], "market": markets[x["market"]]["name"]} for k, x in systems.customers().items()},
@@ -167,24 +145,10 @@ class Handler(BaseHTTPRequestHandler):
     def local(self):   # other web pages open in the same browser must not be able to use this server
         return self.headers.get("Host", "").rsplit(":", 1)[0] in ("127.0.0.1", "localhost")
 
-    def who(self):
-        """Who asks: their id and their name. None, once it has been answered that nobody gets in."""
-        try:
-            found = self.app.entry.who(self.headers.get("Authorization"))
-        except sign_on.Closed:
-            traceback.print_exc()
-            self.close_connection = True      # what came with it is not read
-            self.reply(503, {"error": "The company's sign-on does not answer. Try again in a moment."})
-            return None
-        if not found:
-            self.close_connection = True
-            self.reply(401, {"error": "Sign in to go on."})
-        return found
-
     def do_GET(self):
         path = self.path.partition("?")[0]
         if self.local() and path.startswith("/docs/"):
-            return self.documentation(path.removeprefix("/docs/")) if self.who() else None
+            return self.documentation(path.removeprefix("/docs/"))
         self.reply(404, {"error": f"This is what the web asks for its data. The web is at {WEB}, and it is started in the folder web with: npm run dev"} if self.local() and not path.startswith("/api/") else {"error": "not found"})
 
     def documentation(self, name):
@@ -207,26 +171,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(413, {"error": "This is too big: 20 MB at most."})
         if name.startswith("chat/"):
             return self.reply(*front.answer(self.app, name.removeprefix("chat/"), self.rfile.read(int(self.headers.get("Content-Length", 0)))))
-        if name in OF_THE_PORTAL:
-            who = self.app.other.who(self.headers.get("Authorization"))
-            body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
-            return self.reply(*OF_THE_PORTAL[name](self.app.db, who, body)) if who else self.reply(401, {"error": "This is only for the other web of the portal."})
-        who = self.who()      # the customer's chat is above: customers do not work here
-        if not who:
-            return None
-        id, called = who
         if name.startswith("desk/"):
             body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
-            return self.reply(*desk.answer(self.app.db, name.removeprefix("desk/"), id, body, called))
+            return self.reply(*desk.answer(self.app.db, name.removeprefix("desk/"), self.headers.get("X-Person"), body))
         if name not in CALLS:
             return self.reply(404, {"error": "not found"})
         try:
             given = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or "{}")
-            if name != "info":
-                self.app.may(name, given, id)
-            self.reply(200, getattr(self.app, name)(given, id) if name in ("info", "test_report") else getattr(self.app, name)(given))
-        except NotAllowed as error:
-            self.reply(error.status, {"error": people.refused(self.app.db, given.get("company"), id, str(error))})
+            self.reply(200, self.app.test_report(given, self.headers.get("X-Person")) if name == "test_report" else getattr(self.app, name)(given))
         except Exception as error:   # shown in the page: this is a tool for whoever is testing
             traceback.print_exc()
             self.reply(500, {"error": f"{type(error).__name__}: {error}"})

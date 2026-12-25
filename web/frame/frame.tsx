@@ -1,65 +1,62 @@
 "use client";
 // The frame of every page of the staff: the header, the side and, inside, the page of the address.
-// It knows the company, and who has signed in. The server checks every permission: here nothing is decided.
+// It knows the company and the person chosen. The server checks every permission: here nothing is decided.
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { createContext, Fragment, type ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { addressOf, type Group, type Me, type More, post, SILENT, silent, store, stored } from "@/lib/desk";
-import { Account } from "./account";
-import { Portal } from "./portal";
+import { addressOf, type Group, type Me, type More, type Person, type Place, post, store, stored } from "@/lib/desk";
+import { Who } from "./who";
 
-type Ready = { kind: "ready"; company: string };
+type Ready = { kind: "ready"; company: string; person: string | null; people: Person[]; places: Place[]; everything: Group[] };
 export type State = { kind: "loading" } | { kind: "trouble"; title: string; text: string; again?: boolean } | { kind: "empty" } | Ready;
 type Known = State & { asked?: string | null };
 type At = { screen: string; group: string; exact: boolean; menu: Group[] };
 
 type Frame = {
-  /** This web is one of the products of the portal */ portal: boolean;
   state: State; companies: Record<string, string>;
   /** It grows each time that a page has to be opened again */ turn: number;
   address: (path: string, more?: More) => string; visit: (path: string, more?: More, hash?: string) => Promise<void>; move: (path: string, more?: More) => void;
-  begin: () => Promise<void>; say: (text: string) => void; info: () => Promise<any>;
-  /** Which page is open, for the menu */ arrive: (at: At, me: Me) => void;
+  begin: () => Promise<void>; say: (text: string) => void; info: () => Promise<any>; choose: () => void;
+  /** Which page is open, for the menu */ arrive: (at: At, me: Me | null) => void;
   /** It has been painted: its title, and where to look */ shown: (title?: string) => void;
   slot: HTMLElement | null; setSide: (side: { title: string; open: boolean } | null) => void;
 };
 const Context = createContext<Frame | null>(null);
 export const useFrame = () => useContext(Context)!;
 
-const LOOKS = 60_000;      // milliseconds between looking at who is signed in, in a page that nobody touches
-const ANSWERS = 10_000;      // milliseconds for the program in Python to say who has signed in. After that, it is told that it does not answer
 const narrow = () => matchMedia("(max-width: 900px)").matches;
 
-export function Frame({ portal, children }: { portal: boolean; children: ReactNode }) {
+export function Frame({ children }: { children: ReactNode }) {
   const pathname = usePathname(), query = useSearchParams().toString(), here = query ? `${pathname}?${query}` : pathname, asked = new URLSearchParams(query).get("company"), router = useRouter();
   const [known, setKnown] = useState<Known>({ kind: "loading" }), [companies, setCompanies] = useState<Record<string, string>>({});
   const [turn, setTurn] = useState(0), [seen, setSeen] = useState(here), [quiet, setQuiet] = useState("");      // `quiet`: an address that has changed without opening anything
   const [at, setAt] = useState<At | null>(null), [me, setMe] = useState<Me | null>(null), [menuOpen, setMenuOpen] = useState(false), [said, setSaid] = useState("");
-  const [name, setName] = useState(""), [side, setSide] = useState<{ title: string; open: boolean } | null>(null), [slot, setSlot] = useState<HTMLElement | null>(null);
-  const bar = useRef<HTMLButtonElement>(null), fold = useRef<HTMLDetailsElement>(null);
-  const waiting = useRef<(() => void)[]>([]), heights = useRef(new Map<string, number>()), back = useRef(0), about = useRef<Promise<any> | null>(null), order = useRef(0), first = useRef(true), leaving = useRef(false), who = useRef("");      // `leaving`: a link has been pressed. Changing the address now would stop it
+  const [side, setSide] = useState<{ title: string; open: boolean } | null>(null), [slot, setSlot] = useState<HTMLElement | null>(null);
+  const bar = useRef<HTMLButtonElement>(null), who = useRef<{ open: () => void }>(null), fold = useRef<HTMLDetailsElement>(null);
+  const waiting = useRef<(() => void)[]>([]), heights = useRef(new Map<string, number>()), back = useRef(0), about = useRef<Promise<any> | null>(null), order = useRef(0), first = useRef(true), leaving = useRef(false);      // `leaving`: a link has been pressed. Changing the address now would stop it
 
   if (here !== seen) {      // while painting, so that the page of the new address already gets the new turn
     setSeen(here);
-    if (here !== quiet) { setQuiet(""); setTurn(turn + 1); setMenuOpen(false); }      // coming back later to the quiet address does open it
+    if (here !== quiet) { setTurn(turn + 1); setMenuOpen(false); }
   }
   const state: State = known.kind === "loading" || known.asked === asked || known.kind === "ready" && (!asked || known.company === asked) ? known : { kind: "loading" };      // the address is already of another company
   const company = state.kind === "ready" ? state.company : undefined;
 
-  const load = useCallback(async () => {      // who has signed in, and the company
+  const load = useCallback(async () => {      // the company, and who there is in it
     const now = ++order.current, asked = new URLSearchParams(location.search).get("company"), set = (state: State) => { if (now === order.current) { setKnown({ ...state, asked }); setTurn(t => t + 1); } };
     try {
-      const { companies, id, name } = await post("desk/companies", {}, ANSWERS), names = Object.keys(companies);
+      const { companies } = await post("desk/companies", {}), names = Object.keys(companies);
       if (now !== order.current) return;
-      setCompanies(companies); setName(name); who.current = id;
+      setCompanies(companies);
       if (!names.length) return set({ kind: "empty" });
       if (asked && !companies[asked]) return set({ kind: "trouble", title: "There is no such company", text: "The address names a company that is not loaded. Pick another one in the header." });
       const before = stored("company"), company = asked ?? (before && companies[before] ? before : names[0]);
       store("company", company);
-      set({ kind: "ready", company });
-    } catch (e) { set({ kind: "trouble", ...(portal && silent(e) ? SILENT : { title: "The page did not open", text: (e as Error).message }), again: true }); }
-  }, [portal]);
+      const { people, groups: places, menu } = await post("desk/sign_in", { company }), last = stored(`person-${company}`);
+      set({ kind: "ready", company, people, places, everything: menu, person: people.some((p: Person) => p.id === last) ? last : null });
+    } catch (e) { set({ kind: "trouble", title: "The page did not open", text: (e as Error).message, again: true }); }
+  }, []);
   const lacks = known.kind === "loading" || state.kind === "loading";
   useEffect(() => { if (!lacks) return; const t = setTimeout(load); return () => clearTimeout(t); }, [lacks, asked, load]);
 
@@ -80,7 +77,8 @@ export function Frame({ portal, children }: { portal: boolean; children: ReactNo
   }), [router]);
   const visit = useCallback((path: string, more?: More, hash = "") => go(address(path, more) + hash), [go, address]);
   const info = useCallback(() => about.current ??= post("info", {}).catch(e => { about.current = null; throw e; }), []);
-  const arrive = useCallback((at: At, me: Me) => { setAt(at); setMe(me); }, []);
+  const choose = useCallback(() => { setMenuOpen(true); setTimeout(() => who.current?.open()); }, []);
+  const arrive = useCallback((at: At, me: Me | null) => { setAt(at); setMe(me); }, []);
   const shown = useCallback((title?: string) => {
     if (title) { document.title = title; setSaid(document.querySelector("#f-main h1")?.textContent || title); }
     const to = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
@@ -98,13 +96,6 @@ export function Frame({ portal, children }: { portal: boolean; children: ReactNo
     document.addEventListener("click", pressed, true); addEventListener("popstate", returned);
     return () => { document.removeEventListener("click", pressed, true); removeEventListener("popstate", returned); };
   }, [go]);
-  useEffect(() => { const kept = (e: PageTransitionEvent) => { if (e.persisted) location.reload(); }; addEventListener("pageshow", kept); return () => removeEventListener("pageshow", kept); }, []);      // the browser had kept the whole page, and whoever was here may have signed out
-  useEffect(() => {      // a page left open in another tab: if they have signed out, `post` goes to sign in, and if somebody else is here now, it opens again as theirs
-    const look = () => { if (who.current && document.visibilityState === "visible") post("desk/companies", {}).then(now => { if (now.id !== who.current) location.reload(); }, () => {}); };
-    const every = setInterval(look, LOOKS);
-    addEventListener("focus", look); document.addEventListener("visibilitychange", look);
-    return () => { clearInterval(every); removeEventListener("focus", look); document.removeEventListener("visibilitychange", look); };
-  }, []);
   useEffect(() => { if (first.current) first.current = false; else document.getElementById("f-main")?.focus({ preventScroll: true }); }, [pathname]);
   useEffect(() => { const wide = matchMedia("(max-width: 900px)"), change = () => { if (fold.current) fold.current.open = !wide.matches; }; wide.addEventListener("change", change); return () => wide.removeEventListener("change", change); }, []);
   const group = at?.menu.find(g => g.pages.some(p => p.id === at.group)), shared = !!group && group.pages.length > 1;
@@ -112,29 +103,29 @@ export function Frame({ portal, children }: { portal: boolean; children: ReactNo
 
   useEffect(() => { if (fold.current) fold.current.scrollTop = 0; }, [at?.group]);
 
-  const value = useMemo<Frame>(() => ({ portal, state, companies, turn, address, visit, move, begin: load, say: setSaid, info, arrive, shown, slot, setSide }), [portal, known, state.kind, companies, turn, address, visit, move, load, info, arrive, shown, slot]);
-  const screen = pathname.split("/")[1], menu = at?.menu ?? [], ready = state.kind === "ready";
-
-  const account = (name || portal && state.kind === "trouble") && <Account portal={portal} name={me?.name ?? (name || "You")} role={me?.role} profile={ready ? address("/profile") : null} here={screen === "profile"} />;
+  const value = useMemo<Frame>(() => ({ state, companies, turn, address, visit, move, begin: load, say: setSaid, info, choose, arrive, shown, slot, setSide }), [known, state.kind, companies, turn, address, visit, move, load, info, choose, arrive, shown, slot]);
+  const screen = pathname.split("/")[1], menu = at?.menu ?? (state.kind === "ready" ? state.everything : []), ready = state.kind === "ready" ? state : null;
+  const pick = (id: string | null) => { if (!ready) return; store(`person-${ready.company}`, id); setKnown({ ...ready, person: id, asked }); };
 
   return <Context value={value}>
     <a className="skip" href="#f-main">Skip to the page</a>
-    {portal && <Portal front={address("/demands")} at={screen === "go" ? pathname.split("/")[2] : undefined} page={pathname}>{account}</Portal>}
     <header className={menuOpen ? "top open" : "top"} onKeyDown={e => { if (e.key === "Escape" && menuOpen) { setMenuOpen(false); bar.current?.focus(); } }}>
-      {!portal && <Link className="brand" href={address("/")} aria-current={pathname === "/" ? "page" : undefined}><span>OntAll</span></Link>}
+      <Link className="brand" href={address("/")} aria-current={pathname === "/" ? "page" : undefined}><span>OntAll</span></Link>
       <button ref={bar} id="f-open" type="button" aria-expanded={menuOpen} aria-controls="f-bar" onClick={() => setMenuOpen(!menuOpen)}>Menu</button>
       <div className="bar" id="f-bar">
         <nav className="nav" aria-label="Main">
-          {ready && menu.map(({ name, pages }) => <Fragment key={name}><Link href={address(`/${pages[0].id}`)} prefetch={false} aria-current={pages.some(p => p.id === at?.group) ? pages[0].id === at?.group && at.exact ? "page" : "true" : undefined}>{name}</Link>
-            {portal && pages[0].id === "demands" && <Link href={address("/overview")} prefetch={false} aria-current={pathname === "/overview" ? "page" : undefined}>Overview</Link>}</Fragment>)}
+          {ready && menu.map(({ name, pages }) => <Link key={name} href={address(`/${pages[0].id}`)} prefetch={false} aria-current={pages.some(p => p.id === at?.group) ? pages[0].id === at?.group && at.exact ? "page" : "true" : undefined}>{name}</Link>)}
         </nav>
         <div className="who">
-          {screen !== "go" && (Object.keys(companies).length > 1 || Object.keys(companies).length > 0 && state.kind === "trouble") &&
+          {(Object.keys(companies).length > 1 || Object.keys(companies).length > 0 && state.kind === "trouble") &&
             <label id="f-l-company"><span>Company</span><select value={company ?? ""} onChange={e => router.push(addressOf(e.target.value, `/${screen}`))}>
               {!company && <option value="" />}{Object.entries(companies).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </select></label>}
-          {screen !== "how-it-works" && screen !== "go" && <a id="f-help" href={address(`/how-it-works/screens/${!screen || screen === "overview" ? "home" : screen}`)} target="_blank" rel="noopener">Help<span className="only-read"> with this page, in another tab</span></a>}
-          {!portal && account}
+          {!!ready?.people.length &&
+            <Who key={ready.company} ref={who} people={ready.people} groups={ready.places} person={ready.person} company={ready.company} chosen={pick} />}
+
+          {screen !== "how-it-works" && <a id="f-help" href={address(`/how-it-works/screens/${screen || "home"}`)} target="_blank" rel="noopener">Help<span className="only-read"> with this page, in another tab</span></a>}
+          {me && ready?.person && <Link id="f-profile" href={address("/profile")} prefetch={false} aria-current={screen === "profile" ? "page" : undefined}>Profile</Link>}
         </div>
       </div>
     </header>

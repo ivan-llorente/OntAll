@@ -63,4 +63,4 @@ The person can do what was asked for, and nothing else. The record says who aske
 
 - `KEYS` in `desk/people.py` has the twelve permissions and what each one allows. It also says which ones cannot go together.
 - Permissions are read with `people.may`, which looks at the state and at the dates. The server asks it in each call.
-- The first people come from `people.yaml`. Who signs in is said by [the company's sign-on](../mechanisms/sign-in.md). To give a permission to somebody, they have to be in the table `person`, with the id that the sign-on gives them: signing in does not put them there.
+- The first people come from `people.yaml`. The sign-in is simulated: in a real company, it would come from its directory.

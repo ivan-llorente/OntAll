@@ -3,7 +3,7 @@
 // The AI gives no opinion here, and the four ways to decide weigh the same.
 import { useRef, useState } from "react";
 import { Screen, useRest } from "@/frame/screen";
-import { type Desk, type Refused, whole } from "@/lib/desk";
+import type { Desk, Refused } from "@/lib/desk";
 import { and, many, when } from "@/lib/words";
 import { Crumbs, Risk, useAfter } from "@/parts/parts";
 import { Joined, on, Raise, Reasons, Rejected, Signers } from "@/parts/signing";
@@ -24,7 +24,7 @@ function numbered(data: Review) {
 
 export default function Reviews() {
   const [id] = useRest();
-  return <Screen name="reviews" exact={false} load={async desk => { if (!id) { await desk.visit("/inbox"); return null; } return desk.call<Review>("review_get", { draft: whole("draft", id) }); }}>{(desk, first) => first && <One desk={desk} id={Number(id)} first={first} />}</Screen>;
+  return <Screen name="reviews" exact={false} load={async desk => { if (!id) { await desk.visit("/inbox"); return null; } return desk.call<Review>("review_get", { draft: Number(id) }); }}>{(desk, first) => first && <One desk={desk} id={Number(id)} first={first} />}</Screen>;
 }
 
 function One({ desk, id, first }: { desk: Desk; id: number; first: Review }) {

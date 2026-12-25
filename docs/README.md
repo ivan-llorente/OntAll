@@ -10,7 +10,6 @@ What OntAll is, what each screen does, how each process goes and how the system 
 - [Home](screens/home.md): what the product does, how much there is in each part, and the way to every page.
 - [Profile](screens/profile.md): what you may do, and your last activity.
 - [How it works](screens/how-it-works.md): this documentation, with its contents, a search and an interactive tour.
-- [Demands](screens/demands.md): what the company asks of the work that its teams build, by area, with why, when it applies and who answers for it.
 - [The customer's chat](screens/chat.md): what a customer sees and can do, from the first question to a formal complaint, also without signing in.
 - [Test bench](screens/bench.md): talk to the assistant as an invented customer, and see every step that it takes inside.
 - [Cases](screens/cases.md): the conversations that the chat could not solve, and everything needed to finish them.
@@ -86,8 +85,6 @@ What OntAll is, what each screen does, how each process goes and how the system 
 - [The second signature](mechanisms/second-signature.md): why some actions of the staff need two people, and what is checked when the second one signs.
 - [Signals and passing to a person](mechanisms/signals-escalation.md): how it is known that a person has to come in, and who decides it.
 - [Visitors and representatives](mechanisms/people-outside.md): what somebody gets who has not signed in, or who writes for another person.
-- [Sign in and out](mechanisms/sign-in.md): how the web knows who you are, why nobody asks you twice, and what is forgotten when you sign out.
-- [Go to another product](mechanisms/portal.md): the bar over the header, how you go from this web to Work and Team knowledge, how you find something of any of them by its name, and what you see if one does not answer.
 - [Cases](mechanisms/cases.md): what a case has inside, who sees it and how it goes back to the chat.
 - [Complaints](mechanisms/complaints.md): what makes a formal complaint different from any other message.
 - [From documents to pieces](mechanisms/sources-extraction.md): how the AI writes drafts from documents, and how code makes sure that nothing is invented.

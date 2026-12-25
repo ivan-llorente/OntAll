@@ -3,7 +3,7 @@
 // Whether it can move on, and everything that is counted, is said by the server. The button only asks.
 import { type ReactNode, useRef, useState } from "react";
 import { Screen, useRest } from "@/frame/screen";
-import { absent, type Desk } from "@/lib/desk";
+import { type Desk, Refused } from "@/lib/desk";
 import { and, capital, many, or, when } from "@/lib/words";
 import { Area, Facts, Fold, useAct, useAfter } from "@/parts/parts";
 import { stops, useStopper } from "@/parts/stopping";
@@ -27,7 +27,7 @@ export default function Action() {
     let market = new URLSearchParams(location.search).get("market");
     if (!market) {      // an address without a country: the first one that has it
       const a = (await desk.call<List>("autonomy_list")).actions.find(x => x.id === action);
-      if (!a) throw absent("action for the customers' chat", action);
+      if (!a) throw new Refused("There is no such action for the customers' chat in what is published now.", 400);
       market = Object.keys(a.cells)[0];
     }
     const [first, halted] = await Promise.all([desk.call<One>("autonomy_get", { action, market }), stops(desk, "action", action)]);

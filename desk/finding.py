@@ -23,7 +23,7 @@ from assistant.systems import Systems
 
 from . import drafts, people, reserved, runs
 from .content import READER, made_topics, may_change, one_of, own_topics, place, release_of, text, title
-from .errors import Changed, Missing, Mistake, NotAllowed
+from .errors import Changed, Mistake, NotAllowed
 
 CALLS_TO_OPEN = 4                 # to the model. If it has opened nothing by then, it opens none
 TOO_MANY = 3                      # topics at once: that is not choosing
@@ -387,7 +387,7 @@ def topic(db, company, who, given):
     id, (c, about) = text(given, "topic"), _release(db, company, given)
     topics = topics_of(c)
     if id not in topics:
-        raise Missing("There is no such topic in this content.", id, "topic")
+        raise Mistake("There is no such topic in this content.", "topic")
     t, all_ = topics[id], [p for p in kept(c, ("kept", "suggested")) if p["expected"] == id]
     model, results = _results(db, c, all_)
     mine = [results[p["id"]] for p in all_ if p["state"] == "kept" and p["id"] in results]

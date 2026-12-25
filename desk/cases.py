@@ -13,7 +13,7 @@ from assistant.systems import Systems
 
 from . import conversations, drafts, excepting, leaks, people, second
 from .content import number, one_of, release_of, text, title
-from .errors import Changed, Missing, Mistake, NotAllowed
+from .errors import Changed, Mistake, NotAllowed
 
 NO_NAME = "Somebody who has not signed in"
 SENTENCE, NOTE, VALUE, WRITTEN = 500, 1000, 1000, 4000       # letters
@@ -69,7 +69,7 @@ def _row(db, systems, given):
     value = text(given, "case")
     found = db.one("""select s.*, c.session, c.release, c.number as talk from support_case s join conversation c on c.id = s.conversation where s.space = %s and s.id = %s and not s.waiting""", systems.space, value)
     if not found:
-        raise Missing("There is no such case. “Reset data” deletes them.", value, "case")
+        raise Mistake("There is no such case. “Reset data” deletes them.", "case")
     return found
 
 

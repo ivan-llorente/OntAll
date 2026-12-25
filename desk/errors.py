@@ -10,18 +10,6 @@ class Mistake(Exception):
         self.field = field
 
 
-class Missing(Mistake):
-    """An address names a piece that does not exist. `called` is how it names it: the page says that, and never that somebody lacks a permission."""
-    def __init__(self, text, called, field=None):
-        super().__init__(text, field)
-        self.missing = str(called)
-
-
-class NotSignedIn(Exception):
-    """The web takes them to sign in."""
-    status = 401
-
-
 class NotAllowed(Exception):
     status = 403
 

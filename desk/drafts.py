@@ -16,7 +16,7 @@ from assistant.loading import check
 
 from . import languages, people, reserved, wording
 from .content import EDITED, ORDER, READER, may_change, number, one_of, place, text, title
-from .errors import Changed, Missing, Mistake, NotAllowed
+from .errors import Changed, Mistake, NotAllowed
 from .wording import OWN, called, label
 
 NEW = ("article", "topic")                    # what can be written from nothing, and removed
@@ -852,7 +852,7 @@ def get(db, company, who, given):
     id = given.get("id")
     row = db.one("select * from draft where company = %s and id = %s", company, id) if isinstance(id, int) and not isinstance(id, bool) else None
     if not row:
-        raise Missing("There is no such draft.", id, "id")
+        raise Mistake("There is no such draft.", "id")
     waits = row["state"] in WAITING
     on = f"will be published on {row['publish_on'].day} {row['publish_on']:%B %Y}" if row["publish_on"] else "waits for the change that it is published with"
     says = f"This draft is signed, and it {on}. If you change something, its signatures no longer count." if row["state"] == "scheduled" else WAITS if waits else CLOSED.get(row["state"])

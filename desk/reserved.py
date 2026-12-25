@@ -4,7 +4,7 @@ import items
 from assistant.settings import setting
 
 from . import people
-from .errors import Missing
+from .errors import Mistake
 
 AIM = 2                       # for each topic with questions
 READERS = ("quality", "risk", "audit")
@@ -35,7 +35,7 @@ def hidden(db, company, who):
 def need(db, company, who, item):
     """For them, it is as if it did not exist."""
     if item in hidden(db, company, who):
-        raise Missing("There is no such test in this company.", item, "item")
+        raise Mistake("There is no such test in this company.", "item")
 
 
 def masked(db, report, who):

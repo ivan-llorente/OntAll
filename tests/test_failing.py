@@ -179,7 +179,7 @@ def test_each_sort_of_test_and_the_small_shop_open(db, ran, desk):
     keys = [x["id"] for _, x in items.current(db, SHOP)]
     e = ran(*[(k, [("x", [other])], []) for k in keys], company=SHOP)
     for k in keys:
-        d = desk("failure_get", who="jon", company=SHOP, status=403, experiment=e, item=k)
+        d = desk("failure_get", who=None, company=SHOP, status=403, experiment=e, item=k)
         f = failing._failure(db, SHOP, people.person(db, SHOP, "bea"), {"experiment": e, "item": k})
         assert failing._why_not(f, "topic") and failing._why_not(f, "text") is None and failing._takes(f, [], None, "card")[1]
 

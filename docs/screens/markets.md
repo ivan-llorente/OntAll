@@ -15,7 +15,7 @@ A piece has an original text that serves for all, and a country can have its own
 
 ## Who can open it
 
-Everybody with a permission in the company can read it. Whoever reviews the country decides. If the company has nobody for the countries, the owner of each piece decides.
+Everybody of the staff can read it. Whoever reviews the country decides. If the company has nobody for the countries, the owner of each piece decides.
 
 ## What you see
 

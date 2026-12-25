@@ -9,7 +9,7 @@ from assistant.guard import decide as gate
 from . import cases, conversations, drafts, excepting, people
 from .content import number, one_of, text
 from .drafts import ODD
-from .errors import Changed, Missing, Mistake, NotAllowed
+from .errors import Changed, Mistake, NotAllowed
 
 NEEDED = "This needs the signature of a second person. Until somebody else signs, nothing runs."
 STATES = {"asked": "Waiting for a signature", "more": "They ask for more proof", "signed": "Signed", "refused": "Refused", "expired": "Expired", "withdrawn": "Withdrawn"}
@@ -311,7 +311,7 @@ def _one(db, company, who, given):
     sweep(db, systems.space)
     row = db.one(f"{ROW} and g.id = %s", systems.space, number(given, "id"))
     if not row:
-        raise Missing("There is no such request.", given["id"], "id")
+        raise Mistake("There is no such request.", "id")
     if not signs(who, row["department"], row["market"]):
         raise NotAllowed("This request exists, but it is of another team or country, so you cannot sign it.")
     if row["asked_by"] == who.id:

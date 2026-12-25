@@ -2,7 +2,7 @@
 // One source, /sources/<id>, with ?version= for one of its versions: its passages, how much it weighs, and what comes out of it.
 import { useState } from "react";
 import { Screen, useRest } from "@/frame/screen";
-import { askFor, type Desk, whole } from "@/lib/desk";
+import type { Desk } from "@/lib/desk";
 import { many } from "@/lib/words";
 import { Facts, Fold, useAct, Wrong } from "@/parts/parts";
 import { To } from "@/parts/to";
@@ -20,9 +20,9 @@ const HOME = "/sources";
 const SAYS: Partial<Record<Standing, string>> = { waiting: "It cannot be used until somebody of its department says how much it weighs.", expired: "Its passages only count as history.", future: "Its passages do not count yet.", stopped: "Nothing new will come out of it.", replaced: "Its passages only count as history." };
 
 export default function Page() {
-  const said = useRest()[0], id = Number(said);
+  const id = Number(useRest()[0]);
   return <Screen name="sources" exact={false} load={async (desk): Promise<Data> => {
-    const s = await desk.call<Source>("source_get", { id: whole("source", said), version: Number(new URLSearchParams(location.search).get("version")) || undefined });
+    const s = await desk.call<Source>("source_get", { id, version: Number(new URLSearchParams(location.search).get("version")) || undefined });
     if (!s.reads) return { s, turned: null, touched: null };
     const turned = s.may.weigh && s.weight && s.standing !== "stopped" && s.shown === s.counts ? await planOf(desk, { source: id }) : null, touched = s.versions.length > 1 && s.weight && s.weight !== "signal" ? await desk.call<Compare>("source_compare", { source: id }) : null;
     return { s, turned, touched: touched?.nothing ? null : touched };
@@ -33,7 +33,7 @@ function One({ desk, id, s, turned, touched }: Data & { desk: Desk; id: number }
   const [weight, setWeight] = useState(s.weight), [form, setForm] = useState<{ form: Form; said: Said } | null>(null), [failed, setFailed] = useState(""), act = useAct(), again = () => desk.visit(`${HOME}/${id}`);
   const send = (name: string, body: object, done: string) => { setFailed(""); return act.run(async () => { await desk.call(name, { id, revision: s.revision, ...body }); await again(); desk.say(done); }); };
   const tags = <div className="row"><Stands now={s.standing} /><span>{s.weight ? `Weight: ${WEIGHTS[s.weight][0]}` : "Nobody has said how much it weighs"}</span></div>;
-  if (!s.reads) return <><div><Trail /><div className="head"><div><h1>{s.name}</h1><p className="note">{s.department_name}</p></div></div></div>{tags}<div className="notice"><p>This source has internal content. Only people with a permission in {s.department_name} can read it. {askFor(desk.me)}</p></div></>;
+  if (!s.reads) return <><div><Trail /><div className="head"><div><h1>{s.name}</h1><p className="note">{s.department_name}</p></div></div></div>{tags}<div className="notice"><p>This source has internal content. Only people with a permission in {s.department_name} can read it.</p></div></>;
 
   const v = s.versions.find(x => x.number === s.shown)!, says = SAYS[s.standing];
   const weigh = <div className="boxed stack"><Weigh value={weight} set={setWeight} signal={s.customer_data} /><div className="row"><button type="button" className={s.weight ? undefined : "main"} disabled={act.busy} onClick={() => send("source_set", { weight: s.customer_data && weight !== "signal" ? undefined : weight }, "Saved.")}>{s.weight ? "Change the weight" : "Save the weight"}</button></div></div>;

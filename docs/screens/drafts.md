@@ -15,7 +15,7 @@ A draft holds changes that customers do not see yet. You write by hand or ask th
 
 ## Who can open it
 
-Whoever has a permission in the company can read any draft. Whoever only reads what is published does not see them. To write you need permission to propose changes of that piece, there. A reviewer of a country can only change what that country says.
+Everybody of the staff can read any draft. To write you need permission to propose changes of that piece, there. A reviewer of a country can only change what that country says.
 
 ## What you see
 

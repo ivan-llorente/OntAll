@@ -30,7 +30,7 @@ export function Said({ w, desk, apart }: { w: Writing; desk: Desk; apart?: React
       {!!draft.signal.phrases.length && <Fold open title={`What customers wrote (${draft.signal.phrases.length})`}><ul>{draft.signal.phrases.map((p, n) => <li key={n} lang={p.language}>“{p.text}”</li>)}</ul><p className="note">These phrases are asked when the draft is tested, to see whether the assistant finds the article.</p></Fold>}</div>}
     {draft.goes_back && <><p className="notice">{draft.goes_back.says}</p>{draft.goes_back.wrong && <p className="notice bad">{draft.goes_back.wrong}</p>}</>}
     {draft.says ? <div className="notice"><p>{draft.state === "in_review" ? "This draft is waiting for a signature." : draft.says}</p>{draft.state === "in_review" && <To className="button" href={`/reviews/${w.id}`}>See it as whoever signs</To>}</div>
-      : draft.waits ? <p className="notice">This draft is waiting for a signature. If you change something, the request is withdrawn{draft.authors.includes(desk.me.name) ? "." : ", you become an author and somebody else signs."}</p>
+      : draft.waits ? <p className="notice">This draft is waiting for a signature. If you change something, the request is withdrawn{draft.authors.includes(desk.me!.name) ? "." : ", you become an author and somebody else signs."}</p>
       : piece && piece.state !== "removed" && !piece.can.common && <p className="notice">{piece.can.markets.length && piece.kind !== "topic" ? `You can only change what is said in ${and(piece.can.markets.map(m => w.data.markets[m]))}. The rest is for reading.` : "You can read this draft, but not change this piece."}</p>}
     {w.shown().map(p => <Fragment key={p.kind}>{p.others.map(o => <p key={o.id} className="notice"><span>{p !== piece && `Topic «${p.name}». `}{o.text} </span><To href={`/drafts/${o.id}`} more={{ kind: p.kind, card: p.id }}>See it</To></p>)}{p.moved && <Moved w={w} p={p} moved={p.moved} />}</Fragment>)}
   </>;
@@ -48,7 +48,7 @@ function Moved({ w, p, moved }: { w: Writing; p: Piece; moved: NonNullable<Piece
 
 /** Two people wrote the same piece: both texts, and one to choose for each part */
 function Two({ w, desk, clash: { now } }: { w: Writing; desk: Desk; clash: Clash }) {
-  const [mine, setMine] = useState(() => now.differences.map(d => d.field).filter(f => w.mine(f))), me = now.by === desk.me.id, who = me ? "You" : now.name || "Somebody";
+  const [mine, setMine] = useState(() => now.differences.map(d => d.field).filter(f => w.mine(f))), me = now.by === desk.me!.id, who = me ? "You" : now.name || "Somebody";
   return <Asks cls="clash" title={`${who} changed this draft ${me ? "in another window " : ""}at ${clock(now.at)}`} say={desk.say}><p>Your text is not lost. Choose which one stays in each part.</p>
     {now.differences.map((d, n) => { const option = (text: string, value: boolean, body: string[]) => <div><label className="check"><input type="radio" name={`clash-${n}`} checked={mine.includes(d.field) === value} onChange={() => setMine(value ? [...mine, d.field] : mine.filter(f => f !== d.field))} />{text}</label><Marked all={body} tag="mark" /></div>;
       return <fieldset key={d.field}><legend>{d.name}</legend><div className="versus">{option(me ? "The other window's" : `${who}'s`, false, d.theirs)}{option("Yours", true, d.yours)}</div></fieldset>; })}

@@ -3,8 +3,7 @@
 import { usePathname } from "next/navigation";
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import type { Desk, Me } from "@/lib/desk";
-import { nothingCalled, post, type Refused, SILENT, silent, webName } from "@/lib/desk";
-import { To } from "@/parts/to";
+import { post } from "@/lib/desk";
 import { type State, useFrame } from "./frame";
 
 const DeskContext = createContext<Desk | null>(null);
@@ -13,32 +12,35 @@ export const useDesk = () => useContext(DeskContext)!;
 export const useRest = () => usePathname().split("/").slice(2).filter(Boolean).map(x => { try { return decodeURIComponent(x); } catch { return x; } });
 type Work = { name: string; run: () => void };
 
-/** A page that cannot be shown says why, and what to do if there is something. `look`: where to look for what the address names */
-export function Tell({ title, text, work, look }: Trouble) {
+/** A page that cannot be shown says why, and what to do if there is something */
+export function Tell({ title, text, work }: { title: string; text: string; work?: Work }) {
   return <main className="page" id="f-main" tabIndex={-1}>
     <div className="head"><h1>{title}</h1></div>
-    <div className="notice" role="alert"><p>{text}{look && <> Check the link, or look for it in <To href={look.href}>{look.name}</To>.</>}</p>{work && <button type="button" className="main" onClick={work.run}>{work.name}</button>}</div>
+    <div className="notice" role="alert"><p>{text}</p>{work && <button type="button" className="main" onClick={work.run}>{work.name}</button>}</div>
   </main>;
 }
 export const Loading = () => <main className="page" id="f-main" tabIndex={-1} aria-busy><div className="loading"><span className="only-read">Loading…</span></div></main>;
 
-type Trouble = { title: string; text: string; work?: Work; look?: { href: string; name: string }; name?: string };
+type Trouble = { title: string; text: string; work?: Work; name?: string };
 type Frame = ReturnType<typeof useFrame>;
 
-/** Opens the page `screen`: its desk and its name, or what to say if it does not open. null: it is no longer wanted */
+/** Opens the page `screen` for the person chosen: its desk and its name, or what to say if it does not open. null: it is no longer wanted */
 async function enter(frame: Frame, state: Extract<State, { kind: "ready" }>, screen: string, exact: boolean, alive: () => boolean): Promise<{ desk: Desk; name: string } | Trouble | null> {
-  const { company } = state, me: Me = await post("desk/me", { company }), { menu } = me;
+  const { company, person } = state, me: Me | null = person ? await post("desk/me", { company }, person) : null, menu = me?.menu ?? state.everything;
   if (!alive()) return null;
   frame.arrive({ screen, group: screen, exact, menu }, me);
-  const found = screen === "profile" ? { name: "Profile", ready: true } : await post("desk/screen", { company, screen });
+  const found = screen === "profile" ? { name: "Profile", ready: true, person: true } : await post("desk/screen", { company, screen }, person);
   if (!alive()) return null;
   if (found.inside) frame.arrive({ screen, group: found.inside, exact: false, menu }, me);      // a page inside another one is marked in the menu as that one
   if (!found.ready) return { title: found.name, text: "This page is not built yet." };
+  if (found.person && !me) return state.people.length
+    ? { name: found.name, title: "Who are you?", text: `${found.name} depends on what each person may do. Pick somebody of the staff in the header: the sign-in is simulated.`, work: { name: "Choose", run: frame.choose } }
+    : { title: "Nobody works here yet", text: "This company has no staff. Add them in people.yaml, in its folder, and run: uv run python load.py" };
   const { address, visit, move, begin, say } = frame;
   return { name: found.name, desk: {
     company, companyName: frame.companies[company], me, menu, address, visit, begin, say, alive,
     move: (path, more) => { if (alive()) move(path, more); },
-    call: (name, body = {}) => post(`desk/${name}`, { company, ...body }), api: (name, body = {}) => post(name, { company, ...body }),
+    call: (name, body = {}) => post(`desk/${name}`, { company, ...body }, person), api: (name, body = {}) => post(name, { company, ...body }, person),
     info: async () => { const about = await frame.info(); return { model: about.model, ...about.companies[company] }; } } };
 }
 
@@ -62,8 +64,7 @@ export function useOpen<T>(screen: string, exact: boolean, open: (desk: Desk) =>
         const data = await open(found.desk);
         if (on) setNow({ ...found, data, turn });
       } catch (e) {
-        const { message, status = 0, missing } = e as Refused;
-        if (on) setNow({ name, turn, trouble: missing !== undefined ? { title: nothingCalled(missing), text: message, look: { href: `/${screen}`, name } } : { ...(frame.portal && silent(e) ? SILENT : { title: name, text: message }), work: [400, 403].includes(status) ? undefined : retry } });
+        if (on) setNow({ name, turn, trouble: { title: name, text: (e as Error).message, work: [400, 403].includes((e as { status?: number }).status ?? 0) ? undefined : retry } });
       }
     }
     setBusy(true);
@@ -73,8 +74,8 @@ export function useOpen<T>(screen: string, exact: boolean, open: (desk: Desk) =>
   useEffect(() => {
     if (!now) return;
     const company = state.kind === "ready" ? frame.companies[state.company] : null, heading = document.querySelector("#f-main h1")?.textContent;
-    const web = webName(frame.portal), title = !screen && !now.trouble ? frame.portal ? "Overview" : web : heading && !now.trouble ? heading : now.name;
-    frame.shown(company ? `${title}, ${company}` : web);
+    const title = !screen && !now.trouble ? "OntAll" : heading && !now.trouble ? heading : now.name;
+    frame.shown(company ? `${title}, ${company}` : "OntAll");
   }, [now]);
   return { now, busy };
 }
@@ -89,15 +90,15 @@ export function Screen<T>({ name, exact = true, kind, load, empty, children }: {
   return <main className={cls} id="f-main" tabIndex={-1} aria-busy={busy || undefined}><DeskContext key={now.turn} value={now.desk!}>{children(now.desk!, now.data!)}</DeskContext></main>;
 }
 
-/** For the pages that need neither a permission nor data, as the documentation: only the menu has to know where it is */
+/** For the pages that do not need permission nor data, as the documentation: only the menu has to know where it is */
 export function Arrive({ screen, exact }: { screen: string; exact: boolean }) {
   const { state, arrive } = useFrame();
   useEffect(() => {
     if (state.kind !== "ready") return;
     let on = true;
-    const { company } = state, t = setTimeout(async () => {
-      const me: Me | null = await post("desk/me", { company }).catch(() => null);
-      if (on && me) arrive({ screen, group: screen, exact, menu: me.menu }, me);
+    const { company, person, everything } = state, t = setTimeout(async () => {
+      const me: Me | null = person ? await post("desk/me", { company }, person).catch(() => null) : null;
+      if (on) arrive({ screen, group: screen, exact, menu: me?.menu ?? everything }, me);
     });
     return () => { on = false; clearTimeout(t); };
   }, [state, screen, exact, arrive]);

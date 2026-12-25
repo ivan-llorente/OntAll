@@ -17,7 +17,6 @@ also: [words, terms, vocabulary, meaning]
 | Action | Something that the assistant can do, such as returning a direct debit. |
 | Procedure | The steps that a human agent follows. |
 | Source | A document of the company from which pieces come. |
-| Demand | Something that the company asks of the work that is built. The chat never uses it. |
 | Country | Where the customer belongs. In the code it is a market. |
 
 ## How content changes
