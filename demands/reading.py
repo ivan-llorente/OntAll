@@ -14,6 +14,7 @@ class Demands(Protocol):
 
 class Words(Protocol):
     def find(self, typed, texts) -> dict: """Of {id: [texts]}, those that have all the words typed, the best first: {id: [each text in pieces, where the odd ones are the words found]}."""
+    def some(self, words, texts) -> list: """The ids of {id: [texts]} that have any of the words, first those that have more of them."""
 
 
 @dataclasses.dataclass(frozen=True)
@@ -66,6 +67,11 @@ class Reading:
             if all(any(word.startswith(w) for name in names for word in name) for w in asked):
                 found.append(Called(d, asked in names, every.get(d.replaced_by)))
         return found
+
+    def saying(self, company, day, words):
+        """Those that say any of the words, in whatever sentence, for whoever looks for an answer and does not know how it is written."""
+        every = {d.id: d for d in self.readable(company, day)}
+        return [every[id] for id in self.words.some(words, {id: self._texts(d, day) for id, d in every.items()})]
 
     def one(self, company, id, day):
         """The demand and the one that replaces it, if there is one. (None, None): there is no such demand, or it is only a draft."""

@@ -1,4 +1,4 @@
-"""What the other web of the portal asks for: a demand, to show it beside the work that has to meet it, and the ones with a name, for whoever looks for it there. It has a key of its own, PORTAL_KEY, and it says for which person it asks.
+"""What the other web of the portal asks for: a demand, to show it beside the work that has to meet it, the ones with a name, for whoever looks for it there, and the ones that say some words, to answer a question. It has a key of its own, PORTAL_KEY, and it says for which person it asks.
 Nothing else can be asked with that key, and the permissions of that person count as in any other call."""
 import os
 
@@ -42,15 +42,28 @@ def demand(db, who, body):
 
 def demands(db, who, body):
     """Status and reply: the demands with a name, or with one like it, of every company where this person may read them. First the ones with exactly that name, and last the retired ones."""
+    status, reply = _of_every_company(db, who, "demand_called", body)
+    if status == 200:
+        reply["demands"].sort(key=lambda d: (not d["exactly"], d["standing"] == "retired", d["title"], d["company"]))
+        reply["demands"] = reply["demands"][:MOST]
+    return status, reply
+
+
+def saying(db, who, body):
+    """Status and reply: the demands that say any of some words, whole, of every company where this person may read them. In each one, first those that have more of the words."""
+    return _of_every_company(db, who, "demand_saying", body)
+
+
+def _of_every_company(db, who, call, body):
     person, called = who
-    found, wrong = [], None
+    found, matched, wrong = [], 0, None
     for company in api.companies(db):
-        status, reply = api.answer(db, "demand_called", person, api.within(body, company), called)
+        status, reply = api.answer(db, call, person, api.within(body, company), called)
         if status == 200:
             found += [{**d, "company": company} for d in reply["demands"]]
+            matched += reply.get("matched", len(reply["demands"]))
         else:
             wrong = wrong or (status, reply)
     if wrong and (wrong[0] != 403 or not found):      # where they may not read, there is nothing to say if another company has it
         return wrong
-    found.sort(key=lambda d: (not d["exactly"], d["standing"] == "retired", d["title"], d["company"]))
-    return 200, {"demands": found[:MOST], "matched": len(found)}
+    return 200, {"demands": found, "matched": matched}

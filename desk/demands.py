@@ -10,6 +10,7 @@ from . import days, people
 from .errors import Missing, Mistake
 
 LONGEST = 200      # letters of what is searched
+MOST_WORDS, MOST_SAYING = 20, 8      # words in a question to `saying`, and demands in its reply: each goes whole, to a model that reads it
 
 
 def today():
@@ -55,6 +56,16 @@ def called(db, company, who, given):
                          "replaced_by": f.replaced_by and f.replaced_by.shown(day).text.title, "exactly": f.exactly} for f in _reading(db).called(company, day, typed[:LONGEST])]}
 
 
+def saying(db, company, who, given):
+    """The demands that say any of some words, whole, for the other web of the portal to answer a question with what they say."""
+    people.need(who, people.PUBLISHED)
+    words = given.get("words")
+    if not isinstance(words, list) or not words or len(words) > MOST_WORDS or not all(isinstance(w, str) for w in words):
+        raise Mistake(f"Give the words to look for, {MOST_WORDS} at most.", "words")
+    found = _reading(db).saying(company, today(), [w[:LONGEST] for w in words])
+    return {"demands": [get(db, company, who, {"id": d.id}) for d in found[:MOST_SAYING]], "matched": len(found)}
+
+
 def get(db, company, who, given):
     """A demand: what it asks, why, when it applies and who answers for it. If it is retired, the one that replaces it."""
     people.need(who, people.PUBLISHED)
@@ -87,4 +98,4 @@ def seed(db, company):
             raise ValueError(f"demands.yaml of {company}, {error}") from None
 
 
-CALLS = {"demand_list": list_, "demand_get": get, "demand_called": called}
+CALLS = {"demand_list": list_, "demand_get": get, "demand_called": called, "demand_saying": saying}

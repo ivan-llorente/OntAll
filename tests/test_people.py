@@ -307,7 +307,7 @@ def test_whoever_works_here_reads_what_is_published_without_asking(ask):
 
 
 def test_whoever_only_reads_gets_nothing_else(ask):
-    assert api.EVERYBODY == {"me", "screen", "home", "overview", "stop_list", "content_tree", "content_topic", "content_article", "content_card", "content_search", "demand_list", "demand_get", "demand_called"}
+    assert api.EVERYBODY == {"me", "screen", "home", "overview", "stop_list", "content_tree", "content_topic", "content_article", "content_card", "content_search", "demand_list", "demand_get", "demand_called", "demand_saying"}
     for name in api.CALLS.keys() - api.EVERYBODY:
         assert ask(name, "jon") == (403, {"error": "You do not have permission to do this. Ask Iker Sola."}), name
     for screen in {**api.SECTIONS, **api.INSIDE}:
