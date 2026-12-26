@@ -51,5 +51,5 @@ No. It finds where a case would stop. A step that nobody has told is not missed 
 
 ## For whoever maintains it
 
-- `_card` in `desk/flows.py` puts the cards in words, and `_place` works out the number of each step.
+- `card` in `desk/flows.py` puts the cards in words, and `_place` works out the number of each step.
 - `dead_ends` in `flows/asking.py` looks at 6,000<!-- = flows.asking.MOST --> situations at most.

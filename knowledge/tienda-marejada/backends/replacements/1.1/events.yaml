@@ -1,0 +1,4 @@
+# What the service tells the others when something has happened.
+- {event: UnitHeld, command: hold, topic: fulfilment.replacements.v1, says: "A new unit is set apart for the customer", carries: [replacement_id, serial_number, warehouse_code]}
+- {event: ReplacementSent, command: send, topic: fulfilment.replacements.v1, says: "The new unit is on its way", carries: [replacement_id, carrier_label]}
+- {event: ReplacementCancelled, command: cancel, topic: fulfilment.replacements.v1, says: "No new unit will be sent", carries: [replacement_id]}

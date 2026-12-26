@@ -314,7 +314,7 @@ def test_the_groups_of_a_company_without_departments_of_their_own(ask):
 
 def test_the_menu_changes_with_the_person(ask, monkeypatch):
     seen = lambda person: [p["id"] for g in ask("me", person)[1]["menu"] for p in g["pages"]]  # noqa: E731
-    assert seen("iker") == ["bench", "content", "topics", "words", "markets", "sources", "inbox", "history", "experiments", "policies", "autonomy", "access", "settings", "how-it-works"] and set(seen("nuria")) - set(seen("claire")) == {"inbox", "quality"} and "conversations" in seen("claire") and "conversations" not in seen("nuria")        # what is built. Iker maintains the assistant, so failures reach their inbox
+    assert seen("iker") == ["bench", "content", "topics", "words", "markets", "sources", "inbox", "history", "experiments", "policies", "autonomy", "access", "settings", "backends", "how-it-works"] and set(seen("nuria")) - set(seen("claire")) == {"inbox", "quality"} and "conversations" in seen("claire") and "conversations" not in seen("nuria")        # what is built. Iker maintains the assistant, so failures reach their inbox
     monkeypatch.setattr(api, "READY", set())
     assert seen("nuria") == ask("sign_in")[1]["menu"] == []
     monkeypatch.setattr(api, "READY", {"content", "inbox", "access"})
@@ -330,7 +330,7 @@ def test_the_groups_of_the_menu(ask, monkeypatch):
     names = lambda person: [(g["name"], len(g["pages"])) for g in ask("me", person)[1]["menu"]]  # noqa: E731
     assert sorted(k for pages in api.MENU.values() for k in pages) == sorted(api.SECTIONS)
     monkeypatch.setattr(api, "READY", api.READY - {"quality"})
-    assert ("Quality", 1) in names("nuria") and ("Quality", 2) in names("claire") and ("Rules", 3) in names("nuria")      # one that is alone in its group gives it its name
+    assert ("Quality", 1) in names("nuria") and ("Quality", 2) in names("claire") and ("Rules", 4) in names("nuria")      # one that is alone in its group gives it its name
     monkeypatch.setattr(api, "READY", {*api.READY, "quality"})
     assert ("Quality", 2) in names("nuria") and ("Quality", 2) in names("claire") and ("Quality", 1) in names("iker")      # the name does not depend on who looks
 

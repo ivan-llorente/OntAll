@@ -1,0 +1,17 @@
+# The model of the domain: one aggregate, its states, what makes it change and what must always be so.
+aggregate: Replacement
+about: [order]
+fields: {replacement_id: uuid, stock_unit: text, warehouse_code: text, pick_wave: text, carrier_label: text}
+begins: requested
+states: [requested, held, sent, cancelled]
+transitions:
+  - {command: hold, from: requested, to: held}
+  - {command: send, from: held, to: sent}
+  - {command: cancel, from: requested, to: cancelled}
+# What the service can be asked before a command. `needs`: the answer without which the command does nothing.
+queries:
+  - {query: find-unit, before: hold, gives: unit, answers: [available, none], needs: available}
+invariants:
+  - {id: delivered, command: hold, says: "Only an order that has been delivered can be replaced", when: [order.state, "=", delivered], error: OrderNotDelivered}
+  - {id: price-limit, command: hold, says: "An item of more than 300 € is not replaced", when: [order.amount, "<=", 300], error: ItemTooExpensive}
+  - {id: one-at-a-time, command: hold, says: "An order has one open replacement at most", error: AlreadyOpen}

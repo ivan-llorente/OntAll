@@ -23,11 +23,19 @@ READS = {"none", "bank.holder", "shipments.total"}      # these change nothing o
 class Systems:
     KNOWN = {*OPERATIONS, "model.read"}      # the model is not a system, but a card asks for it in the same way
 
-    def __init__(self, store):
-        self.store = store
+    def __init__(self, store, services=None):
+        """`services`: {operation: (what its API says that it answers, whether it only reads)}, of the services that publish their artifacts."""
+        self.store, self.services = store, services or {}
 
     def do(self, operation, key, case, told):
         """Returns what the system answers. What changes something outside is written down once for each key."""
+        if operation in self.services:
+            api, reads = self.services[operation]
+            if not reads:
+                self.store.effect(key, case, operation, told)
+            return {**api["answers"], **next((other for takes, by in api["instead"].items() for value, other in by.items() if told.get(takes) == value), {})}
+        if operation not in OPERATIONS:      # the service no longer has it
+            raise LookupError(operation)
         if operation not in READS:
             self.store.effect(key, case, operation, told)
         return OPERATIONS[operation](told)

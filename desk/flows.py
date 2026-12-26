@@ -4,6 +4,7 @@ import functools
 
 from assistant.knowledge import Company
 from assistant.loading import check
+from backends import contract, store
 from flows import cards, reading
 from flows.asking import dead_ends
 from flows.planning import PERSON_DECIDES, PROGRAM, Case
@@ -19,9 +20,11 @@ STARTS = {"operator": "Somebody of the team, for a customer", "customer": "The c
 
 
 @functools.lru_cache(maxsize=8)
-def _cards(db, company, release):
-    published = Company(db, company, release)
-    return *cards.together(company, published, Systems.KNOWN), {k: m["name"] for k, m in published.info["markets"].items()}
+def _cards(db, company, release, services):
+    """`services`: which version of each service is signed. When it changes, the cards are put together again."""
+    published, signed = Company(db, company, release), store.Store(db, company).signed()
+    known = {o for r in signed for o in store.operations(contract.read(company, r["backend"], r["version"]))}
+    return *cards.together(company, published, {*Systems.KNOWN, *known}, [(kind, card) for r in signed for kind, card in r["cards"]]), {k: m["name"] for k, m in published.info["markets"].items()}
 
 
 class Desk:
@@ -33,12 +36,13 @@ class Desk:
         if not self.there:
             return
         row = db.one("select id from release where company = %s and active", company)
-        self.model, self.cards, self.markets = _cards(db, company, row["id"])
+        services = store.Store(db, company)
+        self.model, self.cards, self.markets = _cards(db, company, row["id"], tuple((r["backend"], r["version"], r["signed_at"]) for r in services.signed()))
         self.flows, self.settings = cards.flows(self.cards), cards.settings(company)
         self.staff_all = people.staff(db, company)
         self.names = {p.id: p.name for p in self.staff_all}
         self.store = Store(db, company)
-        self.runner = Runner(self.store, self.model, self.cards, self.staff, Systems(self.store), reading.read, self.settings["market"])
+        self.runner = Runner(self.store, self.model, self.cards, self.staff, Systems(self.store, services.running()), reading.read, self.settings["market"])
 
     def staff(self, department, market):
         """Who may act in the cases of a team in a country, with what the rules may read of them, and who may sign there."""
@@ -103,7 +107,7 @@ def _place(action, set_by, actions, seen=()):
     return 1 + max((_place(actions[b], set_by, actions, (*seen, action["id"])) for b in before), default=0)
 
 
-def _card(desk, id, market):
+def card(desk, id, market):
     """What the cards of a flow say, step by step. The same as what the gate reads."""
     here = check.in_market(desk.cards, market)
     flow, rows, set_by = here["concept"][id], [], {}
@@ -160,7 +164,7 @@ def get_cards(desk, given):
     country = given.get("country") or next((m for m in desk.markets if id in desk.flows and desk.sees(id, m)), None)
     if id not in desk.flows or country not in desk.markets or not desk.sees(id, country):
         raise Mistake("There is no such flow, or it is of another team.")
-    return {**_card(desk, id, country), "country": country, "countries": [{"id": m, "name": n} for m, n in desk.markets.items() if desk.sees(id, m)], **dead_ends(desk.model, desk.cards, id, country, *desk.staff(desk.cards["concept"][id]["_dep"], country))}
+    return {**card(desk, id, country), "country": country, "countries": [{"id": m, "name": n} for m, n in desk.markets.items() if desk.sees(id, m)], **dead_ends(desk.model, desk.cards, id, country, *desk.staff(desk.cards["concept"][id]["_dep"], country))}
 
 
 # ---- One case

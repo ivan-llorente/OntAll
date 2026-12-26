@@ -68,6 +68,7 @@ The web is in Next.js, in `web/`. In Python, `assistant/` is what customers use,
 | `desk/access.py` | Who may do what, and for how long: giving, reducing and removing permissions, naming a deputy, suspending somebody at once and the review of every six months. Whoever gives access asks; whoever is responsible for that person decides. | [Access](../screens/access.md), [Give, cover and suspend access](../processes/give-access.md) |
 | `desk/api.py` | What the pages for the staff can ask the server for: POST `/api/desk/<name>`, and the menu of the web. Nothing outside CALLS can be called. | [Home](../screens/home.md), [Add a page](../guides/page.md) |
 | `desk/autonomy.py` | What the chat does by itself in each country: the grid, the plans by which it grows, and going back. What the gate does with it is in assistant/autonomy.py. | [Autonomy](../screens/autonomy.md), [Give more autonomy to an action](../processes/more-autonomy.md) |
+| `desk/backends.py` | The page of the backend services: what each one publishes of itself, the cards that come out of it, what people have to say, which product sees each thing and what a new version touches. Whoever answers or opens something does not sign it. | [Backend services](../screens/backends.md) |
 | `desk/cases.py` | The cases that the chat passed to a person: whose each one is, what is known in each one, what can be done and how it ends. What is written to the customer is in replying.py. | [Cases](../screens/cases.md), [Somebody reports a fault](../processes/report-a-fault.md) |
 | `desk/clashes.py` | When two documents give another value for the same thing, or a document does not say what is published. The model points it out; code decides whether it is a clash, and a person, which one is right. | [Sources](../screens/sources.md), [Two documents do not agree](../processes/documents-that-disagree.md) |
 | `desk/complaints.py` | The complaints desk: who can review each complaint, what they find out, what they decide and the answer that the customer gets. A complaint is also a case, so what can be done and written in it is that of cases.py and replying.py. | [Complaints](../screens/complaints.md), [A formal complaint](../processes/complaint.md) |
@@ -132,7 +133,7 @@ The web is in Next.js, in `web/`. In Python, `assistant/` is what customers use,
 
 | File | What it does | Explained in |
 |---|---|---|
-| `knowledge/check.py` | Checks every company's cards against model.yaml, market by market; runs its cases through the action gate and its questions against the cards; writes a readable version. | [Pieces and their links](../mechanisms/cards.md), [Countries](../mechanisms/countries.md) |
+| `knowledge/check.py` | Checks every company's cards against model.yaml, market by market; runs its cases through the action gate and its questions against the cards; writes a readable version. | [How a service feeds OntAll](../mechanisms/backends.md), [Pieces and their links](../mechanisms/cards.md) |
 
 ### The web
 
@@ -155,6 +156,7 @@ The web is in Next.js, in `web/`. In Python, `assistant/` is what customers use,
 | `web/app/(staff)/autonomy/[action]/page.tsx` | One action in one country, `/autonomy/<action>?market=`, with its plan, its next phase and the way back. Whether it can move on, and everything that is counted, is said by the server. The button only asks. | [Autonomy](../screens/autonomy.md), [Give more autonomy to an action](../processes/more-autonomy.md) |
 | `web/app/(staff)/autonomy/page.tsx` | What the chat does by itself in each country: /autonomy has every action. | [Autonomy](../screens/autonomy.md), [Give more autonomy to an action](../processes/more-autonomy.md) |
 | `web/app/(staff)/autonomy/shared.ts` | What the page of every action and that of one share: the four states and how the rest is said. | [Autonomy](../screens/autonomy.md), [Give more autonomy to an action](../processes/more-autonomy.md) |
+| `web/app/(staff)/backends/page.tsx` | What each backend service publishes of itself, /backends: the cards that come out of it, what people have to say, which product sees each thing and what a new version touches. | [Backend services](../screens/backends.md) |
 | `web/app/(staff)/bench/[[...customer]]/page.tsx` | The test bench, `/bench/<customer>`: whoever tests talks as a customer, and sees what happens inside. The customers are at the side. What a customer really gets is the page /chat. | [Test bench](../screens/bench.md) |
 | `web/app/(staff)/bench/[[...customer]]/talk.ts` | A conversation of the test bench: what is said in it and what happens inside. It is kept while the web is not reloaded, so it goes on and is still there when whoever tests comes back. | [Test bench](../screens/bench.md) |
 | `web/app/(staff)/bench/[[...customer]]/talking.tsx` | How a conversation of the test bench is shown: the messages, the box to write and, beside them, what happened inside. | [Test bench](../screens/bench.md) |

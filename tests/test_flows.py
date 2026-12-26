@@ -348,7 +348,7 @@ def ask(shop):
 
 def test_the_pages(ask, shop):
     assert ask("flows_list", "olga")[0] == 403      # she signs content: she attends no cases
-    assert [f["id"] for f in ask("flows_list", "nora")[1]["flows"]] == ["account-case", "refund-case"] or len(ask("flows_list", "nora")[1]["flows"]) == 2
+    assert {f["id"] for f in ask("flows_list", "nora")[1]["flows"]} - {"replacement-case"} == {"account-case", "refund-case"}      # the other one, if somebody has signed the service from which it comes
     assert [f["id"] for f in ask("flows_list", "marc")[1]["flows"]] == ["invoice-case"]
     status, new = ask("flows_start", "nora", flow="refund-case", customer="elsa", said={"order": "o4", "what": "cracked"}, **{"as": "operator"})
     assert status == 200

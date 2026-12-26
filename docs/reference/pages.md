@@ -43,4 +43,5 @@ After the address may come the number or the name of something, such as `/drafts
 | [Autonomy](../screens/autonomy.md) | `/autonomy` | Whoever has any permission |
 | [Access](../screens/access.md) | `/access` | Access administrator, Independent control |
 | [Settings](../screens/settings.md) | `/settings` | Whoever has any permission |
+| [Backend services](../screens/backends.md) | `/backends` | Whoever has any permission |
 | [How it works](../screens/how-it-works.md) | `/how-it-works` | Everybody |

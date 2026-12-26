@@ -15,6 +15,7 @@ CHANGED = {"result": "denied", "rule": "changed", "say": "It has changed meanwhi
 NEEDS_COUNTRY = "The country is needed."
 STOPPED = {"customer": "This cannot be done now, for anybody.", "agent": f"{stops.AGENTS}. This action is stopped now, so it does not run for anybody."}
 WITHDRAWN = ("stopped", "not_available", "autonomy")      # what somebody of the company may decide while a question to the customer is waiting
+CLOSED = "This cannot be done from this chat."      # a rule that is not for OntAll Assistant decided it: neither what it says nor its name is told
 OWN = ("still_checking", "changed")       # refusals that say nothing about the request, so they do not count as one more without a solution
 
 
@@ -98,7 +99,7 @@ def decide(company, state, session, action, target, parameters, confirmed):
         return {"result": "denied", "rule": "missing_data", "say": "This cannot be checked right now, so it cannot be done from here.", "department": None, "steps": steps}
     with_the_rest(company.model, state, case, action, steps)
     if rule in company.cards["policy"]:
-        say = company.group(session.market, session.assistant, "policy")[rule]["if_fails"]
+        say = company.group(session.market, session.assistant, "policy").get(rule, {}).get("if_fails", CLOSED)
         if not session.agent and (stop := stops.of(company.stops, "policy", rule, session.market)):      # its review date has passed: it is still met or not, but what it says is not told
             return {"result": result, "rule": rule, "say": stops.NOT_SURE, "department": stop["department"], "steps": steps, "stop": stop}
     elif result == "needs_data":
@@ -112,7 +113,7 @@ def decide(company, state, session, action, target, parameters, confirmed):
                "not_in_market": "This is not offered in the customer's country.", "not_available": "This is not available in the customer's country."}.get(rule) or {
                "needs_second_signature": "Nothing is done yet. It needs the signature of a second person, and that is asked for in the page of the case.",
                "to_the_app": "It is prepared. The customer has to sign it in the app.",
-               "to_a_person": "A person has to do this."}.get(result, "This cannot be done from this chat.")
+               "to_a_person": "A person has to do this."}.get(result, CLOSED)
     return {"result": result, "rule": rule, "say": say, "department": department, "steps": steps}
 
 

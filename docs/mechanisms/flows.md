@@ -48,6 +48,10 @@ Each step says what proof it needs, in `proof`:
 
 It can be different in each country, in `by_market`, as with the second signature. The code goes to the contact that the company already had, never to one that came in the message.
 
+### Where the cards come from
+
+Most are in the folder of the company. A backend service can also bring its own: [How a service feeds OntAll](backends.md).
+
 ### What is never done twice
 
 Each request to a system carries a key, made of the case and the step. If a system does not answer and it is tried again, the key is the same, so it does not pay twice.

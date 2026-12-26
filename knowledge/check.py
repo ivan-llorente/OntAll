@@ -13,7 +13,8 @@ PLURAL = {"concept": "concepts", "topic": "topics", "product": "products", "serv
 NOT_CARDS = {"company.yaml", "languages.yaml", "state.yaml", "cases.yaml", "questions.yaml", "conversations.yaml", "people.yaml", "critical.yaml", "settings.yaml"}
 MARKET_FIELDS = {"markets", "by_market", "needs_market_answer", "source"}
 WHO_FIELDS = {"only_customers"}
-HOUSEKEEPING = {"id", "_dep"} | MARKET_FIELDS | WHO_FIELDS
+PRODUCT_FIELDS = {"products", "backend"}      # which products may see it, and the version of the service that it came from
+HOUSEKEEPING = {"id", "_dep"} | MARKET_FIELDS | WHO_FIELDS | PRODUCT_FIELDS
 DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 DAY_NAMES = dict(zip(DAYS, ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], strict=True))
 HOURS = {"department": "human_hours", "service": "hours"}      # the sentence that `opening` writes
@@ -119,8 +120,35 @@ def in_market(cards, market):
     return result
 
 
+def of_product(card, product):
+    """Whether a product may see a card. One that came from a service is closed until somebody opens it. Those that people wrote before there were products say nothing, and all of them see them."""
+    return product in card["products"] if "products" in card else "backend" not in card
+
+
+def for_product(cards, product):
+    """The cards that a product may see, in one market or in all of them. What names a card that it may not see goes without that name, or does not go at all if it is nothing without it."""
+    left = {kind: {k: c for k, c in group.items() if of_product(c, product)} for kind, group in cards.items()}
+    if all(len(left[kind]) == len(group) for kind, group in cards.items()):
+        return cards
+    concepts, there = left["concept"], None
+    while there != (there := sum(map(len, left.values()))):      # what falls may leave something else without what it is about
+        for kind, one in (("product", "concept"), ("reason", "concept"), ("action", "target")):
+            left[kind] = {k: c for k, c in left[kind].items() if c[one] in concepts}
+        left["topic"] = {k: {**c, "concepts": kept} for k, c in left["topic"].items() if (kept := [x for x in c["concepts"] if x in concepts])}
+        left["article"] = {k: {**c, "concepts": kept} for k, c in left["article"].items() if (kept := [x for x in c["concepts"] if x in concepts]) and c.get("topic", None) in {None, *left["topic"]}}
+    def refs(card, field, kind):
+        return {**card, field: [x for x in card[field] if x in left[kind]]} if field in card else card
+    left["concept"] = {k: {**c, "relations": [r for r in c["relations"] if r["to"] in concepts]} if "relations" in c else c for k, c in concepts.items()}
+    left["action"] = {k: refs(c, "policies", "policy") for k, c in left["action"].items()}
+    left["reason"] = {k: refs(c, "actions", "action") for k, c in left["reason"].items()}
+    left["procedure"] = {k: refs(c, "may_offer", "action") for k, c in left["procedure"].items()}
+    left["escalation"] = {k: refs(c, "still_allows", "action") for k, c in left["escalation"].items()}
+    return left
+
+
 def for_assistant(model, cards, assistant):
-    """Internal content is removed here, in code; the model is never asked to keep it quiet."""
+    """Internal content is removed here, in code; the model is never asked to keep it quiet. Neither what is not for OntAll Assistant, also for the assistant of a human agent."""
+    cards = for_product(cards, "assistant")
     if model["assistants"][assistant]["sees_internal"]:
         return cards
     hidden = model["internal"]
@@ -206,6 +234,8 @@ def check_cards(model, cards):
         for card in cards[kind].values():
             where = f"{kind} {card['id']}"
             errors += [f"{where}: unknown field {f}" for f in card.keys() - definition["fields"].keys() - HOUSEKEEPING]
+            if "products" in card and (not isinstance(card["products"], list) or set(card["products"]) - set(model.get("products", card["products"]))):
+                errors.append(f"{where}: products is not a list of products")
             if "source" in card and not fits_source(card["source"]):
                 errors.append(f"{where}: source is not a source")
             if not isinstance(card.get("only_customers", False), bool):

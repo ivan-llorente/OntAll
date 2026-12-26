@@ -92,6 +92,16 @@ All of them are `POST /api/` and the name, with JSON. The server only answers to
 | `desk/autonomy_back` | To any step before, at once and without anybody's permission. If its plan has that phase, it goes on from there; if not, it needs another plan to grow again. | [Autonomy](../screens/autonomy.md) |
 | `desk/autonomy_reason` | Why it is where it is, when there is time to write it. | [Autonomy](../screens/autonomy.md) |
 
+### `desk/backends.py`
+
+| Call | What it does | Explained in |
+|---|---|---|
+| `desk/backends_list` | The services that publish their artifacts, with the version that each one runs and the one whose cards count. | [Backend services](../screens/backends.md) |
+| `desk/backends_get` | A version of a service: its cards with what proves each one, the questions, who sees what, and what it touches of what was signed. | [Backend services](../screens/backends.md) |
+| `desk/backends_save` | Answers what the service does not say, and opens or closes each piece to a product. Whoever does it does not sign it. | [Backend services](../screens/backends.md) |
+| `desk/backends_sign` | The cards of a version count from now on in OntAll Flows. Who signs is responsible for the department, and has not answered or opened anything in it. | [Backend services](../screens/backends.md) |
+| `desk/backends_arrive` | Only in the simulation: the service publishes its next version, and it is the one that runs from now on. | [Backend services](../screens/backends.md) |
+
 ### `desk/cases.py`
 
 | Call | What it does | Explained in |

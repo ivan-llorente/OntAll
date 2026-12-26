@@ -38,6 +38,7 @@ What OntAll is, what each screen does, how each process goes and how the system 
 - [Autonomy](screens/autonomy.md): what the chat does by itself in each country, the plan to let it do more, and how to go back at once.
 - [Access](screens/access.md): who may do what, until when and who decides, with a review of every permission each six months.
 - [Settings](screens/settings.md): the rules that the system works with, such as how many people sign, and how to change them without a program.
+- [Backend services](screens/backends.md): the cards that come out of what a service publishes of itself, which product sees each one, and what a new version touches.
 
 ## Processes
 
@@ -87,6 +88,7 @@ What OntAll is, what each screen does, how each process goes and how the system 
 - [Exceptions](mechanisms/exceptions.md): how one rule can be passed once, without opening a hole for the rest.
 - [The second signature](mechanisms/second-signature.md): why some actions of the staff need two people, and what is checked when the second one signs.
 - [How a flow goes on](mechanisms/flows.md): how a process of operations comes out of the cards, and who the customer is in it.
+- [How a service feeds OntAll](mechanisms/backends.md): how the artifacts of a backend service become cards, and how each product only sees what is for it.
 - [Signals and passing to a person](mechanisms/signals-escalation.md): how it is known that a person has to come in, and who decides it.
 - [Visitors and representatives](mechanisms/people-outside.md): what somebody gets who has not signed in, or who writes for another person.
 - [Cases](mechanisms/cases.md): what a case has inside, who sees it and how it goes back to the chat.

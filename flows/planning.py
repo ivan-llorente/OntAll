@@ -130,7 +130,7 @@ class Planner:
             results = {who: self.asks(a, who, facts, verification)[0] for who in self.staff}
             found = next(((who, r) for who, r in results.items() if r == "allowed" or r == "needs_second_signature" and self.signer(who)), None)
             if found:
-                after = changes(a, _Anything(), context, (a.get("choices") or [UNKNOWN])[0])
+                after = changes(a, _Anything(), context, (a.get("choices") or [UNKNOWN])[0]) | (a.get("expects") or {})
                 yield Step(a, found[0], found[1] != "allowed", self._open(a, "second_signature", context)), {**facts, **after}, verification
             elif "needs_verification" in results.values() and verification != STRONG:
                 yield Step(None, maybe=self._open(a, "proof", context)), facts, STRONG

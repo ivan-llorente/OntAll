@@ -1,0 +1,6 @@
+# The words of the service, as its team and its code use them. `said`: how customers call it. `technical`: a word that only makes sense inside the service.
+service: {id: replacements, name: Replacements, department: returns, team: Fulfilment}
+terms:
+  - {term: Replacement, means: "A new unit of an item that arrived faulty, sent at no cost", said: {en: [replacement, new one], es: [recambio, unidad nueva], pt: [substituição, unidade nova]}}
+  - {term: Stock hold, means: "A unit set apart in a warehouse, so that nobody else sells it", technical: true}
+  - {term: Pick wave, means: "The replacements that a warehouse prepares together", technical: true}

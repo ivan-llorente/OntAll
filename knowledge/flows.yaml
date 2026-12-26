@@ -11,6 +11,7 @@ action_fields:
   sets: map                  # what changes in the case when it is done. "$x" is what the connector answers as x, and "$choice" what the person chooses
   choices: list              # for person.decide: what they may choose. The first one is the one that the forecast counts on
   reads: map                 # for model.read: what to look for in the text, {name: {type: iban or amount, says: what it is}}
+  expects: map               # which answer the forecast counts on, {datum: value}, when others end it sooner. Without it, any
   wait: map                  # {days, if_silent}: how long an answer is waited for, and what changes if there is none
 agent: [id, kind, pay_limit]     # what a rule may read of who acts, apart from what model.yaml says. kind: person or program
 levels:

@@ -1,0 +1,11 @@
+# The operations over HTTP, as OpenAPI writes them. `x-does`: the command or the query of the domain that each one carries out.
+# `x-example-of`: another example, for a value of a parameter. The simulation answers with the examples.
+paths:
+  /units/{order}:
+    get: {operationId: findUnit, x-does: find-unit, summary: Look for a new unit, parameters: [{name: order, in: path}], responses: {"200": {example: {unit: available, stock_unit: SU-20418, warehouse_code: WH-07}, x-example-of: {order: {o4: {unit: none}}}}}}
+  /replacements:
+    post: {operationId: holdUnit, x-does: hold, summary: Set a new unit apart, requestBody: {properties: {order: {type: string}}}, responses: {"201": {example: {replacement_id: 7c1f, state: held}}}}
+  /replacements/{order}/dispatch:
+    post: {operationId: dispatchReplacement, x-does: send, summary: Send the new unit, requestBody: {properties: {order: {type: string}}}, responses: {"202": {example: {state: sent, carrier_label: LB-99120}}}}
+  /replacements/{order}:
+    delete: {operationId: cancelReplacement, x-does: cancel, summary: Cancel the replacement, parameters: [{name: order, in: path}], responses: {"200": {example: {state: cancelled}}}}

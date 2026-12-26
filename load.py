@@ -18,6 +18,7 @@ import items
 from assistant.db import Database
 from assistant.loading import FOLDER, Edited, activate, build, check, companies, delete, export, from_files, load, seed
 from assistant.settings import of_file
+from backends.store import seed as seed_backends
 from desk import finding, people, sources, suggestions
 from flows.seeding import seed as seed_flows
 
@@ -71,6 +72,7 @@ def bring(db, company, note="", replace=False):
         seed(db, company)
     people.seed(db, company)
     seed_flows(db, company)
+    seed_backends(db, company)
     items.seed(db, company)
     finding.questions(db, company)
     suggestions.compute(db, company)

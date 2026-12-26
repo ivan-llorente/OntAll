@@ -1,0 +1,4 @@
+# Each error, and what a person reads.
+- {error: OrderNotDelivered, status: 409, message: "The order has not been delivered yet."}
+- {error: ItemTooExpensive, status: 422, message: "Items of more than 300 € are not replaced. The money can be returned."}
+- {error: AlreadyOpen, status: 409, message: "This order already has an open replacement."}

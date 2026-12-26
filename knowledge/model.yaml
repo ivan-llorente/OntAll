@@ -7,6 +7,12 @@ assistants:
   customer: {helps: whoever contacts the company, sees_internal: false}
   visitor:  {helps: whoever has not signed in or writes for somebody else, sees_internal: false, identified: false}
   agent:    {helps: the person who takes what the chat could not close, sees_internal: true}
+# Which products there are. A card that came from a service says in `products` the ones that may see it, and without it none of them does.
+# The filter is in check.py, for_product, before anything is looked up: the model of a product never gets what is not for it.
+products:
+  assistant: {name: OntAll Assistant, sees: "what customers may read, and the rules with which it acts for them"}
+  flows:     {name: OntAll Flows, sees: "the steps, the rules and the signatures of the work of operations"}
+  sdlc:      {name: The SDLC, sees: "what the team of the service wrote, down to its operations and its fields"}
 internal:
   types: [procedure, escalation]
   fields: [internal, internal_data, exception, second_signature, signature_minutes]

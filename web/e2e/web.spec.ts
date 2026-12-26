@@ -19,7 +19,7 @@ const stub = async (page: Page, answers: Record<string, unknown>) => { for (cons
 const UNTESTED = { draft_test_get: { can: true, changed: false, stopped: false, busy: false, engine: { model: "x", ready: false, key: "KEY" }, problems: [], versions: [], try: [] }, draft_risk: { state: "open", pieces: 1, risk: "low", why: [], raise: [], signers: [], reason: "", left: [], again: [], originals: [], ask: true } };
 const ask = async (request: APIRequestContext, name: string, person?: string) => (await request.post(`/api/desk/${name}`, { data: { company: COMPANY }, headers: person ? { "X-Person": person } : {} })).json();
 
-const SCREENS = ["access", "autonomy", "bench", "cases", "complaints", "content", "conversations", "drafts", "experiments", "finding", "flows", "history", "inbox", "markets", "policies", "processes", "quality", "reviews", "settings", "shift", "signatures", "sources", "tests", "topics", "versions", "words"];
+const SCREENS = ["access", "autonomy", "backends", "bench", "cases", "complaints", "content", "conversations", "drafts", "experiments", "finding", "flows", "history", "inbox", "markets", "policies", "processes", "quality", "reviews", "settings", "shift", "signatures", "sources", "tests", "topics", "versions", "words"];
 for (const screen of SCREENS) test(`/${screen} opens`, async ({ page, request }) => {
   let who = "alba";
   for (const p of (await ask(request, "sign_in")).people) if ((await ask(request, "me", p.id)).menu.some((g: any) => g.pages.some((x: any) => x.id === screen))) { who = p.id; break; }
@@ -75,6 +75,15 @@ test("a process as its cards say it in each country", async ({ page }) => {
   const pay = page.locator(".steps-of > li").filter({ has: page.getByRole("heading", { name: "Pay the refund" }) });
   await expect(pay).toContainText("If the amount of the order is more than 100"); await expect(pay).toContainText("Also in the Assistant");
   await expect(page.getByRole("heading", { name: "Questions for operations" })).toBeVisible();
+});
+
+test("a backend service: what comes out of its artifacts, and what each product sees", async ({ page }) => {      // it only looks: other tests use the same company
+  await page.addInitScript(() => localStorage.setItem("person-tienda-marejada", "nora"));
+  await open(page, `/backends?${SHOP}`);
+  await expect(page.locator(".pieces")).toContainText("Can I get a new one instead of my money?");
+  const sees = page.locator("#sees");
+  await sees.getByRole("button", { name: "The SDLC" }).click(); await expect(sees).toContainText("dispatchReplacement");
+  await sees.getByRole("button", { name: "OntAll Assistant" }).click(); await expect(sees).not.toContainText("dispatchReplacement");
 });
 
 test("the front of the assistant, and what each country answers", async ({ page }) => {

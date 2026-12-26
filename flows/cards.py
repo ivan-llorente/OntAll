@@ -31,8 +31,8 @@ def model_with(model):
     return {**model, "types": types, "agent": [*model["agent"], *more["agent"]], "levels": {**model["levels"], **more["levels"]}, "starters": more["starters"]}
 
 
-def together(company, published, operations):
-    """(model, cards) for the planner. `published`: the release that customers use. `operations`: what the connectors know how to do. If something is wrong, it says all of it and nothing runs."""
+def together(company, published, operations, signed=()):
+    """(model, cards) for the planner. `published`: the release that customers use. `operations`: what the connectors know how to do. `signed`: the cards that came from the services, [(kind, card)]. Only those that are for OntAll Flows go in. If something is wrong, it says all of it and nothing runs."""
     model, cards, errors = model_with(published.model), {kind: dict(published.cards.get(kind, {})) for kind in ["department", *check.PLURAL]}, []
     for path in sorted((FOLDER / company / "flows").glob("*.yaml")):
         if path.name in NOT_CARDS:
@@ -45,6 +45,10 @@ def together(company, published, operations):
             for card in data.get(check.PLURAL[kind]) or []:
                 errors += [f"{kind} {card['id']}: declared twice"] if card["id"] in cards[kind] else []
                 cards[kind][card["id"]] = {**card, "_dep": dep}
+    for kind, card in signed:
+        errors += [f"{kind} {card['id']}: declared twice"] if card["id"] in cards[kind] else []
+        cards[kind][card["id"]] = card
+    cards = check.for_product(cards, "flows")
     for market in published.info["markets"]:
         errors = errors or check.check_cards(model, check.in_market(cards, market)) + problems(model, check.in_market(cards, market), operations)
     if errors:
@@ -84,6 +88,8 @@ def _of_an_action(a, flow, cards, operations):
             yield f"it cannot read {x}"
     if (uses == PERSON_DECIDES) != bool(a.get("choices")) or ("$choice" in sets.values()) != bool(a.get("choices")):
         yield "a person decides between its choices, and what they choose is $choice"
+    if set(a.get("expects") or {}) - set(sets):
+        yield "it expects something that it does not change"
     reads = a.get("reads") or {}
     if (uses == "model.read") != bool(reads) or any(set(x) != {"type", "says"} or x["type"] not in TYPES for x in reads.values()):
         yield f"model.read needs what to read, each one with its type ({', '.join(TYPES)}) and what it says"
