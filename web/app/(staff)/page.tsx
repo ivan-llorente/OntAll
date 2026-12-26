@@ -44,25 +44,28 @@ const Open = ({ children }: { children?: ReactNode }) => <section className="ope
 /** For whoever chose who they are inside a product */
 const Waiting = ({ desk, all }: { desk: Desk; all: Portal["waiting"] }) => <p className="waits-now">{desk.me?.name}, in {desk.companyName}: {all.map((w, n) => <span key={w.page}>{n > 0 && ", "}<Link href={desk.address(`/${w.page}`)} prefetch={false}>{w.n} {w.name.toLowerCase()}</Link></span>)} {all.length === 1 && all[0].n === 1 ? "waits" : "wait"} for you.</p>;
 
+/** From the rule to each product. A light goes down both at once, because the same rule reaches the two */
+const WAYS = ["M560 0C560 104 280 64 280 168", "M560 0C560 104 840 64 840 168"];
+
 /** The logo made large: a rule, and the two products that hang from it. Another country changes the rule, and with it what both do */
 function Two({ desk, flows, shop, example }: { desk: Desk; flows: (path: string) => string; shop?: string; example: Example | null }) {
   const { say } = useFrame(), [now, setNow] = useState(example?.countries[0] ?? null);
   return <section className="tree" aria-label="The two products">
     {now && example && <div className="root">
-      <p key={now.id} className="the-rule">{now.says}</p>
+      <p className="the-rule">{now.says.split(/(\d+)/).map((part, n) => n % 2 ? <span key={part} className="figure">{part}</span> : part)}</p>
       {example.countries.length > 1 && <Choices label="Country" all={example.countries.map(c => [c, c.name])} now={now} pick={c => { setNow(c); say(`${c.name}: ${c.says}`); }} />}
     </div>}
-    {now && <svg key={now.id} className="ties" viewBox="0 0 1120 128" aria-hidden="true"><path d="M560 0C560 84 280 40 280 128" /><path d="M560 0C560 84 840 40 840 128" /></svg>}
-    <article className="ring">
+    {now && <svg key={now.id} className="ties" viewBox="0 0 1120 168" aria-hidden="true">{WAYS.map(d => <path key={d} d={d} />)}{WAYS.map(d => <path key={d} className="light" pathLength="100" d={d} />)}</svg>}
+    <article key={`ring ${now?.id}`} className="ring">
       <h2>OntAll Assistant</h2>
       <p className="what">Your customers write in a chat. It answers with what your people have signed, and does what they ask for if the rules let it.</p>
-      {now && example && <div className="shown" key={now.id}><p className="msg me">{example.asks}</p><p className="msg">{now.answer}</p></div>}
+      {now && example && <div className="shown"><p className="msg me">{example.asks}</p><p className="msg">{now.answer}</p></div>}
       <div className="row"><Link className="button main" href={desk.address("/assistant")} prefetch={false}>Open OntAll Assistant</Link></div>
     </article>
-    <article className="dot">
+    <article key={`dot ${now?.id}`} className="dot">
       <h2>OntAll Flows</h2>
       <p className="what">Somebody of the team starts a case, an email arrives, or it is the day. It goes on by itself until it needs a person, and checks who the customer is when a step asks for it.</p>
-      {now && example && <ol className="shown along" key={now.id}>
+      {now && example && <ol className="shown along">
         <li>The team starts a refund for the same order</li>
         {now.way.map(s => <li key={s.name} className={s.actor}>{s.name}<small>{s.actor === "person" ? "A person" : "By itself"}</small></li>)}
         {now.stopped && <li className="stopped">{now.stopped.name}: not allowed<small>{now.stopped.says.split(". ")[0]}. The team is told.</small></li>}

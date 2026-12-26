@@ -38,6 +38,9 @@ test("the home page explains the two products, and leads to each one", async ({ 
   await page.getByRole("group", { name: "Country" }).getByRole("button", { name: "Portugal" }).click();
   await expect(rule).toHaveText("Items are returned within 60 days of delivery");      // one rule changes, and with it what both products do
   await expect(chat).toContainText("You are in time"); await expect(flow.getByRole("listitem")).toHaveCount(5); await expect(flow).not.toContainText("not allowed");
+  const moving = () => page.evaluate(() => document.getAnimations().filter(a => a.effect?.getTiming().iterations === Infinity).length);
+  await page.emulateMedia({ reducedMotion: "no-preference" }); expect(await moving()).toBeGreaterThan(0);
+  await page.emulateMedia({ reducedMotion: "reduce" }); expect(await moving()).toBe(0);      // whoever asks for less movement has none
   await page.getByRole("link", { name: "Open OntAll Assistant" }).click();
   await expect(page.locator("#f-switch")).toHaveText("OntAll Assistant"); await expect(page.locator("#f-l-company, #f-person")).toHaveCount(2);
   const menu = page.getByRole("navigation", { name: "Main" });
