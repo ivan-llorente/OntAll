@@ -1,6 +1,7 @@
 # market: the country of the cases without a customer, or whose customer nobody knows yet.
 # program: what a rule may read of the program when it is the one that does a step. Its team and its country are always those of the case.
 # orders: invented orders for the flows, besides those of state.yaml.
+# home: the example of the home page. The same invented order, asked about in the chat and in a flow. What each product does with it is worked out from the cards.
 # examples: what the page suggests to start a case with.
 market: ES
 program: {pay_limit: 50, goodwill_limit: 0}
@@ -15,3 +16,10 @@ examples:
   invoice-case:
     - {name: "It matches", month: "November", says: "Invoice 2026-11. 214 parcels. Total to pay: 1,180.40 EUR"}
     - {name: "They charge too much", month: "October", says: "Invoice 2026-10. 214 parcels and 9 extra. Total to pay: 1,264.90 EUR"}
+home:
+  flow: refund-case
+  policy: return-window
+  things: {order: {amount: 45, state: delivered, days_since_delivery: 48}, customer: {state: active}}
+  person: {pay_limit: 100, goodwill_limit: 15}
+  asks: "My lamp arrived 48 days ago. Can I still return it?"
+  if_so: "You are in time. Shall I ask for the return?"

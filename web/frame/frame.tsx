@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { addressOf, type Group, type Me, type More, type Person, type Place, post, store, stored } from "@/lib/desk";
-import type { Product } from "@/parts/product";
+import { Logo, type Product, PRODUCTS } from "@/parts/product";
 import { Switcher } from "./switcher";
 import { Who } from "./who";
 
@@ -112,11 +112,15 @@ export function Frame({ children }: { children: ReactNode }) {
   useEffect(() => { if (of !== undefined) { setLast(of); store("product", of); } }, [of]);
   useEffect(() => { setLast(stored("product") === "flows" ? "flows" : "assistant"); }, []);      // for whoever opens a page of both by its address
   const product = of === undefined ? last : of;      // there you are still in the product from which you came
+  const front = screen === "" && state.kind !== "trouble";      // the home page explains the products: which company and who you are is asked inside them
   const pick = (id: string | null) => { if (!ready) return; store(`person-${ready.company}`, id); setKnown({ ...ready, person: id, asked }); };
 
   return <Context value={value}>
     <a className="skip" href="#f-main">Skip to the page</a>
-    <header className={menuOpen ? "top open" : "top"} onKeyDown={e => { if (e.key === "Escape" && menuOpen) { setMenuOpen(false); bar.current?.focus(); } }}>
+    {front ? <header className="top quiet">
+      <Link className="brand" href={address("/")} aria-current="page"><Logo /><span>OntAll</span></Link>
+      <nav className="nav" aria-label="Main">{ready && PRODUCTS.map(p => <Link key={p.id} href={address(p.front)} prefetch={false}>{p.name}</Link>)}<Link href={address("/how-it-works")} prefetch={false}>How it works</Link></nav>
+    </header> : <header className={menuOpen ? "top open" : "top"} onKeyDown={e => { if (e.key === "Escape" && menuOpen) { setMenuOpen(false); bar.current?.focus(); } }}>
       <Link className="brand" href={address("/")} aria-current={pathname === "/" ? "page" : undefined}><span>OntAll</span></Link>
       <Switcher now={product} menu={menu} front={address} both={!!ready} />
       <button ref={bar} id="f-open" type="button" aria-expanded={menuOpen} aria-controls="f-bar" onClick={() => setMenuOpen(!menuOpen)}>Menu</button>
@@ -136,7 +140,7 @@ export function Frame({ children }: { children: ReactNode }) {
           {me && ready?.person && <Link id="f-profile" href={address("/profile")} prefetch={false} aria-current={screen === "profile" ? "page" : undefined}>Profile</Link>}
         </div>
       </div>
-    </header>
+    </header>}
     <div className="shell">
       <details ref={fold} className="side" id="f-side" open hidden={!side && !shared}>
         <summary>{side?.title || group?.name}</summary>

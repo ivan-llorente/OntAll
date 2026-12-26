@@ -9,21 +9,23 @@ tests: [tests/test_flows.py, tests/test_web.py, tests/test_people.py]
 ---
 ## In short
 
-OntAll is a portal with two products. **OntAll Assistant** answers customers and acts for them. **OntAll Flows** carries the processes of operations to their end. The home page explains both, and what they share. This page also explains the header, which is the same everywhere.
+OntAll is a portal with two products. **OntAll Assistant** answers customers and acts for them. **OntAll Flows** carries the processes of operations to their end. The home page explains both, and what they share. This page also explains the header of all the others.
 
 ## Who can open it
 
-Everybody, also without having chosen a person. It shows only a rule that customers are told, names and plain counts. The links to other pages appear only if the person chosen may open them.
+Everybody, also without having chosen a person. It explains the products, with a rule that customers are told. The links to other pages appear only if the person chosen may open them.
 
 ## What you see
 
 ### The header
 
+The home page has a short one: the symbol, the two products and **How it works**. On a narrow screen, only the symbol and **How it works**. All the other pages have this:
+
 - <!-- frame.brand -->The symbol of **OntAll**, which brings you here. It is two things and the relation between them, which is what a knowledge graph is made of.
 - <!-- frame.product -->**The product** where you are. Press it to go to **Home**, to the other product or to what is **Shared by both**. A product that you may not open is there, without a link.
 - <!-- frame.menu -->The menu of the product. The assistant has **Test bench**, **Cases**, **Content**, **Review** and **Quality**. Flows has **Flow cases** and **Processes**. **Rules** and **How it works** are of both, and there you stay in the product from which you came. You see only what your person may open. A group with several pages shows them at the side.
-- <!-- frame.company -->**Company**. It is hidden if there is only one. When you change it, you stay in the same section.
-- <!-- frame.person -->**Staff (simulated sign-in)**. You choose who you are, in two steps: first the department and then the person. It is remembered for each company in your browser. [How to find somebody](#how-do-i-find-the-person-that-i-need) says what is in each group.
+- <!-- frame.company -->**Company**. It is hidden if there is only one, and on the home page. When you change it, you stay in the same section.
+- <!-- frame.person -->**Staff (simulated sign-in)**. It is in the two products, and not on the home page. You choose who you are, in two steps: first the department and then the person. It is remembered for each company in your browser. [How to find somebody](#how-do-i-find-the-person-that-i-need) says what is in each group.
 - <!-- frame.profile-link -->**Profile**, once you have chosen a person.
 - **Help**, which opens the documentation of the screen where you are.
 
@@ -31,10 +33,11 @@ Everybody, also without having chosen a person. It shows only a rule that custom
 
 ### The two products
 
-- <!-- home.one-rule -->**One rule, followed in both**: a rule that an action of the assistant and a step of a flow both follow, with what each country says. If the company has no flows, it is an example of another one that has.
-- <!-- home.waiting -->**What waits for you**: how much waits for the person chosen, in the two products. It only counts what they may open.
-- <!-- home.products -->**Two products, for two kinds of work**: the same six questions, answered by each one, and the way into it.
-- <!-- home.shared -->**What they share**: the ontology, the rules, the people and [the gate](../mechanisms/gate.md), with how much there is of each.
+- <!-- home.waiting -->Under the title, how much **waits for you**, in both products, if you chose a person inside one of them. It only counts what they may open, and says nothing if nothing waits.
+- <!-- home.one-rule -->**One rule**, with a button for each country. An action of the assistant and a step of a flow both follow it. It is of an invented company.
+- <!-- home.products -->**The two products**, that hang from the rule. Each one shows what it does with the same order: what the assistant answers, and which steps the flow takes or where it stops. A step with an empty dot is done by a person.
+- <!-- home.shared -->**Both start from the same place**: the ontology, the rules, the people and the connectors.
+- <!-- home.decides -->Who does what: the model proposes, [code decides](../mechanisms/gate.md) and people approve.
 
 ## What you can do
 
@@ -42,8 +45,8 @@ Everybody, also without having chosen a person. It shows only a rule that custom
 |---|---|---|---|
 | **Staff (simulated sign-in)**, and a department <!-- frame.person-department --> | Shows the people of that department. You are still who you were. | Everybody | Nothing changes |
 | **Open OntAll Assistant**, **Open OntAll Flows** <!-- home.open --> | Opens the front of that product. | Everybody. The flows ask who you are | Nothing changes |
-| **Talk to it** <!-- home.talk -->, **See the processes** | Opens the [test bench](bench.md), or the [processes](processes.md). | Everybody. The processes ask who you are | Nothing changes |
-| A country | Shows what the rule says there. | Everybody | Nothing changes |
+| **See the processes** <!-- home.processes --> | Opens the [processes](processes.md). | Everybody. They ask who you are | Nothing changes |
+| A country | Shows what the rule says there, and what both products do then. | Everybody | Nothing changes |
 | A person of the list | You are that person at once, and the page opens again for them. | Everybody | Choose another one |
 | **Sign out** <!-- frame.sign-out --> | You are nobody again: **Nobody yet**. | Whoever has chosen a person | Choose a person again |
 
@@ -105,5 +108,7 @@ Yes, to somebody who uses the same computer. <!-- frame.address -->The address c
 - `MENU` and `INSIDE` in `desk/api.py` say which pages there are, and which permission each one needs.
 - <!-- frame.size -->`server.py` refuses a request of more than 20 MB.
 - <!-- frame.announce -->What changes without a new page is also said to screen readers, through `desk.say`. <!-- frame.skip -->The first link of each page jumps to the content.
-- `desk/portal.py` has what the home page says. It is open to everybody, so only names, counts and a rule that customers are told leave there.
+- `desk/portal.py` has what the home page says. It is open to everybody, so without a person only a rule that customers are told leaves there.
+- <!-- home.example -->What each product does in the example is worked out by the planner and the gate, without the model. It has an order and a person of the team of its own, so it is the same whoever works there. They, the question and the answer when it is in time are in `home:`, in `flows/settings.yaml` of the company.
+- The letter of the home page, Instrument Sans, comes in the package `@fontsource-variable/instrument-sans`. Nothing is asked of another site.
 - `PRODUCT` in `desk/api.py` says of which product each group of the menu is. What is not there is of both.

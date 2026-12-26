@@ -2,7 +2,7 @@
 
 **Assistants built on your ontology and knowledge graph.** They answer with what your people have signed, and act within your rules. The name joins *ontology* and *all*: any company can bring its own.
 
-![The home page of OntAll: “Write down how your company works. Two products follow it”, beside one rule that OntAll Assistant and OntAll Flows both follow](docs/pictures/home.png)
+![The home page of OntAll: “Write your rules once. Let the work follow them.” One rule about returns, and below what OntAll Assistant answers and what OntAll Flows does with it](docs/pictures/home.png)
 
 Your company already has the answers, spread over documents that few people read. OntAll turns them into an ontology: topics, products, rules and actions, linked in a graph that the assistant follows. Your people sign it, and you get **an assistant that answers with it and gets things done**.
 

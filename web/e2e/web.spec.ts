@@ -31,11 +31,15 @@ for (const screen of SCREENS) test(`/${screen} opens`, async ({ page, request })
 test("the home page explains the two products, and leads to each one", async ({ page }) => {
   await open(page, `/?${SHOP}`);
   await expect(page).toHaveTitle("OntAll, Tienda Marejada");
-  await expect(page.locator(".one-rule")).toHaveText("Items are returned within 30 days of delivery");
+  await expect(page.locator("#f-l-company, #f-person")).toHaveCount(0);      // it asks neither for the company nor for who you are
+  const rule = page.locator(".the-rule"), chat = page.locator(".ring .shown"), flow = page.locator(".dot .shown");
+  await expect(rule).toHaveText("Items are returned within 30 days of delivery");
+  await expect(chat).toContainText("More than 30 days have passed"); await expect(flow).toContainText("Pay the refund: not allowed");
   await page.getByRole("group", { name: "Country" }).getByRole("button", { name: "Portugal" }).click();
-  await expect(page.locator(".one-rule")).toHaveText("Items are returned within 60 days of delivery");
+  await expect(rule).toHaveText("Items are returned within 60 days of delivery");      // one rule changes, and with it what both products do
+  await expect(chat).toContainText("You are in time"); await expect(flow.getByRole("listitem")).toHaveCount(5); await expect(flow).not.toContainText("not allowed");
   await page.getByRole("link", { name: "Open OntAll Assistant" }).click();
-  await expect(page.locator("#f-switch")).toHaveText("OntAll Assistant");
+  await expect(page.locator("#f-switch")).toHaveText("OntAll Assistant"); await expect(page.locator("#f-l-company, #f-person")).toHaveCount(2);
   const menu = page.getByRole("navigation", { name: "Main" });
   await expect(menu.getByRole("link", { name: "Content" })).toBeVisible(); await expect(menu.getByRole("link", { name: "Processes" })).toHaveCount(0);
   await page.locator("#f-switch").click();
@@ -98,7 +102,7 @@ test("a page that needs a person asks who you are, and then opens", async ({ pag
 });
 
 test("who you are, by department and then the person", async ({ page }) => {
-  await open(page, `/?${AT}`);
+  await open(page, `/assistant?${AT}`);
   const button = page.locator("#f-person"), list = page.locator("#f-picker");
   await button.click();
   await expect(page.getByLabel("Department")).toBeFocused();

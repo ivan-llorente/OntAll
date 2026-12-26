@@ -1,12 +1,10 @@
-"""What the home page says: the two products, the rule that both of them follow, what they share and what waits for whoever is signed in.
-Everybody can open it, also without having said who they are, so only names, plain counts and a rule that customers are told leave here."""
+"""What the home page says: the two products, a rule that both of them follow and what waits for whoever is signed in.
+Everybody can open it, also without having said who they are, so only a rule that customers are told leaves here."""
 from assistant.loading import check
 from flows import cards
+from flows.planning import PROGRAM, Case, Planner
 
 from . import cases, flows, inbox, people, second
-
-COUNTS = """select (select count(*) from person where company = %s) as people,
-    (select count(*) from flow_case where company = %s and state not in ('finished', 'closed')) as open"""
 
 
 def _with_flows(db, company):
@@ -17,17 +15,26 @@ def _with_flows(db, company):
     return next((r["company"] for r in rows if cards.there(r["company"])), None)
 
 
+def _in_a_country(desk, example, market):
+    """What the rule says there, what the assistant answers with it and how far the flow gets. The gate and the planner say it, as with a real case."""
+    here, flow = check.in_market(desk.cards, market), desk.cards["concept"][example["flow"]]
+    rule, world = here["policy"][example["policy"]], {kind: {"?": {"owner": "?", "market": market, "name": "?", **thing}} for kind, thing in example["things"].items()}
+    team = {"department": flow["_dep"], "market": market}      # of the example too: whoever works there today does not change what the page explains
+    staff = {PROGRAM: {**desk.settings["program"], "id": PROGRAM, "name": "The program", "kind": "program", **team}, "?": {**example["person"], "id": "?", "name": "?", "kind": "person", **team}}
+    facts = {**dict.fromkeys(flow["data"]), **{kind: "?" for kind in flow.get("about") or []}, "owner": "?"}
+    if "registered_by" in facts:
+        facts["registered_by"] = "?"
+    planner = Planner(desk.model, desk.cards, Case("?", flow["id"], market, facts, "?", "basic"), world, staff, [])
+    way, holds = planner.plan(), all(check.holds(c, example["things"]) for c in rule["checks"])
+    stopped = next(({"name": a["name"], "says": says} for a, _, says in planner.obstacles()), None) if way is None else None
+    return {"id": market, "name": desk.markets[market], "says": rule["rule"], "holds": holds, "answer": example["if_so"] if holds else rule["if_fails"], "stopped": stopped,
+            "way": [{"name": s.action["name"] if s.action else "The customer proves who they are", "actor": "code" if s.who == PROGRAM else "person"} for s in way or []]}
+
+
 def _rule(desk):
-    """A rule that an action of the assistant and a step of a flow both follow, as each country has it. None if they share none."""
-    here = {m: check.in_market(desk.cards, m) for m in desk.markets}
-    first = next(iter(here.values()))
-    for id in first["policy"]:
-        uses = [a for a in first["action"].values() if id in a["policies"]]
-        ours, theirs = [a for a in uses if "uses" not in a], [a for a in uses if "uses" in a]
-        if ours and theirs:
-            return {"id": id, "countries": [{"id": m, "name": desk.markets[m], "says": here[m]["policy"][id]["rule"]} for m in here],
-                    "assistant": ours[0]["name"], "flow": desk.flows[theirs[0]["target"]]["name"], "step": theirs[0]["name"]}
-    return None
+    """The example of the company: one rule and one invented order, in the two products."""
+    example = desk.settings.get("home")
+    return example and {"asks": example["asks"], "flow": desk.flows[example["flow"]]["name"], "countries": [_in_a_country(desk, example, m) for m in desk.markets]}
 
 
 def _waiting(db, company, who):
@@ -47,12 +54,8 @@ def _waiting(db, company, who):
 def portal(db, company, who, given):
     example = _with_flows(db, company)
     desk = flows.Desk(db, example, who) if example else None
-    names = {r["kind"]: r["n"] for r in db.all("select c.kind, count(*) as n from source_card c join release r on r.id = c.release where r.company = %s and r.active group by c.kind", company)}
-    if desk and example == company:      # with the cards that only the flows have
-        names |= {k: len(desk.cards[k]) for k in ("concept", "policy")}
-    return {"counts": {**db.one(COUNTS, company, company), **{k: names.get(k, 0) for k in ("article", "concept", "policy", "action")}},
-            "flows": desk and {"company": example, "name": db.one("select d.body->>'name' as name from document d join release r on r.id = d.release where r.company = %s and r.active and d.name = 'company'", example)["name"],
-                               "here": example == company, "names": [f["name"] for f in desk.flows.values()], "rule": _rule(desk)},
+    return {"flows": desk and {"company": example, "rule": _rule(desk),
+                               "name": db.one("select d.body->>'name' as name from document d join release r on r.id = d.release where r.company = %s and r.active and d.name = 'company'", example)["name"]},
             "waiting": _waiting(db, company, who) if who else []}
 
 

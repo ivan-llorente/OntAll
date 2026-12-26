@@ -395,17 +395,26 @@ def test_a_company_without_flows(shop, db):
 def test_the_home_page_of_the_two_products(ask, shop):
     _, found = ask("portal", None)
     rule = found["flows"]["rule"]
-    assert found["flows"]["here"] and len(found["flows"]["names"]) == 3 and found["waiting"] == []
-    assert rule["id"] == "return-window" and rule["assistant"] == "Request a return" and rule["step"] == "Pay the refund" and [("30" in c["says"], "60" in c["says"]) for c in rule["countries"]] == [(True, False), (False, True)]
+    assert found["flows"]["company"] == SHOP and found["waiting"] == []
+    spain, portugal = rule["countries"]
+    assert "30 days" in spain["says"] and not spain["holds"] and "More than 30 days" in spain["answer"] and spain["way"] == [] and "More than 30 days" in spain["stopped"]["says"]
+    assert "60 days" in portugal["says"] and portugal["holds"] and portugal["stopped"] is None and [(w["name"], w["actor"]) for w in portugal["way"]][1:] == [("Decide if it is faulty", "person"), ("Pay the refund", "code"), ("Tell the customer", "code")]
     waits = lambda who: {w["page"]: w["n"] for w in ask("portal", who)[1]["waiting"]}      # noqa: E731
     before = {who: waits(who)["flows"] for who in ("nora", "marc")}
     shop.refund("o4")
     assert waits("nora")["flows"] == before["nora"] + 1 and waits("marc")["flows"] == before["marc"] and "flows" not in waits("olga")
 
 
+def test_the_example_does_not_depend_on_who_works_there(ask, monkeypatch):
+    from desk import flows as pages
+    before = ask("portal", None)[1]["flows"]
+    monkeypatch.setattr(pages.Desk, "staff", lambda *_: ({}, []))
+    assert ask("portal", None)[1]["flows"] == before
+
+
 def test_a_company_without_flows_sees_what_they_are_in_another(db):
     status, body = api.answer(db, "portal", None, json.dumps({"company": "banco-alisio"}))
-    assert status == 200 and not body["flows"]["here"] and body["flows"]["company"] == SHOP and body["counts"]["open"] == 0
+    assert status == 200 and body["flows"]["company"] == SHOP and body["flows"]["rule"]
 
 
 def test_what_nobody_has_written_is_shown(ask, shop, monkeypatch):

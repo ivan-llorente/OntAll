@@ -107,7 +107,7 @@ def save(page, name, **how):
 # ---- The pictures. Each one is a function with its name
 
 def home(studio):
-    save(studio.open("/"), "home", clip={"x": 0, "y": 0, "width": 1440, "height": 780})
+    save(studio.open("/", size={"width": 1440, "height": 1400}), "home")
 
 
 def limit(amount, case):
