@@ -23,20 +23,20 @@ The home page has a short one: the symbol, the two products and **How it works**
 
 - <!-- frame.brand -->The symbol of **OntAll**, which brings you here. It is two things and the relation between them, which is what a knowledge graph is made of.
 - <!-- frame.product -->**The product** where you are. Press it to go to **Home**, to the other product or to what is **Shared by both**. A product that you may not open is there, without a link.
-- <!-- frame.menu -->The menu of the product. The assistant has **Test bench**, **Cases**, **Content**, **Review** and **Quality**. Flows has **Flow cases** and **Processes**. **Rules** and **How it works** are of both, and there you stay in the product from which you came. You see only what your person may open. A group with several pages shows them at the side.
+- <!-- frame.menu -->The menu of the product. The assistant has **Test bench**, **Cases**, **Content**, **Review** and **Quality**. Flows has **Flow cases** and **Processes**. **Knowledge** and **How it works** are of both, and there you stay in the product from which you came. You see only what your person may open. A group with several pages shows them at the side.
 - <!-- frame.company -->**Company**. It is hidden if there is only one, and on the home page. When you change it, you stay in the same section.
 - <!-- frame.person -->**Staff (simulated sign-in)**. It is in the two products, and not on the home page. You choose who you are, in two steps: first the department and then the person. It is remembered for each company in your browser. [How to find somebody](#how-do-i-find-the-person-that-i-need) says what is in each group.
 - <!-- frame.profile-link -->**Profile**, once you have chosen a person.
 - **Help**, which opens the documentation of the screen where you are.
 
-<!-- frame.menu-narrow -->On a narrow screen the menu folds behind the button **Menu**. The Escape key closes it.
+<!-- frame.menu-narrow -->On a narrow screen, of 1272 pixels or less, the menu folds behind the button **Menu**. The Escape key closes it.
 
 ### The two products
 
 - <!-- home.waiting -->Under the title, how much **waits for you**, in both products, if you chose a person inside one of them. It only counts what they may open, and says nothing if nothing waits.
 - <!-- home.one-rule -->**One rule**, with a button for each country. An action of the assistant and a step of a flow both follow it. It is of an invented company. A light goes down from the rule to the two products, because the same rule reaches both. It does not move if your system asks for less movement.
 - <!-- home.products -->**The two products**, that hang from the rule. Each one shows what it does with the same order: what the assistant answers, and which steps the flow takes or where it stops. A step with an empty dot is done by a person.
-- <!-- home.shared -->**Both start from the same place**: the ontology, the rules, the people and the connectors.
+- <!-- home.shared -->**Both start from the same place**: the ontology, the rules, the people and the connectors. It also says who brings it: your people, your documents and the [backend services](backends.md).
 - <!-- home.decides -->Who does what: the model proposes, [code decides](../mechanisms/gate.md) and people approve.
 
 ## What you can do
@@ -46,6 +46,7 @@ The home page has a short one: the symbol, the two products and **How it works**
 | **Staff (simulated sign-in)**, and a department <!-- frame.person-department --> | Shows the people of that department. You are still who you were. | Everybody | Nothing changes |
 | **Open OntAll Assistant**, **Open OntAll Flows** <!-- home.open --> | Opens the front of that product. | Everybody. The flows ask who you are | Nothing changes |
 | **See the processes** <!-- home.processes --> | Opens the [processes](processes.md). | Everybody. They ask who you are | Nothing changes |
+| **See the backend services** <!-- home.services --> | Opens the [backend services](backends.md), in **Knowledge**. | Everybody. They ask who you are | Nothing changes |
 | A country | Shows what the rule says there, and what both products do then. | Everybody | Nothing changes |
 | A person of the list | You are that person at once, and the page opens again for them. | Everybody | Choose another one |
 | **Sign out** <!-- frame.sign-out --> | You are nobody again: **Nobody yet**. | Whoever has chosen a person | Choose a person again |

@@ -26,7 +26,7 @@ READY = {"access", "autonomy", "backends", "bench", "cases", "complaints", "shif
 # The menu of the header, in its order. A group with more than one page built shows them at the side of each of them
 MENU = {"Test bench": ["bench"], "Cases": ["cases", "complaints", "shift", "signatures"], "Content": ["content", "topics", "words", "markets", "sources"], "Review": ["inbox", "history"], "Quality": ["quality", "experiments", "conversations"],
         "Flow cases": ["flows"], "Processes": ["processes"],
-        "Rules": ["policies", "autonomy", "access", "settings", "backends"], "How it works": ["how-it-works"]}
+        "Knowledge": ["policies", "autonomy", "access", "settings", "backends"], "How it works": ["how-it-works"]}
 PRODUCT = {**dict.fromkeys(["Test bench", "Cases", "Content", "Review", "Quality"], "assistant"), **dict.fromkeys(["Flow cases", "Processes"], "flows")}     # of which product each group is. The rest is of both
 
 

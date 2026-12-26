@@ -30,7 +30,7 @@ export default function Home() {
     return <div className="portal">
       <Open>{found.waiting.some(w => w.n) && <Waiting desk={desk} all={found.waiting.filter(w => w.n)} />}</Open>
       <Two desk={desk} flows={flows} shop={found.flows?.name} example={found.flows?.rule ?? null} />
-      <Rest />
+      <Rest services={flows("/backends")} />
     </div>;
   }}</Screen>;
 }
@@ -76,9 +76,13 @@ function Two({ desk, flows, shop, example }: { desk: Desk; flows: (path: string)
   </section>;
 }
 
-const Rest = () => <>
+const Rest = ({ services }: { services?: string }) => <>
   <section className="shared">
-    <h2>Both start from the same place</h2>
+    <div>
+      <h2>Both start from the same place</h2>
+      <p>Your people write it, your documents bring it, and a backend service can too, with what its team writes down while it builds it.</p>
+      {services && <p><Link href={services} prefetch={false}>See the backend services</Link></p>}
+    </div>
     <dl>{SHARED.map(([name, says]) => <div key={name}><dt>{name}</dt><dd>{says}</dd></div>)}</dl>
   </section>
   <section className="decide-who">

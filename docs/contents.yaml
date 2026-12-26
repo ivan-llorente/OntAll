@@ -48,7 +48,7 @@ sections:
     - experiments
     - tests
     - conversations
-  - name: Rules
+  - name: Knowledge
     pages:
     - policies
     - autonomy

@@ -330,7 +330,7 @@ def test_the_groups_of_the_menu(ask, monkeypatch):
     names = lambda person: [(g["name"], len(g["pages"])) for g in ask("me", person)[1]["menu"]]  # noqa: E731
     assert sorted(k for pages in api.MENU.values() for k in pages) == sorted(api.SECTIONS)
     monkeypatch.setattr(api, "READY", api.READY - {"quality"})
-    assert ("Quality", 1) in names("nuria") and ("Quality", 2) in names("claire") and ("Rules", 4) in names("nuria")      # one that is alone in its group gives it its name
+    assert ("Quality", 1) in names("nuria") and ("Quality", 2) in names("claire") and ("Knowledge", 4) in names("nuria")      # one that is alone in its group gives it its name
     monkeypatch.setattr(api, "READY", {*api.READY, "quality"})
     assert ("Quality", 2) in names("nuria") and ("Quality", 2) in names("claire") and ("Quality", 1) in names("iker")      # the name does not depend on who looks
 
@@ -339,7 +339,7 @@ def test_what_is_open_to_whoever_has_not_said_who_they_are(ask):
     assert ask("screen", None, screen="bench") == (200, {"name": "Test bench", "ready": True, "person": False})
     assert ask("screen", None, screen="content") == (200, {"name": "Content", "ready": True, "person": True})      # the page asks who they are, and the content does not come
     assert ask("screen", "nobody", screen="bench")[0] == 403
-    assert [g["name"] for g in ask("sign_in")[1]["menu"]] == ["Test bench", "Cases", "Content", "Review", "Quality", "Flow cases", "Processes", "Rules", "How it works"]
+    assert [g["name"] for g in ask("sign_in")[1]["menu"]] == ["Test bench", "Cases", "Content", "Review", "Quality", "Flow cases", "Processes", "Knowledge", "How it works"]
     assert {g["product"] for g in ask("sign_in")[1]["menu"]} == {"assistant", "flows", None} and ask("screen", None, screen="assistant") == (200, {"name": "OntAll Assistant", "ready": True, "person": False})
 
 

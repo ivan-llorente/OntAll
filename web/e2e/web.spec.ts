@@ -41,6 +41,8 @@ test("the home page explains the two products, and leads to each one", async ({ 
   const moving = () => page.evaluate(() => document.getAnimations().filter(a => a.effect?.getTiming().iterations === Infinity).length);
   await page.emulateMedia({ reducedMotion: "no-preference" }); expect(await moving()).toBeGreaterThan(0);
   await page.emulateMedia({ reducedMotion: "reduce" }); expect(await moving()).toBe(0);      // whoever asks for less movement has none
+  await page.getByRole("link", { name: "See the backend services" }).click();
+  await expect(page).toHaveURL(/\/backends\?company=tienda-marejada/); await page.goBack(); await ready(page);
   await page.getByRole("link", { name: "Open OntAll Assistant" }).click();
   await expect(page.locator("#f-switch")).toHaveText("OntAll Assistant"); await expect(page.locator("#f-l-company, #f-person")).toHaveCount(2);
   const menu = page.getByRole("navigation", { name: "Main" });
@@ -476,8 +478,17 @@ test("on a phone, the menu opens and nothing is wider than the screen", async ({
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(390);
   }
   await page.getByRole("button", { name: "Menu" }).click();
-  await page.locator(".nav").getByRole("link", { name: "Rules" }).click();
+  await page.locator(".nav").getByRole("link", { name: "Knowledge" }).click();
   await expect(page).toHaveURL(/\/policies/);
+});
+
+test("the menu of the header is read whole, or folds under its button", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("person-tienda-marejada", "nora")); await open(page, `/policies?${SHOP}`);      // she has all the groups of the assistant
+  for (const width of [1041, 1272, 1273, 1280, 1360, 1440, 1521]) {
+    await page.setViewportSize({ width, height: 800 });
+    if (await page.getByRole("button", { name: "Menu" }).isVisible()) { expect(width).toBeLessThanOrEqual(1272); continue; }
+    expect(await page.locator(".nav").evaluate(n => n.scrollWidth - n.clientWidth), `${width}`).toBeLessThanOrEqual(0);
+  }
 });
 
 test("addresses", async ({ request }) => {

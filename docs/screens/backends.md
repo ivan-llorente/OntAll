@@ -10,7 +10,7 @@ tests: [tests/test_backends.py]
 ---
 ## In short
 
-A service publishes its words, its domain, its API and its decisions. This page shows the cards that come out of them, asks what the service does not know and opens each card to a product. Nothing counts until somebody signs it. It is a simulation, with an invented service.
+A service publishes its words, its domain, its API and its decisions. This page shows the cards that come out of them, asks what the service does not know and opens each card to a product. Nothing counts until somebody signs it. It is a simulation, with an invented service. Both products have it in **Knowledge**.
 
 ## Who can open it
 
