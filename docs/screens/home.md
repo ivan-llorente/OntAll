@@ -34,7 +34,7 @@ The home page has a short one: the symbol, the two products and **How it works**
 ### The two products
 
 - <!-- home.waiting -->Under the title, how much **waits for you**, in both products, if you chose a person inside one of them. It only counts what they may open, and says nothing if nothing waits.
-- <!-- home.one-rule -->**One rule**, with a button for each country. An action of the assistant and a step of a flow both follow it. It is of an invented company.
+- <!-- home.one-rule -->**One rule**, with a button for each country. An action of the assistant and a step of a flow both follow it. It is of an invented company. A light goes down from the rule to the two products, because the same rule reaches both. It does not move if your system asks for less movement.
 - <!-- home.products -->**The two products**, that hang from the rule. Each one shows what it does with the same order: what the assistant answers, and which steps the flow takes or where it stops. A step with an empty dot is done by a person.
 - <!-- home.shared -->**Both start from the same place**: the ontology, the rules, the people and the connectors.
 - <!-- home.decides -->Who does what: the model proposes, [code decides](../mechanisms/gate.md) and people approve.
