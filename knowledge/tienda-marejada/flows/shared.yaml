@@ -1,0 +1,5 @@
+# The rules that several flows use. return-window is not here: it is the one of the assistant, in returns.yaml.
+department: returns
+policies:
+  - {id: a-person-decides, only: agent, rule: "A person does this, never a program", checks: [[agent.kind, "=", person]], if_fails: "A person has to do this."}
+  - {id: active-customer, only: agent, rule: "The customer has an active account", checks: [[customer.state, "=", active]], if_fails: "The customer has closed their account."}

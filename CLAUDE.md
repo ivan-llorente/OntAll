@@ -1,6 +1,6 @@
 # For whoever changes this repository
 
-OntAll makes assistants built on a company's ontology and knowledge graph: they answer with signed content, and code decides what may be done. Customer support is the first use, and the only one built. Python 3.13 with the HTTP server of its library, PostgreSQL 16, Strands Agents, and a web in Next.js and React, in `web/`, that asks everything of the Python program. How it all works is in `docs/`, or at `/how-it-works` in the web.
+OntAll is a portal with two products on a company's ontology and rules. OntAll Assistant answers customers with signed content; customer support is its first use. OntAll Flows (`flows/`, a simulation) carries processes of operations to their end. In both, code decides what may be done. Python 3.13 with the HTTP server of its library, PostgreSQL 16, Strands Agents, and a web in Next.js and React, in `web/`, that asks everything of the Python program. How it all works is in `docs/`, or at `/how-it-works` in the web.
 
 ## Commands
 

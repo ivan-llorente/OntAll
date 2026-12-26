@@ -1,0 +1,24 @@
+department: returns
+concepts:
+  - id: refund-case
+    name: Refund for a faulty item
+    definition: "A customer tells us that an item arrived faulty and wants the money back"
+    data: [owner, registered_by, order, what, photo, verdict, outcome, told]
+    about: [order]
+    starts: {operator: {order: "Order", what: "What is wrong with it"}}
+    goal: [[refund-case.outcome, in, [paid, rejected, closed]], [refund-case.told, "=", true]]
+policies:
+  - {id: refund-limit, only: agent, rule: "Nobody pays above their limit, and the program has one too", checks: [[order.amount, "<=", agent.pay_limit]], if_fails: "The amount is above the limit of whoever pays."}
+  - {id: not-who-registered, only: agent, rule: "Whoever registered the case does not pay it", checks: [[refund-case.registered_by, "!=", agent.id]], if_fails: "Whoever registered the case cannot pay it."}
+# In no particular order, on purpose: nobody says which goes first.
+actions:
+  - {id: refund-tell, name: Tell the customer, target: refund-case, parameters: {}, conditions: [[refund-case.outcome, "!=", null], [refund-case.told, "=", null]], policies: [], say_if_not: "There is nothing to tell yet.", level: internal, only: agent, proof: false,
+     effect: "The customer knows how it ended", uses: mail.send, with: {to: customer.name, says: refund-case.outcome}, sets: {told: true}}
+  - {id: refund-pay, name: Pay the refund, target: refund-case, parameters: {}, conditions: [[refund-case.verdict, "=", accepted], [refund-case.outcome, "=", null]], policies: [return-window, active-customer, refund-limit, not-who-registered], say_if_not: "Nobody has accepted it.", level: internal, only: agent,
+     proof: [order.amount, ">", 100], second_signature: [order.amount, ">", 200],
+     effect: "The customer gets the money", uses: payments.pay, with: {to: customer.name, amount: order.amount}, sets: {outcome: paid}}
+  - {id: refund-reject, name: Reject it, target: refund-case, parameters: {}, conditions: [[refund-case.verdict, "=", rejected], [refund-case.outcome, "=", null]], policies: [], say_if_not: "Nobody has rejected it.", level: internal, only: agent, effect: "It ends without a payment", uses: none, sets: {outcome: rejected}}
+  - {id: refund-close, name: Close it without an answer, target: refund-case, parameters: {}, conditions: [[refund-case.photo, "=", missing], [refund-case.outcome, "=", null]], policies: [], say_if_not: "They may still answer.", level: internal, only: agent, effect: "It ends without a payment", uses: none, sets: {outcome: closed}}
+  - {id: refund-review, name: Decide if it is faulty, target: refund-case, parameters: {}, conditions: [[refund-case.photo, in, [given, not needed]], [refund-case.verdict, "=", null]], policies: [a-person-decides], say_if_not: "The photo is missing.", level: internal, only: agent, effect: "The refund is accepted or rejected", uses: person.decide, choices: [accepted, rejected], sets: {verdict: $choice}}
+  - {id: refund-no-photo, name: See that no photo is needed, target: refund-case, parameters: {}, conditions: [[order.amount, "<=", 50], [refund-case.photo, "=", null]], policies: [], say_if_not: "It needs a photo.", level: internal, only: agent, effect: "It goes on without a photo", uses: none, sets: {photo: not needed}}
+  - {id: refund-photo, name: Ask for a photo, target: refund-case, parameters: {}, conditions: [[order.amount, ">=", 50.01], [refund-case.photo, "=", null]], policies: [], say_if_not: "It does not need a photo.", level: internal, only: agent, effect: "The customer is asked for a photo of the fault", uses: mail.ask, with: {to: customer.name, says: refund-case.what}, sets: {photo: given}, wait: {days: 3, if_silent: {photo: missing}}}

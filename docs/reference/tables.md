@@ -57,6 +57,9 @@ The tables that begin with `_yoyo` or `yoyo` are of the tool that runs the migra
 | `finding_result` | Which topic opened with each phrase. | 0010 | [How topics are found](../screens/finding.md) |
 | `finding_run` | One run over many phrases. | 0010 | [How topics are found](../screens/finding.md) |
 | `finding_seen` | What the assistant had to choose with, as fingerprints, to recognise the same text in another release. | 0010 | [How topics are found](../screens/finding.md) |
+| `flow_case` | OntAll Flows. A case of the work of operations. What it is about and what is known of it are in facts, with the names that its card gives them. working: the program can go on. person: somebody has to do the next step. signature. | 0044 | [Flow cases](../screens/flows.md) |
+| `flow_effect` | What the simulated systems of the flows have done. The key is that of the request, so the same one is done only once. | 0044 | [Flow cases](../screens/flows.md) |
+| `flow_step` | Each thing that happened in a case of a flow: who did it, and what. | 0044 | [Flow cases](../screens/flows.md) |
 | `full_check` | Each full check of a draft, with its two experiments. | 0028 | [Drafts](../screens/drafts.md) |
 | `gate_value` | What the gate looked at in each decision, apart from the event so that it can be deleted and the result stays. | 0030 | [The gate](../mechanisms/gate.md) |
 | `hint` | What whoever writes may know of a reserved question that gets worse. | 0028 | [Drafts](../screens/drafts.md) |

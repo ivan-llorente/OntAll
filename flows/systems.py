@@ -1,0 +1,33 @@
+"""Stands in for the systems of the company: payments, bank, mail, customers, parcels and the ledger. One function for each operation. None of them knows from which flow it is called.
+A real one would have the same call: an operation, what it is told and a key, so that the same request is never done twice."""
+import re
+
+PARCELS = {"October": 1180.40, "November": 1180.40}      # what the parcels of each month should cost
+SPAIN = "ES91"                                           # in the simulation, only accounts that begin like this are of whoever asks
+
+
+def _nothing(told):
+    return {}
+
+
+OPERATIONS = {
+    "identity.send": _nothing,
+    "none": _nothing, "mail.send": _nothing, "mail.ask": _nothing, "payments.pay": _nothing, "crm.update": _nothing, "ledger.record": _nothing,
+    "bank.holder": lambda told: {"holder": "matches" if re.sub(r"\s", "", told["account"]).startswith(SPAIN) else "somebody else"},
+    "shipments.total": lambda told: {"total": PARCELS.get(told["month"], 0.0)},
+}
+DELICATE = {"payments.pay", "crm.update"}             # money, and the data of a customer: they should wait for something else
+READS = {"none", "bank.holder", "shipments.total"}      # these change nothing outside
+
+
+class Systems:
+    KNOWN = {*OPERATIONS, "model.read"}      # the model is not a system, but a card asks for it in the same way
+
+    def __init__(self, store):
+        self.store = store
+
+    def do(self, operation, key, case, told):
+        """Returns what the system answers. What changes something outside is written down once for each key."""
+        if operation not in READS:
+            self.store.effect(key, case, operation, told)
+        return OPERATIONS[operation](told)

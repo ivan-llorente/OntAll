@@ -5,24 +5,28 @@ import traceback
 
 from assistant import loading
 
-from . import access, autonomy, cases, clashes, complaints, content, conversations, correcting, drafts, excepting, expiry, extracting, failing, finding, full_check, inbox, overview, people, policies, proposing, publishing, quality, reorganising, replying, second, settings, settling, shift, signing, sources, stopping, suggestions, testing, updating, variants, versions, words
+from . import access, autonomy, cases, clashes, complaints, content, conversations, correcting, drafts, excepting, expiry, extracting, failing, finding, flows, full_check, inbox, overview, people, policies, portal, proposing, publishing, quality, reorganising, replying, second, settings, settling, shift, signing, sources, stopping, suggestions, testing, updating, variants, versions, words
 from .errors import Changed, Mistake, NotAllowed
 
 # The pages of the web: the name of each one, which is also its address, and the permissions that open it: any of them, in any place.
 # None: everybody, also without having said who they are. Those that are not in READY are not built yet, and nobody sees them in the menu.
 SECTIONS = {
     "bench": ("Test bench", None), "cases": ("Cases", ["handle_case"]), "complaints": ("Complaints", ["handle_case", "sign_language"]), "shift": ("The shift", list(shift.READS)), "signatures": ("Second signatures", ["sign_second"]),
+    "flows": ("Flow cases", ["handle_case"]), "processes": ("Processes", ["handle_case"]),
     "content": ("Content", ["read"]), "topics": ("Topic map", ["read"]), "words": ("Words and texts", ["read"]), "markets": ("Countries", ["read"]), "sources": ("Sources", ["read"]),
     "inbox": ("Inbox", ["sign_as_owner", "sign_as_market", "sign_as_risk", "sign_as_actions", "sign_language", "sign_restore", "propose", "stop", "give_access"]), "history": ("History", ["read"]),
     "quality": ("What to fix", ["sign_test", "sign_as_owner", "sign_language"]), "experiments": ("Experiments", None), "conversations": ("Conversations", ["see_conversation"]),
     "policies": ("Policies", ["read"]), "autonomy": ("Autonomy", ["read"]), "access": ("Access", ["give_access", "export"]), "settings": ("Settings", ["read"]),
     "how-it-works": ("How it works", None)}
+FRONTS = {"": "Home", "assistant": "OntAll Assistant"}     # open to everybody, and not in the menu: the name of the web and the list of products lead to them. The front of OntAll Flows is its list of cases
 INSIDE = {"drafts": ("Drafts", ["read"], "content"), "finding": ("How topics are found", ["read"], "content"), "reviews": ("Review", ["read"], "inbox"), "versions": ("Versions", ["read"], "content"), "tests": ("Tests", ["read"], "experiments")}     # pages inside another one, that is the last value. They are not in the menu
-READY = {"access", "autonomy", "bench", "cases", "complaints", "shift", "signatures", "content", "topics", "words", "markets", "sources", "inbox", "history", "quality", "experiments", "conversations", "policies", "settings", "how-it-works"}     # each one needs its folder in web/app/(staff)
+READY = {"access", "autonomy", "bench", "cases", "complaints", "shift", "signatures", "flows", "processes", "content", "topics", "words", "markets", "sources", "inbox", "history", "quality", "experiments", "conversations", "policies", "settings", "how-it-works"}     # each one needs its folder in web/app/(staff)
 
 # The menu of the header, in its order. A group with more than one page built shows them at the side of each of them
 MENU = {"Test bench": ["bench"], "Cases": ["cases", "complaints", "shift", "signatures"], "Content": ["content", "topics", "words", "markets", "sources"], "Review": ["inbox", "history"], "Quality": ["quality", "experiments", "conversations"],
+        "Flow cases": ["flows"], "Processes": ["processes"],
         "Rules": ["policies", "autonomy", "access", "settings"], "How it works": ["how-it-works"]}
+PRODUCT = {**dict.fromkeys(["Test bench", "Cases", "Content", "Review", "Quality"], "assistant"), **dict.fromkeys(["Flow cases", "Processes"], "flows")}     # of which product each group is. The rest is of both
 
 
 def companies(db):
@@ -59,7 +63,7 @@ def menu(allowed):
         built = [k for k in all_ if k in READY]
         pages = [{"id": k, "name": SECTIONS[k][0]} for k in built if allowed(k)]
         if pages:
-            result.append({"name": SECTIONS[built[0]][0] if len(built) == 1 else group, "pages": pages})
+            result.append({"name": SECTIONS[built[0]][0] if len(built) == 1 else group, "product": PRODUCT.get(group), "pages": pages})
     return result
 
 
@@ -79,8 +83,8 @@ def me(db, company, who, given):
 def screen(db, company, who, given):
     """Whether the page of an address may be opened. `person`: it depends on who they are, so without one it cannot be shown yet."""
     section = given.get("screen")
-    if section == "":      # the home page, which is not in the menu: the name of the web leads to it
-        return {"name": "Home", "ready": True, "person": False}
+    if isinstance(section, str) and section in FRONTS:
+        return {"name": FRONTS[section], "ready": True, "person": False}
     if not isinstance(section, str) or section not in {**SECTIONS, **INSIDE}:
         raise Mistake("There is no such page.")
     name, verbs, *inside = {**SECTIONS, **INSIDE}[section]
@@ -104,9 +108,9 @@ def home(db, company, who, given):
                         else titles.get(r["about_id"]) if r["about_kind"] == "draft" else loaded.get(r["about_id"]) if r["about_kind"] == "source" else suggested.get(r["about_id"]) if r["about_kind"] == "suggestion" else f"case {r['about_id'][:6].upper()}" if r["about_kind"] == "case" else f"{r['about_kind'].replace('_', ' ')} {r['about_id']}"} for r in rows]}
 
 
-CALLS = {"me": me, "screen": screen, "home": home, **access.CALLS, **autonomy.CALLS, **cases.CALLS, **complaints.CALLS, **excepting.CALLS, **expiry.CALLS, **shift.CALLS, **second.CALLS, **replying.CALLS, **content.CALLS, **conversations.CALLS, **drafts.CALLS, **finding.CALLS, **failing.CALLS, **correcting.CALLS, **testing.CALLS, **full_check.CALLS, **policies.CALLS, **proposing.CALLS, **reorganising.CALLS, **signing.CALLS, **publishing.CALLS, **quality.CALLS, **inbox.CALLS, **sources.CALLS, **overview.CALLS, **extracting.CALLS, **clashes.CALLS, **updating.CALLS, **settings.CALLS, **settling.CALLS, **stopping.CALLS, **suggestions.CALLS, **variants.CALLS, **versions.CALLS, **words.CALLS}
+CALLS = {"me": me, "screen": screen, "home": home, **access.CALLS, **autonomy.CALLS, **cases.CALLS, **complaints.CALLS, **excepting.CALLS, **expiry.CALLS, **shift.CALLS, **second.CALLS, **replying.CALLS, **content.CALLS, **conversations.CALLS, **drafts.CALLS, **finding.CALLS, **flows.CALLS, **failing.CALLS, **correcting.CALLS, **testing.CALLS, **full_check.CALLS, **policies.CALLS, **proposing.CALLS, **reorganising.CALLS, **signing.CALLS, **publishing.CALLS, **quality.CALLS, **inbox.CALLS, **sources.CALLS, **overview.CALLS, **portal.CALLS, **extracting.CALLS, **clashes.CALLS, **updating.CALLS, **settings.CALLS, **settling.CALLS, **stopping.CALLS, **suggestions.CALLS, **variants.CALLS, **versions.CALLS, **words.CALLS}
 WITHOUT_PERSON = {"companies", "sign_in"}     # to pick a company, and then who you are in it
-OPTIONAL = {"screen", "overview"}     # some pages, and the home page, are open to whoever has not said who they are
+OPTIONAL = {"screen", "overview", "portal"}     # some pages, the home page and the front of the assistant are open to whoever has not said who they are
 
 
 def answer(db, name, person, body):

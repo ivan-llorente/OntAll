@@ -49,6 +49,8 @@ Each action has a level. It says what has to happen before it runs:
 | Reserved | Yes | Strong | A person |
 | Signed | Yes | Strong | The customer, in the app |
 
+An action can say otherwise about the proof of identity, with `proof` in its card: always, never, or only on a condition, such as from an amount. It can be different in each country. The [flows](flows.md) use it in their steps.
+
 ### What it can answer
 
 | Answer | What the customer sees |
@@ -101,6 +103,7 @@ It does not matter how the customer asks. The number of days comes from the syst
 - `check.py` never reads the database. Whoever calls it gives it the state, so the same code serves the chat, the tests, the cases and the replay of policies.
 - `decide` in `assistant/guard.py` builds the case for the chat and adds what may be said. A datum that is not there becomes `denied`, with the rule `missing_data`.
 - `Gate.before` is the Strands hook that stops each tool before it runs. It leaves a permit, and `carry_out` runs nothing without one.
+- Something that is missing is never different: a condition with `!=` and a datum that nobody knows is refused as `missing_data`.
 - A check that needs a datum that the customer has not given yet waits, and the rest go on.
 - To add a check: put it in `gate_steps`, add its name to `gate` in `model.yaml`, and say it in words in `explain.py` and in the trace of Conversations.
 - The values that were looked at are kept in `gate_value`, never with the identity of the customer.

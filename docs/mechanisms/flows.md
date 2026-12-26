@@ -1,0 +1,84 @@
+---
+title: How a flow goes on
+summary: How a process of operations comes out of the cards, and who the customer is in it.
+also: [workflow, orchestration, planner, goal, steps, identity, proof, idempotent, agent]
+code: [flows/planning.py, flows/running.py, flows/cards.py, flows/reading.py, flows/store.py, flows/systems.py, flows/asking.py, flows/seeding.py, knowledge/flows.yaml, desk/flows.py, migrations/0044.flows.sql]
+tests: [tests/test_flows.py]
+---
+## In short
+
+Nobody draws a flow. Its cards say its goal, and what each step needs and leaves. The program finds the shortest way to the goal, does the first step that the gate allows and works it out again. The model only reads texts.
+
+## The problem it solves
+
+The processes of operations live in spreadsheets, emails and the heads of a few people. Drawing each one as a diagram copies the same rules again and again, and the copies stop agreeing. Here a rule is one card. The assistant and every flow follow it.
+
+## How it works
+
+### The cards
+
+They are in the folder `flows` of the company:
+
+- **A concept with a goal** is a flow. It says who may start it, what they have to say, what it is about and when it has ended.
+- **An action** is a step. It has conditions and rules, as in the assistant. It also says which system does it and what the case knows afterwards.
+
+### Each step
+
+1. From what is known now, the program looks for the shortest way to the goal.
+2. It asks [the gate](gate.md) about the first step, for the program and for each person of the team.
+3. If the program may do it, it does it. If only a person may, it waits for them.
+4. It writes down what happened and begins again.
+
+### Who the customer is
+
+| How it begins | What is known of them |
+|---|---|
+| Somebody of the team starts it for them | The team vouches for them |
+| An email arrives | Who they say they are, and nothing more |
+| It is its day | There is no customer |
+
+Each step says what proof it needs, in `proof`:
+
+| In the card | When the customer has to prove who they are |
+|---|---|
+| Nothing | Only if nobody of the team vouches for them |
+| `false` | Never |
+| `true` | Always |
+| A condition | When it holds, such as an amount of more than 100 |
+
+It can be different in each country, in `by_market`, as with the second signature. The code goes to the contact that the company already had, never to one that came in the message.
+
+### What is never done twice
+
+Each request to a system carries a key, made of the case and the step. If a system does not answer and it is tried again, the key is the same, so it does not pay twice.
+
+## An example
+
+These examples are of the invented shop, Tienda Marejada.
+
+- **Refund for a faulty item.** Somebody of the team starts it. Above 50 € it asks for a photo. A person decides if it is faulty. The program pays up to 50 €, and above that a person who did not register it. From more than 100 € the customer proves who they are, and from more than 200 € somebody else signs.
+- **New account for refunds.** An email arrives. The model finds the account in it. The customer proves who they are, always, and the bank says whose account it is.
+- **Monthly invoice of the carrier.** It has no customer. The model reads the total, the code compares it with the parcels, and a person pays. More than 1,000 € needs a second signature.
+
+The refund follows the same rule of days as the returns of the assistant: 30 in Spain and 60 in Portugal.
+
+## What it does not do
+
+- It is a simulation. The systems are invented, and no real email arrives.
+- The cards of the flows are read from their files. They are not signed in the console yet, nor in a release. An emergency stop does not reach them.
+- Nothing wakes a case by itself. The days that pass are looked at when somebody opens the list.
+- Without the key of a model, a simple pattern reads the texts. No test has read an email with a real model.
+- What nobody has written is skipped. [Processes](../screens/processes.md) shows the steps so that somebody can see what is missing.
+
+## Where you see it
+
+- In [Flow cases](../screens/flows.md), each case with its way.
+- In [Processes](../screens/processes.md), the steps and the questions for operations.
+
+## For whoever maintains it
+
+- `Planner` in `flows/planning.py` finds the way. It names no process: a test looks for that.
+- `Runner` in `flows/running.py` does the steps. Before each one it asks the gate again, also about whoever asked for a signature that comes later.
+- `knowledge/flows.yaml` says which fields the cards of the flows add to those of `model.yaml`. `problems` in `flows/cards.py` checks them before anything runs.
+- A real system goes in the place of `flows/systems.py`, with the same call.
+- `flows/seeding.py` adds the staff and the orders of the simulation each time that `load.py` runs.

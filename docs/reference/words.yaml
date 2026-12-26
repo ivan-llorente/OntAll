@@ -13,6 +13,7 @@ calls:
   test_report: The result of an experiment.
   desk/sign_in: The people who can be chosen, and the menu until somebody is.
   desk/companies: The companies that are loaded.
+  desk/portal: The two products, what they share and what waits for the person, for the home page.
   desk/access_reduce: Asks to leave a permission with fewer places or days.
   desk/access_remove: Asks to take a permission away.
   desk/access_record: What was done with the permissions, by whom and why.

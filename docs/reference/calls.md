@@ -233,6 +233,23 @@ All of them are `POST /api/` and the name, with JSON. The server only answers to
 | `desk/phrase_set` | Keeps, corrects or removes a phrase. was is what the page showed: if it is not that any more, nothing changes. | [How topics are found](../screens/finding.md) |
 | `desk/phrase_suggest` | Asks the model for phrases. They wait until a person keeps them. | [How topics are found](../screens/finding.md) |
 
+### `desk/flows.py`
+
+| Call | What it does | Explained in |
+|---|---|---|
+| `desk/flows_list` | The flows that this person may start and their cases, with those that wait for them first. A case whose days have passed goes on. | [Flow cases](../screens/flows.md) |
+| `desk/flows_get` | A case: what is known, what has happened, what it waits for, and the way that is left, worked out from the cards. | [Flow cases](../screens/flows.md) |
+| `desk/flows_cards` | A flow as its cards say it in a country, drawn as a way, and what they leave without a way out: the questions for operations. | [Processes](../screens/processes.md) |
+| `desk/flows_start` | Begins a case. In the simulation, whoever may attend them also says what the customer writes or what comes on its date. | [Flow cases](../screens/flows.md) |
+| `desk/flows_do` | The step that waits for a person. The gate is asked again now. | [Flow cases](../screens/flows.md) |
+| `desk/flows_sign` | The second signature: somebody else says yes or no. | [Flow cases](../screens/flows.md) |
+| `desk/flows_prove` | The code that the customer says. In the simulation it is seen among what the systems did. | [Flow cases](../screens/flows.md) |
+| `desk/flows_identify` | Whose message it is, when it came from an address that nobody knows. | [Flow cases](../screens/flows.md) |
+| `desk/flows_fill` | What the model did not find in the text. | [Flow cases](../screens/flows.md) |
+| `desk/flows_answered` | Only in the simulation: whoever was asked answers, or the days pass. | [Flow cases](../screens/flows.md) |
+| `desk/flows_again` | Tries once more, after a system that did not answer or a rule that somebody has changed. | [Flow cases](../screens/flows.md) |
+| `desk/flows_close` | Ends a case by hand, with what was done outside. | [Flow cases](../screens/flows.md) |
+
 ### `desk/full_check.py`
 
 | Call | What it does | Explained in |
@@ -257,7 +274,7 @@ All of them are `POST /api/` and the name, with JSON. The server only answers to
 
 | Call | What it does | Explained in |
 |---|---|---|
-| `desk/overview` | What the home page shows. | [Home](../screens/home.md) |
+| `desk/overview` | What the home page shows. | [OntAll Assistant](../screens/assistant.md) |
 
 ### `desk/policies.py`
 
@@ -270,6 +287,12 @@ All of them are `POST /api/` and the name, with JSON. The server only answers to
 | `desk/policy_wanted` | Says of a decision that changes whether it was meant. | [Policies](../screens/policies.md) |
 | `desk/policy_sound` | One call to the model: what the customer would read in each language. Each conversation words it again, so it is a sample. | [Policies](../screens/policies.md) |
 | `desk/policy_sounds_right` | A reviewer of a language says that it sounds right. | [Policies](../screens/policies.md) |
+
+### `desk/portal.py`
+
+| Call | What it does | Explained in |
+|---|---|---|
+| `desk/portal` | The two products, what they share and what waits for the person, for the home page. | [Home](../screens/home.md) |
 
 ### `desk/proposing.py`
 

@@ -1,0 +1,8 @@
+# Invented people of operations, who use the flows. load.py brings them in if they are not there, with what a rule may read of each one.
+# Their permissions are those of the rest of the console: `care` handles the cases of a team, and `second_signer` signs what one person may not do alone.
+nora: {name: Nora Vidal, responsible: Management, permissions: [{key: care, departments: [returns], markets: [ES]}], agent: {department: returns, market: ES, goodwill_limit: 15, pay_limit: 100}}
+leo:  {name: Leo Duarte, responsible: Management, permissions: [{key: care, departments: [returns], markets: [ES]}], agent: {department: returns, market: ES, goodwill_limit: 15, pay_limit: 500}}
+sara: {name: Sara Gil, responsible: Management, permissions: [{key: care, departments: [returns], markets: [ES]}, {key: second_signer, departments: [returns], markets: [ES]}], agent: {department: returns, market: ES, goodwill_limit: 15, pay_limit: 0}}
+rita: {name: Rita Campos, responsible: Management, permissions: [{key: care, departments: [returns], markets: [PT]}], agent: {department: returns, market: PT, goodwill_limit: 15, pay_limit: 500}}
+marc: {name: Marc Roca, responsible: Management, permissions: [{key: care, departments: [orders], markets: [ES]}], agent: {department: orders, market: ES, goodwill_limit: 0, pay_limit: 5000}}
+vera: {name: Vera Mora, responsible: Management, permissions: [{key: care, departments: [orders], markets: [ES]}, {key: second_signer, departments: [orders], markets: [ES]}], agent: {department: orders, market: ES, goodwill_limit: 0, pay_limit: 0}}

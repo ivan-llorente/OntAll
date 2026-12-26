@@ -1,0 +1,20 @@
+department: returns
+concepts:
+  - id: account-case
+    name: New account for refunds
+    definition: "A customer asks to get their refunds in another bank account"
+    data: [owner, registered_by, message, new_account, holder, outcome, told]
+    starts: {customer: {message: "What they write"}, operator: {message: "What they say on the telephone"}}
+    goal: [[account-case.outcome, in, [changed, refused]], [account-case.told, "=", true]]
+actions:
+  - {id: account-tell, name: Tell the customer, target: account-case, parameters: {}, conditions: [[account-case.outcome, "!=", null], [account-case.told, "=", null]], policies: [], say_if_not: "There is nothing to tell yet.", level: internal, only: agent, proof: false,
+     effect: "The customer knows how it ended, at the address that we already had", uses: mail.send, with: {to: customer.name, says: account-case.outcome}, sets: {told: true}}
+  - {id: account-change, name: Change the account, target: account-case, parameters: {}, conditions: [[account-case.holder, "=", matches], [account-case.outcome, "=", null]], policies: [active-customer], say_if_not: "The account is not known to be theirs.", level: internal, only: agent,
+     proof: true,
+     effect: "Refunds go to the new account", uses: crm.update, with: {customer: customer.name, account: account-case.new_account}, sets: {outcome: changed}}
+  - {id: account-refuse, name: Refuse it, target: account-case, parameters: {}, conditions: [[account-case.holder, "=", somebody else], [account-case.outcome, "=", null]], policies: [], say_if_not: "The account may be theirs.", level: internal, only: agent, effect: "The account stays as it was", uses: none, sets: {outcome: refused}}
+  - {id: account-holder, name: Check whose account it is, target: account-case, parameters: {}, conditions: [[account-case.new_account, "!=", null], [account-case.holder, "=", null]], policies: [], say_if_not: "The account is not known yet.", level: internal, only: agent,
+     proof: true,
+     effect: "The bank says if the account is of the customer", uses: bank.holder, with: {account: account-case.new_account, name: customer.name}, sets: {holder: $holder}}
+  - {id: account-read, name: Read the message, target: account-case, parameters: {}, conditions: [[account-case.message, "!=", null], [account-case.new_account, "=", null]], policies: [], say_if_not: "It is already read.", level: internal, only: agent, proof: false,
+     effect: "The new account is known", uses: model.read, with: {text: account-case.message}, reads: {account: {type: iban, says: "the number of the new bank account"}}, sets: {new_account: $account}}

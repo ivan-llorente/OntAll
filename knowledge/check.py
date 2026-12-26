@@ -259,6 +259,9 @@ def check_cards(model, cards):
         for c in {"customer", a["target"]}:
             concept = cards["concept"][c]
             places[c] = set(concept["data"]) | ({"state"} if concept.get("states") else set())
+        for c in cards["concept"][a["target"]].get("about") or []:      # only in a flow: the things that its case is about, such as an order
+            concept = cards["concept"][c]
+            places[c] = set(concept["data"]) | ({"state"} if concept.get("states") else set())
         errors += check_shows(model, a, cards["concept"][a["target"]], places[a["target"]])
         if "owner" not in places[a["target"]]:
             errors.append(f"action {a['id']}: {a['target']} has no owner")
@@ -266,7 +269,7 @@ def check_cards(model, cards):
             errors.append(f"action {a['id']}: nobody can sign for what a human agent does not do by themselves")
         if "signature_minutes" in a and "second_signature" not in a:
             errors.append(f"action {a['id']}: signature_minutes is only for what needs a second signature")
-        for datum, _, value in a["conditions"] + signature_when(a) + [c for p in a["policies"] for c in cards["policy"][p]["checks"] + limit_of(cards["policy"][p])]:
+        for datum, _, value in a["conditions"] + signature_when(a) + signature_when(a, "proof") + [c for p in a["policies"] for c in cards["policy"][p]["checks"] + limit_of(cards["policy"][p])]:
             for x in (datum, value):
                 if x is datum or is_datum(x, places):
                     origin, _, field = str(x).partition(".")
@@ -278,9 +281,9 @@ def check_cards(model, cards):
     return errors
 
 
-def signature_when(action):
-    """The condition with which an action needs a second signature, as a list of conditions: none if it always or never does."""
-    return [when] if isinstance(when := action.get("second_signature"), list) else []
+def signature_when(action, field="second_signature"):
+    """The condition with which an action needs a second signature, or with `proof` that the customer has proved who they are, as a list of conditions: none if it always or never does."""
+    return [when] if isinstance(when := action.get(field), list) else []
 
 
 def limit_of(policy):
@@ -475,6 +478,8 @@ def holds(condition, context):
 
     left, op, right = condition
     a, b = datum(left), datum(right) if is_datum(right, context) else right
+    if op == "!=" and a is None and right is not None:      # what nobody knows is not different from anything: it is missing, as with the other operators
+        raise TypeError(f"{left} is not known")
     return {"=": lambda: a == b, "!=": lambda: a != b, "<=": lambda: a <= b, ">=": lambda: a >= b, ">": lambda: a > b, "in": lambda: a in b}[op]()
 
 
@@ -497,10 +502,12 @@ def gate_steps(model, all_cards, state, case, steps=None):
     `rule`: the policy that a check belongs to. `waits`: it was skipped, because it needs something that the customer has not said yet.
     `excepted`: it does not hold, and who authorised it all the same, in case["exception"]: {policy, by, id}. Whoever calls has checked that it is for this action, thing and value, and still counts.
     `signed_by`: who gave the second signature, in case["signed"]: {by, id}. Whoever calls has checked that it is for this action, thing and values, of somebody else, and still counts.
+    A flow of OntAll Flows also says case["about"], the things that its case is about ({"order": "o1"}), which have to be of the same customer, and may have no customer: then case["market"] says the country.
     `values`: the data that it looked at, by their name. steps: the list to fill, for whoever wants what was checked even if a datum is missing and this fails."""
     steps = [] if steps is None else steps
     who = "agent" if "agent" in case else "customer"
-    customer = state["customer"][case["customer"]]
+    customer = {"market": case["market"]} if case["customer"] is None else state["customer"][case["customer"]]
+    about = {kind: state[kind][id] for kind, id in case.get("about", {}).items()}
     cards = in_market(all_cards, customer["market"])
     common = all_cards["action"][case["action"]]
     action = cards["action"].get(case["action"])
@@ -529,13 +536,14 @@ def gate_steps(model, all_cards, state, case, steps=None):
         data = {p: step("data", f"parameter.{p}", "given", None) for p in action["parameters"]}
         by_chat = step("autonomy", f"action.{case['action']}.autonomy", "=", "chat", chat=autonomy["chat"]) if autonomy else None
         allowed = step("level", action["level"], "for", who)
-        verification = step("verification", "conversation.verification", ">=", "strong" if level["verification"] == "strong" else "basic")
+        proof = action.get("proof")      # only in a flow. It says for this action what the level says for the rest: always, never, or with a condition
+        verification = step("verification", "conversation.verification", ">=", "strong" if proof or proof is None and level["verification"] == "strong" else "basic" if proof is None else "none")
         confirmation = [step("confirmation", "conversation.confirmed", "=", True)] if level["confirmation"] else []
         needs = action.get("second_signature") if who == "agent" else None      # a customer never gets it: what they may do by themselves is said by the level
         second = [step("second_signature", *(needs if isinstance(needs, list) else (f"action.{case['action']}.second_signature", "=", True)))] if needs else []
 
     thing = state[common["target"]][case["target"]]
-    if not decides(ownership, thing["owner"] == case["customer"]):
+    if not decides(ownership, thing["owner"] == case["customer"] and all(x["owner"] == case["customer"] for x in about.values())):
         return "denied", "ownership", None, steps
     if going and not decides(going, not case["stopped"]):
         return "denied", "stopped", common["_dep"], steps
@@ -545,7 +553,7 @@ def gate_steps(model, all_cards, state, case, steps=None):
         return "denied", "not_available", common["_dep"], steps
     if not decides(reader, action.get("only", who) == who):
         return "denied", f"only {action['only']}", None, steps
-    context = {action["target"]: thing, "customer": customer, "parameter": case["parameter"],
+    context = {**about, action["target"]: thing, "customer": customer, "parameter": case["parameter"],
                "conversation": {k: case[k] for k in model["conversation"]}}
     if who == "agent":
         context["agent"] = state["agent"][case["agent"]]
@@ -577,7 +585,7 @@ def gate_steps(model, all_cards, state, case, steps=None):
     for p, s in data.items():
         if not decides(s, p not in lacking):
             return "needs_data", p, None, steps
-    foreign = who == "agent" and action["level"] == "reserved" and (
+    foreign = who == "agent" and (action["level"] == "reserved" or level.get("own_team")) and (
         context["agent"]["department"] != action["_dep"] or context["agent"]["market"] != customer["market"])
     if level[who] == "person" or foreign:
         decides(allowed, False)
@@ -586,7 +594,9 @@ def gate_steps(model, all_cards, state, case, steps=None):
         return "to_a_person", "autonomy", action["_dep"], steps
     if not decides(allowed, level[who] != "app"):
         return "to_the_app", action["level"], None, steps
-    if not decides(verification, not (level["verification"] == "strong" and case["verification"] != "strong" or case["verification"] == "none"), {"conversation.verification": case["verification"]}):
+    when = signature_when(action, "proof")
+    strong = holds(when[0], context) if when else proof if proof is not None else level["verification"] == "strong"
+    if not decides(verification, case["verification"] == "strong" if strong else proof is not None or case["verification"] != "none", {"conversation.verification": case["verification"]}):
         return "needs_verification", action["level"], None, steps
     if confirmation and not decides(confirmation[0], bool(case["confirmed"])):
         return "needs_confirmation", action["level"], None, steps

@@ -1,0 +1,19 @@
+# OntAll Flows: what its cards may say apart from what model.yaml says. The assistants never get any of this.
+# A flow is a concept with a `goal`. Nobody writes the order of its steps: it comes out of the conditions of the actions, of what they change and of the goal.
+concept_fields:
+  goal: conditions           # when a case is finished
+  starts: map                # who may start one, and what they have to say: {operator, customer or schedule: {field of data: what it is}}
+  about: list                # the concepts that a case is about, such as an order. The case has their id in the field of the same name, and the rules may read them
+action_fields:
+  proof: signature           # whether the customer has to have proved who they are: true, false, or a condition such as [order.amount, ">", 100]. Without it, what the level says. By country, in by_market
+  uses: text                 # the operation of a connector that does it, or person.decide
+  with: map                  # what the connector is told: {name: datum}
+  sets: map                  # what changes in the case when it is done. "$x" is what the connector answers as x, and "$choice" what the person chooses
+  choices: list              # for person.decide: what they may choose. The first one is the one that the forecast counts on
+  reads: map                 # for model.read: what to look for in the text, {name: {type: iban or amount, says: what it is}}
+  wait: map                  # {days, if_silent}: how long an answer is waited for, and what changes if there is none
+agent: [id, kind, pay_limit]     # what a rule may read of who acts, apart from what model.yaml says. kind: person or program
+levels:
+  # for the steps of the company: nobody confirms them, and only the team of the action does them. Who the customer is has at least been said by somebody of the team
+  internal: {confirmation: false, verification: basic, customer: person, agent: runs, own_team: true}
+starters: [operator, customer, schedule]

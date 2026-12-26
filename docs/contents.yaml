@@ -12,8 +12,13 @@ sections:
     - home
     - profile
     - how-it-works
-  - name: The customer
+  - name: OntAll Flows
     pages:
+    - flows
+    - processes
+  - name: OntAll Assistant
+    pages:
+    - assistant
     - chat
     - bench
   - name: Cases
@@ -115,6 +120,9 @@ sections:
     - autonomy
     - exceptions
     - second-signature
+  - name: How a process goes on by itself
+    pages:
+    - flows
   - name: When a person comes in
     pages:
     - signals-escalation

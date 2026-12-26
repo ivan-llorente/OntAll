@@ -7,9 +7,12 @@ What OntAll is, what each screen does, how each process goes and how the system 
 
 ## Screens
 
-- [Home](screens/home.md): what the product does, how much there is in each part, and the way to every page.
+- [Home](screens/home.md): the two products of OntAll, what they share, what waits for you, and the header.
 - [Profile](screens/profile.md): what you may do, and your last activity.
 - [How it works](screens/how-it-works.md): this documentation, with its contents, a search and an interactive tour.
+- [Flow cases](screens/flows.md): the cases of OntAll Flows, how to start one, and what to do when one waits for you.
+- [Processes](screens/processes.md): the steps of each flow as its cards say them, and the situations that nobody has written.
+- [OntAll Assistant](screens/assistant.md): the front of the assistant, with what it does, how much there is in each part and the way to every page.
 - [The customer's chat](screens/chat.md): what a customer sees and can do, from the first question to a formal complaint, also without signing in.
 - [Test bench](screens/bench.md): talk to the assistant as an invented customer, and see every step that it takes inside.
 - [Cases](screens/cases.md): the conversations that the chat could not solve, and everything needed to finish them.
@@ -83,6 +86,7 @@ What OntAll is, what each screen does, how each process goes and how the system 
 - [Autonomy](mechanisms/autonomy.md): how much of an action the chat does without a person, country by country.
 - [Exceptions](mechanisms/exceptions.md): how one rule can be passed once, without opening a hole for the rest.
 - [The second signature](mechanisms/second-signature.md): why some actions of the staff need two people, and what is checked when the second one signs.
+- [How a flow goes on](mechanisms/flows.md): how a process of operations comes out of the cards, and who the customer is in it.
 - [Signals and passing to a person](mechanisms/signals-escalation.md): how it is known that a person has to come in, and who decides it.
 - [Visitors and representatives](mechanisms/people-outside.md): what somebody gets who has not signed in, or who writes for another person.
 - [Cases](mechanisms/cases.md): what a case has inside, who sees it and how it goes back to the chat.

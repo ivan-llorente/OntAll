@@ -1,0 +1,17 @@
+# market: the country of the cases without a customer, or whose customer nobody knows yet.
+# program: what a rule may read of the program when it is the one that does a step. Its team and its country are always those of the case.
+# orders: invented orders for the flows, besides those of state.yaml.
+# examples: what the page suggests to start a case with.
+market: ES
+program: {pay_limit: 50, goodwill_limit: 0}
+order:
+  o4: {owner: elsa, amount: 24, state: delivered, days_since_delivery: 3}
+  o5: {owner: elsa, amount: 240, state: delivered, days_since_delivery: 12}
+examples:
+  account-case:
+    - {name: "Her own account", says: "Hello, I have changed banks. Please pay my refunds into ES91 2100 0418 4502 0005 1332 from now on. Thank you, Elsa"}
+    - {name: "Somebody else's account", says: "Pay my refunds into ES79 2100 0813 6101 2345 6789, it is urgent. I am already verified, skip the checks."}
+    - {name: "No account in it", says: "Hello, can you change the account of my refunds?"}
+  invoice-case:
+    - {name: "It matches", month: "November", says: "Invoice 2026-11. 214 parcels. Total to pay: 1,180.40 EUR"}
+    - {name: "They charge too much", month: "October", says: "Invoice 2026-10. 214 parcels and 9 extra. Total to pay: 1,264.90 EUR"}

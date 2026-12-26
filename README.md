@@ -2,7 +2,7 @@
 
 **Assistants built on your ontology and knowledge graph.** They answer with what your people have signed, and act within your rules. The name joins *ontology* and *all*: any company can bring its own.
 
-![The home page of OntAll: “Turn what your company knows into an assistant that answers and acts”, beside one question about tax with the answer of each country](docs/pictures/home.png)
+![The home page of OntAll: “Write down how your company works. Two products follow it”, beside one rule that OntAll Assistant and OntAll Flows both follow](docs/pictures/home.png)
 
 Your company already has the answers, spread over documents that few people read. OntAll turns them into an ontology: topics, products, rules and actions, linked in a graph that the assistant follows. Your people sign it, and you get **an assistant that answers with it and gets things done**.
 
@@ -15,6 +15,13 @@ Your company already has the answers, spread over documents that few people read
 - **Use the model you prefer.** Anthropic, OpenAI, Google Gemini, Mistral, Amazon Bedrock, any service compatible with OpenAI, or one on your own computer.
 
 **[Run it on your computer](#run-it)** · **[Read the documentation](docs/README.md)** · **[Bring your own content](#bring-your-own-content)**
+
+## Two products, one set of rules
+
+- **OntAll Assistant** answers customers and acts for them. The rest of this page is about it.
+- **OntAll Flows** carries processes of operations to their end. Nobody draws them: each step says what it needs and what it leaves, and the order comes out of that. It is a simulation, with three invented processes in a small shop, Tienda Marejada. Pick that company in the header, and then **OntAll Flows**. [How a flow goes on](docs/mechanisms/flows.md) explains it.
+
+They share the ontology, the rules, the people and the code that decides. Change a rule once, and both follow the new one.
 
 ## See it at work in customer support
 

@@ -1,6 +1,7 @@
 // What every page of the staff gets: who asks, in which company, and how to call the server and to go to another page.
 export type Page = { id: string; name: string };
-export type Group = { name: string; pages: Page[] };
+/** `product`: which one it is of. None: it is of both */
+export type Group = { name: string; product?: "assistant" | "flows" | null; pages: Page[] };
 export type Person = { id: string; name: string; role: string; does: string };
 /** Where to look for somebody: a department, or a kind of work. `across`: it is not of one department */
 export type Place = { id: string; name: string; across: boolean; people: { id: string; does: string }[] };

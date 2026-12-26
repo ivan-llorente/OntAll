@@ -27,7 +27,7 @@ TEMPLATE = {      # the headings of each kind of page, in their order
     "processes": ["In short", "When it begins", "The way", "Step by step", "Where it can turn off", "How it ends", "Time limits", "For whoever maintains it"],
     "mechanisms": ["In short", "The problem it solves", "How it works", "An example", "What it does not do", "Where you see it", "For whoever maintains it"],
     "guides": ["In short", "When to use it", "Steps", "How to know that it worked", "How to go back"]}
-OF_THE_WEB = {"home": "Home", "profile": "Profile", "chat": "Customer's chat"}      # pages that are not in the menu
+OF_THE_WEB = {"home": "Home", "assistant": "OntAll Assistant", "profile": "Profile", "chat": "Customer's chat"}      # pages that are not in the menu
 EVERYWHERE = {"Cancel", "Try again", "Undo", "See how it is now", "Remove the filters", "Got it"}      # buttons that say by themselves what they do
 NOTE = re.compile(r"<!--\s*(.*?)\s*-->")
 BUTTON = re.compile(r">([^<>{}]+)</button>")

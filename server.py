@@ -28,6 +28,7 @@ from assistant.settings import setting
 from assistant.systems import Systems
 from desk import api as desk
 from desk import access, finding, people, reserved, runs, scheduled, signals, suggestions
+from flows.seeding import seed as seed_flows
 
 HERE = pathlib.Path(__file__).parent
 WEB = "http://localhost:3000"     # where the web is, to say it to whoever opens the address of this program in a browser
@@ -125,6 +126,7 @@ class App:
     def reset(self, given):
         if given["company"] in companies():
             seed(self.db, given["company"])
+            seed_flows(self.db, given["company"])
         return {}
 
 
@@ -202,6 +204,7 @@ if __name__ == "__main__":
     evaluate.bring_in(app.db)
     for company in companies():     # databases from before have no people or no tests
         people.seed(app.db, company)
+        seed_flows(app.db, company)
         items.seed(app.db, company)
         finding.questions(app.db, company)      # after the tests, because their questions are also phrases
         if app.db.one("select 1 from release where company = %s and active", company):

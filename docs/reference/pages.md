@@ -14,6 +14,7 @@ After the address may come the number or the name of something, such as `/drafts
 | Page | Address | Who may open it |
 |---|---|---|
 | [Home](../screens/home.md) | `/` | Everybody |
+| [OntAll Assistant](../screens/assistant.md) | `/assistant` | Everybody |
 | [Profile](../screens/profile.md) | `/profile` | Everybody |
 | [Customer's chat](../screens/chat.md) | `/chat` | Everybody |
 | [Test bench](../screens/bench.md) | `/bench` | Everybody |
@@ -36,6 +37,8 @@ After the address may come the number or the name of something, such as `/drafts
 | [Experiments](../screens/experiments.md) | `/experiments` | Everybody |
 | [Conversations](../screens/conversations.md) | `/conversations` | Risk and compliance, Quality, Independent control, Human agent |
 | [Tests](../screens/tests.md) | `/tests` | Whoever has any permission |
+| [Flow cases](../screens/flows.md) | `/flows` | Human agent |
+| [Processes](../screens/processes.md) | `/processes` | Human agent |
 | [Policies](../screens/policies.md) | `/policies` | Whoever has any permission |
 | [Autonomy](../screens/autonomy.md) | `/autonomy` | Whoever has any permission |
 | [Access](../screens/access.md) | `/access` | Access administrator, Independent control |

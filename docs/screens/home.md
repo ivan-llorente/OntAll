@@ -1,26 +1,27 @@
 ---
 title: Home
-summary: What the product does, how much there is in each part, and the way to every page.
-also: [start, header, menu, sign in, sign out, choose a person, role, department, staff, company, permissions, vendors, install, first time]
+summary: The two products of OntAll, what they share, what waits for you, and the header.
+also: [start, header, menu, sign in, sign out, choose a person, role, department, staff, company, permissions, portal, products, switch product, install, first time]
 pages: [home]
-calls: [desk/overview, desk/screen, desk/sign_in, desk/companies, info]
-code: ["web/app/(staff)/page.tsx", web/frame/frame.tsx, web/frame/who.tsx, web/frame/screen.tsx, web/lib/server.ts, desk/overview.py, desk/api.py, desk/people.py]
-tests: [tests/test_overview.py, tests/test_web.py, tests/test_people.py]
+calls: [desk/portal, desk/screen, desk/sign_in, desk/companies, info]
+code: ["web/app/(staff)/page.tsx", web/parts/product.tsx, web/frame/switcher.tsx, web/frame/frame.tsx, web/frame/who.tsx, web/frame/screen.tsx, web/lib/server.ts, desk/portal.py, desk/api.py, desk/people.py]
+tests: [tests/test_flows.py, tests/test_web.py, tests/test_people.py]
 ---
 ## In short
 
-The home page says what OntAll is for: assistants built on your ontology and knowledge graph, with customer support as the first use. It explains it with a real published answer and shows how much there is in each part. This page also explains the header, which is the same everywhere: the company, the person and the menu.
+OntAll is a portal with two products. **OntAll Assistant** answers customers and acts for them. **OntAll Flows** carries the processes of operations to their end. The home page explains both, and what they share. This page also explains the header, which is the same everywhere.
 
 ## Who can open it
 
-Everybody, also without having chosen a person. It shows only what customers can read and plain counts. The links to other pages appear only if the person chosen may open them.
+Everybody, also without having chosen a person. It shows only a rule that customers are told, names and plain counts. The links to other pages appear only if the person chosen may open them.
 
 ## What you see
 
 ### The header
 
-- <!-- frame.brand -->**OntAll**, the name of the product, which brings you here. Its symbol is two things and the relation between them, which is what a knowledge graph is made of. On a window of medium width only the symbol is left.
-- <!-- frame.menu -->The menu: **Test bench**, **Cases**, **Content**, **Review**, **Quality**, **Rules** and **How it works**. You see only what your person may open. A group with several pages shows them at the side.
+- <!-- frame.brand -->The symbol of **OntAll**, which brings you here. It is two things and the relation between them, which is what a knowledge graph is made of.
+- <!-- frame.product -->**The product** where you are. Press it to go to **Home**, to the other product or to what is **Shared by both**. A product that you may not open is there, without a link.
+- <!-- frame.menu -->The menu of the product. The assistant has **Test bench**, **Cases**, **Content**, **Review** and **Quality**. Flows has **Flow cases** and **Processes**. **Rules** and **How it works** are of both, and there you stay in the product from which you came. You see only what your person may open. A group with several pages shows them at the side.
 - <!-- frame.company -->**Company**. It is hidden if there is only one. When you change it, you stay in the same section.
 - <!-- frame.person -->**Staff (simulated sign-in)**. You choose who you are, in two steps: first the department and then the person. It is remembered for each company in your browser. [How to find somebody](#how-do-i-find-the-person-that-i-need) says what is in each group.
 - <!-- frame.profile-link -->**Profile**, once you have chosen a person.
@@ -28,53 +29,29 @@ Everybody, also without having chosen a person. It shows only what customers can
 
 <!-- frame.menu-narrow -->On a narrow screen the menu folds behind the button **Menu**. The Escape key closes it.
 
-### One question, the answer of each country
+### The two products
 
-- <!-- home.example-question -->Up to 3<!-- = desk.overview.EXAMPLES --> published questions, each of a different department. None of them is stopped now.
-- <!-- home.example-country -->The same question with the answer of each country.
-- <!-- home.example-changes -->When you change country, the words that are different are marked for a moment.
-- <!-- home.example-steps -->Who does each step: the model, the code or a person.
-- <!-- home.example-reviewed -->When a person last reviewed it. It is the published text, not a reply of the model.
-
-### From a document to an answer
-
-Four steps with what there is now in each one:
-
-| Step | What it counts |
-|---|---|
-| Bring what you know <!-- home.step-documents --> | Documents, and those that wait for a weight. |
-| Turn it into signed content <!-- home.step-content --> | Articles, topics, and drafts to sign or still open. |
-| Answer customers <!-- home.step-talks --> | Conversations of customers and open cases. |
-| Find what fails <!-- home.step-tests --> | Tests, and how many passed the last time. |
-
-<!-- home.step-links -->Under each step are the pages where that work is done, if you may open them.
-
-<!-- home.rules -->**Your rules hold at every step** says how many rules and actions there are, with links to change them.
-
-### Use the vendor you prefer
-
-<!-- home.vendors -->Which model answers now, and what to set in the server to use another vendor. Your content, rules and tests are the same with any of them.
+- <!-- home.one-rule -->**One rule, followed in both**: a rule that an action of the assistant and a step of a flow both follow, with what each country says. If the company has no flows, it is an example of another one that has.
+- <!-- home.waiting -->**What waits for you**: how much waits for the person chosen, in the two products. It only counts what they may open.
+- <!-- home.products -->**Two products, for two kinds of work**: the same six questions, answered by each one, and the way into it.
+- <!-- home.shared -->**What they share**: the ontology, the rules, the people and [the gate](../mechanisms/gate.md), with how much there is of each.
 
 ## What you can do
 
 | On the screen | What happens | Who may | Can it be undone? |
 |---|---|---|---|
-| **Talk to it as a customer** <!-- home.try --> | Opens the [test bench](bench.md). | Everybody | Nothing changes |
-| **See how it works** <!-- home.how --> | Opens this documentation. | Everybody | Nothing changes |
 | **Staff (simulated sign-in)**, and a department <!-- frame.person-department --> | Shows the people of that department. You are still who you were. | Everybody | Nothing changes |
+| **Open OntAll Assistant**, **Open OntAll Flows** <!-- home.open --> | Opens the front of that product. | Everybody. The flows ask who you are | Nothing changes |
+| **Talk to it** <!-- home.talk -->, **See the processes** | Opens the [test bench](bench.md), or the [processes](processes.md). | Everybody. The processes ask who you are | Nothing changes |
+| A country | Shows what the rule says there. | Everybody | Nothing changes |
 | A person of the list | You are that person at once, and the page opens again for them. | Everybody | Choose another one |
 | **Sign out** <!-- frame.sign-out --> | You are nobody again: **Nobody yet**. | Whoever has chosen a person | Choose a person again |
-| A question or a country | Shows that published answer. It calls no model. | Everybody | Nothing changes |
-| A vendor, and **Copy** | Copies the line to run where the server is. | Everybody | Nothing changes |
-| **Try it with your own documents** <!-- home.bring --> | Gives the command that reads your folder. Running it calls the model and costs money. | Everybody sees it. It is run in a terminal | Everything stays in drafts until somebody signs |
 
 ## States and messages
 
 | What you read | What to do |
 |---|---|
 | **Nothing is loaded yet** <!-- home.nothing-loaded --> | Run one of the two commands of the page and press **Look again**. |
-| **Customers get no answers yet** <!-- home.no-answers --> | Nothing is published. Sign what is in drafts, or write the first article. |
-| “Pick one, set it in the terminal of the server and start it again” <!-- home.no-key --> | There is no key of a model, so nobody can chat. The other pages already work. |
 | **Who are you?** <!-- frame.who-page --> | The page depends on what each person may do. Press **Choose** and pick somebody. |
 | “You do not have permission to see this.” <!-- frame.not-allowed --> | Choose another person, or ask whoever administers access for the permission. |
 | “Your access is not active” <!-- frame.inactive --> | The person is suspended. Somebody has to give the access back. |
@@ -86,7 +63,7 @@ Four steps with what there is now in each one:
 
 ## What happens next
 
-From here the usual way is the [test bench](bench.md) to see an answer, and the [inbox](inbox.md) to see what waits for you.
+To see what the assistant says, go to [OntAll Assistant](assistant.md). To see how a process goes on, open [Flow cases](flows.md).
 
 ## Common questions
 
@@ -128,5 +105,5 @@ Yes, to somebody who uses the same computer. <!-- frame.address -->The address c
 - `MENU` and `INSIDE` in `desk/api.py` say which pages there are, and which permission each one needs.
 - <!-- frame.size -->`server.py` refuses a request of more than 20 MB.
 - <!-- frame.announce -->What changes without a new page is also said to screen readers, through `desk.say`. <!-- frame.skip -->The first link of each page jumps to the content.
-- `COUNTS` in `desk/overview.py` has every count of the page. An answer longer than 180<!-- = desk.overview.SHORT --> characters is not an example.
-- The vendors of `web/app/(staff)/page.tsx` follow those of `assistant/providers.py`. A test compares them.
+- `desk/portal.py` has what the home page says. It is open to everybody, so only names, counts and a rule that customers are told leave there.
+- `PRODUCT` in `desk/api.py` says of which product each group of the menu is. What is not there is of both.

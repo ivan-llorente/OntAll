@@ -1,6 +1,6 @@
 import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
 
-const COMPANY = "banco-alisio", AT = `company=${COMPANY}`;
+const COMPANY = "banco-alisio", AT = `company=${COMPANY}`, SHOP = "company=tienda-marejada";
 let failed: string[];
 
 test.beforeEach(({ page }) => {      // no page may fail in silence
@@ -19,7 +19,7 @@ const stub = async (page: Page, answers: Record<string, unknown>) => { for (cons
 const UNTESTED = { draft_test_get: { can: true, changed: false, stopped: false, busy: false, engine: { model: "x", ready: false, key: "KEY" }, problems: [], versions: [], try: [] }, draft_risk: { state: "open", pieces: 1, risk: "low", why: [], raise: [], signers: [], reason: "", left: [], again: [], originals: [], ask: true } };
 const ask = async (request: APIRequestContext, name: string, person?: string) => (await request.post(`/api/desk/${name}`, { data: { company: COMPANY }, headers: person ? { "X-Person": person } : {} })).json();
 
-const SCREENS = ["access", "autonomy", "bench", "cases", "complaints", "content", "conversations", "drafts", "experiments", "finding", "history", "inbox", "markets", "policies", "quality", "reviews", "settings", "shift", "signatures", "sources", "tests", "topics", "versions", "words"];
+const SCREENS = ["access", "autonomy", "bench", "cases", "complaints", "content", "conversations", "drafts", "experiments", "finding", "flows", "history", "inbox", "markets", "policies", "processes", "quality", "reviews", "settings", "shift", "signatures", "sources", "tests", "topics", "versions", "words"];
 for (const screen of SCREENS) test(`/${screen} opens`, async ({ page, request }) => {
   let who = "alba";
   for (const p of (await ask(request, "sign_in")).people) if ((await ask(request, "me", p.id)).menu.some((g: any) => g.pages.some((x: any) => x.id === screen))) { who = p.id; break; }
@@ -28,10 +28,54 @@ for (const screen of SCREENS) test(`/${screen} opens`, async ({ page, request })
   expect((await page.locator("#f-main").innerText()).length).toBeGreaterThan(40);
 });
 
-test("the home page, and what each country answers", async ({ page }) => {
-  await open(page, "/");
+test("the home page explains the two products, and leads to each one", async ({ page }) => {
+  await open(page, `/?${SHOP}`);
+  await expect(page).toHaveTitle("OntAll, Tienda Marejada");
+  await expect(page.locator(".one-rule")).toHaveText("Items are returned within 30 days of delivery");
+  await page.getByRole("group", { name: "Country" }).getByRole("button", { name: "Portugal" }).click();
+  await expect(page.locator(".one-rule")).toHaveText("Items are returned within 60 days of delivery");
+  await page.getByRole("link", { name: "Open OntAll Assistant" }).click();
+  await expect(page.locator("#f-switch")).toHaveText("OntAll Assistant");
+  const menu = page.getByRole("navigation", { name: "Main" });
+  await expect(menu.getByRole("link", { name: "Content" })).toBeVisible(); await expect(menu.getByRole("link", { name: "Processes" })).toHaveCount(0);
+  await page.locator("#f-switch").click();
+  await page.getByRole("navigation", { name: "Products" }).getByRole("link", { name: /OntAll Flows/ }).click();
+  await expect(page).toHaveURL(/\/flows\?/); await expect(page.locator("#f-switch")).toHaveText("OntAll Flows");
+  await expect(menu.getByRole("link", { name: "Processes" })).toBeVisible(); await expect(menu.getByRole("link", { name: "Content" })).toHaveCount(0);
+  await menu.getByRole("link", { name: "How it works" }).click();
+  await expect(page).toHaveURL(/how-it-works/); await expect(page.locator("#f-switch")).toHaveText("OntAll Flows");      // a page of both: you stay where you were
+  await page.locator("#f-switch").click(); await page.keyboard.press("Escape");
+  await expect(page.locator("#f-products")).toBeHidden(); await expect(page.locator("#f-switch")).toBeFocused();
+});
+
+test("an email asks for something, and the flow checks who wrote it", async ({ page }) => {      // it leaves a finished case of an invented customer
+  await page.addInitScript(() => localStorage.setItem("person-tienda-marejada", "nora"));
+  await open(page, `/flows?${SHOP}`);
+  await page.getByRole("listitem").filter({ hasText: "New account for refunds" }).getByRole("button", { name: "Start", exact: true }).click();
+  await page.getByRole("radio", { name: "An email arrives" }).check();
+  await page.getByLabel("Whose address it comes from").selectOption({ label: "Elsa, Spain" });
+  await page.getByRole("button", { name: "Her own account" }).click();
+  await page.getByRole("button", { name: "Start the case" }).click();
+  await expect(page.getByRole("heading", { name: "Is it really Elsa?" })).toBeVisible();
+  await page.getByLabel("The code that the customer says").fill("nothing"); await page.getByRole("button", { name: "Check the code" }).click();
+  await expect(page.getByText("2 tries are left")).toBeVisible();
+  const code = /Your code is (\d{6})/.exec(await page.locator("aside").innerText())![1];
+  await page.getByLabel("The code that the customer says").fill(code); await page.getByRole("button", { name: "Check the code" }).click();
+  await expect(page.locator(".head .tag")).toHaveText("Finished");
+  await expect(page.locator("aside")).toContainText("Change in the customer's data");
+});
+
+test("a process as its cards say it in each country", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("person-tienda-marejada", "nora"));
+  await open(page, `/processes?${SHOP}&flow=refund-case`);
+  const pay = page.locator(".steps-of > li").filter({ has: page.getByRole("heading", { name: "Pay the refund" }) });
+  await expect(pay).toContainText("If the amount of the order is more than 100"); await expect(pay).toContainText("Also in the Assistant");
+  await expect(page.getByRole("heading", { name: "Questions for operations" })).toBeVisible();
+});
+
+test("the front of the assistant, and what each country answers", async ({ page }) => {
+  await open(page, "/assistant");
   await expect(page).toHaveURL(/company=banco-alisio/);
-  await expect(page).toHaveTitle("OntAll, Banco Alisio");
   const answer = page.locator(".answer"), before = await answer.innerText(), countries = page.getByRole("group", { name: "Country" });
   await countries.getByRole("button", { pressed: false }).first().click();
   await expect(answer).not.toHaveText(before);

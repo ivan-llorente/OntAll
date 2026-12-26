@@ -6,6 +6,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { addressOf, type Group, type Me, type More, type Person, type Place, post, store, stored } from "@/lib/desk";
+import type { Product } from "@/parts/product";
+import { Switcher } from "./switcher";
 import { Who } from "./who";
 
 type Ready = { kind: "ready"; company: string; person: string | null; people: Person[]; places: Place[]; everything: Group[] };
@@ -33,6 +35,7 @@ export function Frame({ children }: { children: ReactNode }) {
   const [turn, setTurn] = useState(0), [seen, setSeen] = useState(here), [quiet, setQuiet] = useState("");      // `quiet`: an address that has changed without opening anything
   const [at, setAt] = useState<At | null>(null), [me, setMe] = useState<Me | null>(null), [menuOpen, setMenuOpen] = useState(false), [said, setSaid] = useState("");
   const [side, setSide] = useState<{ title: string; open: boolean } | null>(null), [slot, setSlot] = useState<HTMLElement | null>(null);
+  const [last, setLast] = useState<Product | null>("assistant");
   const bar = useRef<HTMLButtonElement>(null), who = useRef<{ open: () => void }>(null), fold = useRef<HTMLDetailsElement>(null);
   const waiting = useRef<(() => void)[]>([]), heights = useRef(new Map<string, number>()), back = useRef(0), about = useRef<Promise<any> | null>(null), order = useRef(0), first = useRef(true), leaving = useRef(false);      // `leaving`: a link has been pressed. Changing the address now would stop it
 
@@ -105,16 +108,21 @@ export function Frame({ children }: { children: ReactNode }) {
 
   const value = useMemo<Frame>(() => ({ state, companies, turn, address, visit, move, begin: load, say: setSaid, info, choose, arrive, shown, slot, setSide }), [known, state.kind, companies, turn, address, visit, move, load, info, choose, arrive, shown, slot]);
   const screen = pathname.split("/")[1], menu = at?.menu ?? (state.kind === "ready" ? state.everything : []), ready = state.kind === "ready" ? state : null;
+  const mine = menu.find(g => g.pages.some(p => p.id === (at && at.screen === screen ? at.group : screen))), of: Product | null | undefined = screen === "" ? null : screen === "assistant" ? "assistant" : mine?.product ?? undefined;      // undefined: a page of both, such as the rules
+  useEffect(() => { if (of !== undefined) { setLast(of); store("product", of); } }, [of]);
+  useEffect(() => { setLast(stored("product") === "flows" ? "flows" : "assistant"); }, []);      // for whoever opens a page of both by its address
+  const product = of === undefined ? last : of;      // there you are still in the product from which you came
   const pick = (id: string | null) => { if (!ready) return; store(`person-${ready.company}`, id); setKnown({ ...ready, person: id, asked }); };
 
   return <Context value={value}>
     <a className="skip" href="#f-main">Skip to the page</a>
     <header className={menuOpen ? "top open" : "top"} onKeyDown={e => { if (e.key === "Escape" && menuOpen) { setMenuOpen(false); bar.current?.focus(); } }}>
       <Link className="brand" href={address("/")} aria-current={pathname === "/" ? "page" : undefined}><span>OntAll</span></Link>
+      <Switcher now={product} menu={menu} front={address} both={!!ready} />
       <button ref={bar} id="f-open" type="button" aria-expanded={menuOpen} aria-controls="f-bar" onClick={() => setMenuOpen(!menuOpen)}>Menu</button>
       <div className="bar" id="f-bar">
         <nav className="nav" aria-label="Main">
-          {ready && menu.map(({ name, pages }) => <Link key={name} href={address(`/${pages[0].id}`)} prefetch={false} aria-current={pages.some(p => p.id === at?.group) ? pages[0].id === at?.group && at.exact ? "page" : "true" : undefined}>{name}</Link>)}
+          {ready && menu.filter(g => !g.product || g.product === product).map(({ name, pages }) => <Link key={name} href={address(`/${pages[0].id}`)} prefetch={false} aria-current={pages.some(p => p.id === at?.group) ? pages[0].id === at?.group && at.exact ? "page" : "true" : undefined}>{name}</Link>)}
         </nav>
         <div className="who">
           {(Object.keys(companies).length > 1 || Object.keys(companies).length > 0 && state.kind === "trouble") &&

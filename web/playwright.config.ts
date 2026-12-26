@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 
-// It opens every page in a browser, with the real program and database behind and without calling any model. It only reads: nothing of what you have loaded changes.
+// It opens every page in a browser, with the real program and database behind and without calling any model. It only reads, but for one case of a flow of the invented shop, that it leaves finished.
 // First: uv run python load.py, at the root, and npm run build, here. It uses ports of its own, so it can run while you work.
 export default defineConfig({
   testDir: "e2e", fullyParallel: true, reporter: "list", forbidOnly: !!process.env.CI,

@@ -6,7 +6,7 @@ code: [desk/api.py]
 ---
 ## In short
 
-OntAll makes assistants built on the ontology and knowledge graph of a company. The company puts in what it knows. People sign it. An assistant then answers with it, and does things. Customer support is the first use, and the one explained here.
+A company writes down its ontology and its rules once. Two products follow them. **OntAll Assistant** answers customers and acts for them. **OntAll Flows** carries [processes of operations](mechanisms/flows.md) to their end. Most of these pages are about the assistant.
 
 Three ideas explain almost everything:
 
@@ -30,6 +30,7 @@ Three ideas explain almost everything:
 | Answer customers | [Cases](screens/cases.md) | [The gate](mechanisms/gate.md), to know why something is blocked |
 | Write or sign content | [Change what customers read](processes/change-an-answer.md) | [Inbox](screens/inbox.md) |
 | Look after the product | [Change what customers read](processes/change-an-answer.md) | [The gate](mechanisms/gate.md) |
+| Work in operations | [Flow cases](screens/flows.md) | [Processes](screens/processes.md) |
 | Maintain the program | [The gate](mechanisms/gate.md) | [Document a change](guides/document-a-change.md) |
 
 New words are in the [glossary](glossary.md).
