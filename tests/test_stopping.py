@@ -388,6 +388,17 @@ def test_a_new_version_ends_the_stop_if_whoever_signs_says_so(desk, stop, db):
     assert (row["ended_by"], row["solved_by_release"]) == (["marta", "luis"], release)
 
 
+def test_a_conversation_from_before_the_correction_does_not_get_the_old_text_back(talk, desk, stop, companies):
+    """It goes on with its release, which still has the text that was stopped."""
+    chat, said = talk(), tail(answer_of(companies))
+    chat.say("¿Qué cuesta?", READ, "Nada.")
+    id = stop("now", "marta", **FEE)["stop"]
+    decide(desk, corrected(desk), "luis", solves={str(id): True})
+    r = chat.say("¿Y ahora?", READ, passes("accounts"), "Te paso.")
+    assert said not in chat.told() and stops.GONE in chat.told() and stops.AGAIN not in chat.told()
+    assert chat.db.one("select body from support_case where space = %s", chat.space)["body"]["reason"] == "stopped" and "Te paso con" in r["notices"][0]
+
+
 def test_a_new_version_that_does_not_solve_it_leaves_it_stopped(desk, stop, db):
     id = stop("now", "marta", **FEE)["stop"]
     draft = corrected(desk)

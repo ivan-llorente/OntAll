@@ -23,7 +23,7 @@ Publishing a correction takes a draft, a test and a signature. If something is d
 | A rule, product or reason | Its text is not used to explain anything |
 | An action | The gate refuses it, and a person gets the customer |
 ### In the conversations that are open
-Before the model gets what it had read, code takes out the answer that is stopped and the replies that rested on it. When it comes back, the assistant is told to open the topic again.
+Before the model gets what it had read, code takes out the answer that is stopped and the replies that rested on it. When it comes back as it was, the assistant is told to open the topic again. If it comes back with another version, an open conversation still has [the release with which it began](releases.md), with the text that was wrong. So it stays stopped there, and only new conversations read the new version.
 ### What the customer hears
 There are three possible texts: the general one, another one written for that stop, or none if the model can answer with the rest.
 ### An action halfway
