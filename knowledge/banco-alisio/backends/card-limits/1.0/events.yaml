@@ -1,0 +1,4 @@
+# What the service tells the others when something has happened.
+- {event: ExtraLimitPrepared, command: prepare, topic: cards.limits.v1, says: "The extra limit is ready, and still off", carries: [extra_limit_id, card_token]}
+- {event: ExtraLimitActivated, command: activate, topic: cards.limits.v1, says: "The customer can make that payment, once", carries: [extra_limit_id, processor_code]}
+- {event: ExtraLimitDropped, command: leave, topic: cards.limits.v1, says: "The daily limit stays as it was", carries: [extra_limit_id]}

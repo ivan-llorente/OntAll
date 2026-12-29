@@ -259,4 +259,4 @@ def test_a_new_version_changes_nothing_until_it_is_signed(shop):
 def test_who_may_open_the_page_and_a_company_without_services(shop):
     assert shop.ask("backends_get", "nora", backend="other")[0] == 400 and shop.ask("backends_get", "nora", backend=["x"])[0] == 400
     assert not shop.call("backends_get", "bea", backend=SERVICE)["may"]["sign"] and shop.ask("backends_save", "iria", backend=SERVICE, version="1.0", answers={}, products={})[0] == 403
-    assert contract.all_of("banco-alisio") == {}
+    assert contract.all_of("nobody") == {}

@@ -1,0 +1,5 @@
+# The words of the service, as its team and its code use them. `said`: how customers call it. `technical`: a word that only makes sense inside the service.
+service: {id: card-limits, name: Card limits, department: cards, team: Card Platform}
+terms:
+  - {term: Extra limit, means: "Room for one card payment above the daily limit, only once", said: {en: [extra limit, one-off limit], ca: [límit extra, límit puntual], gl: [límite extra, límite puntual], eu: [muga gehigarria, behin-behineko muga], es: [límite extra, límite puntual], pt: [limite extra, limite pontual], fr: [plafond exceptionnel, dépassement ponctuel], it: [limite extra, limite una tantum], de: [Extralimit, einmaliges Limit]}}
+  - {term: Card token, means: "What stands for the number of the card inside the service", technical: true}

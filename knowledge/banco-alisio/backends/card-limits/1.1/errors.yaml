@@ -1,0 +1,4 @@
+# Each error, and what a person reads.
+- {error: PaymentNotDeclined, status: 409, message: "That payment was not declined."}
+- {error: AboveCeiling, status: 422, message: "Payments of more than 1,000 € get no extra limit. They can be made by transfer."}
+- {error: AlreadyUsedThisMonth, status: 409, message: "This card has already had an extra limit this month."}
