@@ -80,6 +80,15 @@ The refund follows the same rule of days as the returns of the assistant: 30 in 
 
 An open fraud alert stops the money with the same rule that stops the assistant. The card is blocked all the same.
 
+**Account blocked because it may be fraud.** Somebody of the fraud team sees something strange. The steps are invented too.
+
+1. A person looks at the last payments. If they are normal, it ends there.
+2. If not, the program blocks the account at once, and a person calls the customer.
+3. If it was them, they prove who they are and the program unblocks it.
+4. If it was not, a person moves the money to a new account. From more than 1,000 € somebody else signs. Then the program closes the old one.
+
+It has gaps on purpose, as when somebody tells how they work. Nobody has written what is done if the customer does not answer, or has died. Nor if the account was already blocked, or has a payment on hold. [Processes](../screens/processes.md) finds the four.
+
 ## What it does not do
 
 - It is a simulation. The systems are invented, and no real email arrives.
@@ -88,6 +97,7 @@ An open fraud alert stops the money with the same rule that stops the assistant.
 - Without the key of a model, a simple pattern reads the texts. No test has read an email with a real model.
 - A case only moves if some way leads to its goal. If a rule closes every way, only the steps with `anyway` are done, and somebody has to decide the rest.
 - The flow of the bank does not begin from the chat. The assistant opens a dispute by itself, and neither of them knows about the other.
+- The answers to the questions for operations are written in the files of the cards. The console has no place for them yet.
 - What nobody has written is skipped. [Processes](../screens/processes.md) shows the steps so that somebody can see what is missing.
 
 ## Where you see it

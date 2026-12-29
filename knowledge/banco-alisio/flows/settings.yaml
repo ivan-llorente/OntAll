@@ -17,3 +17,5 @@ things:
 examples:
   charge-case:
     - {name: "Never heard of the shop", says: "They have never bought anything there, and they have the card with them."}
+  suspicion-case:
+    - {name: "Payments that are not like theirs", says: "Four transfers in ten minutes, to people that they had never paid."}

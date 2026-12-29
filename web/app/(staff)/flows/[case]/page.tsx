@@ -10,7 +10,7 @@ import { Area, Crumbs, Facts, Fold, Step, useAct } from "@/parts/parts";
 import { To } from "@/parts/to";
 
 const KNOWN = { none: "Nobody has checked who they are", basic: "The team vouches for them", strong: "They have proved who they are" };
-const SAYS: Record<string, string> = { "mail.send": "Email to the customer", "mail.ask": "Email that asks for something", "identity.send": "Code to the contact that we already had", "payments.pay": "Payment", "payments.take": "Money taken back", "cards.block": "Card blocked", "crm.update": "Change in the customer's data", "ledger.record": "Written in the ledger" };
+const SAYS: Record<string, string> = { "mail.send": "Email to the customer", "mail.ask": "Email that asks for something", "identity.send": "Code to the contact that we already had", "payments.pay": "Payment", "payments.take": "Money taken back", "cards.block": "Card blocked", "mail.team": "Message to another team", "accounts.block": "Account blocked", "accounts.unblock": "Account unblocked", "accounts.receive": "Money that arrives is let in", "accounts.move": "Money moved to a new account", "accounts.close": "Account closed", "accounts.only_holds": "Account open only for what is on hold", "crm.update": "Change in the customer's data", "ledger.record": "Written in the ledger" };
 
 export default function One() {
   const id = useParams<{ case: string }>().case;
