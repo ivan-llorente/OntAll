@@ -19,7 +19,7 @@ Your company already has the answers, spread over documents that few people read
 ## Two products, one set of rules
 
 - **OntAll Assistant** answers customers and acts for them. The rest of this page is about it.
-- **OntAll Flows** carries processes of operations to their end. Nobody draws them: each step says what it needs and what it leaves, and the order comes out of that. It is a simulation, with three invented processes in a small shop, Tienda Marejada, and one in the bank, a charge that the customer does not recognise. Pick that company in the header, and then **OntAll Flows**. [How a flow goes on](docs/mechanisms/flows.md) explains it.
+- **OntAll Flows** carries processes of operations to their end. Nobody draws them: each step says what it needs and what it leaves, and the order comes out of that. It is a simulation, with three invented processes in a small shop, Tienda Marejada, and two in the bank: a charge that the customer does not recognise, and a message that asks to change the phone of the codes. Pick that company in the header, and then **OntAll Flows**. [How a flow goes on](docs/mechanisms/flows.md) explains it.
 
 They share the ontology, the rules, the people and the code that decides. Change a rule once, and both follow the new one.
 

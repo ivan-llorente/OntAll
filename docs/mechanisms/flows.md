@@ -3,7 +3,7 @@ title: How a flow goes on
 summary: How a process of operations comes out of the cards, and who the customer is in it.
 also: [workflow, orchestration, planner, goal, steps, identity, proof, idempotent, agent]
 code: [flows/planning.py, flows/running.py, flows/cards.py, flows/reading.py, flows/store.py, flows/systems.py, flows/asking.py, flows/seeding.py, knowledge/flows.yaml, desk/flows.py, migrations/0044.flows.sql]
-tests: [tests/test_flows.py, tests/test_flows_of_the_bank.py]
+tests: [tests/test_flows.py, tests/test_flows_of_the_bank.py, tests/test_flows_changed_phone.py]
 ---
 ## In short
 
@@ -48,7 +48,11 @@ Each step says what proof it needs, in `proof`:
 | `true` | Always |
 | A condition | When it holds, such as an amount of more than 100 |
 
-It can be different in each country, in `by_market`, as with the second signature. The code goes to the contact that the company already had, never to one that came in the message.
+It can be different in each country, in `by_market`, as with the second signature. The code goes to the contact that the company already had, never to one that came in the message. If nobody knows who the customer is and the next step speaks to them, the case stops until somebody of the team says it.
+
+### When it asks somebody
+
+A step can ask somebody outside, and says how many days it waits and what happens if nobody answers. If what they say matters, the card also lists the `answers`, such as “it was me” and “it was not me”. Each answer can lead to other steps.
 
 ### Where the cards come from
 
@@ -80,6 +84,16 @@ The refund follows the same rule of days as the returns of the assistant: 30 in 
 
 An open fraud alert stops the money with the same rule that stops the assistant. The card is blocked all the same.
 
+**New phone for the codes.** Somebody writes to get the codes of the customer on another number. The steps are invented too.
+
+1. The model reads the new number in the message. Whatever else the message says changes nothing.
+2. The program asks the customer in the app, where they were already signed in, and waits 2 days.
+3. If it was them, a code goes to the old number. With the right code, the program changes it.
+4. If it was not them, the program opens a fraud alert at once. A person goes over the last payments with them, and the phone stays as it was.
+5. If nobody answers, nothing changes and the case stops. What is done when the old phone is lost is not written, so Processes shows it as a question.
+
+The alert and the number are changed in the customer of the simulation, which is the one that the assistant reads. So an alert that a flow opens also stops the sensitive changes in the chat, and the next code goes to the new number.
+
 ## What it does not do
 
 - It is a simulation. The systems are invented, and no real email arrives.
@@ -88,6 +102,7 @@ An open fraud alert stops the money with the same rule that stops the assistant.
 - Without the key of a model, a simple pattern reads the texts. No test has read an email with a real model.
 - A case only moves if some way leads to its goal. If a rule closes every way, only the steps with `anyway` are done, and somebody has to decide the rest.
 - The flow of the bank does not begin from the chat. The assistant opens a dispute by itself, and neither of them knows about the other.
+- Nothing warns the customer at the old number once it has changed, and an alert that a flow opens is not closed by a flow.
 - What nobody has written is skipped. [Processes](../screens/processes.md) shows the steps so that somebody can see what is missing.
 
 ## Where you see it
@@ -101,4 +116,5 @@ An open fraud alert stops the money with the same rule that stops the assistant.
 - `Runner` in `flows/running.py` does the steps. Before each one it asks the gate again, also about whoever asked for a signature that comes later.
 - `knowledge/flows.yaml` says which fields the cards of the flows add to those of `model.yaml`. `problems` in `flows/cards.py` checks them before anything runs.
 - A real system goes in the place of `flows/systems.py`, with the same call.
-- `flows/seeding.py` adds the staff, the orders and the charges of the simulation each time that `load.py` runs. Whoever already uses the console only gets what a rule of the flows reads of them, such as their limit.
+- `flows/seeding.py` adds the staff, the orders and the charges of the simulation each time that `load.py` runs. Whoever already uses the console only gets what a rule of the flows reads of them, such as their limit. The customers of the bank get a telephone.
+- `LEAVES` in `flows/systems.py` says which operations change the customer.

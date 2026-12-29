@@ -45,7 +45,7 @@ def _answers(action, planner, facts, context):
     if action.get("choices"):
         return [changes(action, {}, context, choice) for choice in action["choices"]]
     if action.get("wait"):
-        return [changes(action, {}, context), action["wait"]["if_silent"]]
+        return [*(changes(action, {"answer": x}, context) for x in action["wait"].get("answers") or [None]), action["wait"]["if_silent"]]
     asked = {k: v for k, v in action["sets"].items() if isinstance(v, str) and v.startswith("$")}
     if not asked:
         return [changes(action, {}, context)]
