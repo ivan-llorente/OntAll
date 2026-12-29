@@ -41,7 +41,7 @@ function Open({ desk, first }: { desk: Desk; first: Case }) {
       <aside className="stack wide">
         <section className="panel"><h2>What is known</h2><Facts rows={[...(c.internal ? [] : [["Customer", <>{c.customer ?? "Nobody knows yet"}<span className="note block">{KNOWN[c.verification]}</span></>] as [string, React.ReactNode]]), ...c.facts.map(f => [capital(f.name), f.says] as [string, string])]} /></section>
         <section className="panel"><h2>What the systems did</h2><p className="note small">They are simulated: nothing leaves this computer.</p>
-          {c.simulated.length ? <ul className="rows">{c.simulated.map((x, n) => <li key={n}><b>{SAYS[x.operation] ?? words(x.operation)}</b><p className="note">{x.told.map(t => `${capital(words(t.name))}: ${t.says}`).join(". ")}</p></li>)}</ul> : <p>Nothing yet.</p>}
+          {c.simulated.length ? <ul className="rows">{c.simulated.map((x, n) => <li key={n}><b>{SAYS[x.operation] ?? x.operation}</b><p className="note">{x.told.map(t => `${capital(words(t.name))}: ${t.says}`).join(". ")}</p></li>)}</ul> : <p>Nothing yet.</p>}
         </section>
         {!ended && <Fold title="Close it by hand"><Closing send={send} busy={act.busy} /></Fold>}
       </aside>

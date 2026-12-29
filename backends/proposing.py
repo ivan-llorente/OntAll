@@ -21,7 +21,7 @@ def questions(c):
     way, name = c.way(), c.domain["aggregate"].lower()
     last, limit = c.operations[way[-1]["command"]]["name"], _amount(c)
     when = lambda never, always: [{"id": "never", "says": never}, {"id": "always", "says": always}, *([{"id": "above", "says": f"If the {_words(limit)} is more than", "amount": True}] if limit else [])]      # noqa: E731
-    found = [{"id": "go", "says": f"Who decides that a {name} goes ahead?", "why": "The service does what it is asked. It does not know who may ask for it.",
+    found = [{"id": "go", "says": f"Who decides that {"an" if name[0] in "aeiou" else "a"} {name} goes ahead?", "why": "The service does what it is asked. It does not know who may ask for it.",
               "options": [{"id": "person", "says": "A person of the team"}, {"id": "program", "says": "The program, if the rules hold"}]}]
     for q in c.domain["queries"]:
         state = next(t["from"] for t in c.domain["transitions"] if t["command"] == q["before"])
@@ -40,7 +40,7 @@ def _amount(c):
 
 def _words(datum):
     kind, _, field = datum.partition(".")
-    return f"{field.replace('_', ' ')} of the {kind}"
+    return f"{field.replace('_', ' ')} of the {kind.replace('-', ' ')}"
 
 
 def answered(c, given):
