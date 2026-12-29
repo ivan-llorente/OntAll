@@ -1,13 +1,14 @@
 # market: the country of the cases without a customer, or whose customer nobody knows yet.
 # program: what a rule may read of the program when it is the one that does a step. Its team and its country are always those of the case.
-# orders: invented orders for the flows, besides those of state.yaml.
+# things: invented orders for the flows, besides those of state.yaml.
 # home: the example of the home page. The same invented order, asked about in the chat and in a flow. What each product does with it is worked out from the cards.
 # examples: what the page suggests to start a case with.
 market: ES
 program: {pay_limit: 50, goodwill_limit: 0}
-order:
-  o4: {owner: elsa, amount: 24, state: delivered, days_since_delivery: 3}
-  o5: {owner: elsa, amount: 240, state: delivered, days_since_delivery: 12}
+things:
+  order:
+    o4: {owner: elsa, amount: 24, state: delivered, days_since_delivery: 3}
+    o5: {owner: elsa, amount: 240, state: delivered, days_since_delivery: 12}
 examples:
   account-case:
     - {name: "Her own account", says: "Hello, I have changed banks. Please pay my refunds into ES91 2100 0418 4502 0005 1332 from now on. Thank you, Elsa"}

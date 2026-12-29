@@ -84,7 +84,7 @@ def _says(c):
     left, op, right = c
     words = {"=": "is", "!=": "is not", "<=": "is at most", ">=": "is at least", ">": "is more than", "in": "is"}
     right = " or ".join(filter(None, [", ".join(map(str, right[:-1])), str(right[-1])])) if isinstance(right, list) else "yes" if right is True else "no" if right is False else str(right).replace(".", " ").replace("_", " ") if isinstance(right, str) else "known" if right is None and op == "!=" else "not known" if right is None else right
-    return f"{left.partition('.')[2].replace('_', ' ')} of the {left.partition('.')[0].replace('-case', '')} {'is' if c[2] is None else words[op]} {right}"
+    return f"{left.partition('.')[2].replace('_', ' ')} of the {left.partition('.')[0].replace('-case', '').replace('-', ' ')} {'is' if c[2] is None else words[op]} {right}"
 
 
 def _when(action, field, level):
@@ -185,7 +185,7 @@ def get(desk, given):
     about = {kind: planner.world.get(kind, {}).get(row["facts"].get(kind)) for kind in planner.concept.get("about") or []}
     return {**_short(desk, row, customers), "team": planner.cards["department"][planner.concept["_dep"]]["name"], "definition": planner.concept["definition"], "started": STARTS[row["started_by"]], "customer_id": row["customer"],
             "internal": "schedule" in planner.concept["starts"], "verification": row["verification"], "waits": waits, "simulated": [{"operation": e["operation"], "told": [{"name": k, "says": str(v)} for k, v in e["told"].items() if v is not None], "at": e["at"].isoformat()} for e in effects],
-            "facts": [{"name": k.replace("_", " "), "says": desk.names.get(v, v) if k == "registered_by" else _thing(about[k]) if about.get(k) else "yes" if v is True else str(v)} for k in planner.concept["data"] if k != "owner" and (v := row["facts"].get(k)) is not None],
+            "facts": [{"name": k.replace("_", " ").replace("-", " "), "says": desk.names.get(v, v) if k == "registered_by" else _thing(about[k]) if about.get(k) else "yes" if v is True else str(v)} for k in planner.concept["data"] if k != "owner" and (v := row["facts"].get(k)) is not None],
             "done": [{"actor": s["actor"], "by": desk.names.get(s["by"], s["by"]), "says": s["says"], "at": s["at"].isoformat()} for s in steps],
             "way": [{"name": s.action["name"] if s.action else "The customer proves who they are", "actor": "data" if not s.action else "model" if s.action["uses"] == "model.read" else "code" if s.who == PROGRAM else "person", "signature": s.signature, "maybe": s.maybe} for s in way],
             "customers": [{"id": k, "name": x["name"]} for k, x in customers.items() if desk.sees(row["flow"], x["market"])] if now.get("why") == "who" else []}

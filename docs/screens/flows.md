@@ -1,12 +1,12 @@
 ---
 title: Flow cases
 summary: The cases of OntAll Flows, how to start one, and what to do when one waits for you.
-also: [workflow, operations, back office, refund, invoice, start a case, approve, prove identity, code]
+also: [workflow, operations, back office, refund, unrecognised charge, fraud, dispute, invoice, start a case, approve, prove identity, code]
 pages: [flows]
 calls: [desk/flows_list, desk/flows_get, desk/flows_start, desk/flows_do, desk/flows_sign, desk/flows_prove, desk/flows_identify, desk/flows_fill, desk/flows_answered, desk/flows_again, desk/flows_close]
 tables: [flow_case, flow_step, flow_effect]
 code: ["web/app/(staff)/flows/page.tsx", "web/app/(staff)/flows/[case]/page.tsx", web/parts/flow.ts, desk/flows.py, flows/running.py, flows/store.py, flows/systems.py]
-tests: [tests/test_flows.py]
+tests: [tests/test_flows.py, tests/test_flows_of_the_bank.py]
 ---
 ## In short
 
@@ -29,7 +29,7 @@ Human agents, for the cases of their departments and countries. To sign, also th
 - <!-- flow.way -->**The way**: each step that was done, with who did it: the model, the code, a person or a datum that arrived. In a frame, what it waits for. Below, what is left.
 - <!-- flow.forecast -->What is left comes out of the cards with what is known now, so it can change after each step.
 - <!-- flow.known -->**What is known**: the data of the case, and how sure we are of who the customer is.
-- <!-- flow.systems -->**What the systems did**: payments, emails and codes. They are simulated.
+- <!-- flow.systems -->**What the systems did**: payments, blocked cards, emails and codes. They are simulated.
 
 ## What you can do
 
@@ -65,7 +65,7 @@ When a case needs help because no rule says what to do, look at **Questions for 
 
 ### Why can I not pay what I started?
 
-The invented shop has a rule: whoever registered a refund does not pay it. The frame says which rule stops you and who may do it.
+The invented shop and the invented bank have a rule: whoever registered a case does not pay it. The frame says which rule stops you and who may do it.
 
 ### Why does it ask for proof if I said who the customer is?
 

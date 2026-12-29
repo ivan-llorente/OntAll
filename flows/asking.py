@@ -11,7 +11,7 @@ MOST = 6000      # situations that are looked at. Beyond that, it says that it h
 
 
 def _limits(planner, origin):
-    """For each datum of a thing that the rules read, the values that they tell apart: a number is tried at the limit and just above, and a word as it is and as another one."""
+    """For each datum of a thing that the rules read, the values that they tell apart: a number is tried at the limit and just above, a yes or no both ways, and a word as it is and as another one."""
     found, staff = collections.defaultdict(list), [p for p in planner.staff.values()]
     policies = [c for a in planner.actions for p in a["policies"] for c in planner.cards["policy"][p]["checks"]]
     own = [c for a in planner.actions for c in [*a["conditions"], *check.signature_when(a), *check.signature_when(a, "proof")]]
@@ -21,7 +21,9 @@ def _limits(planner, origin):
             continue
         values = [p[right.partition(".")[2]] for p in staff] if isinstance(right, str) and right.startswith("agent.") else right if isinstance(right, list) else [right]
         for v in values:
-            if isinstance(v, bool) or not isinstance(v, (int, float)):
+            if isinstance(v, bool):
+                found[field] += [v, not v]
+            elif not isinstance(v, (int, float)):
                 found[field] += [v] if isinstance(v, str) else []
             else:
                 found[field] += [v, v + 0.01 if isinstance(v, float) else v + 1]

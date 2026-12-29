@@ -1,7 +1,7 @@
 department: {id: cards, name: Cards, covers: "Debit and credit cards, limits and payments in shops", owner: Head of Cards, opening: [{days: [mon, tue, wed, thu, fri, sat, sun], from: "8:00", to: "22:00", holidays: true}]}
 concepts:
   - {id: card, name: Card, definition: "Means to pay in shops and withdraw cash", data: [owner, name, daily_limit, maximum_limit, spent_today, expiry], states: [active, blocked, expired, cancelled], relations: [{verb: pays from, to: account}, {verb: makes, to: card-payment}]}
-  - {id: card-payment, name: Card payment, definition: "Purchase or cash withdrawal made with a card", data: [owner, shop, amount, decline_reason], states: [authorised, charged, declined, disputed], relations: [{verb: is made with, to: card}]}
+  - {id: card-payment, name: Card payment, definition: "Purchase or cash withdrawal made with a card", data: [owner, shop, amount, decline_reason, card, method, days_since_charge], states: [authorised, charged, declined, disputed], relations: [{verb: is made with, to: card}]}
 products:
   - {id: costa, name: Costa, description: "Debit card included in every account", concept: card, terms: {fee: "0 €", maximum_daily_limit: "1,500 €", foreign_currency: "no fee up to 500 € a month"}}
   - {id: faro, name: Faro, description: "Credit card, paid at month end or in instalments", concept: card, terms: {fee: "40 € a year", maximum_daily_limit: "3,000 €", travel_insurance: included}, markets: [ES, PT, IT, FR, DE], by_market: {DE: {description: "Credit card, always paid in full at month end", terms: {fee: "50 € a year"}}}}

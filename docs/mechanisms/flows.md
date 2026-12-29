@@ -3,7 +3,7 @@ title: How a flow goes on
 summary: How a process of operations comes out of the cards, and who the customer is in it.
 also: [workflow, orchestration, planner, goal, steps, identity, proof, idempotent, agent]
 code: [flows/planning.py, flows/running.py, flows/cards.py, flows/reading.py, flows/store.py, flows/systems.py, flows/asking.py, flows/seeding.py, knowledge/flows.yaml, desk/flows.py, migrations/0044.flows.sql]
-tests: [tests/test_flows.py]
+tests: [tests/test_flows.py, tests/test_flows_of_the_bank.py]
 ---
 ## In short
 
@@ -58,7 +58,7 @@ Each request to a system carries a key, made of the case and the step. If a syst
 
 ## An example
 
-These examples are of the invented shop, Tienda Marejada.
+### In the invented shop, Tienda Marejada
 
 - **Refund for a faulty item.** Somebody of the team starts it. Above 50 € it asks for a photo. A person decides if it is faulty. The program pays up to 50 €, and above that a person who did not register it. From more than 100 € the customer proves who they are, and from more than 200 € somebody else signs.
 - **New account for refunds.** An email arrives. The model finds the account in it. The customer proves who they are, always, and the bank says whose account it is.
@@ -66,12 +66,26 @@ These examples are of the invented shop, Tienda Marejada.
 
 The refund follows the same rule of days as the returns of the assistant: 30 in Spain and 60 in Portugal.
 
+### In the invented bank, Banco Alisio
+
+**Charge that the customer does not recognise.** Somebody of the fraud team starts it, with the customer on the telephone. The figures and the steps are invented: they are not what the law says.
+
+1. The program finds the real name of the shop, and the person asks the customer again. If they remember it, the case ends there.
+2. If not, the program blocks the card. A subscription does not block it, because nobody else has the card.
+3. If the PIN was used, a person looks into it first.
+4. The program gives back up to 50 €. Above that, a person who did not register the case does it. From more than 100 € the customer proves who they are, and from more than 500 € somebody else signs.
+5. The program claims the money from the bank of the shop. After 30 days without an answer, it is the customer's for good. If the shop proves that they bought it, one person takes it back and another one signs.
+
+An open fraud alert stops it with the same rule that stops the assistant.
+
 ## What it does not do
 
 - It is a simulation. The systems are invented, and no real email arrives.
 - The cards of the flows are read from their files. They are not signed in the console yet, nor in a release. An emergency stop does not reach them.
 - Nothing wakes a case by itself. The days that pass are looked at when somebody opens the list.
 - Without the key of a model, a simple pattern reads the texts. No test has read an email with a real model.
+- A case only moves if some way leads to its goal. If a rule closes every way, not even the first steps are done. With a fraud alert open, the bank's flow does not block the card by itself: somebody has to do it.
+- The flow of the bank does not begin from the chat. The assistant opens a dispute by itself, and neither of them knows about the other.
 - What nobody has written is skipped. [Processes](../screens/processes.md) shows the steps so that somebody can see what is missing.
 
 ## Where you see it
@@ -85,4 +99,4 @@ The refund follows the same rule of days as the returns of the assistant: 30 in 
 - `Runner` in `flows/running.py` does the steps. Before each one it asks the gate again, also about whoever asked for a signature that comes later.
 - `knowledge/flows.yaml` says which fields the cards of the flows add to those of `model.yaml`. `problems` in `flows/cards.py` checks them before anything runs.
 - A real system goes in the place of `flows/systems.py`, with the same call.
-- `flows/seeding.py` adds the staff and the orders of the simulation each time that `load.py` runs.
+- `flows/seeding.py` adds the staff, the orders and the charges of the simulation each time that `load.py` runs. Whoever already uses the console only gets what a rule of the flows reads of them, such as their limit.

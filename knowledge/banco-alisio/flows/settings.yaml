@@ -1,0 +1,19 @@
+# market: the country of the cases without a customer, or whose customer nobody knows yet.
+# program: what a rule may read of the program when it is the one that does a step. Its team and its country are always those of the case.
+# things: invented cards and charges for the flows, besides those of state.yaml.
+# examples: what the page suggests to start a case with.
+market: ES
+program: {pay_limit: 50, goodwill_limit: 0}
+things:
+  card:
+    c-ane: {owner: ane, name: Costa ···3307, daily_limit: 500, maximum_limit: 1500, spent_today: 0, state: active}
+    c-jonas: {owner: jonas, name: Costa ···9058, daily_limit: 1000, maximum_limit: 1500, spent_today: 0, state: active}
+  card-payment:
+    y-ane-1: {owner: ane, shop: NBL*DIGITAL 0442, amount: 38, card: Costa ···3307, method: online, days_since_charge: 2, state: charged}
+    y-ane-2: {owner: ane, shop: PELIPLUS MENSUAL, amount: 14, card: Costa ···3307, method: subscription, days_since_charge: 5, state: charged}
+    y-jonas-1: {owner: jonas, shop: VTX*GADGETS 8841, amount: 640, card: Costa ···9058, method: online, days_since_charge: 1, state: charged}
+    y-jonas-2: {owner: jonas, shop: CAJERO 0317, amount: 300, card: Costa ···9058, method: chip and PIN, days_since_charge: 3, state: charged}
+    y-bruno-1: {owner: bruno, shop: NBL*DIGITAL 0442, amount: 45, card: Faro ···7350, method: online, days_since_charge: 4, state: charged}
+examples:
+  charge-case:
+    - {name: "Never heard of the shop", says: "They have never bought anything there, and they have the card with them."}

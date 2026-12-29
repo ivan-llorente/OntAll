@@ -7,12 +7,14 @@ from flows.planning import PROGRAM, Case, Planner
 from . import cases, flows, inbox, people, second
 
 
-def _with_flows(db, company):
-    """This company if it has flows. If not, another one that has them, as an example of what they are."""
-    if cards.there(company):
+def _with_example(db, company):
+    """This company if its flows have the example of the home page. If not, another one that has it."""
+    def has(x):
+        return cards.there(x) and "home" in cards.settings(x)
+    if has(company):
         return company
     rows = db.all("select company from release where active and company not like '%%~check' order by company")
-    return next((r["company"] for r in rows if cards.there(r["company"])), None)
+    return next((r["company"] for r in rows if has(r["company"])), None)
 
 
 def _in_a_country(desk, example, market):
@@ -33,8 +35,8 @@ def _in_a_country(desk, example, market):
 
 def _rule(desk):
     """The example of the company: one rule and one invented order, in the two products."""
-    example = desk.settings.get("home")
-    return example and {"asks": example["asks"], "flow": desk.flows[example["flow"]]["name"], "countries": [_in_a_country(desk, example, m) for m in desk.markets]}
+    example = desk.settings["home"]
+    return {"asks": example["asks"], "flow": desk.flows[example["flow"]]["name"], "countries": [_in_a_country(desk, example, m) for m in desk.markets]}
 
 
 def _waiting(db, company, who):
@@ -52,7 +54,7 @@ def _waiting(db, company, who):
 
 
 def portal(db, company, who, given):
-    example = _with_flows(db, company)
+    example = _with_example(db, company)
     desk = flows.Desk(db, example, who) if example else None
     return {"flows": desk and {"company": example, "rule": _rule(desk),
                                "name": db.one("select d.body->>'name' as name from document d join release r on r.id = d.release where r.company = %s and r.active and d.name = 'company'", example)["name"]},

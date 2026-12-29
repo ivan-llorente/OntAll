@@ -14,7 +14,7 @@ export default () => <Screen name="processes" load={async (desk): Promise<Data> 
   return { flows, process: flow ? await desk.call<Process>("flows_cards", { flow: flow.id, country: asked.get("country") ?? undefined }) : null };
 }}>{(desk, { flows, process }) => process ? <Drawn desk={desk} flows={flows} p={process} /> : <><div className="head"><h1>Processes</h1></div><div className="empty"><h2>{desk.companyName} has no processes for you yet</h2><p>They are written in cards, in the folder of the company.</p><To className="button" href="/how-it-works/mechanisms/flows">How a flow is made</To></div></>}</Screen>;
 
-const said = (when: Record<string, unknown>) => Object.entries(when).map(([k, v]) => `${k}: ${v === true ? "yes" : v}`).join(", ");
+const said = (when: Record<string, unknown>) => Object.entries(when).map(([k, v]) => `${k}: ${v === true ? "yes" : v === false ? "no" : v}`).join(", ");
 
 function Drawn({ desk, flows, p }: { desk: Desk; flows: Data["flows"]; p: Process }) {
   const country = p.countries.find(c => c.id === p.country)!.name;

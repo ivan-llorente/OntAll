@@ -73,7 +73,11 @@ class Planner:
     """The steps of one case. `world`: {customer: {id: ...}, order: {id: ...}...}, only of the customer of the case. `staff`: {id: what a rule may read of them}, with the program first."""
 
     def __init__(self, model, cards, case, world, staff, signers=()):
-        self.model, self.all_cards, self.case, self.world, self.staff, self.signers = model, cards, case, world, staff, set(signers)
+        self.model, self.case, self.world, self.staff, self.signers = model, case, world, staff, set(signers)
+        steps = {k: a for k, a in cards["action"].items() if a["target"] == case.flow}
+        rules = {p for a in steps.values() for x in (a, *a.get("by_market", {}).values()) for p in x.get("policies", [])}
+        cards = {**dict.fromkeys(cards, {}), "department": cards["department"], "concept": cards["concept"], "action": steps, "policy": {k: p for k, p in cards["policy"].items() if k in rules}}      # only what this flow uses: the gate goes through all that it is given, at each question
+        self.gate_cards = {**cards, "department": {}, "concept": {}}
         self.cards = check.in_market(cards, case.market)
         self.concept = self.cards["concept"][case.flow]
         self.actions = [a for a in self.cards["action"].values() if a["target"] == case.flow]
@@ -96,7 +100,7 @@ class Planner:
         if action["uses"] == PERSON_DECIDES and self.staff[who]["kind"] != "person":
             return "denied", PERSON_DECIDES
         try:
-            return check.gate_steps(self.model, self.all_cards, state, asked, steps)[:2]
+            return check.gate_steps(self.model, self.gate_cards, state, asked, steps)[:2]
         except (KeyError, TypeError):
             return "denied", "missing_data"
 
@@ -112,7 +116,9 @@ class Planner:
         """[(who, whether it needs a second signature)], in the order of the staff. Whoever needs a signature that nobody can give is not there."""
         found = []
         for who in self.staff:
-            result, _ = self.asks(action, who, facts, verification)
+            result, rule = self.asks(action, who, facts, verification)
+            if rule.startswith("condition [") and not any(str(x).startswith("agent.") for c in action["conditions"] for x in c):
+                break      # it is not its moment, whoever asks
             if result == "allowed" or result == "needs_second_signature" and self.signer(who):
                 found.append((who, result != "allowed"))
         return found

@@ -1,8 +1,9 @@
-"""Stands in for the systems of the company: payments, bank, mail, customers, parcels and the ledger. One function for each operation. None of them knows from which flow it is called.
+"""Stands in for the systems of the company: payments, bank, cards, shops, mail, customers, parcels and the ledger. One function for each operation. None of them knows from which flow it is called.
 A real one would have the same call: an operation, what it is told and a key, so that the same request is never done twice."""
 import re
 
 PARCELS = {"October": 1180.40, "November": 1180.40}      # what the parcels of each month should cost
+SHOPS = {"NBL*DIGITAL 0442": "Nebula Digital, games for the telephone", "PELIPLUS MENSUAL": "Peliplus, films every month", "VTX*GADGETS 8841": "Vortex Gadgets, an online shop of electronics", "CAJERO 0317": "A cash machine in Calle Mayor"}      # who is behind the name that a charge has
 SPAIN = "ES91"                                           # in the simulation, only accounts that begin like this are of whoever asks
 
 
@@ -12,12 +13,13 @@ def _nothing(told):
 
 OPERATIONS = {
     "identity.send": _nothing,
-    "none": _nothing, "mail.send": _nothing, "mail.ask": _nothing, "payments.pay": _nothing, "crm.update": _nothing, "ledger.record": _nothing,
+    "none": _nothing, "mail.send": _nothing, "mail.ask": _nothing, "payments.pay": _nothing, "crm.update": _nothing, "ledger.record": _nothing, "cards.block": _nothing, "payments.take": _nothing,
     "bank.holder": lambda told: {"holder": "matches" if re.sub(r"\s", "", told["account"]).startswith(SPAIN) else "somebody else"},
+    "shops.name": lambda told: {"name": SHOPS.get(told["shop"], told["shop"])},
     "shipments.total": lambda told: {"total": PARCELS.get(told["month"], 0.0)},
 }
-DELICATE = {"payments.pay", "crm.update"}             # money, and the data of a customer: they should wait for something else
-READS = {"none", "bank.holder", "shipments.total"}      # these change nothing outside
+DELICATE = {"payments.pay", "payments.take", "crm.update", "cards.block"}      # money, the card and the data of a customer: they should wait for something else
+READS = {"none", "bank.holder", "shipments.total", "shops.name"}      # these change nothing outside
 
 
 class Systems:

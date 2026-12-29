@@ -10,7 +10,7 @@ import { Area, Crumbs, Facts, Fold, Step, useAct } from "@/parts/parts";
 import { To } from "@/parts/to";
 
 const KNOWN = { none: "Nobody has checked who they are", basic: "The team vouches for them", strong: "They have proved who they are" };
-const SAYS: Record<string, string> = { "mail.send": "Email to the customer", "mail.ask": "Email that asks for something", "identity.send": "Code to the contact that we already had", "payments.pay": "Payment", "crm.update": "Change in the customer's data", "ledger.record": "Written in the ledger" };
+const SAYS: Record<string, string> = { "mail.send": "Email to the customer", "mail.ask": "Email that asks for something", "identity.send": "Code to the contact that we already had", "payments.pay": "Payment", "payments.take": "Money taken back", "cards.block": "Card blocked", "crm.update": "Change in the customer's data", "ledger.record": "Written in the ledger" };
 
 export default function One() {
   const id = useParams<{ case: string }>().case;
@@ -33,7 +33,7 @@ function Open({ desk, first }: { desk: Desk; first: Case }) {
           <ol className="trace line-of">
             {c.done.map((s, n) => <Step key={n} by={s.actor}><span className="what">{s.says}</span> <span className="note">{s.by ? `${s.by}, ` : ""}{when(s.at)}</span></Step>)}
             {!ended && <li className="here"><Now key={`${c.state}${c.waits.action}${c.changed}`} c={c} send={send} busy={act.busy} wrong={act.wrong} /></li>}
-            {c.way.slice(c.state === "person" || c.state === "signature" || c.state === "identity" ? 1 : 0).map((s, n) => <li key={`w${n}`} className="ahead"><span className={`by by-${s.actor}`}>{capital(s.actor)}</span><div><p>{s.name}{s.signature && (s.maybe ? ". It may need a second signature" : ". It needs a second signature")}</p></div></li>)}
+            {c.way.slice(c.state === "person" || c.state === "signature" || c.state === "identity" || c.state === "waiting" ? 1 : 0).map((s, n) => <li key={`w${n}`} className="ahead"><span className={`by by-${s.actor}`}>{capital(s.actor)}</span><div><p>{s.name}{s.signature && (s.maybe ? ". It may need a second signature" : ". It needs a second signature")}</p></div></li>)}
           </ol>
           {!!c.way.length && <p className="note small">What is not done yet comes out of the cards, with what is known now. It is worked out again after each step.</p>}
         </section>

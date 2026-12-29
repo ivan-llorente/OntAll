@@ -13,7 +13,7 @@ export default () => <Screen name="flows" load={desk => desk.call<List>("flows_l
 
 const Nothing = ({ desk }: { desk: Desk }) => <>
   <div className="head"><h1>Flow cases</h1></div>
-  <div className="empty"><h2>{desk.companyName} has no flows for you yet</h2><p>A flow is written in cards, in the folder of the company: what it is about, its goal and what each step needs. The invented shop, Tienda Marejada, has three.</p><To className="button" href="/how-it-works/mechanisms/flows">How a flow is made</To></div>
+  <div className="empty"><h2>{desk.companyName} has no flows for you yet</h2><p>A flow is written in cards, in the folder of the company: what it is about, its goal and what each step needs. The invented shop, Tienda Marejada, has three, and the invented bank, Banco Alisio, has one.</p><To className="button" href="/how-it-works/mechanisms/flows">How a flow is made</To></div>
 </>;
 
 function Cases({ desk, first }: { desk: Desk; first: List }) {

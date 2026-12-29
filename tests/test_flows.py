@@ -384,7 +384,8 @@ def test_what_the_cards_say_and_the_questions(ask):
     assert pay["proof"] == "If the amount of the order is more than 100" and pay["signature"] == "If the amount of the order is more than 200" and [s["place"] for s in found["steps"]] == sorted(s["place"] for s in found["steps"]) and found["steps"][-1]["id"] == "refund-tell" and any(r["shared"] for r in pay["rules"]) and found["questions"]
 
 
-def test_a_company_without_flows(shop, db):
+def test_a_company_without_flows(shop, db, monkeypatch):
+    monkeypatch.setattr(cards, "there", lambda company: company == SHOP)
     who = next(p.id for p in people.staff(db, "banco-alisio") if people.somewhere(p, "handle_case"))
     status, body = api.answer(db, "flows_list", who, json.dumps({"company": "banco-alisio"}))
     assert status == 200 and body["flows"] == []
@@ -412,7 +413,7 @@ def test_the_example_does_not_depend_on_who_works_there(ask, monkeypatch):
     assert ask("portal", None)[1]["flows"] == before
 
 
-def test_a_company_without_flows_sees_what_they_are_in_another(db):
+def test_a_company_without_the_example_sees_that_of_another(db):
     status, body = api.answer(db, "portal", None, json.dumps({"company": "banco-alisio"}))
     assert status == 200 and body["flows"]["company"] == SHOP and body["flows"]["rule"]
 

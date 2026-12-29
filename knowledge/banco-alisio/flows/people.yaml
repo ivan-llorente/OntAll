@@ -1,0 +1,3 @@
+# Who of the bank uses the flows. They are already in the console, in ../people.yaml, so here is only what a rule of the flows reads of them.
+nerea: {agent: {pay_limit: 1000}}
+hugo:  {agent: {pay_limit: 200}}
