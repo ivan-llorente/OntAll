@@ -200,10 +200,10 @@ progress::-webkit-progress-bar{background:var(--line)}progress::-webkit-progress
 @media(prefers-reduced-motion:no-preference){.loading::before,.loading::after{animation:breathe 1.4s ease-in-out infinite alternate}@keyframes breathe{to{opacity:.4}}}
 
 /* 11. Narrow screens ---------------------------------------------------- */
-@media(max-width:1520px){.nav{gap:0}.nav a{padding:0 var(--s2)}#f-l-person{width:172px}#f-l-company{width:130px}}
-@media(max-width:1360px){.top,.bar{gap:var(--s2)}.nav a{padding:0 6px}#f-l-person{width:148px}#f-l-company{width:116px}}
+@media(max-width:1560px){.nav{gap:0}.nav a{padding:0 var(--s2)}#f-l-person{width:172px}#f-l-company{width:130px}}
+@media(max-width:1400px){.top,.bar{gap:var(--s2)}.nav a{padding:0 5px;font-size:15px}.who a{padding:0 6px}#f-l-person{width:140px}#f-l-company{width:110px}}
 @media(max-width:1240px){.columns{grid-template-columns:minmax(0,1fr);gap:var(--s5)}}
-@media(max-width:1272px){      /* the header folds under a button, before a name of the menu is cut */
+@media(max-width:1279px){      /* the header folds under a button, before a name of the menu is cut */
   .top{flex-wrap:wrap;gap:0 var(--s4)}#f-open{display:inline-flex}
   .bar{flex:1 0 100%;display:none;gap:var(--s3);padding-bottom:var(--s4);max-height:calc(100dvh - var(--bar));overflow-y:auto}.top.open .bar{display:grid}
   .nav{display:grid;overflow:visible}.nav a{border-top:1px solid #2c6c61}.nav a[aria-current]{box-shadow:inset 4px 0 #cdea92}

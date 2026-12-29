@@ -29,7 +29,7 @@ The home page has a short one: the symbol, the two products and **How it works**
 - <!-- frame.profile-link -->**Profile**, once you have chosen a person.
 - **Help**, which opens the documentation of the screen where you are.
 
-<!-- frame.menu-narrow -->On a narrow screen, of 1272 pixels or less, the menu folds behind the button **Menu**. The Escape key closes it.
+<!-- frame.menu-narrow -->On a narrow screen, of 1279 pixels or less, the menu folds behind the button **Menu**. The Escape key closes it.
 
 ### The two products
 

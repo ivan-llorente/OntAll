@@ -484,9 +484,10 @@ test("on a phone, the menu opens and nothing is wider than the screen", async ({
 
 test("the menu of the header is read whole, or folds under its button", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("person-tienda-marejada", "nora")); await open(page, `/policies?${SHOP}`);      // she has all the groups of the assistant
-  for (const width of [1041, 1272, 1273, 1280, 1360, 1440, 1521]) {
+  await page.evaluate(() => document.documentElement.style.setProperty("--font", "DejaVu Sans, Verdana, sans-serif"));      // the letter is the one of each computer, and these are the widest
+  for (const width of [1041, 1279, 1280, 1360, 1400, 1401, 1560, 1561]) {
     await page.setViewportSize({ width, height: 800 });
-    if (await page.getByRole("button", { name: "Menu" }).isVisible()) { expect(width).toBeLessThanOrEqual(1272); continue; }
+    if (await page.getByRole("button", { name: "Menu" }).isVisible()) { expect(width).toBeLessThanOrEqual(1279); continue; }
     expect(await page.locator(".nav").evaluate(n => n.scrollWidth - n.clientWidth), `${width}`).toBeLessThanOrEqual(0);
   }
 });
