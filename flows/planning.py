@@ -142,12 +142,15 @@ class Planner:
                 yield Step(None, maybe=self._open(a, "proof", context)), facts, STRONG
 
     def plan(self):
-        """The shortest way to the goal, or None if there is none. Only its first step is ever done: after each one, it is worked out again with what there is."""
+        """The shortest way to the goal. If there is none, the one to a step that is done `anyway`, because it protects somebody. None: neither. Only its first step is ever done: after each one, it is worked out again with what there is."""
+        return self._way(lambda facts, _: self.finished(facts)) or self._way(lambda _, steps: bool(steps and steps[-1].action and steps[-1].action.get("anyway")))
+
+    def _way(self, ends):
         begin = (self.case.facts, self.case.verification)
         seen, queue = {repr(begin)}, collections.deque([(*begin, [])])
         while queue:
             facts, verification, steps = queue.popleft()
-            if self.finished(facts):
+            if ends(facts, steps):
                 return steps
             for step, then, proved in self.next_ones(facts, verification):
                 if (key := repr((then, proved))) not in seen:

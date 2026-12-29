@@ -118,7 +118,7 @@ def card(desk, id, market):
         rules = [here["policy"][p] for p in a["policies"]]
         rows.append({"id": a["id"], "name": a["name"], "effect": a["effect"], "place": _place(a, set_by, here["action"]), "needs": [_says(c) for c in a["conditions"] if c[1:] != ["=", None]],      # that it is not done yet goes without saying
                      "rules": [{"id": p["id"], "says": p["rule"], "shared": any(p["id"] in x["policies"] and "uses" not in x for x in here["action"].values())} for p in rules],
-                     "proof": _when(a, "proof", desk.model["levels"][a["level"]]), "signature": _when(a, "second_signature", None), "actor": "model" if a["uses"] == "model.read" else "person" if a["uses"] == PERSON_DECIDES else "code", "loose": _loose(a, id, set_by)})
+                     "proof": _when(a, "proof", desk.model["levels"][a["level"]]), "signature": _when(a, "second_signature", None), "actor": "model" if a["uses"] == "model.read" else "person" if a["uses"] == PERSON_DECIDES else "code", "loose": _loose(a, id, set_by), "anyway": a.get("anyway") is True})
     return {"id": id, "name": flow["name"], "definition": flow["definition"], "team": here["department"][flow["_dep"]]["name"], "goal": [f"it is {c[0].partition('.')[2].replace('_', ' ')}" if c[1:] == ["=", True] else f"the {_says(c)}" for c in flow["goal"]], "customer": list(flow["starts"]) != ["schedule"], "steps": sorted(rows, key=lambda r: r["place"])}
 
 

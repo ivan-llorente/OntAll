@@ -21,6 +21,7 @@ Human agents, for the flows of their departments and in their countries.
 - <!-- processes.actor -->Who does it: the model, the code or a person. The code does a step only if the rules let it. Above its limit, a person does it.
 - <!-- processes.needs -->**It needs**, and its **Rules**. A rule with **Also in the Assistant** is the same card in both products.
 - <!-- processes.proof -->**Proof of identity** and **Second signature**: always, never or when. If nothing is said about the signature, it needs none.
+- <!-- processes.anyway -->**It is done even if the case cannot get to its end**: a step that protects somebody, such as blocking a card.
 - <!-- processes.loose -->A warning if a payment, or a change in the data of a customer, waits for no other step and follows no rule. What nobody has written is skipped.
 - <!-- processes.questions -->**Questions for operations**: what stops the case, at which step and with an example.
 

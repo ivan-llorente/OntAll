@@ -27,7 +27,7 @@ function Drawn({ desk, flows, p }: { desk: Desk; flows: Data["flows"]; p: Proces
       <ol className="steps-of">{p.steps.map((s, n) => <li key={s.id} className={s.place !== p.steps[n - 1]?.place ? "new" : undefined}>
         <span className="place">{s.place !== p.steps[n - 1]?.place ? s.place : <span className="note">or</span>}</span>
         <span className={`by by-${s.actor}`}>{capital(s.actor)}</span>
-        <div className="stack tight"><h3>{s.name}</h3><p className="note">{s.effect}</p>{s.loose && <p className="notice bad">It waits for no other step and follows no rule, so it would be done at once.</p>}</div>
+        <div className="stack tight"><h3>{s.name}</h3><p className="note">{s.effect}</p>{s.anyway && <p className="note">It is done even if the case cannot get to its end.</p>}{s.loose && <p className="notice bad">It waits for no other step and follows no rule, so it would be done at once.</p>}</div>
         <dl className="facts">
           <dt>It needs</dt><dd>{s.needs.length ? s.needs.map(n => <p key={n}>{capital(n)}</p>) : "Nothing"}</dd>
           {!!s.rules.length && <><dt>Rules</dt><dd>{s.rules.map(r => <p key={r.id}>{r.says}{r.shared && <> <span className="tag good">Also in the Assistant</span></>}</p>)}</dd></>}

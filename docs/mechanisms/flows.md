@@ -29,6 +29,8 @@ They are in the folder `flows` of the company:
 3. If the program may do it, it does it. If only a person may, it waits for them.
 4. It writes down what happened and begins again.
 
+If no way leads to the goal, the case stops and says which rule stops it. Before that, it does the steps whose card says `anyway: true`, and what they need. They protect somebody, such as blocking a card.
+
 ### Who the customer is
 
 | How it begins | What is known of them |
@@ -76,7 +78,7 @@ The refund follows the same rule of days as the returns of the assistant: 30 in 
 4. The program gives back up to 50 €. Above that, a person who did not register the case does it. From more than 100 € the customer proves who they are, and from more than 500 € somebody else signs.
 5. The program claims the money from the bank of the shop. After 30 days without an answer, it is the customer's for good. If the shop proves that they bought it, one person takes it back and another one signs.
 
-An open fraud alert stops it with the same rule that stops the assistant.
+An open fraud alert stops the money with the same rule that stops the assistant. The card is blocked all the same.
 
 ## What it does not do
 
@@ -84,7 +86,7 @@ An open fraud alert stops it with the same rule that stops the assistant.
 - The cards of the flows are read from their files. They are not signed in the console yet, nor in a release. An emergency stop does not reach them.
 - Nothing wakes a case by itself. The days that pass are looked at when somebody opens the list.
 - Without the key of a model, a simple pattern reads the texts. No test has read an email with a real model.
-- A case only moves if some way leads to its goal. If a rule closes every way, not even the first steps are done. With a fraud alert open, the bank's flow does not block the card by itself: somebody has to do it.
+- A case only moves if some way leads to its goal. If a rule closes every way, only the steps with `anyway` are done, and somebody has to decide the rest.
 - The flow of the bank does not begin from the chat. The assistant opens a dispute by itself, and neither of them knows about the other.
 - What nobody has written is skipped. [Processes](../screens/processes.md) shows the steps so that somebody can see what is missing.
 

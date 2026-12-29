@@ -23,17 +23,17 @@ def ask(db, published):
 
 @pytest.fixture
 def case(ask, db):
-    return lambda customer, charge, by="hugo", whose="not theirs": Case(ask, db, customer, charge, by, whose)
+    return lambda customer, charge, by="hugo", answer="not theirs": Case(ask, db, customer, charge, by, answer)
 
 
 class Case:
-    def __init__(self, ask, db, customer, charge, by, whose):
+    def __init__(self, ask, db, customer, charge, by, answer):
         self.ask, self.store = ask, Store(db, BANK)
         status, new = ask("flows_start", by, flow=FLOW, customer=customer, said={"card-payment": charge, "what": "It is not mine"}, **{"as": "operator"})
         assert status == 200, new
         self.id = new["id"]
-        if whose:
-            self.do(by, "charge-ask", whose)
+        if answer:
+            self.do(by, "charge-ask", answer)
 
     def do(self, who, action, choice=None):
         return self.ask("flows_do", who, case=self.id, action=action, **({"choice": choice} if choice else {}))
@@ -75,7 +75,7 @@ def test_a_small_charge_only_needs_the_call(case):
 
 
 def test_with_the_real_name_of_the_shop_they_may_remember_it(case):
-    c = case("ane", "y-ane-1", whose="theirs")
+    c = case("ane", "y-ane-1", answer="theirs")
     assert c.at[0] == "finished" and c.row["facts"]["outcome"] == "recognised" and c.made == ["mail.send"]
 
 
@@ -123,9 +123,23 @@ def test_the_bank_says_that_the_customer_is_right(case):
     assert c.at[0] == "finished" and c.row["facts"]["credit"] == "for good"
 
 
-def test_the_rule_of_the_assistant_about_a_fraud_alert(case):
-    c = case("bruno", "y-bruno-1", whose=None)      # known before anybody works on it
-    assert c.at == ("stuck", "rules") and "For security reasons" in c.row["now"]["says"][0]["says"] and not c.made
+def test_an_alert_stops_the_money_and_not_the_block(case):
+    """With the rule of the assistant."""
+    c = case("bruno", "y-bruno-1")
+    assert c.at == ("stuck", "rules") and "For security reasons" in c.row["now"]["says"][0]["says"]
+    assert c.did == ["charge-shop", "charge-ask", "charge-block"] and c.made == ["cards.block"]
+    c.ask("flows_again", "hugo", case=c.id)
+    assert c.at[0] == "stuck" and c.made == ["cards.block"]
+
+
+def test_with_an_alert_they_may_still_remember_it(case):
+    c = case("bruno", "y-bruno-1", answer="theirs")
+    assert c.at[0] == "finished" and c.made == ["mail.send"]
+
+
+def test_the_card_is_blocked_also_when_nobody_can_give_the_money_back(case):
+    c = case("jonas", "y-jonas-1", by="nerea")      # nobody else has enough limit
+    assert c.at == ("stuck", "rules") and c.made == ["cards.block"]
 
 
 def test_what_the_bank_adds_for_the_flows(ask, db):
@@ -141,5 +155,5 @@ def test_the_process_and_its_questions(ask):
     _, found = ask("flows_cards", "hugo", flow=FLOW, country="ES")
     steps, says = {s["id"]: s for s in found["steps"]}, " ".join(q["says"] for q in found["questions"])
     assert steps["charge-credit"]["proof"] == "If the amount of the card payment is more than 100" and steps["charge-credit"]["signature"] == "If the amount of the card payment is more than 500"
-    assert not [s["id"] for s in found["steps"] if s["loose"]] and [r["id"] for r in steps["charge-credit"]["rules"] if r["shared"]] == ["no-fraud-alert"]
+    assert [s["id"] for s in found["steps"] if s["anyway"]] == ["charge-block"] and not [s["id"] for s in found["steps"] if s["loose"]] and [r["id"] for r in steps["charge-credit"]["rules"] if r["shared"]] == ["no-fraud-alert"]
     assert "390 days" in says and "above the limit" in says and "For security reasons" in says and found["seen"] > found["stuck"] > 0

@@ -14,7 +14,7 @@ export type Waits = {
 export type Case = Short & {
   team: string; definition: string; started: string; internal: boolean; verification: "none" | "basic" | "strong"; waits: Waits; facts: { name: string; says: string }[];
   simulated: { operation: string; told: { name: string; says: string }[]; at: string }[]; done: { actor: Actor; by: string | null; says: string; at: string }[]; way: Way[]; customers: { id: string; name: string }[] };
-export type StepOf = { id: string; name: string; effect: string; actor: Actor; place: number; needs: string[]; rules: { id: string; says: string; shared: boolean }[]; proof: string; signature: string; loose: boolean };
+export type StepOf = { id: string; name: string; effect: string; actor: Actor; place: number; needs: string[]; rules: { id: string; says: string; shared: boolean }[]; proof: string; signature: string; loose: boolean; anyway: boolean };
 export type Process = {
   id: string; name: string; definition: string; team: string; goal: string[]; /** Whether it is about one */ customer: boolean; steps: StepOf[]; country: string; countries: { id: string; name: string }[];
   questions: { step: string; says: string; times: number; when: Record<string, unknown> }[]; seen: number; stuck: number; whole: boolean };
