@@ -222,7 +222,7 @@ def test_both_are_right_needs_a_reason_that_whoever_signs_agrees_with(desk):    
     assert d.now["left"] == [] and d.notices()[0]["state"] == "answered"
     d.ask("ask", reason="Business cards")
     shown = d.review()["disagreed"]
-    assert (shown["answers"][0]["reason"], shown["answers"][0]["by"], shown["ai"], shown["looked"]) == ("This one is for business cards", "Diego Lara", False, False)
+    assert (shown["answers"][0]["reason"], shown["answers"][0]["by"], shown["ai"], shown["looked"]) == ("This one is for business cards", "Diego Lara", True, False)
     decide = {"draft": d.id, "decision": "approve", "revision": d.now["draft"]["revision"]}
     assert desk("review_decide", "nerea", status=400, **decide)["field"] == "agrees"
     d.write("You have 80 days from the charge.")      # another sentence: the answer was not about this one
@@ -467,3 +467,12 @@ def test_what_another_department_says_is_not_compared_if_the_company_wants(db, d
     assert disagreements.Look(db, draft, edits).clashes(body["id"])
     choose(db, "disagree.within", "department")
     assert disagreements.Look(db, draft, edits).clashes(body["id"]) == []
+
+
+def test_it_starts_on_and_without_a_key_nothing_is_called_and_nothing_fails(db, desk, monkeypatch):
+    monkeypatch.setenv("MODEL_PROVIDER", "anthropic")
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setattr(disagreements, "ask_model", lambda *_: pytest.fail("nobody has given a key"))
+    d = New(desk)
+    got = look(d)
+    assert got["ai"] and not got["ready"] and [x["found_by"] for x in got["notices"]] == ["code"]

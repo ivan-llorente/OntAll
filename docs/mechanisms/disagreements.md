@@ -23,7 +23,7 @@ Nobody remembers hundreds of articles. Somebody writes 90 days, and another arti
 |---|---|---|
 | 1. Look | Code | Finds the pieces that talk most about the same: articles, products, services with their hours, reasons and rules |
 | 2. Compare figures | Code | Two articles that are asked the same cannot give two figures of the same kind |
-| 3. Read | The AI, if the company turns it on | Says if they answer the same question, and if they give the same facts |
+| 3. Read | The AI, if the company does not turn it off and there is a key of a model | Says if they answer the same question, and if they give the same facts |
 | 4. Check | Code | Both sentences must be written as the AI copies them, in the same country, and with different figures |
 | 5. Answer | A person | Chooses |
 
@@ -68,7 +68,7 @@ You write “You have 90 days from the charge”. The published article says “
 
 ## What it does not do
 
-- With the AI off, it only sees figures, and only in articles that are asked almost the same. It also takes some exceptions for a clash.
+- With the AI off, or without a key, it only sees figures, and only in articles that are asked almost the same. It also takes some exceptions for a clash.
 - It does not compare your draft with those of other people that are not published.
 - It does not look when somebody changes a rule, a product or a service.
 - It may miss some. Whoever signs still has to read.
@@ -88,4 +88,5 @@ Two documents that do not agree are something else: see [Documents that contradi
 - `ask_model` is the only place that calls the model. The tests put a stand-in there.
 - What code sees is not kept: `Look` works it out each time. `drafts.differs` gives it to `_signable`, so it stops the signature and the publication.
 - `print_of` is what the AI read of two pieces. While it is the same, that pair is not paid again.
-- The AI starts off. `measure_disagreements.py` measures how often it is right, with 54 invented cases of an invented bank. Measure it with articles of your own before you turn it on.
+- The AI starts on, and each look costs a bit more than one cent with the usual model. Without a key it does not look, and nothing fails. Turn it off in Settings.
+- `measure_disagreements.py` measures how often it is right, with 54 invented cases of an invented bank. With Claude Sonnet 5.6 it saw 31 of 32 clashes, and stopped somebody in 1 of 22 traps. It was one measure, and those cases had already been used to correct it. Measure it with articles of your own.

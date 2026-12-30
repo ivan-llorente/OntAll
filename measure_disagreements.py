@@ -1,6 +1,6 @@
 """How often the AI is right when it says that something else is already said, with 54 invented articles of the example bank. It calls the API and costs money. It writes nothing in the database.
 Usage: uv run python measure_disagreements.py [--model claude-haiku-5-5] [--parallel N]
-Each set has articles that do not agree with what is published, and traps. The bar to turn it on, for each set: at least 8 of 10 seen, at most 1 of 10 traps that stop somebody, and the right label in 9 of 10 of those seen.
+Each set has articles that do not agree with what is published, and traps. The bar to keep it on, for each set: at least 8 of 10 seen, at most 1 of 10 traps that stop somebody, and the right label in 9 of 10 of those seen.
 The first set has been used to correct the product, and the second one has not: it is the fair one.
 They were written to compare options: a company should measure it again with articles of its own."""
 import argparse

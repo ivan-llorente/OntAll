@@ -38,7 +38,7 @@ SETTINGS = {
     "review.when_expired": Setting("When a high risk one expires", "stop", [("stop", "The chat stops using it"), ("warn", "It only warns")]),
     "unsourced_figure": Setting("A figure without a source raises the risk", "same sentence",
                                 [("same sentence", "If that sentence changes"), ("always", "Always"), ("never", "Never")]),
-    "disagree.ai": Setting("The AI looks for what does not agree", False, YES_NO, "While somebody writes an article. Figures are always compared"),
+    "disagree.ai": Setting("The AI looks for what does not agree", True, YES_NO, "While somebody writes an article. Figures are always compared"),
     "disagree.candidates": Setting("Pieces that it compares with", 10, _numbers(5, 10, 20), "The most alike, and as many of the same topic"),
     "disagree.within": Setting("Where it looks for what does not agree", "company", [("company", "In the whole company"), ("department", "Only in the department of the piece")], "Only what is said in the same country, in any case"),
     "policies.country_may_tighten": Setting("May a country make a common policy stricter?", True, YES_NO, "It can never relax it"),

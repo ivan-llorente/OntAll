@@ -32,7 +32,7 @@ Everybody of the staff can read any draft. To write you need permission to propo
 - <!-- draft.fields -->Every field of the piece. One that changed says so, with the text before and after.
 - <!-- draft.topic-text -->For an article, the description of its topic, in the same draft.
 - <!-- draft.sources -->Where each fact comes from: the source, what it proves and for which sentence.
-- <!-- draft.differs -->Below the text, whether it says something else than what is already said, with both sentences. It appears when you leave the field, or when you open the draft. If the AI says why both can be true, it does not stop you.
+- <!-- draft.differs -->Below the text, whether it says something else than what is already said, with both sentences. It appears when you leave the field, or when you open the draft. If the AI says why both can be true, it does not stop you. Each time that the AI looks it costs a little money, and a company can turn it off in [Settings](settings.md).
 - <!-- draft.relations -->What the piece needs or goes with.
 - <!-- draft.texts -->Changes of words and fixed texts, side by side. They are written in [Words and texts](words.md).
 - <!-- draft.policy -->For a policy or an action, a link to its own editor.
