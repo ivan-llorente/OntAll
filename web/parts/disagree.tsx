@@ -9,13 +9,13 @@ import { To } from "./to";
 type Answer = "published" | "version" | "both" | "right" | "ask";
 type Pair = { card: string; kind: string; other: string };
 export type Notice = Pair & {
-  name: string; place: string; in_draft: boolean; field: string; countries: string[]; said: string[]; published: string[]; found_by: "code" | "ai" | "both"; label: "" | "version" | "duplicate" | "datum"; why: string; blocks: boolean;
+  name: string; place: string; in_draft: boolean; field: string; countries: string[]; said: string[]; published: string[]; found_by: "code" | "ai" | "both"; label: "" | "version" | "duplicate" | "datum" | "doubt"; why: string; blocks: boolean;
   state: "open" | "asked" | "answered"; answers: { id: Answer; text: string }[]; asked_to?: string; reason: string; by?: string; at?: string; reply?: { answer: "published" | "mine" | "right"; reason: string; by: string; at: string } };
 export type Against = { notices: Notice[]; ai: boolean; ready: boolean; looked?: "done" | "failed"; changes: boolean; version_of?: { card: string; name: string; by: string; can: boolean } };
-export type Disagreed = { ai: boolean; looked: boolean; answers: (Pair & { name: string; other_name: string; said: string[]; published: string[]; answer: Answer; says: string; reason: string; by: string; at: string })[] };
+export type Disagreed = { ai: boolean; looked: boolean; answers: (Pair & { name: string; other_name: string; said: string[]; published: string[]; answer: Answer | "doubt"; says: string; reason: string; by: string | null; at: string | null })[] };
 export type Lost = { lost: string[]; own: string[]; nowhere: string[] };
 
-const IS = { version: "Same question, other facts.", duplicate: "It is already said.", datum: "Two questions that share a fact." };
+const IS = { version: "Same question, other facts.", duplicate: "It is already said.", datum: "Two questions that share a fact.", doubt: "Both can be true." };
 const REPLY = { published: "what is published is right", mine: "what you write is right", right: "both are right" };
 const at = (x: Pair) => x.kind === "policy" ? `/policies/${encodeURIComponent(x.other)}` : `/content/${x.kind}/${encodeURIComponent(x.other)}`;
 
@@ -25,20 +25,20 @@ const Two = ({ x, mine, now, children }: { x: { said: string[]; published: strin
 /** One notice under a field. `act` answers it, and says whether the draft is another. `went`: a piece has left the draft, and the page has to show the one that stays */
 export function Differs({ x, act, went }: { x: Notice; act: (args: object, done: (reply: { version?: Lost }) => boolean) => Promise<boolean>; went: (to?: Pair) => void }) {
   const [form, setForm] = useState<"right" | "ask" | null>(null), [why, setWhy] = useState(""), [lost, setLost] = useState<Lost | null>(null), [keep, setKeep] = useState<string[]>([]), [busy, setBusy] = useState(false), box = useRef<HTMLElement>(null), after = useAfter();
-  const settled = x.state === "answered", first = x.label ? x.answers[0]?.id : undefined;
+  const settled = x.state === "answered", repeated = x.label === "duplicate", first = x.label && x.label !== "doubt" ? x.answers[0]?.id : undefined;
   async function send(answer: Answer, more: object = {}) {
     setBusy(true);
     try {
       if (await act({ card: x.card, kind: x.kind, other: x.other, answer, ...more }, reply => {
         if (reply.version) { setLost(reply.version); setKeep([]); after(() => box.current?.querySelector<HTMLElement>(".lost input, .lost button")?.focus()); return true; }
-        if (answer === "version" || !x.blocks) { went(answer === "version" ? x : undefined); return true; }
+        if (answer === "version" || repeated) { went(answer === "version" ? x : undefined); return true; }
         return false;
       })) { setForm(null); setLost(null); setWhy(""); }
     } finally { setBusy(false); }
   }
   const choose = (a: Answer) => { setLost(null); if (a === "right" || a === "ask") { if (a === "right" && !why) setWhy(x.reply?.answer === "right" ? x.reply.reason : x.reason && settled ? x.reason : ""); setForm(a); after(() => box.current?.querySelector("textarea")?.focus()); } else { setForm(null); send(a); } };
   return <article className={`panel clash ${settled || !x.blocks ? "settled" : ""}`} ref={box}>
-    <header><h3>{!x.blocks ? "This is already said" : settled ? "Both are right" : "This does not say what is published"}</h3><span className="note small push">{x.countries.length ? and(x.countries) : "All countries"}</span></header>
+    <header><h3>{repeated ? "This is already said" : settled ? "Both are right" : !x.blocks ? "This may not say what is published" : "This does not say what is published"}</h3><span className="note small push">{x.countries.length ? and(x.countries) : "All countries"}</span></header>
     <Two x={x} mine="You are writing" now={x.in_draft ? "In this same draft" : "Customers get now"}><p className="note small"><To href={at(x)}>{x.name}</To> {x.place}{x.kind === "policy" && ". It is a rule of the company"}.</p></Two>
     {x.label && <p><span className="by by-model">AI</span> <b>{IS[x.label]}</b> {x.why}</p>}
     {settled ? <p className="said-text">{x.by}, {when(x.at!)}: “{x.reason}” Whoever signs has to agree.</p> : x.state === "asked" ? <p className="notice">{x.asked_to} has been asked, {when(x.at!)}. You can answer it yourself meanwhile.</p>
@@ -53,6 +53,7 @@ export function Differs({ x, act, went }: { x: Notice; act: (args: object, done:
       {!!lost.nowhere.length && <p className="note">That article does not exist in {and(lost.nowhere)}, so nothing will be said there.</p>}
       <div className="row"><button type="button" className="main" disabled={busy} onClick={() => send("version", { sure: true, keep })}>Make it the new version</button><button type="button" className="plain" onClick={() => setLost(null)}>Cancel</button></div></div>}
     {x.blocks && !settled && <p className="note">It cannot be sent to be signed until somebody answers.</p>}
+    {x.label === "doubt" && !settled && <p className="note">It does not stop you. Whoever signs will read it.</p>}
   </article>;
 }
 
@@ -70,6 +71,6 @@ export function Asked({ desk, r, again }: { desk: Desk; r: { draft: number; by?:
 
 /** For whoever signs: what did not agree, what was answered and by whom */
 export const Answers = ({ d }: { d: Disagreed }) => <section className="panel"><h2>What did not agree</h2>
-  {d.answers.map(x => <div key={`${x.card} ${x.kind} ${x.other}`} className="stack tight"><h3>{x.says}</h3><Two x={x} mine={`Written in “${x.name}”`} now={`It was said in “${x.other_name}”`} /><p>{x.by}, {when(x.at)}{x.reason ? <>: “{x.reason}”</> : "."}</p></div>)}
+  {d.answers.map(x => <div key={`${x.card} ${x.kind} ${x.other}`} className="stack tight"><h3>{x.says}</h3><Two x={x} mine={`Written in “${x.name}”`} now={`It was said in “${x.other_name}”`} /><p>{x.by && x.at ? <>{x.by}, {when(x.at)}{x.reason ? <>: “{x.reason}”</> : "."}</> : <><span className="by by-model">AI</span> {x.reason}</>}</p></div>)}
   {!d.answers.length && <p className="note">Nothing was found.</p>}
   {!d.looked && <p className="notice">{d.ai ? "The AI has not looked at this text" : "The AI does not look for this in your company"}: only the figures of articles that are asked the same have been compared.</p>}</section>;

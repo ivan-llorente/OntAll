@@ -27,7 +27,7 @@ Nobody remembers hundreds of articles. Somebody writes 90 days, and another arti
 | 4. Check | Code | Both sentences must be written as the AI copies them, in the same country, and with different figures |
 | 5. Answer | A person | Chooses |
 
-The AI only points out. It never corrects a text, and it cannot take back what code has seen.
+The AI only points out. It never corrects a text, and it cannot hide what code has seen.
 
 ### What the AI says
 
@@ -37,6 +37,8 @@ The AI only points out. It never corrects a text, and it cannot take back what c
 | Yes | Yes | It is already said | Use the one that exists. It does not block |
 | No | They clash in one | Two questions that share a fact | Keep both |
 | No | They do not clash | Nothing | Nothing |
+
+Sometimes code sees two figures, and the AI says why both can be true. A trace takes 2 working days, and one outside the euro area takes 10. Then you still see the notice, with “Both can be true”, but it does not stop you. Whoever signs reads it too. If the AI says nothing of that pair, or it is off, the notice stops the draft until you answer.
 
 ### What each answer does
 
@@ -60,7 +62,7 @@ You write “You have 90 days from the charge”. The published article says “
 
 ## What it does not do
 
-- With the AI off, it only sees figures, and only in articles that are asked almost the same.
+- With the AI off, it only sees figures, and only in articles that are asked almost the same. It also takes some exceptions for a clash.
 - It does not compare your draft with those of other people that are not published.
 - It does not look when somebody changes a rule, a product or a service.
 - It may miss some. Whoever signs still has to read.

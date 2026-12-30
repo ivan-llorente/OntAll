@@ -405,5 +405,39 @@ def test_the_measure_counts_what_code_finds_alone(db, published):
     case = next(x for x in measure.check.read(measure.CASES) if x["id"] == "f1")
     look = measure.look_at(db, case)
     assert measure.score(case, measure.shown(look))["seen"]
-    nothing = {k: ("nothing", None) for k in look.candidates("measured", 10)}
+    nothing = {k: ("nothing", None, "") for k in look.candidates("measured", 10)}
     assert measure.score(case, measure.shown(look, nothing))["seen"], "the AI does not take back what code sees"
+
+
+# ---- When the AI says that both can be true
+
+BOTH = "The published one speaks in general, and this one of business cards."
+
+
+def test_what_code_sees_stops_nobody_if_the_ai_says_why_both_can_be_true(desk, ai):
+    ai.says = {PUBLISHED: said(False, False, False, SAID, PUBLISHED, BOTH)}
+    d = New(desk)
+    assert d.notices()[0]["blocks"]
+    look(d)
+    [x] = d.notices()
+    assert (x["found_by"], x["label"], x["why"], x["blocks"]) == ("code", "doubt", BOTH, False)
+    assert {a["id"] for a in x["answers"]} == {"published", "version", "both", "right", "ask"} and desk("get", d.who, id=d.id)["left"] == []
+    d.ask("ask", reason="More words")
+    [read] = d.review()["disagreed"]["answers"]      # whoever signs reads it, and nobody has to agree with what no person has said
+    assert (read["answer"], read["reason"], read["by"]) == ("doubt", BOTH, None) and "".join(read["published"]) == PUBLISHED
+
+
+def test_a_doubt_ends_when_the_text_changes(desk, ai):
+    ai.says = {PUBLISHED: said(False, False, False, SAID, PUBLISHED, BOTH)}
+    d = New(desk)
+    look(d)
+    d.write("You have 80 days from the charge.")
+    assert d.notices()[0]["blocks"]
+
+
+@pytest.mark.parametrize("says", [{}, {PUBLISHED: said(True, False, True, "It never wrote this.", PUBLISHED)}], ids=["silence", "a wrong quote"])
+def test_neither_its_silence_nor_a_wrong_quote_takes_back_what_code_sees(desk, ai, says):
+    ai.says = says
+    d = New(desk)
+    look(d)
+    assert [(x["blocks"], x["label"]) for x in d.notices()] == [(True, "")]

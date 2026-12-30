@@ -28,7 +28,7 @@ Everybody of the staff can read a review. Only the people who have to sign it se
 <!-- review.changes -->Each text as it is published now and as it is proposed, with what is added and removed marked. If somebody changed it while you were reading, the new part says **New since you opened it**.
 
 - <!-- review.organised -->If something was moved, split or joined, each step comes first, with the sentences that are lost.
-- <!-- review.differs -->**What did not agree**: what the author found already said, with both sentences, what was answered and by whom. It says so if the AI did not look.
+- <!-- review.differs -->**What did not agree**: what the author found already said, with both sentences, what was answered and by whom. It also has the notices that nobody answered because the AI says that both can be true. It says so if the AI did not look.
 - <!-- review.twin -->If two articles have to give the same figures and they would not any more, a red notice says so.
 
 ### What the rule allows

@@ -1,6 +1,6 @@
 """How often the AI is right when it says that something else is already said, with 54 invented articles of the example bank. It calls the API and costs money. It writes nothing in the database.
 Usage: uv run python measure_disagreements.py [--model claude-haiku-5-5] [--parallel N]
-Each set has articles that do not agree with what is published, and traps. The bar to turn it on, for each set: at least 8 of 10 seen, at most 1 of 10 traps pointed out, and the right label in 9 of 10 of those seen.
+Each set has articles that do not agree with what is published, and traps. The bar to turn it on, for each set: at least 8 of 10 seen, at most 1 of 10 traps that stop somebody, and the right label in 9 of 10 of those seen.
 The first set has been used to correct the product, and the second one has not: it is the fair one.
 They were written to compare options: a company should measure it again with articles of its own."""
 import argparse
@@ -30,17 +30,18 @@ def look_at(db, case):
 def shown(look, says=None):
     """What whoever writes would see: what code finds alone, and what the AI adds to it."""
     code, says = {(c.other.kind, c.other.id): c for c in look.clashes("measured")}, says or {}
-    both = {k: disagreements.disagreeing.together(code.get(k), says.get(k, ("", None))[1]) for k in {*code, *says}}
+    both = {k: disagreements.disagreeing.together(code.get(k), *says.get(k, ("", None, ""))[1:]) for k in {*code, *says}}
     return {k: (c.label if c else "nothing", c) for k, c in both.items()}
 
 
 def score(case, says):
     """What became of a case: whether the clash was seen, whether something was pointed out that is not one, and whether its label is right."""
     clashes = {k[1]: label for k, (label, found) in says.items() if found and found.blocks}
+    doubts = [k[1] for k, (_, found) in says.items() if found and found.label == disagreements.disagreeing.DOUBT]
     against = case.get("against") or []
     seen = [clashes[x] for x in against if x in clashes]
     wanted = case.get("label")
-    return {"id": case["id"], "set": case.get("set", "first"), "trap": not against, "seen": bool(seen), "false": not against and bool(clashes), "label": bool(seen) and all(x in ([wanted] if isinstance(wanted, str) else wanted) for x in seen), "said": clashes}
+    return {"id": case["id"], "set": case.get("set", "first"), "trap": not against, "seen": bool(seen), "false": not against and bool(clashes), "label": bool(seen) and all(x in ([wanted] if isinstance(wanted, str) else wanted) for x in seen), "said": clashes, "doubts": doubts}
 
 
 def summary(all_):
@@ -76,7 +77,7 @@ def main():
         raise SystemExit(f"{len(failed)} of {len(all_)} articles got no answer from {engine['model']}, so there is no result. The first: {failed[0]['failed']}")
     for x in all_:
         fine = not x["false"] if x["trap"] else x["seen"] and x["label"]
-        print("ok " if fine else "BAD", x["id"], x["said"] or "nothing")
+        print("ok " if fine else "BAD", x["id"], x["said"] or "nothing", f"Only shown, both can be true: {x['doubts']}" if x["doubts"] else "")
     used = model.total()
     print(f"\n{engine['model']}")
     for name in ("first", "second"):

@@ -13,6 +13,7 @@ READ = ("article", "product", "service", "reason", "policy")      # what is comp
 SAID = {"product": "description", "service": "description", "reason": "say", "policy": "rule"}
 ANSWERS = ("published", "version", "both", "right", "ask")
 VERSION, DUPLICATE, DATUM, NOTHING = "version", "duplicate", "datum", "nothing"      # what two pieces are to each other, as the AI labels them
+DOUBT = "doubt"      # code sees two figures, and the AI has read both texts and says why both can be true
 FIRST = {VERSION: "version", DUPLICATE: "published", DATUM: "both"}      # which answer is offered first. All of them can be chosen
 
 
@@ -53,7 +54,7 @@ class Clash:
 
     @property
     def blocks(self):
-        return self.label != DUPLICATE
+        return self.label not in (DUPLICATE, DOUBT)
 
     @property
     def markets(self):
@@ -138,8 +139,10 @@ def checked(mine, others, label, said, published, why):
     return None
 
 
-def together(code, ai):
-    """One notice for each pair. What code sees is never taken back by the AI, and the label of the AI is added if it does not say the contrary."""
+def together(code, ai, reason=""):
+    """One notice for each pair. What code sees is never hidden by the AI, and the label of the AI is added. reason: why the AI says that both can be true. Then the notice is still there, but it stops nobody, and whoever signs reads it."""
+    if code and not ai and reason:
+        return dataclasses.replace(code, label=DOUBT, why=reason)
     if code and ai and ai.blocks:
         return dataclasses.replace(code, by="both", label=ai.label, why=ai.why)
     return code or ai
@@ -163,7 +166,7 @@ def figures_of(clash):
 def offered(clash, new, may):
     """The answers that this person can give, the first one first. new: whether the piece is not published yet. may: whether they can change the other one."""
     article = clash.other.kind == "article"
-    if not clash.blocks:
+    if clash.label == DUPLICATE:
         return ["published"] if new else []
     all_ = ["published", *(["version"] if new and article and may else []), *(["both"] if may and clash.other.kind in EDITED else []), "right", "ask"]
     first = FIRST.get(clash.label)
@@ -264,7 +267,7 @@ def next_version(clash, body, mine, markets, keep=()):
 
 def button(answer, clash):
     pair = figures_of(clash)
-    if answer == "published" and not clash.blocks:
+    if answer == "published" and clash.label == DUPLICATE:
         return "Use the one that exists"
     return {"published": f"{pair[1]} is right" if pair else "What is published is right", "version": "Make mine the new version", "both": f"Keep both, with {pair[0]}" if pair else "Keep both, with mine",
             "right": "Both are right", "ask": "I do not know, ask its owner"}[answer]
