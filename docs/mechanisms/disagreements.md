@@ -6,7 +6,7 @@ code: [desk/disagreeing.py, desk/disagreements.py, web/parts/disagree.tsx]
 tests: [tests/test_disagreements.py]
 calls: [desk/disagree_look, desk/disagree_answer, desk/disagree_back, desk/disagree_reply]
 tables: [disagreement, disagreement_look]
-settings: [disagree.ai, disagree.candidates]
+settings: [disagree.ai, disagree.candidates, disagree.within]
 commands: [measure_disagreements.py, measure_disagreements.py --model, measure_disagreements.py --parallel]
 ---
 ## In short
@@ -28,6 +28,12 @@ Nobody remembers hundreds of articles. Somebody writes 90 days, and another arti
 | 5. Answer | A person | Chooses |
 
 The AI only points out. It never corrects a text, and it cannot hide what code has seen.
+
+### With what it compares
+
+- Never with everything. The AI reads the 10 pieces most like what you write, and up to 10 more of the same topic. Your company can choose 5 or 20.
+- Only with pieces that customers of the same country get.
+- In the whole company, because two departments do not read each other. Your company can choose only the department of the piece. Then nobody is told of what does not agree with another department.
 
 ### What the AI says
 
@@ -72,7 +78,7 @@ You write “You have 90 days from the charge”. The published article says “
 - In [Drafts](../screens/drafts.md), below the field, and in “Before somebody signs it”.
 - In the [inbox](../screens/inbox.md) of the owners who are asked.
 - In [the review](../screens/reviews.md), in “What did not agree”.
-- In [Settings](../screens/settings.md): whether the AI looks, and with how many pieces it compares.
+- In [Settings](../screens/settings.md): whether the AI looks, with how many pieces it compares, and whether only with those of the same department.
 
 Two documents that do not agree are something else: see [Documents that contradict each other](clashes.md).
 

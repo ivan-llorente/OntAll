@@ -441,3 +441,29 @@ def test_neither_its_silence_nor_a_wrong_quote_takes_back_what_code_sees(desk, a
     d = New(desk)
     look(d)
     assert [(x["blocks"], x["label"]) for x in d.notices()] == [(True, "")]
+
+
+# ---- Only in its own department
+
+def test_a_company_can_compare_only_with_the_same_department(db, desk, ai):
+    d = New(desk)
+    mine = lambda: disagreements.Look(db, db.one("select * from draft where id = %s", d.id))      # noqa: E731
+    dep = lambda k: mine().card(*k)["_dep"]      # noqa: E731
+    id = d.piece["card"]
+    assert len({dep(k) for k in mine().candidates(id, 10)}) > 1
+    look(d)
+    assert mine().looked(id) == "done"
+    choose(db, "disagree.within", "department")
+    assert {dep(k) for k in mine().candidates(id, 10)} == {dep(("article", id))}
+    assert mine().looked(id) is None, "it has to look again, because it looks somewhere else"
+    assert [x["other"] for x in d.notices()] == ["dispute-deadline"], "the other piece is of the same department"
+
+
+def test_what_another_department_says_is_not_compared_if_the_company_wants(db, desk):
+    d = New(desk)
+    body = db.one("select body from draft_edit where draft = %s", d.id)["body"]
+    edits = {("article", body["id"]): {"before": None, "body": {**body, "_dep": "accounts"}}}
+    draft = db.one("select * from draft where id = %s", d.id)
+    assert disagreements.Look(db, draft, edits).clashes(body["id"])
+    choose(db, "disagree.within", "department")
+    assert disagreements.Look(db, draft, edits).clashes(body["id"]) == []

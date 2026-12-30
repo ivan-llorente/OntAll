@@ -71,6 +71,6 @@ export function Asked({ desk, r, again }: { desk: Desk; r: { draft: number; by?:
 
 /** For whoever signs: what did not agree, what was answered and by whom */
 export const Answers = ({ d }: { d: Disagreed }) => <section className="panel"><h2>What did not agree</h2>
-  {d.answers.map(x => <div key={`${x.card} ${x.kind} ${x.other}`} className="stack tight"><h3>{x.says}</h3><Two x={x} mine={`Written in “${x.name}”`} now={`It was said in “${x.other_name}”`} /><p>{x.by && x.at ? <>{x.by}, {when(x.at)}{x.reason ? <>: “{x.reason}”</> : "."}</> : <><span className="by by-model">AI</span> {x.reason}</>}</p></div>)}
+  {d.answers.map(x => <div key={`${x.card} ${x.kind} ${x.other}`} className="stack tight"><h3>{x.says}</h3><Two x={x} mine={`Written in “${x.name}”`} now={`It was said in “${x.other_name}”`} /><p>{x.by && x.at ? <>{x.by}, {when(x.at)}{x.reason ? <>: “{x.reason}”</> : "."}</> : <span className="said-by"><span className="by by-model">AI</span> {x.reason}</span>}</p></div>)}
   {!d.answers.length && <p className="note">Nothing was found.</p>}
   {!d.looked && <p className="notice">{d.ai ? "The AI has not looked at this text" : "The AI does not look for this in your company"}: only the figures of articles that are asked the same have been compared.</p>}</section>;

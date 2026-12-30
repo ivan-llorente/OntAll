@@ -137,6 +137,14 @@ class Look:
         e = self.edits.get((kind, id))
         return e["body"] if e else self.published.get(kind, {}).get(id)
 
+    @functools.cached_property
+    def one_department(self):
+        return setting(self.db, self.draft["company"], "disagree.within") == "department"
+
+    def near(self, id, kind, other):
+        """Whether an article is compared with a piece: the company may want only those of the same department."""
+        return not self.one_department or bool(card := self.card(kind, other)) and card["_dep"] == self.card("article", id)["_dep"]
+
     def views(self, kind, id):
         return disagreeing.views(kind, self.card(kind, id), self.markets) if (kind, id) in self.edits else self.shelf.views.get((kind, id), [])
 
@@ -159,7 +167,7 @@ class Look:
             if card == id and r["label"] and r["print"] == disagreeing.print_of(mine, theirs := self.views(kind, other)):
                 ai[kind, other] = disagreeing.checked(mine, theirs, r["label"], r["said"], r["published"], r["why"])
                 both[kind, other] = r["why"] if r["label"] == disagreeing.NOTHING else ""
-        return disagreeing.ordered([x for k in {**code, **ai} if (x := disagreeing.together(code.get(k), ai.get(k), both.get(k, "")))])
+        return disagreeing.ordered([x for k in {**code, **ai} if self.near(id, *k) and (x := disagreeing.together(code.get(k), ai.get(k), both.get(k, "")))])
 
     def row(self, clash):
         """What was answered or asked about these two sentences, also if it was from the other article, or nothing."""
@@ -182,7 +190,7 @@ class Look:
     def candidates(self, id, most):
         """The pieces most like an article, and those of its same topic that are most like it."""
         mine = self.changed["article", id]
-        others = {k: v for k, v in {**self.shelf.words, **self.changed}.items() if k != ("article", id) and not (k in self.edits and k not in self.changed)}
+        others = {k: v for k, v in {**self.shelf.words, **self.changed}.items() if k != ("article", id) and not (k in self.edits and k not in self.changed) and self.near(id, *k)}
         scored = sorted(((max((self.shelf.alike(a, b) for a in mine for b in all_ if a["view"].markets & b["view"].markets), default=0), k) for k, all_ in others.items()), key=lambda x: (-x[0], x[1]))
         topic = drafts._topic_of(self.mine[id]["body"])
         near = [k for much, k in scored if much][:most]
@@ -190,7 +198,7 @@ class Look:
 
     def print(self, id):
         """Of all that the AI could read now."""
-        return suggesting.digest([self.release, self._said(self.mine[id]["body"]), sorted((k, [v.says for v in disagreeing.views(k[0], e["body"], self.markets)]) for k, e in self.edits.items() if k[0] in disagreeing.READ and k != ("article", id) and e["body"])])
+        return suggesting.digest([*(["department"] if self.one_department else []), self.release, self._said(self.mine[id]["body"]), sorted((k, [v.says for v in disagreeing.views(k[0], e["body"], self.markets)]) for k, e in self.edits.items() if k[0] in disagreeing.READ and k != ("article", id) and e["body"])])
 
     def looked(self, id):
         """What became of the last time that the AI looked at this text: "done", "failed" or nothing."""
