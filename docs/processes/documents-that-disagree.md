@@ -8,7 +8,7 @@ calls: [desk/clash_list]
 ---
 ## In short
 
-When two documents give different values for the same thing, the page asks which one is right. The owner of the department chooses, or asks Risk. Until somebody answers, the pieces that say it cannot be sent to be signed. So customers never get both answers.
+When two documents give different values for the same thing, the page asks which one is right. The owner of the department chooses, or asks whoever looks at contradictions. In the invented companies that is Risk. Until somebody answers, the pieces that say it cannot be sent to be signed. So customers never get both answers.
 
 ## When it begins
 
@@ -34,7 +34,7 @@ The review of the topic in [Sources](../screens/sources.md) shows each value, th
 |---|---|
 | Press a value | It is written in every piece that says it. |
 | Press the value of a document that weighs less | You also choose a document that supports it, and Risk is told. |
-| Press **I do not know, ask Risk and compliance** | They get the question, and the pieces wait. |
+| Press **I do not know, ask** and the role, such as Risk and compliance | They get the question, and the pieces wait. |
 
 If the pieces wait and the rest is ready, set them apart in another draft.
 ### 3. Risk answers

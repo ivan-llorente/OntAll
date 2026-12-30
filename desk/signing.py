@@ -62,7 +62,7 @@ def positions(db, company, edits, level, markets, staff, touched=(), authors=())
         reads = bool(languages) and any(p.active and p.id not in authors and key_of(p, ["language_reviewer"], touched) for p in staff)
         return {"setting": key, "needed": [list(keys) for keys in (TRANSLATED if reads else WORDS)[:setting(db, company, key)]], "covers": False,
                 "unreviewed": bool(languages) and not reads and not _writes_it_natively(staff, authors, languages)}
-    rules = {k: e for k, e in edits.items() if k[0] in risk.RULES}
+    rules = {k: e for k, e in edits.items() if risk.rules(k[0], e)}
     where = {_own_text(e, markets) for e in edits.values()}
     only = next(iter(where)) if len(where) == 1 else None
     if rules:

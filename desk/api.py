@@ -14,7 +14,7 @@ SECTIONS = {
     "bench": ("Test bench", None), "cases": ("Cases", ["handle_case"]), "complaints": ("Complaints", ["handle_case", "sign_language"]), "shift": ("The shift", list(shift.READS)), "signatures": ("Second signatures", ["sign_second"]),
     "flows": ("Flow cases", ["handle_case"]), "processes": ("Processes", ["handle_case"]),
     "content": ("Content", ["read"]), "topics": ("Topic map", ["read"]), "words": ("Words and texts", ["read"]), "markets": ("Countries", ["read"]), "sources": ("Sources", ["read"]),
-    "inbox": ("Inbox", ["sign_as_owner", "sign_as_market", "sign_as_risk", "sign_as_actions", "sign_language", "sign_restore", "propose", "stop", "give_access"]), "history": ("History", ["read"]),
+    "inbox": ("Inbox", ["sign_as_owner", "sign_as_market", "sign_as_risk", "sign_as_actions", "sign_language", "sign_restore", "propose", "stop", "give_access", "handle_case"]), "history": ("History", ["read"]),
     "quality": ("What to fix", ["sign_test", "sign_as_owner", "sign_language"]), "experiments": ("Experiments", None), "conversations": ("Conversations", ["see_conversation"]),
     "policies": ("Policies", ["read"]), "autonomy": ("Autonomy", ["read"]), "access": ("Access", ["give_access", "export"]), "settings": ("Settings", ["read"]),
     "backends": ("Backend services", ["read"]),
@@ -36,12 +36,13 @@ def companies(db):
 
 
 def names_in(db, company):
-    """How departments, markets and languages are called in the published release."""
+    """How departments, roles, markets and languages are called in the published release."""
     documents = {r["name"]: r["body"] for r in db.all("""select d.name, d.body from document d join release r on r.id = d.release
         where r.company = %s and r.active and d.name in ('company', 'languages')""", company)}
     departments = db.all("""select s.id, s.body->>'name' as name from source_card s join release r on r.id = s.release
         where r.company = %s and r.active and s.kind = 'department'""", company)
-    return {"departments": {r["id"]: r["name"] for r in departments}, "markets": {k: m["name"] for k, m in documents["company"]["markets"].items()},
+    roles = db.all("select s.id, s.body->>'name' as name from source_card s join release r on r.id = s.release where r.company = %s and r.active and s.kind = 'role'", company)
+    return {"departments": {r["id"]: r["name"] for r in departments}, "roles": {r["id"]: r["name"] for r in roles}, "markets": {k: m["name"] for k, m in documents["company"]["markets"].items()},
             "languages": documents["languages"]["languages"]}
 
 
@@ -54,6 +55,7 @@ def opens(who, section):
     verbs = {**SECTIONS, **INSIDE}[section][1]
     return verbs is None or bool(who) and (any(people.somewhere(who, verb) for verb in verbs)
                                          or section == "inbox" and who.active and who.id == loading.maintainer(who.company)      # who maintains the assistant gets failures there
+                                         or section == "inbox" and who.active and bool(who.roles)      # what the roles of their department look at
                                          or section in ("inbox", "access") and who.active and who.answers)      # whoever is responsible for somebody decides on their permissions
 
 
@@ -89,7 +91,7 @@ def screen(db, company, who, given):
     if not isinstance(section, str) or section not in {**SECTIONS, **INSIDE}:
         raise Mistake("There is no such page.")
     name, verbs, *inside = {**SECTIONS, **INSIDE}[section]
-    if who and not opens(who, section):
+    if who and not opens(who, section) and not (section == "flows" and people.may(who, "read")):      # somebody may look at one case that cannot go on without attending the rest: the case itself says who
         raise NotAllowed("You do not have permission to see this. Ask the access administrator.")
     return {"name": name, "ready": bool(inside) or section in READY, "person": verbs is not None, **({"inside": inside[0]} if inside else {})}
 

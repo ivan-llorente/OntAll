@@ -1,0 +1,5 @@
+department: {id: legal, name: Legal, covers: "The contracts, and what the law says", owner: Head of Legal, only: agent, roles: [legal]}
+roles:
+  - {id: legal, name: Legal, covers: "What the contracts and the law say", resolves: [contradiction]}
+reviews:
+  - {id: contradictions-of-cards, rule: Legal decides when two documents about cards do not agree, incident: contradiction, departments: [cards], reviewed_by: [legal]}

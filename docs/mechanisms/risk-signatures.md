@@ -27,7 +27,7 @@ A draft has the risk of its most serious piece. If a test gets worse, it is not 
 |---|---|
 | Content | The owner of its department |
 | The own text of a country | Whoever reviews that country |
-| A policy or an action | Risk and compliance |
+| A policy, an action, or who looks at an incident | Risk and compliance |
 | How much the chat does by itself | The owner of the actions |
 
 One signature is enough at the start, whatever the risk. The [settings](settings.md) can ask for more, of different people.

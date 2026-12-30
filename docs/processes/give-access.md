@@ -30,6 +30,8 @@ Somebody new arrives, changes their work, goes on holiday or leaves.
 4. Whoever is responsible accepts. It counts from its first day.
 
 If the responsible does not use the console, the administrator notes the day and how they answered.
+### Say which department they belong to
+Press **Change their department**, choose it and write the reason. The page says what will reach them because of its roles. It has to be accepted too.
 ### Cover somebody who is away
 Press **Name a deputy**, and choose the days. The deputy has the same permissions or fewer, and they end by themselves. The deputy does not sign what they wrote either.
 ### Suspend somebody at once

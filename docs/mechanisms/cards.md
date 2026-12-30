@@ -30,6 +30,9 @@ In a long document, the answer, its exceptions and the rule are in different pag
 | [Policy](policies.md) | A rule that code checks | It can be returned within 56 days |
 | Action | Something that can be done | Return a direct debit |
 | [Escalation](signals-escalation.md) | When a person has to come in | A scam that is happening now |
+| [Incident](who-looks.md) | Something that happens and that somebody has to look at | Two documents do not agree |
+| [Role](who-looks.md) | What somebody answers for, and what they resolve | Risk and compliance |
+| [Review](who-looks.md) | Who looks at an incident, and where | Risk decides when two documents do not agree |
 ### The links
 An article says its topic and its concepts. An action says its policies and on which concept it acts. A reason says which actions can solve it. From one topic, code follows these links and brings what is needed.
 ### The checks

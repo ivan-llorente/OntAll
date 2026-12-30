@@ -11,7 +11,7 @@ import { type Again, AllAsked, begin, Day, day, type Got, type Names, type Noted
 
 type Permission = Partial<Record<Scope, string[]>> & { id: number; name: string; says: string; where: string[]; limits: Scope[]; state: string; deputy_of?: string; from: string; until?: string; given_by: string; accepted_by?: string; reason?: string; used: number | null; last?: string };
 type Person = {
-  name: string; active: boolean; own: boolean; give: boolean; audit: boolean; here: boolean; decides?: string; deputies: string[]; today: string; last_day: string; names: Names; keys: { id: string; name: string; limits: Scope[] }[]; others: { id: string; name: string }[];
+  name: string; department?: string; roles: string[]; teams: Record<string, { name: string; says: string }>; active: boolean; own: boolean; give: boolean; audit: boolean; here: boolean; decides?: string; deputies: string[]; today: string; last_day: string; names: Names; keys: { id: string; name: string; limits: Scope[] }[]; others: { id: string; name: string }[];
   permissions: Permission[]; ended: { name: string; says: string; from: string; until?: string }[]; requests: Request[]; review?: Pending; record: Noted[] };
 type Common = { desk: Desk; id: string; d: Person; again: Again };
 
@@ -42,6 +42,9 @@ function Theirs({ desk, id, first }: { desk: Desk; id: string; first: Person }) 
     {!!doing.length && <div className="stack" key={`ways ${turn}`}><Ways all={doing} /></div>}
     <AllAsked key={`asked ${turn}`} all={d.requests} desk={desk} again={again} today={d.today} alone />
     {d.review && <Review key={`review ${turn}`} r={d.review} names={d.names} desk={desk} again={again} today={d.today} alone />}
+    <section className="panel" key={`team ${turn}`}><h2>Their department</h2>
+      {d.department ? <><p><To href={`/content/department/${encodeURIComponent(d.department)}`}>{d.teams[d.department]?.name ?? d.department}</To></p><p className="note">{d.teams[d.department]?.says}</p></> : <p className="note">Nobody has said which one it is.</p>}
+      {d.give && d.active && <Ways all={[{ name: "Change their department", says: waits, inside: <Move {...common} /> }]} />}</section>
     <section className="panel" key={`theirs ${turn}`}><h2>Their permissions</h2>{d.permissions.length ? <ul className="rows">{d.permissions.map(p => <Has key={p.id} p={p} {...common} />)}</ul> : <p className="note">They have none now.</p>}</section>
     {!!d.ended.length && <Fold title={`${many(d.ended.length, "permission")} that ended or ${d.ended.length === 1 ? "was" : "were"} not accepted`}><ul className="rows">{d.ended.map((p, n) => <li key={n}>{p.name}: {p.says}. From {day(p.from)}{p.until && ` until ${day(p.until)}`}.</li>)}</ul></Fold>}
     <section className="panel"><h2>Their record</h2>{d.record.length ? <Rows all={d.record} /> : <p className="note">Nobody has changed their permissions yet.</p>}</section>
@@ -62,6 +65,13 @@ function Ways({ all }: { all: Way[] }) {
 function Reason({ desk, again, action, given, does, cls = "main" }: Common & { action: string; given: object; does: string; cls?: string }) {
   const { busy, send, wrong } = useSend(desk, again), [reason, setReason] = useState("");
   return <><Area label="Reason" value={reason} set={setReason} /><div className="row"><button type="button" className={cls} disabled={busy} onClick={() => send(action, { ...given, reason })}>{does}</button></div>{wrong}</>;
+}
+
+function Move({ desk, id, d, again }: Common) {
+  const { busy, send, wrong } = useSend(desk, again), now = d.department ?? "", [to, setTo] = useState(now), [reason, setReason] = useState("");
+  return <><label className="field">Department<select value={to} onChange={e => setTo(e.target.value)}><option value="">None</option>{Object.entries(d.teams).map(([k, t]) => <option key={k} value={k}>{t.name}</option>)}</select></label>
+    {to && to !== now && <p className="said-text" aria-live="polite">{d.teams[to].says}</p>}<Area label="Reason" value={reason} set={setReason} />
+    <div className="row"><button type="button" className="main" disabled={busy || to === now} onClick={() => send("access_move", { person: id, department: to || null, reason })}>Ask for it</button></div>{wrong}</>;
 }
 
 function Has({ p, ...common }: Common & { p: Permission }) {

@@ -6,7 +6,7 @@ pages: [backends]
 calls: [desk/backends_list, desk/backends_get, desk/backends_save, desk/backends_sign, desk/backends_arrive]
 tables: [backend_version]
 code: ["web/app/(staff)/backends/page.tsx", desk/backends.py]
-tests: [tests/test_backends.py, tests/test_backends_of_the_bank.py]
+tests: [tests/test_backends.py, tests/test_noticing.py, tests/test_backends_of_the_bank.py]
 ---
 ## In short
 
@@ -29,7 +29,7 @@ Whoever may read the content. What each one can do in it depends on their permis
 
 | On the screen | What happens | Who may | Can it be undone? |
 |---|---|---|---|
-| The boxes of a card, or **Open as suggested** <!-- backends.open --> | Opens or closes the card to a product. | Human agents of the department, and whoever may propose in it | Yes, until it is signed |
+| The boxes of a card, or **Open as suggested** <!-- backends.open --> | Opens or closes the card to a product. | Human agents of the department, whoever may propose in it, and whoever looks at its new versions | Yes, until it is signed |
 | An answer to a question, and **Save the figure** if it has one <!-- backends.answer --> | Adds the step or the condition that depends on it. | The same | Yes, until it is signed |
 | **Sign these cards** <!-- backends.sign --> | Its flow can be started in OntAll Flows. The cards of the version before stop counting. | Whoever is responsible for the department, if they have not prepared it | Not here |
 | **Simulate the next version** <!-- backends.arrive --> | The service runs its next version. The cards that count do not change. | Any of them | No |
@@ -50,7 +50,7 @@ Customers notice nothing. What is open to OntAll Assistant is only shown on this
 
 ## What happens next
 
-The flow is in [Flow cases](flows.md), and its steps are in [Processes](processes.md).
+Until somebody signs a version, it is in the [inbox](inbox.md) of whoever looks at it: the head of the department, if no review says otherwise. The flow is in [Flow cases](flows.md), and its steps are in [Processes](processes.md).
 
 ## Common questions
 

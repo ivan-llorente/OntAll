@@ -236,10 +236,12 @@ test("the content is searched, and read as in another country", async ({ page })
 
 test("a notice of the inbox is answered, and leaves the list", async ({ page, request }) => {      // with answers written here, so that nothing is noted
   const real = await ask(request, "inbox_list", "alba"), at = "2026-12-20T10:00:00Z";
-  let look: any[] = [{ what: "finding", finding: 3, title: "The limit", text: "It is not clear", by: "Eva", at, kinds: ["article"], markets: ["ES"], can_draft: true }];
+  let look: any[] = [{ what: "finding", finding: 3, title: "The limit", text: "It is not clear", by: "Eva", at, kinds: ["article"], markets: ["ES"], can_draft: true, because: { role: "Head of a department", review: "lost-proofs", rule: "The head looks at it" } }];
   await page.route("**/api/desk/inbox_list", r => r.fulfill({ json: { ...real, look, totals: { ...real.totals, look: look.length } } }));
   await page.route("**/api/desk/inbox_nothing", r => { expect(r.request().postDataJSON()).toMatchObject({ what: "finding", finding: 3, reason: "It is written better" }); look = []; return r.fulfill({ json: {} }); });
   await as(page, "alba"); await open(page, `/inbox?tab=look&${AT}`);
+  await expect(page.getByText("You get it as Head of a department. The head looks at it.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "The head looks at it" })).toHaveAttribute("href", /\/content\/review\/lost-proofs/);
   await page.getByRole("button", { name: "Answer it" }).click();
   await page.getByLabel("What follows from it").fill("It is written better");
   await page.getByRole("button", { name: "Send the answer" }).click();

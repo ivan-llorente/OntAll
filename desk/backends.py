@@ -11,7 +11,7 @@ from flows import cards as flow_cards
 from flows.asking import dead_ends
 from flows.systems import Systems
 
-from . import flows, people
+from . import flows, people, reviewing
 from .errors import Changed, Mistake, NotAllowed
 
 ENDED = ("finished", "closed")
@@ -25,13 +25,22 @@ class Desk:
         self.published = Company(db, company, row["id"])
         self.model = check.read(loading.FOLDER / "model.yaml")      # that of the program: the release may be from before there were products
         self.cards = loading.cards_of(db, row["id"])[1]
-        self.names = {p.id: p.name for p in people.staff(db, company)}
+        self.staff = people.staff(db, company)
+        self.names = {p.id: p.name for p in self.staff}
 
     def rows(self, backend):
         rows = self.store.all(backend) if isinstance(backend, str) else []
         if not rows:
             raise Mistake("There is no such service.")
         return rows
+
+    def looks(self, department):
+        """Why this person looks at the new versions of the services of a department, as the cards of the company say, or nothing."""
+        return reviewing.Reviewing(self.cards, self.staff).of("new-version", department).get(self.who.id)
+
+    def answers(self, department):
+        """Whether they may say what the service does not say. Signing it is something else."""
+        return _may_answer(self.who, department) or bool(self.looks(department))
 
     def read(self, row):
         return contract.read(self.company, row["backend"], row["version"])
@@ -156,7 +165,7 @@ def _view(desk, backend, version=None):
             "questions": [{**q, "answer": row["answers"].get(q["id"])} for q in ([] if broken else proposing.questions(c))], "missing": missing,
             "sees": {"assistant": [] if broken else _assistant(desk, c, row), "flows": flow, "sdlc": _sdlc(c)}, "back": _back(c, flow),
             "changes": None if broken or not before else {"from": before["version"], "cases": open_cases, "all": comparing.changes(desk.read(before), c, _signed(before["cards"]))},
-            "may": {"answer": waiting and _may_answer(who, c.department), "sign": waiting and sign and who.id not in row["written_by"], "wrote": who.id in row["written_by"], "arrive": _may_answer(who, c.department) or sign},
+            "may": {"answer": waiting and desk.answers(c.department), "sign": waiting and sign and who.id not in row["written_by"], "wrote": who.id in row["written_by"], "arrive": _may_answer(who, c.department) or sign},
             "written_by": [desk.names.get(x, x) for x in row["written_by"]], "flow": f"{c.concept}-case" if row["state"] == "signed" and flow else None}
 
 
@@ -176,7 +185,7 @@ def save(db, company, who, given):
     desk = Desk(db, company, who)
     row = desk.rows(given.get("backend"))[-1]
     c = desk.read(row)
-    if not _may_answer(who, c.department):
+    if not desk.answers(c.department):
         raise NotAllowed(people.NO)
     if given.get("version") != row["version"]:
         raise Changed("A newer version has arrived. Look at it again.")
@@ -222,6 +231,19 @@ def arrive(db, company, who, given):
     if not desk.store.arrive(c.id):
         raise Mistake("The service has no later version.")
     return _view(desk, c.id)
+
+
+def arrived(db, company, who):
+    """For the inbox: the services that run a version whose cards nobody has signed, for whoever looks at it."""
+    if not contract.all_of(company):
+        return
+    desk = Desk(db, company, who)
+    for backend in contract.all_of(company):
+        rows = desk.store.all(backend)
+        if rows and rows[-1]["state"] == "arrived" and (why := desk.looks((c := desk.read(rows[-1])).department)):
+            before = _before(rows, rows[-1])
+            yield {"what": "version", "backend": backend, "version": c.version, "before": before and before["version"], "title": c.name, "team": desk.cards["department"][c.department]["name"], "at": rows[-1]["at"].isoformat(), "because": why.shown(),
+                   "wrote": who.id in rows[-1]["written_by"], "kinds": [], "markets": list(desk.published.info["markets"]), "can_draft": False}
 
 
 CALLS = {"backends_list": get_list, "backends_get": get, "backends_save": save, "backends_sign": sign, "backends_arrive": arrive}

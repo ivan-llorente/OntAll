@@ -3,7 +3,7 @@ title: Permissions
 summary: How it is decided what each person of the staff may see and do.
 also: [roles, rbac, access control, authorisation, deputy, segregation]
 code: [desk/people.py, desk/access.py]
-tests: [tests/test_people.py, tests/test_access.py]
+tests: [tests/test_people.py, tests/test_access.py, tests/test_departments.py]
 permissions: [owner, market, risk, quality, actions, care, on_call, supervisor]
 ---
 ## In short
@@ -28,6 +28,8 @@ If one person can write, sign and give permissions, one mistake or one bad day i
 | Human agent | Attend cases |
 
 And four that are added to a person: on call, second signature, reviewer of a language and supervisor.
+### The department of a person
+Each person may belong to a department. If its card has roles, its people look at what those roles look at, and answer it. For that they may read the content too. A role lets nobody sign, stop or change a piece. [Who looks at what happens](who-looks.md) explains it.
 ### What can never be
 - Independent control with any other permission.
 - Whoever gives access with a permission that signs content.

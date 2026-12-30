@@ -7,7 +7,7 @@ calls: [desk/inbox_list, desk/inbox_draft, desk/inbox_nothing]
 settings: [due]
 tables: [fault_decision, clash_seen, proof_lost]
 code: ["web/app/(staff)/inbox/page.tsx", "web/app/(staff)/inbox/look.tsx", "web/app/(staff)/inbox/expiring.tsx", web/parts/clash.tsx, web/parts/dates.tsx, desk/inbox.py]
-tests: [tests/test_inbox.py, tests/test_expiry.py]
+tests: [tests/test_inbox.py, tests/test_noticing.py, tests/test_expiry.py]
 ---
 ## In short
 
@@ -17,6 +17,8 @@ The inbox is where you begin the day if you sign or propose content. It shows wh
 
 - Whoever signs something: the owner of a department, whoever reviews a country, Risk, whoever signs actions, a language reviewer, or whoever is on call.
 - Whoever proposes changes, stops things or gives permissions.
+- Human agents, because the cases that cannot go on arrive here.
+- Whoever has a role from their department.
 - Whoever maintains the assistant, because failed tests arrive here.
 - Whoever is responsible for other people, because they decide on their permissions.
 
@@ -55,7 +57,9 @@ The order is always the same: overdue first, then the highest risk, then the nea
 | **Failure of a test** <!-- inbox.look-failure --> | A test failed and it is yours, or you know its language. | Say whether the reply is correct, or fix the cause. |
 | **Test** <!-- inbox.look-test --> | Somebody wrote, corrected or withdrew a test. | Accept it or not. Until then it does not count. |
 | **Reserved question** <!-- inbox.look-reserved --> | A draft makes worse a question that its author cannot read. | Send it back with a hint. |
-| **The source with less weight** <!-- inbox.look-clash --> | Two documents did not agree. Risk was asked, or the lighter one was chosen. | Press the value that is right, or say that you have seen it. If you are not of Risk and doubt, press **I do not know, ask Risk and compliance**. |
+| **The source with less weight** <!-- inbox.look-clash --> | Two documents did not agree. You were asked, or the lighter one was chosen. | Press the value that is right, or say that you have seen it. |
+| **A case that cannot go on** <!-- inbox.look-flow --> | A case of OntAll Flows needs help. No rule lets anybody go on, or something is missing. | Open the case and help it, or close it. |
+| **New version of a service** <!-- inbox.look-version --> | A backend service runs a version whose cards nobody has signed. | See what it changes, and answer what it asks. |
 | **Two texts do not agree** <!-- inbox.look-differs --> | Somebody is writing something that does not say what a piece of yours says. | Say which one is right: the published one, theirs or both, with the reason. It changes no text, so you can still sign it later. |
 | **Not published on its day** <!-- inbox.look-late --> | A signed change did not fit any more when its day came. | Open the draft. Customers still have what they had. |
 | **Stopped** <!-- inbox.look-stop --> | Something of yours is stopped. | Take it on, and say how it goes on. |
@@ -67,6 +71,10 @@ The order is always the same: overdue first, then the highest risk, then the nea
 | **Finding** <!-- inbox.look-finding --> | Independent control wrote something about a piece or a conversation. | Say what follows from it. |
 | **An invented customer** <!-- inbox.look-customer --> | Whoever writes an article of yours does not know whether a reply is right. | Write what is right, and press **Send the answer**. |
 | **Not sent to be signed** <!-- inbox.look-not-sent --> | You asked for a signature, and the invented customers found something or did not finish. | Open the draft, and ask again. |
+
+### Why you get it
+
+A contradiction, a report, a sentence without a proof, a case that cannot go on and a new version of a service say **You get it as** and your role, with the rule that sends it to you. <!-- inbox.why -->Press the rule to read it. To send them to somebody else, change that rule: see [Who looks at what happens](../mechanisms/who-looks.md).
 
 ## What you can do
 

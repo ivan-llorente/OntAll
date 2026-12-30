@@ -24,7 +24,7 @@ Every company has two documents that do not say the same. If the system chose on
 
 The answer belongs to the question, not to a piece. So it is written at once in all the pieces that say it. It can be changed until one of them is signed.
 ### The weight does not decide alone
-A document that rules wins over one that helps, and the page says so. But a person decides. If they choose the one that weighs less, they have to give another document that supports it, and Risk is told.
+A document that rules wins over one that helps, and the page says so. But a person decides. If they choose the one that weighs less, they have to give another document that supports it, and whoever looks at contradictions is told. The content says who that is: Risk, to begin with. See [Who looks at what happens](who-looks.md).
 
 ## An example
 

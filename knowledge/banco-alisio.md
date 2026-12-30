@@ -432,6 +432,14 @@ Identity, personal data, complaints and anything without another owner. Owner: H
 - **Customer.** Person with at least one contracted product. States: active, restricted, left. Relations: has account; has card; files complaint.
 - **Complaint.** Formal disagreement with a product or with the treatment received. States: received, under review, resolved. Relations: is filed by customer.
 
+### Who looks at what
+
+- **Risk decides when two documents do not agree.** Two documents do not agree: Risk and compliance.
+- **The head of the department and the reviewer of the country look at a wrong reply.** A reply is wrong: Head of a department, Market reviewer.
+- **The head of the department looks at a sentence that lost its proof.** A sentence without its proof: Head of a department.
+- **Whoever attends the cases of the department looks at one that cannot go on.** A case that cannot go on: Human agent.
+- **The head of the department looks at a new version of a service.** A new version of a service: Head of a department.
+
 ### Policies
 
 - **Only an active customer can change their data or take out a product.** Checked as: customer.state = active. If it fails: “Your profile is limited. We need to update your documents first.”
@@ -442,6 +450,14 @@ Identity, personal data, complaints and anything without another owner. Owner: H
 - **Open a complaint** (reversible). Policies: none. Effect: A complaint is created with a tracking number.
 - **Change the phone number** (sensitive). Policies: Only an active customer can change their data or take out a product; Nothing sensitive changes while a fraud alert is open. Effect: customer.phone becomes the new one.
 - **Give a goodwill credit** (reversible, agents only). If not possible: “The account is not open, so nothing can be credited to it.” Policies: Each agent credits up to their own limit; Nothing sensitive changes while a fraud alert is open. Effect: account.balance goes up by the amount.
+
+## Legal
+
+The contracts, and what the law says. Owner: Head of Legal. It does not attend customers. Its people have the roles: Legal.
+
+### Who looks at what
+
+- **Legal decides when two documents about cards do not agree.** Two documents do not agree, in Cards: Legal.
 
 ## Lending
 
@@ -691,6 +707,10 @@ Transfers, payments between people and money sent abroad. Owner: Head of Payment
 
 - **Cancel a scheduled transfer** (reversible). If not possible: “It has already left, so it cannot be cancelled. We can explain what else you can do.” Policies: none. Effect: transfer.state becomes cancelled.
 - **Send money** (signed). If not possible: “There is not enough balance in the account, or it is not open.” Policies: Nothing sensitive changes while a fraud alert is open. Effect: The chat prepares the transfer and the customer signs it in the app.
+
+## Risk
+
+The rules, and what can do harm. Owner: Head of Risk. It does not attend customers. Its people have the roles: Risk and compliance.
 
 ## Savings
 

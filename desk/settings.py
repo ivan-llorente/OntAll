@@ -3,6 +3,7 @@ What each setting is, with its choices and its starting value, is in assistant/s
 from assistant import settings as rules
 from assistant import tracing
 from assistant.db import as_jsonb
+from assistant.loading import check
 from assistant.settings import SETTINGS, setting
 
 from . import drafts, people, signing
@@ -119,7 +120,7 @@ def _places(db, company, key, n, staff, author=None):
     markets = documents["company"]["markets"]
     for order, kind, everywhere in ORDERS[key]:
         needed, _ = signing.in_order(order, n, staff)
-        for dep, card in cards["department"].items():
+        for dep, card in ((k, d) for k, d in cards["department"].items() if check.attends(d)):
             # words belong to no country. A piece may change in one or in all of them, and then other people can sign
             for where in [()] if kind == KIND else [*([tuple(markets)] if everywhere else []), *((m,) for m in markets)]:
                 touched, without = [(kind, dep, where, None)], (author,) if author else ()

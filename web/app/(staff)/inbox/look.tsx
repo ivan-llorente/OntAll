@@ -11,7 +11,8 @@ import { type Stop, Stopped } from "@/parts/stopping";
 import { To } from "@/parts/to";
 import { type Notice, Together } from "./expiring";
 
-type Base = { title: string; at: string; by: string; kind: string; card: string; can_draft?: boolean };
+type Because = { role: string; review?: string | null; rule?: string | null };
+type Base = { title: string; at: string; by: string; kind: string; card: string; can_draft?: boolean; because?: Because | null };
 type Test = Base & { item: string; markets: string[] };
 type Answered = Base & (
   | { what: "change"; draft: number; risk: Level; keys: (keyof typeof AS)[]; reason: string }
@@ -22,7 +23,7 @@ type Answered = Base & (
 type Late = Base & { what: "late"; draft: number; on: string; why: string };
 type Variant = Base & { what: "variant"; country: string; market: string; decides?: boolean; who: string[]; late?: boolean };
 type Signal = Base & { what: "signal"; signal: number; says: string; known: string; invented?: boolean; source?: boolean; self?: boolean; draft?: number };
-export type Look = Answered | Late | Variant | Signal | Notice
+export type Look = Flow | Version | Answered | Late | Variant | Signal | Notice
   | Base & { what: "access" | "access_review"; person?: string; notice?: string; says: string; n: number; reason?: string; decides?: string }
   | Test & { what: "failure"; experiment: number; reading?: boolean; back?: { by: string; why: string }; correct?: string; cause?: string; why?: string }
   | Test & { what: "test"; changes: keyof typeof CHANGES; refused: string | null; why?: string }
@@ -33,6 +34,8 @@ export type Look = Answered | Late | Variant | Signal | Notice
   | Base & { what: "customer"; customer: number; draft: number; asks: string; country: string; sentence: string[]; says: string; sources: { name: string }[] }
   | Base & { what: "not_sent"; draft: number; says: string }
   | Base & { what: "restored"; request: number; version: number; signed_by: string; reason: string };
+type Flow = Base & { what: "flow"; case: string; number: string; customer?: string; country: string; team: string; why: string; says: string[] };
+type Version = Base & { what: "version"; backend: string; version: string; before?: string; team: string; wrote: boolean };
 type Again = (said?: string) => Promise<void>;
 
 const AS = { owner: "you are an owner of its department", market: "it changes in a country of yours", risk: "it is high risk", language_reviewer: "you review its language" };
@@ -41,6 +44,9 @@ const piece = (r: { kind: string; card: string }) => `/content/${r.kind}/${encod
 
 /** A row: its name, its tags and what it says */
 const Row = ({ name, tag, cls = "tag other", tags, children }: { name: ReactNode; tag: string; cls?: string; tags?: ReactNode; children: ReactNode }) => <li className="stack tight"><div className="row found"><h3>{name}</h3><span className={cls}>{tag}</span>{tags}</div>{children}</li>;
+
+/** Why it is in their list: the role with which they get it and, if a review of the company says so, its rule */
+const Why = ({ b }: { b?: Because | null }) => b ? <p className="note">You get it as {b.role}. {b.review ? <To href={`/content/review/${encodeURIComponent(b.review)}`}>{b.rule}</To> : b.rule}{b.rule && "."}</p> : null;
 
 export function Seen({ desk, r, markets, again }: { desk: Desk; r: Look; markets: Record<string, string>; again: Again }) {
   const place = (r: Test) => <p className="note">{[markets[r.markets[0]], when(r.at)].filter(Boolean).join(", ")}.</p>;
@@ -62,6 +68,11 @@ export function Seen({ desk, r, markets, again }: { desk: Desk; r: Look; markets
     case "check": return <Row name={<To href={`/drafts/${r.draft}/check`}>{r.title}</To>} tag="Reserved question">
       <p>{many(r.n, "reserved question")} {r.n === 1 ? "gets" : "get"} worse with this draft of {r.by}, who cannot read {r.n === 1 ? "it" : "them"}. Send it back with a hint.</p><p className="note">{when(r.at)}.</p></Row>;
     case "clash": return <Unsure desk={desk} r={r} again={again} />;
+    case "flow": return <Row name={<To href={`/flows/${r.case}`}>{r.title} {r.number}</To>} tag="A case that cannot go on" cls="tag bad">
+      <p>{r.customer && `${r.customer}, `}{r.country}. {r.why}, since {when(r.at)}.</p>{r.says.map(x => <p key={x} className="quote">{x}</p>)}<Why b={r.because} /><div className="row"><To className="button" href={`/flows/${r.case}`}>Open the case</To></div></Row>;
+    case "version": return <Row name={<To href={`/backends/${r.backend}`}>{r.title} {r.version}</To>} tag="New version of a service">
+      <p>The service of {r.team} runs it since {when(r.at)}, and nobody has signed its cards. {r.before ? `Those of ${r.before} still count.` : "OntAll does not use it yet."}</p>{r.wrote && <p className="note">You have answered something in it, so somebody else signs it.</p>}<Why b={r.because} />
+      <div className="row"><To className="button" href={`/backends/${r.backend}`}>{r.before ? "See what it changes" : "See its cards"}</To></div></Row>;
     case "disagree": return <Asked desk={desk} r={r} again={again} />;
     case "late": return <Row name={<To href={`/drafts/${r.draft}`}>{r.title}</To>} tag="Not published on its day" cls="tag bad">
       <p>It was signed for {r.on.split("-").reverse().join("/")}, and it did not fit any more. Customers still get what they had.</p><p className="quote">{r.why}</p><div className="row"><To className="button" href={`/drafts/${r.draft}`}>Open the draft</To></div></Row>;
@@ -81,11 +92,11 @@ function Done({ desk, name, given, text, again, before, after }: { desk: Desk; n
   return <><div className="row">{before}<button type="button" disabled={busy} onClick={() => run(async () => { await desk.call(name, given); await again("Noted."); })}>{text}</button>{after}</div>{wrong}</>;
 }
 
-/** Where two documents do not agree and Risk was asked, or a source with less weight was chosen */
+/** Where two documents do not agree and somebody asked, or a source with less weight was chosen */
 function Unsure({ desk, r, again }: { desk: Desk; r: Extract<Look, { what: "clash" }>; again: Again }) {
   const topic = <To className="button" href={`/sources/review/${encodeURIComponent(r.topic)}`}>See its topic</To>;
-  if (r.asks) return <li className="stack tight"><p className="note">{r.by} asks Risk and compliance, {when(r.at)}.</p><Disagree desk={desk} k={r.full} done={() => again()} /><div className="row">{topic}</div></li>;
-  return <Row name={r.title} tag="The source with less weight"><p>{r.by} chose it, {when(r.at)}. {r.says}</p>{r.document && <p>It is supported by <To href={`/sources/${r.document.id}`}>{r.document.name}</To>.</p>}
+  if (r.asks) return <li className="stack tight"><p className="note">{r.by} asks which one is right, {when(r.at)}.</p><Why b={r.because} /><Disagree desk={desk} k={r.full} done={() => again()} /><div className="row">{topic}</div></li>;
+  return <Row name={r.title} tag="The source with less weight"><p>{r.by} chose it, {when(r.at)}. {r.says}</p>{r.document && <p>It is supported by <To href={`/sources/${r.document.id}`}>{r.document.name}</To>.</p>}<Why b={r.because} />
     <Done desk={desk} name="inbox_nothing" given={{ what: "clash", clash: r.clash }} text="I have seen it" again={again} before={topic} /></Row>;
 }
 
@@ -108,6 +119,7 @@ function Answer({ desk, r, again }: { desk: Desk; r: Answered; again: Again }) {
       : r.what === "lost" ? <><p className="quote">{r.text}</p><p>{r.why === "removed" ? `This sentence has lost its proof: “${r.document ?? "its document"}” does not say it any more` : `Without a source that rules: “${r.document ?? "its document"}” does not rule any more`}{r.country && `, in ${r.country}`}. It is still published.</p></>
       : <>{r.harm && <p className="wrong">It can do harm now, says whoever reported it.</p>}<p>{many(r.n, "report")}{!!r.care && `, ${r.care === r.n ? "all" : r.care} from human agents,`} {r.country ? `in ${r.country}` : "from somebody who did not say their country"}: “{r.says}”. The last one, {when(r.at)}.</p>
         {r.notes.map((t, n) => <p key={n} className="quote">{t}</p>)}{!!r.hidden && <p className="note">{many(r.hidden, "note")} in their own words, for whoever may read conversations.</p>}</>}
+    <Why b={r.because} />
     <div className="row">
       {r.can_draft ? <button type="button" disabled={busy} onClick={() => run(async () => { const d = await desk.call<{ id: number; kind: string; card: string }>("inbox_draft", key); await desk.visit(`/drafts/${d.id}`, { kind: d.kind, card: d.card }); })}>Create a draft</button>
         : r.what === "question" ? <To className="button" href={`/words/text/${encodeURIComponent(r.text)}`}>Change the original</To> : !finding && !change && !r.card && <To className="button" href="/drafts/new">Write a new piece</To>}

@@ -6,7 +6,7 @@ pages: [flows]
 calls: [desk/flows_list, desk/flows_get, desk/flows_start, desk/flows_do, desk/flows_sign, desk/flows_prove, desk/flows_identify, desk/flows_fill, desk/flows_answered, desk/flows_again, desk/flows_close]
 tables: [flow_case, flow_step, flow_effect]
 code: ["web/app/(staff)/flows/page.tsx", "web/app/(staff)/flows/[case]/page.tsx", web/parts/flow.ts, desk/flows.py, flows/running.py, flows/store.py, flows/systems.py]
-tests: [tests/test_flows.py, tests/test_flows_of_the_bank.py, tests/test_flows_changed_phone.py]
+tests: [tests/test_flows.py, tests/test_flows_of_the_bank.py, tests/test_noticing.py, tests/test_flows_changed_phone.py]
 ---
 ## In short
 
@@ -16,12 +16,14 @@ Here is the work of operations that goes on by itself. Each case does what the r
 
 Human agents, for the cases of their departments and countries. To sign, also the permission of the second signature.
 
+A review can send the cases that cannot go on to somebody else, such as Risk. They open them from the [inbox](inbox.md), and only while the case is stuck. See [Who looks at what happens](../mechanisms/who-looks.md).
+
 ## What you see
 
 ### The list
 
 - <!-- flows.start -->**Start one**: the flows of your teams. The customer is known in one of three ways. You say who it is for. Or an email arrives, and its address proves nothing. Or it begins on its day, with no customer.
-- <!-- flows.yours -->**They wait for you**: what you may decide or sign, and what needs help.
+- <!-- flows.yours -->**They wait for you**: what you may decide or sign, and what needs your help.
 - <!-- flows.rest -->**The rest**: what goes on without you, and what has ended. <!-- flows.refresh -->The list is read again every 10 seconds.
 
 ### One case
@@ -59,7 +61,7 @@ Human agents, for the cases of their departments and countries. To sign, also th
 
 ## What happens next
 
-When a case needs help because no rule says what to do, look at **Questions for operations** in [Processes](processes.md). It is better to write the rule once than to close each case by hand.
+A case that needs help is also in the inbox of whoever looks at it. When it needs help because no rule says what to do, look at **Questions for operations** in [Processes](processes.md). It is better to write the rule once than to close each case by hand.
 
 ## Common questions
 

@@ -9,7 +9,8 @@ import sys
 import yaml
 
 PLURAL = {"concept": "concepts", "topic": "topics", "product": "products", "service": "services", "reason": "reasons", "article": "articles",
-          "procedure": "procedures", "policy": "policies", "action": "actions", "escalation": "escalations"}
+          "procedure": "procedures", "policy": "policies", "action": "actions", "escalation": "escalations",
+          "incident": "incidents", "role": "roles", "review": "reviews"}
 NOT_CARDS = {"company.yaml", "languages.yaml", "state.yaml", "cases.yaml", "questions.yaml", "conversations.yaml", "people.yaml", "critical.yaml", "settings.yaml"}
 MARKET_FIELDS = {"markets", "by_market", "needs_market_answer", "source"}
 WHO_FIELDS = {"only_customers"}
@@ -268,6 +269,7 @@ def check_cards(model, cards):
         errors.append("the concept customer is missing")
     if errors:
         return errors
+    errors += check_departments(model, cards) + check_reviews(model, cards)
     for e in cards["escalation"].values():
         if not ({"offer_when", "pass_when"} & e.keys()):
             errors.append(f"escalation {e['id']}: it never offers or passes")
@@ -311,6 +313,37 @@ def check_cards(model, cards):
     return errors
 
 
+def attends(department):
+    """Whether customers may reach it. One that is only for the staff, such as Legal, is never named to them."""
+    return department.get("only") != "agent"
+
+
+def check_departments(model, cards):
+    """That customers get nothing from a department that does not attend them, and that the others say when they do."""
+    errors = [f"department {k}: missing human_hours" for k, d in cards["department"].items() if attends(d) and "human_hours" not in d]
+    inside = {k for k, d in cards["department"].items() if not attends(d)}
+    errors += [f"{kind} {k}: department {c['_dep']} does not attend customers, so it cannot have it" for kind in PLURAL if kind not in model["internal"]["types"] for k, c in cards[kind].items() if c.get("_dep") in inside]
+    errors += [f"{kind} {k}: {f} is {c[f]}, which does not attend customers" for kind in ("policy", "escalation") for k, c in cards[kind].items() for f in ("hands_over_to", "if_closed") if c.get(f) in inside]
+    return errors
+
+
+def check_reviews(model, cards):
+    """That each incident is one that code finds, and that whoever looks at it can resolve it. Two reviews for the same place would leave it to chance."""
+    errors = [f"incident {i}: the program does not find it" for i in cards["incident"] if i not in model["incidents"]]
+    given = {r for d in cards["department"].values() for r in d.get("roles", [])}
+    errors += [f"role {r}: nobody can have it: no department has it, and it is no permission of the console" for r in cards["role"] if r not in model["reviewers"] and r not in given]
+    taken = {}
+    for r in cards["review"].values():
+        where = f"review {r['id']}"
+        errors += [f"{where}: {f} is empty" for f in ("departments", "reviewed_by") if r.get(f) == []]
+        errors += [f"{where}: role {x} does not resolve {r['incident']}" for x in r["reviewed_by"] if r["incident"] not in cards["role"][x]["resolves"]]
+        for dep in r.get("departments", [None]):
+            if other := taken.get((r["incident"], dep)):
+                errors.append(f"{where}: review {other} already says who looks at it there")
+            taken[r["incident"], dep] = r["id"]
+    return errors
+
+
 def signature_when(action, field="second_signature"):
     """The condition with which an action needs a second signature, or with `proof` that the customer has proved who they are, as a list of conditions: none if it always or never does."""
     return [when] if isinstance(when := action.get(field), list) else []
@@ -351,7 +384,7 @@ def check_languages(cards, company, languages, model):
         errors.append("escalations need the approved text offer_person")
     for concept in cards["concept"]:
         errors += [f"concept {concept}: no word in {x}" for x in sorted(known - languages["words"].get(concept, {}).keys())]
-    for dep in cards["department"]:
+    for dep in (k for k, d in cards["department"].items() if attends(d)):
         errors += [f"department {dep}: no name in {x}" for x in sorted(known - languages["departments"].get(dep, {}).keys())]
     for name, texts in languages["approved_texts"].items():
         errors += [f"approved text {name}: missing in {x}" for x in sorted(known - texts.keys())]
@@ -718,7 +751,7 @@ def readable(company, cards):
     out.append("")
     for d in cards["department"].values():
         own = {k: [c for c in cards[k].values() if c["_dep"] == d["id"]] for k in PLURAL}
-        out += [f"## {d['name']}", "", f"{d['covers']}. Owner: {d['owner']}. People available: {d['human_hours']}.", *variants(d), ""]
+        out += [f"## {d['name']}", "", f"{d['covers']}. Owner: {d['owner']}. {f"People available: {d['human_hours']}" if attends(d) else 'It does not attend customers'}.{f" Its people have the roles: {', '.join(cards['role'][r]['name'] for r in d['roles'])}." if d.get('roles') else ''}", *variants(d), ""]
         blocks = {
             "Products": [x for c in own["product"] for x in item(c, f"**{c['name']}.** {c['description']}. " + "; ".join(f"{k.replace('_', ' ')}: {v}" for k, v in c["terms"].items()) + ".")],
             "Services": [x for c in own["service"] for x in item(c, f"**{c['name']}.** {c['description']}. Channels: {', '.join(c['channels'])}. {c['hours']}.")],
@@ -728,6 +761,7 @@ def readable(company, cards):
             + [f"- **About “{c['means']}”.** {c['internal']}" for c in own["reason"] if "internal" in c],
             "When a person comes in": [x for c in own["escalation"] for x in item(c, f"**{c['name']}.** {'Sign: ' + c['signal'] + '. ' if 'signal' in c else ''}{'Does not count: ' + c['does_not_count'] + '. ' if 'does_not_count' in c else ''}" + " ".join(f"{t} when {' and '.join(' '.join(map(str, k)) for k in c[f])}." for t, f in (("Offered", "offer_when"), ("Passed on", "pass_when")) if f in c) + f" Goes to {cards['department'][c['hands_over_to']]['name']}{', urgent' if c.get('urgent') else ''}.")],
             "Concepts": [x for c in own["concept"] for x in item(c, f"**{c['name']}.** {c['definition']}. States: {', '.join(c.get('states', []))}. Relations: {'; '.join(r['verb'] + ' ' + cards['concept'][r['to']]['name'].lower() for r in c.get('relations', []))}.")],
+            "Who looks at what": [x for c in own["review"] for x in item(c, f"**{c['rule']}.** {cards['incident'][c['incident']]['name']}{', in ' + ', '.join(cards['department'][k]['name'] for k in c['departments']) if 'departments' in c else ''}: {', '.join(cards['role'][k]['name'] for k in c['reviewed_by'])}.")],
             "Policies": [x for c in own["policy"] for x in item(c, f"**{c['rule']}.** Checked as: {'; '.join(' '.join(map(str, k)) for k in c['checks'])}. If it fails: “{c['if_fails']}”")],
             "Actions": [x for c in own["action"] for x in item(c, f"**{c['name']}** ({c['level']}{', agents only' if c.get('only') else ''}). {refusal(c)}Policies: {'; '.join(cards['policy'][p]['rule'] for p in c['policies']) or 'none'}. Effect: {c['effect']}.")],
         }

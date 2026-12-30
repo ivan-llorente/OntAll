@@ -12,10 +12,11 @@ from flows.running import Refused, Runner
 from flows.store import Store
 from flows.systems import DELICATE, Systems
 
-from . import people
+from . import people, reviewing
 from .errors import Changed, Mistake, NotAllowed
 
 STATES = {"working": "Going on", "person": "Waits for a person", "signature": "Waits for a signature", "identity": "Waits for the customer to prove who they are", "waiting": "Waits for an answer", "stuck": "Needs help", "finished": "Finished", "closed": "Closed by hand"}
+WHY = {"rules": "No rule lets anybody go on", "who": "Nobody knows who the customer is", "read": "Something is not in the text", "identity": "The code was wrong too many times", "system": "A system did not answer"}      # why it is stuck
 STARTS = {"operator": "Somebody of the team, for a customer", "customer": "The customer, by email", "schedule": "By itself, on a date"}
 
 
@@ -55,18 +56,29 @@ class Desk:
     def sees(self, flow, market):
         return people.may(self.who, "handle_case", self.cards["concept"][flow]["_dep"], market)
 
+    def looks(self, row):
+        """Why this person looks at a case that cannot go on, as the cards of the company say, or nothing."""
+        if row["state"] != "stuck" or row["flow"] not in self.flows:
+            return None
+        return reviewing.Reviewing(self.cards, self.staff_all).of("stuck-case", self.cards["concept"][row["flow"]]["_dep"], [row["market"]]).get(self.who.id)
+
     def row(self, id):
+        """A case of theirs or, while it cannot go on, one that they look at."""
         found = self.store.get(str(id))
-        if not found or found[0]["flow"] not in self.flows or not self.sees(found[0]["flow"], found[0]["market"]):
+        if not found or found[0]["flow"] not in self.flows or not (self.sees(found[0]["flow"], found[0]["market"]) or self.looks(found[0])):
             raise Mistake("There is no such case, or it is of another team.")
         return found
+
+
+FOR_WHO_LOOKS = ("get", "identify", "fill", "again", "close")      # with these somebody helps a case that cannot go on, also without attending cases: `Desk.row` says which
 
 
 def call(f):
     """What was not done because of a rule, or because somebody was faster, is said to the person as it is."""
     @functools.wraps(f)
     def inside(db, company, who, given):
-        people.need_somewhere(who, "handle_case")
+        if f.__name__ not in FOR_WHO_LOOKS:
+            people.need_somewhere(who, "handle_case")
         desk = Desk(db, company, who)
         if not desk.there and f is not get_list.__wrapped__:
             raise Mistake("This company has no flows.")
@@ -137,7 +149,7 @@ def _short(desk, row, customers):
 
 
 def _yours(desk, row):
-    return row["state"] in ("person", "signature") and desk.who.id in row["now"].get("who", []) or row["state"] == "stuck"
+    return row["state"] in ("person", "signature") and desk.who.id in row["now"].get("who", []) or bool(desk.looks(row))
 
 
 def get_list(desk, given):
@@ -171,7 +183,11 @@ def get_cards(desk, given):
 
 def get(desk, given):
     """A case: what is known, what has happened, what it waits for, and the way that is left, worked out from the cards."""
-    row, steps, effects = desk.row(given.get("case"))
+    return _show(desk, desk.row(given.get("case")))
+
+
+def _show(desk, found):
+    row, steps, effects = found
     customers, now = desk.store.customers(), row["now"]
     planner = desk.runner.planner(Case(row["id"], row["flow"], row["market"], row["facts"], row["customer"], row["verification"], row["took_part"]))
     actions, ended = planner.cards["action"], row["state"] in ("finished", "closed")
@@ -189,7 +205,7 @@ def get(desk, given):
             "facts": [{"name": k.replace("_", " ").replace("-", " "), "says": desk.names.get(v, v) if k == "registered_by" else _thing(about[k]) if about.get(k) else "yes" if v is True else str(v)} for k in planner.concept["data"] if k != "owner" and (v := row["facts"].get(k)) is not None],
             "done": [{"actor": s["actor"], "by": desk.names.get(s["by"], s["by"]), "says": s["says"], "at": s["at"].isoformat()} for s in steps],
             "way": [{"name": s.action["name"] if s.action else "The customer proves who they are", "actor": "data" if not s.action else "model" if s.action["uses"] == "model.read" else "code" if s.who == PROGRAM else "person", "signature": s.signature, "maybe": s.maybe} for s in way],
-            "customers": [{"id": k, "name": x["name"]} for k, x in customers.items() if desk.sees(row["flow"], x["market"])] if now.get("why") == "who" else []}
+            "customers": [{"id": k, "name": x["name"]} for k, x in customers.items() if desk.sees(row["flow"], x["market"]) or desk.looks({**row, "market": x["market"]})] if now.get("why") == "who" else []}
 
 
 def _why_not(desk, planner, action, row):
@@ -205,7 +221,8 @@ def _why_not(desk, planner, action, row):
 
 
 def _after(desk, id):
-    return get(desk, {"case": id})
+    """How it is after what this person did, although it is not theirs to look at any more."""
+    return _show(desk, desk.store.get(id))
 
 
 def start(desk, given):
@@ -273,6 +290,21 @@ def close(desk, given):
     id = desk.row(given.get("case"))[0]["id"]
     desk.runner.close(id, desk.who.id, given.get("why"))
     return _after(desk, id)
+
+
+def stuck(db, company, who):
+    """For the inbox: the cases that cannot go on and that this person looks at."""
+    desk = Desk(db, company, who)
+    if not desk.there:
+        return
+    customers = None
+    for row in desk.store.all():
+        if why := desk.looks(row):
+            customers = desk.store.customers() if customers is None else customers
+            x = _short(desk, row, customers)
+            says = [f"{s['action']}: {s['says']}" if s["action"] else s["says"] for s in row["now"].get("says", [])]
+            yield {"what": "flow", "case": x["id"], "number": x["number"], "title": x["name"], "customer": x["customer"], "country": x["country"], "team": desk.cards["department"][desk.flows[row["flow"]]["_dep"]]["name"], "why": WHY[row["now"]["why"]], "says": says,
+                   "at": x["changed"], "because": why.shown(), "kinds": [], "markets": [row["market"]], "can_draft": False}
 
 
 get_list = call(get_list)

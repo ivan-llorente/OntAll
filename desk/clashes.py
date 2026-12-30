@@ -9,7 +9,7 @@ import wording as reading
 from assistant.db import as_jsonb
 from assistant.loading import check
 
-from . import drafts, people, proving, risk, sources
+from . import drafts, people, proving, reviewing, risk, sources
 from .content import number, release_of, text, title
 from .errors import Changed, Mistake, NotAllowed
 from .wording import FACT, GAP, texts_in
@@ -323,20 +323,35 @@ def _write(c, db, company, who, before, after, support):
 
 # ---- What the page asks for
 
+def _all_cards(c):
+    """Those of the release. `c.cards` only has the kinds with which the assistant decides, so not the topics."""
+    return drafts._cards(c.db, c.release)[1]
+
+
 def _place(c, row):
     """The department of its topic. If the topic is not there any more, the first one."""
-    card = c.cards["topic"].get(row["topic"]) if row["topic"] in c.cards["topic"] else c.cards["concept"].get(row["topic"])
+    cards = _all_cards(c)
+    card = cards["topic"].get(row["topic"]) or cards["concept"].get(row["topic"])
     return card and card["_dep"]
 
 
 def _answers(c, who, row):
-    """An owner of the department, in some country, or Risk where it applies."""
+    """An owner of the department, in some country."""
     dep = _place(c, row)
     return any(people.may(who, "sign_as_owner", dep, m) for m in (None, *c.info["markets"])) if dep else people.somewhere(who, "sign_as_owner")
 
 
-def _risk(who, dep, row):
-    return all(people.may(who, "sign_as_risk", dep, m) for m in row["subject"].get("countries") or [None])
+def _reviewing(c, staff):
+    return reviewing.Reviewing(_all_cards(c), staff)
+
+
+def looks(c, row, staff):
+    """{person: why} of whoever looks at it, as the cards say: they are asked, they may answer, and they are told if the source with less weight was chosen."""
+    return _reviewing(c, staff).of("contradiction", _place(c, row), row["subject"].get("countries") or [])
+
+
+def _called(c, row, staff):
+    return _reviewing(c, staff).named("contradiction", _place(c, row), row["subject"].get("countries") or [])
 
 
 def _signed(db, id):
@@ -351,7 +366,7 @@ def _rank(x):
     return PUBLISHED if x["published"] else RANK[x["weight"]]
 
 
-def view(c, who, row, names, known=None):
+def view(c, who, row, names, known=None, staff=None):
     """A clash for the page. With the same weight, no value goes first because of who says it: they go by what they say."""
     db, all_ = c.db, {s["id"]: s for s in (known if known is not None else sources._all(c.db, c.folder))}
     ranks = [_rank(x) for x in row["values"]]
@@ -362,12 +377,12 @@ def view(c, who, row, names, known=None):
     documents, published = drafts._cards(db, c.release)
     uses = db.all(f"select distinct u.kind, u.card, u.draft, e.body from clash_use u join draft d on d.id = u.draft left join draft_edit e on (e.draft, e.kind, e.card) = (u.draft, u.kind, u.card) where u.clash = %s and d.state in {WAITING} order by u.kind, u.card", row["id"])
     pieces = [{"kind": u["kind"], "id": u["card"], "draft": u["draft"], "name": title(u["kind"], u["body"] or published[u["kind"]].get(u["card"], {"id": u["card"]}))} for u in uses]
-    dep, signed = _place(c, row), _signed(db, row["id"])
+    dep, signed, staff = _place(c, row), _signed(db, row["id"]), staff if staff is not None else people.staff(db, c.folder)
     support = row["document"] and all_.get(row["document"])
     return {**{k: row[k] for k in ("id", "topic", "question", "state", "revision", "chosen", "lighter")}, "values": values, "equal": equal, "countries": [c.info["markets"][m]["name"] for m in row["subject"].get("countries") or [] if m in c.info["markets"]],
             "everywhere": set(row["subject"].get("countries") or []) >= set(c.info["markets"]), "team": c.cards["department"][dep]["name"] if dep else None, "pieces": pieces, "signed": signed,
-            "document": support and {"id": support["id"], "name": support["name"]}, "asked_to": names.get(row["asked_to"], row["asked_to"]), "by": names.get(row["by"], row["by"]), "at": row["at"] and row["at"].isoformat(),
-            "answers": row["state"] != "noted" and not signed and (_answers(c, who, row) or _risk(who, dep, row)), "asks": row["state"] == "open" and _answers(c, who, row), "says": _told(row, all_)}
+            "document": support and {"id": support["id"], "name": support["name"]}, "reviewers": _called(c, row, staff), "by": names.get(row["by"], row["by"]), "at": row["at"] and row["at"].isoformat(),
+            "answers": row["state"] != "noted" and not signed and (_answers(c, who, row) or who.id in looks(c, row, staff)), "asks": row["state"] == "open" and _answers(c, who, row), "says": _told(row, all_)}
 
 
 def _told(row, all_):
@@ -388,7 +403,8 @@ def of_topic(c, who, topic, names, known=None):
     rows = c.db.all(f"""select k.* from clash k where k.company = %s and k.topic = %s and (exists (select 1 from clash_use u join draft d on d.id = u.draft where u.clash = k.id and d.state in {WAITING})
                         or k.state <> 'settled' and cardinality(k.passages) > 0 and not exists (select 1 from clash_use where clash = k.id)) order by k.state = 'settled', k.id""", c.folder, topic)
     now = {p["id"] for v in (known if known is not None else sources._all(c.db, c.folder)) if v["standing"] not in ("stopped",) for p in c.db.all("select id from passage where source_version = %s", v["version"])} if rows else set()
-    return [view(c, who, r, names, known) for r in rows if c.db.one("select 1 from clash_use where clash = %s", r["id"]) or all(set(x["passages"]) & now or x["published"] for x in r["values"])]
+    staff = people.staff(c.db, c.folder)
+    return [view(c, who, r, names, known, staff) for r in rows if c.db.one("select 1 from clash_use where clash = %s", r["id"]) or all(set(x["passages"]) & now or x["published"] for x in r["values"])]
 
 
 def list_(c, who, given):
@@ -420,8 +436,9 @@ def _support(c, who, row, x, given):
 
 
 def _need(c, who, row):
-    if not _answers(c, who, row) and not _risk(who, _place(c, row), row):
-        raise NotAllowed("Only the owner of its department, or Risk and compliance, can answer it.")
+    staff = people.staff(c.db, c.folder)
+    if not _answers(c, who, row) and who.id not in looks(c, row, staff):
+        raise NotAllowed(f"Only the owner of its department, or {_called(c, row, staff)}, can answer it.")
 
 
 def _fresh(db, company, row, given, who):
@@ -452,16 +469,18 @@ def settle(db, company, who, given):
 
 
 def ask(db, company, who, given):
-    """They do not know: somebody of Risk is asked. The pieces that say it wait."""
+    """They do not know: whoever looks at contradictions there is asked. The pieces that say it wait."""
     c = _company(db, company)
     row = _one(c, given)
     if not _answers(c, who, row):
         raise NotAllowed("Only the owner of its department can ask.")
     if row["state"] != "open":
         raise Mistake("It is already answered." if row["state"] == "settled" else "Somebody has already been asked." if row["state"] == "asked" else "There is nothing to answer.")
-    to = next((p for p in people.staff(db, company) if p.id != who.id and _risk(p, _place(c, row), row)), None)
+    staff = people.staff(db, company)
+    asked = looks(c, row, staff)
+    to = next((p for p in staff if p.id != who.id and p.id in asked), None)      # all of them get it. This one is kept as the first
     if not to:
-        raise Mistake("There is nobody of Risk and compliance to ask. Ask the access administrator.")
+        raise Mistake(f"There is nobody else of {_called(c, row, staff)} to ask. Ask the access administrator.")
     with db.tx() as tx:
         row = _one(c, given, tx)
         _fresh(db, company, row, given, who)

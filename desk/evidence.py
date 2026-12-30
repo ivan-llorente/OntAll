@@ -88,6 +88,8 @@ def question(documents, cards, edits, together=None):
     First those that state a figure, a deadline or a requirement; among them, the one with the weakest proof and, if they are equal, one with a figure that changes."""
     markets, all_ = documents["company"]["markets"], []
     for (kind, id), e in edits.items():
+        if kind in risk.ORGANISES or kind == "department" and risk.rules(kind, e):      # the company decides how it shares its work, so no document proves it
+            continue
         parts = of_piece(documents, cards, kind, e, (together or {}).get((kind, id), ()))
         there = [(p, s) for p in parts for s in p["sentences"] if s["new"]] or [(p, s) for p in parts for s in p["sentences"] if kind in risk.RULES]      # a rule may change without changing its text
         all_ += [(not s["fact"], STRENGTH.index(s["proof"]), not s["figure"], len(all_) + n, (kind, id), p["field"], s) for n, (p, s) in enumerate(there)]

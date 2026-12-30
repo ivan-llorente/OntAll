@@ -309,6 +309,7 @@ def graph(company):
             "action": ("name", "target", "parameters", "conditions", "policies", "level", "effect", "only"),
             "escalation": ("name", "signal", "does_not_count", "offer_when", "pass_when", "urgent", "hands_over_to", "still_allows", "say_first"), "procedure": ("when",)}
     cards = {kind: {k: check.with_hours(kind, c) for k, c in group.items()} for kind, group in cards.items()}
+    cards["department"] = {k: d for k, d in cards["department"].items() if check.attends(d)}      # the page follows a customer's question
     result = {kind: {k: {**{f: c[f] for f in (*fields, "markets", "by_market") if f in c}, "dep": c["_dep"]} for k, c in cards[kind].items()} for kind, fields in keep.items()}
     for group in result.values():
         for card in group.values():

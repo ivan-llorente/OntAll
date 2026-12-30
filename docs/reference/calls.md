@@ -65,6 +65,7 @@ All of them are `POST /api/` and the name, with JSON. The server only answers to
 | `desk/access_remove` | Asks to take a permission away. | [Access](../screens/access.md) |
 | `desk/access_suspend` | At once, and nobody has to accept it. What they could sign is asked of others, and what they signed and is not published yet does not count any more. | [Access](../screens/access.md) |
 | `desk/access_resume` | Asks to let in again somebody who was suspended, or to use again a permission that a review suspended. | [Access](../screens/access.md) |
+| `desk/access_move` | Asks to change the department of somebody, or to leave them in none. Its roles say what reaches them, so whoever is responsible for them has to accept it. | [Access](../screens/access.md) |
 | `desk/access_answer` | Accepts or refuses what was asked for. Accepted, it counts at once. | [Access](../screens/access.md) |
 | `desk/access_withdraw` | Whoever gives access takes back something that was asked for. | [Access](../screens/access.md) |
 | `desk/access_begin_review` | Each responsible person gets the list of their people. No answer comes chosen beforehand. | [Access](../screens/access.md) |
@@ -121,7 +122,7 @@ All of them are `POST /api/` and the name, with JSON. The server only answers to
 |---|---|---|
 | `desk/clash_list` | The contradictions of a topic. | [Sources](../screens/sources.md), [Two documents do not agree](../processes/documents-that-disagree.md) |
 | `desk/clash_settle` | Which one is right. It is written in every piece that says it, and it can be changed until one of them is signed. | [Sources](../screens/sources.md) |
-| `desk/clash_ask` | They do not know: somebody of Risk is asked. The pieces that say it wait. | [Sources](../screens/sources.md) |
+| `desk/clash_ask` | They do not know: whoever looks at contradictions there is asked. The pieces that say it wait. | [Sources](../screens/sources.md) |
 | `desk/clash_apart` | Takes to another draft the pieces that wait for an answer, so that the rest can go on. | [Sources](../screens/sources.md) |
 
 ### `desk/complaints.py`
@@ -193,7 +194,7 @@ All of them are `POST /api/` and the name, with JSON. The server only answers to
 | Call | What it does | Explained in |
 |---|---|---|
 | `desk/draft_open` | The person's open draft with this piece, or a new one. | [Content](../screens/content.md) |
-| `desk/draft_new` | An article in a topic, or a topic in a department: in a draft of its own, or in the one that the page has open. | [Drafts](../screens/drafts.md) |
+| `desk/draft_new` | An article in a topic, a topic in a department, or who looks at an incident of a department: in a draft of its own, or in the one that the page has open. | [Drafts](../screens/drafts.md) |
 | `desk/draft_get` | The draft and one of its pieces: the one of page, or the one it was opened for. edit: also to change it while it waits for a signature. | [Drafts](../screens/drafts.md) |
 | `desk/draft_put` | Saves a piece in a draft. | [Drafts](../screens/drafts.md) |
 | `desk/draft_undo` | Gives back a field, or the whole piece, as it was when the edit began. | [Drafts](../screens/drafts.md) |
@@ -287,7 +288,7 @@ All of them are `POST /api/` and the name, with JSON. The server only answers to
 |---|---|---|
 | `desk/inbox_list` | The tabs of the inbox. The filters choose rows in all of them; totals are without filters. | [Inbox](../screens/inbox.md) |
 | `desk/inbox_draft` | Opens a draft with the piece that a report or a published change is about. | [Inbox](../screens/inbox.md) |
-| `desk/inbox_nothing` | Nothing to change, and why. Of a clash, only that Risk has seen it. | [Inbox](../screens/inbox.md) |
+| `desk/inbox_nothing` | Nothing to change, and why. Of a clash, only that they have seen it. | [Inbox](../screens/inbox.md) |
 
 ### `desk/overview.py`
 

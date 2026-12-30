@@ -14,13 +14,13 @@ from assistant.db import as_jsonb
 from assistant.knowledge import INDEX_LIMIT, Company
 from assistant.loading import check
 
-from . import languages, people, reserved, wording
+from . import languages, people, reserved, reviewing, wording
 from .content import EDITED, ORDER, READER, may_change, number, one_of, place, text, title
 from .errors import Changed, Mistake, NotAllowed
 from .wording import OWN, called, label
 
-NEW = ("article", "topic")                    # what can be written from nothing, and removed
-FIXED = ("id", "_dep", "topic", "reviewed", "needs_market_answer")      # not edited here: moving is another task, and the review has the date of the publication
+NEW = ("article", "topic", "review")          # what can be written from nothing, and removed
+FIXED = ("id", "_dep", "topic", "reviewed", "needs_market_answer", "only")      # not edited here: moving is another task, the review has the date of the publication, and whom a piece is for is in its file
 OPEN = ("open", "returned")
 WAITING = ("in_review", "scheduled")          # somebody has sent it: a change withdraws it
 ALIVE = "('open', 'returned', 'in_review', 'scheduled')"      # it can still be published
@@ -533,7 +533,7 @@ def remove(db, company, who, given):
     """Removes an article or a topic. If something names it, it says what, and does it only when the page insists with `sure`."""
     kind, id = _named(given)
     if kind not in NEW:
-        raise Mistake("Only articles and topics can be removed.", "kind")
+        raise Mistake("Only articles, topics and reviews can be removed.", "kind")
     with _editing(db, company, given) as (c, draft):
         documents, published, _, current, before = _now(db, company, draft["id"], kind, id)
         markets = documents["company"]["markets"]
@@ -603,8 +603,8 @@ def _id_for(c, company, cards, name):
 
 
 def new(db, company, who, given):
-    """An article in a topic, or a topic in a department: in a draft of its own, or in the one that the page has open."""
-    kind = one_of(given, "kind", NEW, "Only articles and topics can be written here.")
+    """An article in a topic, a topic in a department, or who looks at an incident of a department: in a draft of its own, or in the one that the page has open."""
+    kind = one_of(given, "kind", NEW, "Only articles, topics and reviews can be written here.")
     if not kind:
         raise Mistake(ODD, "kind")
     name = clean(text(given, "name"))
@@ -618,6 +618,13 @@ def new(db, company, who, given):
         if not dep:
             raise Mistake("Say which department it belongs to.", "department")
         body = {"_dep": dep, "name": name, "covers": "", "concepts": []}
+    elif kind == "review":
+        dep, incident = one_of(given, "department", cards["department"], "There is no such department."), one_of(given, "incident", cards["incident"], "There is no such incident.")
+        if not dep or not incident:
+            raise Mistake("Say which incident it is about, and of which department.", "department" if not dep else "incident")
+        if there := next((r for r in cards["review"].values() if r["incident"] == incident and dep in r.get("departments", ())), None):
+            raise Mistake(f"“{there['rule']}” already says it for {cards['department'][dep]['name']}. Change that one.", "incident")
+        body = {"_dep": dep, "rule": name, "incident": incident, "departments": [dep], "reviewed_by": list(reviewing.rules(cards, incident, dep)[0][1])}      # it begins with who looks at it today
     else:
         topic = text(given, "topic")
         found = cards["topic"].get(topic) or (None if cards["topic"] else cards["concept"].get(topic))

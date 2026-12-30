@@ -1,14 +1,14 @@
 ---
 title: Access
 summary: Who may do what, until when and who decides, with a review of every permission each six months.
-also: [permissions, roles, deputy, suspend, review, holidays, leaver, administrator]
+also: [permissions, roles, department, team, deputy, suspend, review, holidays, leaver, administrator]
 pages: [access]
-calls: [desk/access_list, desk/access_get, desk/access_preview, desk/access_give, desk/access_cover, desk/access_reduce, desk/access_remove, desk/access_resume, desk/access_suspend, desk/access_answer, desk/access_withdraw, desk/access_begin_review, desk/access_review, desk/access_record]
+calls: [desk/access_list, desk/access_get, desk/access_preview, desk/access_give, desk/access_cover, desk/access_reduce, desk/access_remove, desk/access_resume, desk/access_move, desk/access_suspend, desk/access_answer, desk/access_withdraw, desk/access_begin_review, desk/access_review, desk/access_record]
 permissions: [access]
 tables: [permission, access_request, access_review, review_item]
 jobs: [access]
 code: ["web/app/(staff)/access/page.tsx", "web/app/(staff)/access/[person]/page.tsx", "web/app/(staff)/access/shared.tsx", desk/access.py, desk/people.py]
-tests: [tests/test_access.py]
+tests: [tests/test_access.py, tests/test_departments.py]
 ---
 ## In short
 
@@ -26,12 +26,13 @@ Nobody can ask for a permission of their own, or accept it.
 
 ### Everybody
 
-- <!-- access.solve -->**To solve:** places where nobody can sign, and combinations that the system does not allow.
-- <!-- access.people -->**People:** what each one can do, where, how many times they have signed in 6 months, who decides on them, their deputy and their state.
+- <!-- access.solve -->**To solve:** places where nobody can sign, roles that nobody has, and combinations that the system does not allow.
+- <!-- access.people -->**People:** their department, what each one can do, where, how many times they have signed in 6 months, who decides on them, their deputy and their state.
 - <!-- access.record -->**Record:** who gave what to whom, when and why. **Search** looks for a person, an action or a reason, and **See more** goes further back.
 
 ### One person
 
+- **Their department**, and what reaches them because of its roles. Its name leads to its card.
 - <!-- access-one.permissions -->Their permissions: what each one lets them do, its dates, who asked for it and accepted it, why, and its use.
 - <!-- access-one.ended -->The permissions that ended or were not accepted.
 - <!-- access-one.record -->Their record.
@@ -48,6 +49,7 @@ These are for the access administrator. All of them need a reason.
 | **Name a deputy** <!-- access-one.deputy --> | Somebody signs in the place of a person who is away, with the same permissions or fewer. It ends by itself on its last day. The access administrator can also ask for one for themselves. | Yes, remove it |
 | **Reduce**, **Ask to reduce it** <!-- access-one.reduce --> | Leaves it with fewer departments, countries or days. | With a new permission |
 | **Remove**, **Ask to remove it** | Takes it away. | With a new permission |
+| **Change their department** | They belong to another one, or to none. What its roles look at reaches them, and they can answer it. It lets them sign nothing. | Yes, change it again |
 | **Suspend now** <!-- access-one.suspend --> | They cannot do anything from this moment. Nobody has to accept it. What they signed and is not published yet does not count any more. | Yes, **Let them in again** |
 | **Let them in again**, **Use it again** <!-- access-one.again --> | Asks to give back what was suspended. | Yes, suspend again |
 | **Withdraw it** | Takes back something that was asked for. | Yes, ask again |
@@ -102,6 +104,10 @@ The request goes to the [inbox](inbox.md) of whoever decides. When a permission 
 
 Open their page and press **Suspend now**. After that, ask to remove their permissions with calm.
 
+### What is the difference between a department and a permission?
+
+The department says what reaches somebody. A permission says what they may do. Somebody of Legal answers a contradiction because of their department, and signs nothing without a permission.
+
 ### Why does the administrator not decide alone?
 
 So that nobody can give power to a friend. One person asks and another one accepts, and both names stay in the record.
@@ -109,6 +115,10 @@ So that nobody can give power to a friend. One person asks and another one accep
 ### Does “no signature in 6 months” mean that they do not need it?
 
 Not always. It counts the signatures of content and the second signatures. It does not count stops, settings, plans or cases.
+
+### Does the review of every six months ask about departments?
+
+No, only about permissions.
 
 ## For whoever maintains it
 

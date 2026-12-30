@@ -30,7 +30,7 @@ After the address may come the number or the name of something, such as `/drafts
 | [Drafts](../screens/drafts.md) | `/drafts` | Whoever has any permission |
 | [How topics are found](../screens/finding.md) | `/finding` | Whoever has any permission |
 | [Versions](../screens/versions.md) | `/versions` | Whoever has any permission |
-| [Inbox](../screens/inbox.md) | `/inbox` | Head of a department, Market reviewer, Risk and compliance, Quality, Owner of actions, Access administrator, On call, Language reviewer |
+| [Inbox](../screens/inbox.md) | `/inbox` | Head of a department, Market reviewer, Risk and compliance, Quality, Owner of actions, Access administrator, Human agent, On call, Language reviewer |
 | [History](../screens/history.md) | `/history` | Whoever has any permission |
 | [Review](../screens/reviews.md) | `/reviews` | Whoever has any permission |
 | [What to fix](../screens/quality.md) | `/quality` | Head of a department, Quality, Language reviewer |

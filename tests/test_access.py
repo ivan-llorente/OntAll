@@ -43,7 +43,7 @@ def ask(db, published, today):
     for r in kept["permission"]:
         db.run("update permission set (state, departments, from_date, until_date, accepted_by) = (%s, %s, %s, %s, %s) where id = %s", r["state"], r["departments"], r["from_date"], r["until_date"], r["accepted_by"], r["id"])
     for r in kept["person"]:
-        db.run("update person set (active, responsible, human_agent) = (%s, %s, %s) where company = %s and id = %s", r["active"], r["responsible"], r["human_agent"], r["company"], r["id"])
+        db.run("update person set (active, responsible, human_agent, department) = (%s, %s, %s, %s) where company = %s and id = %s", r["active"], r["responsible"], r["human_agent"], r["department"], r["company"], r["id"])
 
 
 def asked(ask, **given):

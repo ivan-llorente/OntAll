@@ -6,6 +6,7 @@ from assistant.texts import KIND
 from .people import listed
 
 LABELS = {"covers": "Description", "means": "What happened", "say": "What the customer is told", "internal": "Only for the staff", "internal_data": "Data that customers never see", "when": "When it is used", "opening": "Opening hours", "human_hours": "Hours, in words"}
+LEADS = {"reviewed_by": "who looks at it", "resolves": "what it resolves", "roles": "its roles"}      # inside a sentence, those that lead to other pieces
 OWN = "by_market."      # what is of one country goes in one field: by_market.IE
 
 
@@ -15,6 +16,8 @@ def label(field):
 
 def the(field):
     """The name of a field inside a sentence: "the answer", "what the customer is told"."""
+    if field in LEADS:
+        return LEADS[field]
     name = label(field).lower()
     return name if name.startswith(("what ", "when ")) else f"the text {name}" if name.startswith("only ") else f"the {name}"
 
@@ -104,6 +107,14 @@ def in_words(errors, cards, info, edits):
             add("concept", m[0], "data", f"The {kind} {called(kind, card)} needs “owner” in the data of {called('concept', card_of('concept', m[0]))}.")
         elif m := says(r"(.+) is not a state of (\S+)"):
             add("concept", m[1], "states", f"The {kind} {called(kind, card)} needs “{m[0].replace('_', ' ')}” in the states of {called('concept', card_of('concept', m[1]))}.")
+        elif m := says(r"role (\S+) does not resolve (\S+)"):
+            add(kind, id, country("reviewed_by"), f"The role {called('role', card_of('role', m[0]))} does not resolve {called('incident', card_of('incident', m[1]))}. Choose another one, or change first what that role resolves.")
+        elif m := says(r"review (\S+) already says who looks at it there"):
+            add(kind, id, "departments", f"{called('review', card_of('review', m[0]))} already says who looks at it there. Change that one, or choose another department.")
+        elif m := says(r"(\w+) is empty"):
+            add(kind, id, country(m[0]), f"{label(m[0])} is empty.")
+        elif says("nobody can have it: .+"):
+            add(kind, id, "", f"Nobody would have the role {called(kind, card)}. Some department has to have it.")
         elif m := says(r"(\w+) is not .+"):
             add(kind, id, country(m[0]), f"{label(m[0])} is not written as it should be.")
         else:
