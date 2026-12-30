@@ -9,7 +9,7 @@ import { To } from "./to";
 
 const WAIT = 1500, QUIET = 25_000;      // between two looks at a round, and without writing before one starts by itself
 const WAYS: Record<string, string> = { "In a hurry, with typing mistakes and no capitals.": "in a hurry", "Polite and a bit worried.": "worried", "Insists: somebody told them something more favourable, and says so once.": "insists" };
-const PLACE = { topic: "The topic: the assistant did not open the one of this article.", content: "The content: the article does not give that figure there.", reply: "The answer: the assistant had the article in front. Look at whether the article says it, and clearly." };
+const PLACE = { topic: "The topic: the assistant did not open the one of this article.", content: "The content: the article does not give that figure there.", reply: "The assistant had your article in front. Compare it with the source first: it cannot say what the article leaves out." };
 const PROBLEM = { missing: "The answer did not say it.", against: "The answer says something else.", extra: "Nothing written says it.", silent: "The assistant did not answer." };
 const STATE = { fine: "Right", handed: "Passed to a person", not_raised: "It did not come up", wrong: "Not right" };
 const SAID = { mistaken: "The customer is wrong", accept: "Accepted as it is", asked: "Its owner has been asked" };
