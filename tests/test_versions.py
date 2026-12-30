@@ -1,6 +1,7 @@
 """The versions of each piece, whether they helped, and going back to one of them. No key."""
 import json
 import os
+import pathlib
 import subprocess
 import sys
 import time
@@ -127,7 +128,7 @@ def test_a_new_article_does_not_take_the_history_of_one_that_was_removed(db, des
 
 def test_going_back_to_a_release_in_the_terminal_makes_versions(db, desk, published):
     changed(desk, TOPIC, covers="What an account costs")
-    shown = subprocess.run([sys.executable, "load.py", BANK, "--use", str(published[BANK])], cwd=loading.FOLDER.parent, env=os.environ, capture_output=True, text=True, timeout=60)
+    shown = subprocess.run([sys.executable, "load.py", BANK, "--use", str(published[BANK])], cwd=pathlib.Path(__file__).parent.parent, env=os.environ, capture_output=True, text=True, timeout=60)
     assert shown.returncode == 0, shown.stderr
     now = of(desk, TOPIC)
     assert list(now) == [3, 2, 1] and now[3]["who"] == f"Release {published[BANK]} restored from the terminal" and now[3]["what"] == ["Description"] and now[1]["same"] and not now[1]["back"] and now[2]["back"]
@@ -147,7 +148,7 @@ def test_one_that_was_only_a_test_is_published_and_not_restored(db, desk):
 
 def test_the_migration_fills_in_what_there_was(db):
     """In a schema of its own, with the tables that it reads as they were before."""
-    text = (loading.FOLDER.parent / "migrations" / "0018.versions.sql").read_text(encoding="utf-8")
+    text = (pathlib.Path(__file__).parent.parent / "migrations" / "0018.versions.sql").read_text(encoding="utf-8")
     with db.tx() as c:
         c.execute("create schema old_times")
         c.execute("set local search_path to old_times")

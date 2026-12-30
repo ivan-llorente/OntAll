@@ -13,7 +13,7 @@ from assistant.loading import check
 from assistant.systems import Systems
 from desk import api, drafts, evidence, full_check, policies, replaying, risk, rules, testing
 
-BANK, SHOP = "banco-alisio", "tienda-marejada"
+BANK, SHOP = "banco-de-pruebas", "tienda-marejada"
 RULE = {"kind": "policy", "card": "one-deferral-a-year"}
 LOAN = {"owner": "x", "state": "up to date", "missed_instalments": 0, "deferrals_this_year": 0}
 TODAY, TWO = [["loan.deferrals_this_year", "=", 0], ["loan.missed_instalments", "=", 0]], [["loan.deferrals_this_year", "<=", 1], ["loan.missed_instalments", "=", 0]]

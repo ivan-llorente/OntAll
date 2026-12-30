@@ -1,5 +1,6 @@
 """The full check before signing: what is asked and how many times, how it is read, what it stops, and that nobody finds a reserved question. No real model is called."""
 import json
+import pathlib
 import subprocess
 import sys
 
@@ -467,7 +468,7 @@ def test_reserved_ones_come_from_a_file_that_is_not_in_the_repository(db, desk, 
     file.write_text(yaml.safe_dump([{"id": "mine-1", "market": "ES", "language": "es", "asks": "¿Y si no pago la cuota?", "card": "vela-price", "must": ["6 €"], "critical": "money"}], allow_unicode=True), encoding="utf-8")
 
     def load(path):
-        return subprocess.run([sys.executable, "load.py", BANK, "--reserved", str(path)], capture_output=True, text=True, cwd=loading.FOLDER.parent)
+        return subprocess.run([sys.executable, "load.py", BANK, "--reserved", str(path)], capture_output=True, text=True, cwd=pathlib.Path(__file__).parent.parent)
     done = load(file)
     assert done.returncode == 0 and "1 reserved question" in done.stdout and "cuota" not in done.stdout, done.stderr
     m = items.marks(db, BANK)["mine-1"]

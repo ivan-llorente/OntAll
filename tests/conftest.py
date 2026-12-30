@@ -7,6 +7,10 @@ import pytest
 
 sys.path[:0] = [str(pathlib.Path(__file__).parent), str(pathlib.Path(__file__).parent.parent)]
 
+import apart  # noqa: E402
+
+apart.begin()
+
 from assistant import loading  # noqa: E402
 
 # Those that somebody has brought from documents of their own (bring.py) are not for the tests. Before the other modules take the function
@@ -14,6 +18,7 @@ _all, _brought = loading.companies, {p.parent.name for p in loading.FOLDER.glob(
 loading.companies = lambda: [c for c in _all() if c not in _brought]
 
 import items  # noqa: E402
+import load  # noqa: E402
 from assistant import hours  # noqa: E402
 from assistant.db import Database  # noqa: E402
 from assistant.knowledge import Company  # noqa: E402
@@ -44,7 +49,7 @@ def db():
     db = Database()
     db.prepare()
     for company in loading.companies():
-        items.seed(db, company)
+        load.bring(db, company)
     yield db
     db.close()
 

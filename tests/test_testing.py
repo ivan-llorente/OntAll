@@ -14,7 +14,7 @@ from assistant import loading
 from assistant.knowledge import Company
 from desk import api, drafts, finding, full_check, runs, testing
 
-BANK, SHOP = "banco-alisio", "tienda-marejada"
+BANK, SHOP = "banco-de-pruebas", "tienda-marejada"
 FEES, FEE, NEW = "account-fees", "avoid-vela-fee", "What an account costs each month and how to pay nothing"
 
 

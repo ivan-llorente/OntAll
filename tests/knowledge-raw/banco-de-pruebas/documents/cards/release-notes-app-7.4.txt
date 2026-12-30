@@ -1,0 +1,9 @@
+APP 7.4 RELEASE NOTES (internal)            2026-06-18
+------------------------------------------------------
+* New home screen
+* CARD-2291 Daily limit: the customer can change it from the app and from the chat. Asks for
+  confirmation and strong customer authentication. Only on active cards. Never above the product maximum.
+* CARD-2307 IT only: the limit change must be signed in the app. The chat can prepare it but not run it.
+* CARD-2310 Block card: one tap, plus confirmation in chat. No SCA, on purpose: we want it to be fast.
+* CARD-2311 Unblock card: confirmation + SCA. Not possible if the card is cancelled or expired.
+* Fixed: dark mode in statements

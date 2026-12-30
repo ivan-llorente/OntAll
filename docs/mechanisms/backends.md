@@ -46,16 +46,16 @@ The signed cards are a copy, so a new version changes none. It is compared with 
 
 ## An example
 
-It is of the invented shop, Tienda Marejada. Its service sends a new unit of a faulty item.
+It is of a small shop that is only in the tests of the program, in `tests/knowledge/`. Its service sends a new unit of a faulty item.
 
 - Version 1.0 replaces items of up to 300 €. Its flow has seven steps, and nobody wrote their order.
 - Version 1.1 goes down to 150 €, gives another name to an operation and can answer that there will be a unit soon.
 - One step breaks, one rule no longer agrees and there is a new question. A field that also changed touches nothing.
 - The PRD of 1.1 still tells customers 300. That answer cannot be open to the assistant until the team corrects it.
 
-### The same in a bank
+### The one that you can open
 
-Banco Alisio, also invented, has a service that allows one card payment above the daily limit. Its figures are an example too.
+Banco Alisio, the invented bank, has a service that allows one card payment above the daily limit. Its figures are an example too.
 
 - Version 1.0 accepts payments of up to 2,000 €, and version 1.1 of up to 1,000 €. It also gives another name to an operation.
 - The step **Prepare the extra limit** breaks. A case that was open stops there, and it goes on when somebody signs the cards of 1.1.

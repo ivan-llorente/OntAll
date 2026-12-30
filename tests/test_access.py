@@ -10,7 +10,7 @@ from test_signing import decide, desk, sent  # noqa: F401
 
 from desk import access, api, days, people
 
-BANK, SHOP = "banco-alisio", "tienda-marejada"
+BANK, SHOP = "banco-de-pruebas", "tienda-marejada"
 
 
 @pytest.fixture

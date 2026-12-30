@@ -39,7 +39,7 @@ export function Begin() {     // nothing is loaded
   const { begin } = useFrame();
   return <div className="sheet">
     <h2>Nothing is loaded yet</h2><p>Run one of these in the folder of the project, in another terminal.</p>
-    <h3>Look around with an invented company</h3><Command>uv run python load.py</Command><p className="note">A bank in six countries and a small shop. No key, and it takes a few seconds.</p>
+    <h3>Look around with an invented bank</h3><Command>uv run python load.py</Command><p className="note">It has a team of Cards and another of Lending, in six countries. No key, and it takes a few seconds.</p>
     <h3>Begin with your own documents</h3><Bring />
     <p className="note">Use the vendor you prefer: {VENDORS.slice(0, -1).map(v => v[1]).join(", ")}, or any service compatible with OpenAI. The README says what to set for each one.</p>
     <div><button type="button" className="main" onClick={begin}>Look again</button></div>

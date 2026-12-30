@@ -3,6 +3,7 @@ import collections
 import concurrent.futures
 import json
 import os
+import pathlib
 import subprocess
 import sys
 
@@ -529,10 +530,10 @@ def test_the_command_says_it_and_goes_on_with_the_others(db, desk):
     before = db.all("select id from release")
 
     def run(*given):
-        return subprocess.run([sys.executable, "load.py", *given], cwd=loading.FOLDER.parent, capture_output=True, text=True, timeout=60, env={**os.environ, "DATABASE_URL": db.url})
+        return subprocess.run([sys.executable, "load.py", *given], cwd=pathlib.Path(__file__).parent.parent, capture_output=True, text=True, timeout=60, env={**os.environ, "DATABASE_URL": db.url})
     all_ = run()
     assert all_.returncode == 1 and "would undo 1 change" in all_.stderr and "--replace" in all_.stderr
-    assert db.one("select company from release where not id = any(%s)", [r["id"] for r in before])["company"] == SHOP
+    assert {r["company"] for r in db.all("select company from release where not id = any(%s)", [r["id"] for r in before])} == {"banco-alisio", SHOP}
     assert run("--replace").returncode == 1 and run(BANK, "--replace").returncode == 0
 
 

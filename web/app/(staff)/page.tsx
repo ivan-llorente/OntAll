@@ -15,7 +15,7 @@ type Example = { asks: string; flow: string; countries: Country[] };
 type Portal = { /** Of this company or, if it has none, of another one that has */ flows: { company: string; name: string; rule: Example | null } | null; waiting: { page: string; name: string; n: number }[] };
 
 const SHARED: [string, string][] = [
-  ["The ontology", "What there is in your company and how it is linked: customers, orders, refunds."],
+  ["The ontology", "What there is in your company and how it is linked: customers, cards, loans."],
   ["The rules", "What must always be so, with what each country says of its own."],
   ["The people", "Who may do, sign or see something, in which team and country."],
   ["The connectors", "The systems that you already have, which do the payments and keep the data. Here they are simulated."]];
@@ -29,7 +29,7 @@ export default function Home() {
     const flows = (path: string) => found.flows ? `${path}?company=${found.flows.company}` : desk.address(path);      // to a company that has them
     return <div className="portal">
       <Open>{found.waiting.some(w => w.n) && <Waiting desk={desk} all={found.waiting.filter(w => w.n)} />}</Open>
-      <Two desk={desk} flows={flows} shop={found.flows?.name} example={found.flows?.rule ?? null} />
+      <Two desk={desk} flows={flows} company={found.flows?.name} example={found.flows?.rule ?? null} />
       <Rest services={flows("/backends")} />
     </div>;
   }}</Screen>;
@@ -48,7 +48,7 @@ const Waiting = ({ desk, all }: { desk: Desk; all: Portal["waiting"] }) => <p cl
 const WAYS = ["M560 0C560 104 280 64 280 168", "M560 0C560 104 840 64 840 168"];
 
 /** The logo made large: a rule, and the two products that hang from it. Another country changes the rule, and with it what both do */
-function Two({ desk, flows, shop, example }: { desk: Desk; flows: (path: string) => string; shop?: string; example: Example | null }) {
+function Two({ desk, flows, company, example }: { desk: Desk; flows: (path: string) => string; company?: string; example: Example | null }) {
   const { say } = useFrame(), [now, setNow] = useState(example?.countries[0] ?? null);
   return <section className="tree" aria-label="The two products">
     {now && example && <div className="root">
@@ -66,13 +66,13 @@ function Two({ desk, flows, shop, example }: { desk: Desk; flows: (path: string)
       <h2>OntAll Flows</h2>
       <p className="what">Somebody of the team starts a case, an email arrives, or it is the day. It goes on by itself until it needs a person, and checks who the customer is when a step asks for it.</p>
       {now && example && <ol className="shown along">
-        <li>The team starts a refund for the same order</li>
+        <li>The team starts a case about the same thing</li>
         {now.way.map(s => <li key={s.name} className={s.actor}>{s.name}<small>{s.actor === "person" ? "A person" : "By itself"}</small></li>)}
         {now.stopped && <li className="stopped">{now.stopped.name}: not allowed<small>{now.stopped.says.split(". ")[0]}. The team is told.</small></li>}
       </ol>}
       <div className="row"><Link className="button main" href={flows("/flows")} prefetch={false}>Open OntAll Flows</Link><Link href={flows("/processes")} prefetch={false}>See the processes</Link></div>
     </article>
-    {shop && now && <p className="note small from-whom">{shop} is an invented shop. What each product does here is worked out from its rules.</p>}
+    {company && now && <p className="note small from-whom">{company} is an invented company. What each product does here is worked out from its rules.</p>}
   </section>;
 }
 

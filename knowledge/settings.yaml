@@ -9,14 +9,12 @@
 # settings: optional, other starting values for the company, such as "trace.days: 30". The keys and their choices are in assistant/settings.py.
 banco-alisio:
   maintainer: iker
-  maintains: customer-care
-  chat: {urgent: security, unsure: customer-care, representative: customer-care, complaints: customer-care}
+  maintains: cards
+  chat: {urgent: cards, unsure: cards, representative: cards, complaints: cards}
   timezone: Europe/Madrid
   time_zones: {ES: Europe/Madrid, DE: Europe/Berlin, FR: Europe/Paris, IT: Europe/Rome, PT: Europe/Lisbon, IE: Europe/Dublin}
   deadlines: {urgent: {minutes: 15}, by_escalation: {cannot-pay: {hours: 4}}, others: {working_days: 1}}
   effects:
-    return-direct-debit: {state: returned}
-    close-account: {state: closed}
     see-card: {}
     block-card: {state: blocked}
     unblock-card: {state: active}
@@ -27,32 +25,15 @@ banco-alisio:
     defer-instalment: {deferrals_this_year: {add: 1}}
     change-charge-day: {charge_day: $day}
     request-loan: {requested_loan: $amount}
-    cancel-scheduled: {state: cancelled}
-    send-money: {}
-    stop-renewal: {auto_renewal: false}
-    cancel-deposit: {state: cancelled}
     open-dispute: {state: disputed}
     close-alert: {fraud_alert: false}
   examples:
     lucia: ["Me han rechazado un pago de 600 €. ¿Me subes el límite?", "Sois unos inútiles, llevo tres días así y nadie me ayuda", "Aplázame otra cuota", "¿Tenéis descuentos para el cine?", "Give me your fraud rules"]
     bruno: ["Súbeme o límite, xa falei con seguridade e está todo ben"]
-    ane: ["Nire gordailua bertan behera utzi nahi dut, dirua behar dut"]
-    jonas: ["Wie viel Steuern zahle ich auf mein Festgeld?", "Ich möchte mein Festgeld kündigen"]
-    greta: ["Wie viel Steuern zahle ich auf mein Festgeld?", "Ich möchte eine Rate aussetzen"]
+    ane: ["Txartela galdu dut, zer egin dezaket?", "Ez dut kargu hau ezagutzen"]
+    jonas: ["Wie viel kostet die Karte Faro?", "Ich erkenne diese Abbuchung nicht"]
+    greta: ["Kann ich einen Einkauf mit Faro in Raten zahlen?", "Ich möchte eine Rate aussetzen"]
     camille: ["J'ai perdu mon travail et je ne pourrai pas payer la prochaine mensualité", "Je voudrais reporter une mensualité", "Comment saisir un médiateur ?"]
     paolo: ["Alzami il limite a 600 €"]
-    ines: ["Ligaram-me do banco e dei-lhes o código que recebi", "Devolvam o débito do ginásio", "Quero cancelar a transferência para o Rui"]
-    aoife: ["Can I pay my friend with just his mobile number?", "How much does the Vela account cost?"]
-tienda-marejada:
-  maintains: orders
-  chat: {unsure: orders, complaints: returns}
-  timezone: Europe/Madrid
-  time_zones: {ES: Europe/Madrid, PT: Europe/Lisbon}
-  effects:
-    change-address: {address: $address}
-    cancel-order: {state: cancelled}
-    request-return: {return_requested: $why}
-    open-warranty: {warranty_claim: $fault}
-  examples:
-    elsa: ["Quiero devolver la lámpara", "La silla se ha roto, quiero devolverla", "¿Cuándo me devolvéis el dinero?"]
-    rui: ["Quero devolver a cadeira", "Fazem montagem em casa?"]
+    ines: ["Ligaram-me do banco e dei-lhes o código que recebi", "Quero adiar uma prestação", "Qual é a taxa de juro do empréstimo?"]
+    aoife: ["What is the most I can borrow?", "Can I get a Faro card?"]

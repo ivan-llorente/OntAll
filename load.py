@@ -39,7 +39,7 @@ def write(db, company, folder):
 def reserve(db, company, file):
     """This folder is public, so they are not read from it. Their texts are not shown here either."""
     path = pathlib.Path(file).resolve()
-    if path.is_relative_to(FOLDER.resolve().parent):
+    if any(path.is_relative_to(x.resolve()) for x in (pathlib.Path(__file__).parent, FOLDER)):
         raise ValueError("The reserved questions cannot be inside this folder, because it is published with the rest. Move the file to another place.")
     if not path.is_file():
         raise ValueError(f"There is no file {file}")

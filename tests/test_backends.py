@@ -3,6 +3,7 @@ import copy
 import dataclasses
 import datetime
 import json
+import pathlib
 import re
 
 import pytest
@@ -76,7 +77,7 @@ def operations(view):
 # ---- From the artifacts to the cards
 
 def test_the_code_names_no_service_and_nothing_of_a_company():
-    for path in (FOLDER.parent / "backends").glob("*.py"):
+    for path in (pathlib.Path(__file__).parent.parent / "backends").glob("*.py"):
         assert not re.search(r"replac(e|ing)ment|refund|warehouse|marejada|\border\.|\bunit\b", path.read_text(encoding="utf-8"), re.I), path.name
 
 

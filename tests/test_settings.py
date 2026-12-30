@@ -12,7 +12,7 @@ from assistant import loading, settings
 from assistant.db import as_jsonb
 from assistant.settings import SETTINGS, setting
 
-BANK, SHOP = "banco-alisio", "tienda-marejada"
+BANK, SHOP = "banco-de-pruebas", "tienda-marejada"
 STARTS = {      # the table of the spec
     "signatures.content.low": 1, "signatures.content.medium": 1, "signatures.content.high": 1, "signatures.country": 1, "signatures.policy": 1,
     "signatures.autonomy": 1, "tests.repeat_failure": 5, "tests.repeat_check": 3, "tests.critical_blocks": True, "tests.hide_reserved": True,
@@ -30,7 +30,7 @@ def files(tmp_path, monkeypatch):
 
     def write(company, *lines):
         own = "".join(f"    {line}\n" for line in lines)
-        path.write_text(path.read_text(encoding="utf-8").replace(f"{company}:\n", f"{company}:\n  settings:\n{own}", 1), encoding="utf-8")
+        path.write_text(f"{path.read_text(encoding='utf-8')}\n{company}:\n  settings:\n{own}", encoding="utf-8")
     return write
 
 

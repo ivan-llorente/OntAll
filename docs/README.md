@@ -119,7 +119,7 @@ What OntAll is, what each screen does, how each process goes and how the system 
 
 ## Guides
 
-- [Install it](guides/install.md): from nothing to the web open on your computer, with the invented companies in it.
+- [Install it](guides/install.md): from nothing to the web open on your computer, with an invented bank in it.
 - [Update it](guides/update.md): how to bring the last version to a copy that you already have, without losing what is in it.
 - [Migrate the database](guides/migrate.md): how the tables are brought up to date, and what to do if a migration fails.
 - [Back up and restore](guides/back-up-restore.md): how to copy the whole database to a file, and how to bring it back.

@@ -476,7 +476,7 @@ def test_the_hour_is_the_one_of_the_country():
     noon = datetime.datetime(2026, 1, 15, 12, 0, tzinfo=datetime.UTC)
     assert (changes.hour(BANK, "ES", noon), changes.hour(BANK, "PT", noon)) == ("13:00", "12:00") and changes.hour("nothing", "XX", noon)
     for company in loading.companies():
-        zones = check.read(loading.FOLDER / "settings.yaml")[company]["time_zones"]
+        zones = loading.about(company)["time_zones"]
         assert zones.keys() == loading.read(company, "company")["markets"].keys()
 
 

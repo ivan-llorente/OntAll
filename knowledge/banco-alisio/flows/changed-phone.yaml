@@ -1,7 +1,7 @@
 # Invented steps: they are an example, not what the law or any bank says.
 # The telephone that gets the codes is what somebody needs to do anything else in the name of the customer. So what a message says is never enough.
 # active-customer and no-fraud-alert are not here: they are those of the assistant, for its own change of telephone. a-person-decides is in unrecognised-charge.yaml.
-department: security
+department: cards
 concepts:
   - id: phone-case
     name: New phone for the codes

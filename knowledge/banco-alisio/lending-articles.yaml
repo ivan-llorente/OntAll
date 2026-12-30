@@ -7,7 +7,6 @@ topics:
   - {id: loan-trouble, name: "Trouble paying", covers: "Late payments, debt, change of situation", concepts: [loan, customer]}
   - {id: loan-repayment, name: "Repaying early and finishing", covers: "Early repayment, certificates, end", concepts: [loan]}
   - {id: payment-insurance, name: "Payment insurance", covers: "Optional insurance on the loan", concepts: [loan]}
-  - {id: vela-advance-help, name: "Vela Advance", covers: "Advance on invoices", concepts: [loan, account]}
 articles:
   # loan-basics
   - {id: marea-what, topic: loan-basics, questions: ["What is the Marea loan?"], answer: "A personal loan at a fixed rate. You do not need to move your account to us.", concepts: [loan], reviewed: 2026-12-23}
@@ -74,11 +73,3 @@ articles:
   - {id: insurance-price, topic: payment-insurance, questions: ["How much does the loan insurance cost?"], answer: "It depends on the amount and the term. You see the price before you sign.", concepts: [loan], reviewed: 2026-12-23}
   - {id: insurance-cancel, topic: payment-insurance, questions: ["Can I cancel the loan insurance?"], answer: "Yes, whenever you want. In the first 30 days we return everything you have paid for it.", concepts: [loan], reviewed: 2026-12-23}
   - {id: insurance-claim, topic: payment-insurance, questions: ["How do I use the loan insurance?"], answer: "Tell us in the chat. We send your details to the insurer, and they answer in 15 working days.", concepts: [loan], reviewed: 2026-12-23}
-  # vela-advance-help
-  - {id: advance-what, topic: vela-advance-help, questions: ["What is Vela Advance?"], answer: "An advance on an invoice you have issued, up to 5,000 €, for freelancers with a Vela account.", concepts: [loan, account], reviewed: 2026-12-23, markets: [ES, PT]}
-  - {id: advance-cost, topic: vela-advance-help, questions: ["How much does it cost to advance an invoice?"], answer: "2 % of the invoice.", concepts: [loan, account], reviewed: 2026-12-23, markets: [ES, PT]}
-  - {id: advance-repay, topic: vela-advance-help, questions: ["When do I return the advance?"], answer: "When your client pays, and at the latest after 90 days.", concepts: [loan, account], reviewed: 2026-12-23, markets: [ES, PT]}
-  - {id: advance-client-late, topic: vela-advance-help, questions: ["My client has not paid the invoice I advanced"], answer: "After 90 days we charge the amount to your account. If you do not have it, tell us before.", concepts: [loan, account], reviewed: 2026-12-23, markets: [ES, PT]}
-  - {id: advance-how, topic: vela-advance-help, questions: ["How do I ask for an invoice advance?"], answer: "In the app under Vela, Advance. Upload the invoice and you get an answer in 1 working day.", concepts: [loan, account], reviewed: 2026-12-23, markets: [ES, PT]}
-  - {id: advance-client-told, topic: vela-advance-help, questions: ["Will my client know that I advanced the invoice?"], answer: "No. Your client pays you as always.", concepts: [loan, account], reviewed: 2026-12-23, markets: [ES, PT]}
-  - {id: advance-several, topic: vela-advance-help, questions: ["Can I advance several invoices?"], answer: "Yes, as long as the total does not pass 5,000 €.", concepts: [loan, account], reviewed: 2026-12-23, markets: [ES, PT]}

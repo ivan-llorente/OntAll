@@ -6,24 +6,15 @@ words:
   customer:       {en: [customer], de: [Kunde], fr: [client], it: [cliente], es: [cliente], ca: [client], gl: [cliente], eu: [bezeroa], pt: [cliente]}
   complaint:      {en: [complaint], de: [Beschwerde], fr: [réclamation], it: [reclamo], es: [queja, reclamación], ca: [queixa, reclamació], gl: [queixa, reclamación], eu: [kexa, erreklamazioa], pt: [reclamação]}
   account:        {en: [account], de: [Konto, Girokonto], fr: [compte], it: [conto], es: [cuenta], ca: [compte], gl: [conta], eu: [kontua], pt: [conta]}
-  direct-debit:   {en: [direct debit], de: [Lastschrift], fr: [prélèvement], it: [addebito diretto], es: [recibo, domiciliación], ca: [rebut, domiciliació], gl: [recibo, domiciliación], eu: [ordainagiria, helbideratzea], pt: [débito direto]}
   card:           {en: [card], de: [Karte], fr: [carte], it: [carta], es: [tarjeta], ca: [targeta], gl: [tarxeta], eu: [txartela], pt: [cartão]}
   card-payment:   {en: [card payment, purchase], de: [Kartenzahlung], fr: [paiement par carte], it: [pagamento con carta], es: [pago con tarjeta, compra], ca: [pagament amb targeta], gl: [pago con tarxeta], eu: [txartel bidezko ordainketa], pt: [pagamento com cartão]}
-  transfer:       {en: [transfer], de: [Überweisung], fr: [virement], it: [bonifico], es: [transferencia], ca: [transferència], gl: [transferencia], eu: [transferentzia], pt: [transferência]}
   loan:           {en: [loan], de: [Kredit, Darlehen], fr: [prêt, crédit], it: [prestito], es: [préstamo], ca: [préstec], gl: [préstamo], eu: [mailegua], pt: [empréstimo]}
-  deposit:        {en: [fixed-term deposit], de: [Festgeld], fr: [compte à terme], it: [deposito vincolato], es: [depósito a plazo], ca: [dipòsit a termini], gl: [depósito a prazo], eu: [eperako gordailua], pt: [depósito a prazo]}
-  savings-pot:    {en: [savings pot], de: [Spartopf], fr: [cagnotte], it: [salvadanaio], es: [hucha], ca: [guardiola], gl: [hucha, peto], eu: [itsulapikoa], pt: [mealheiro]}
   dispute:        {en: [dispute, chargeback], de: [Reklamation der Kartenzahlung], fr: [contestation], it: [contestazione], es: [disputa, cargo no reconocido], ca: [disputa], gl: [disputa], eu: [eztabaida], pt: [contestação]}
 
 # Team names for the handover text. Drafted by an AI, not reviewed by native speakers.
 departments:
-  accounts: {en: Accounts, de: Konten, fr: Comptes, it: Conti, es: Cuentas, ca: Comptes, gl: Contas, eu: Kontuak, pt: Contas}
   cards: {en: Cards, de: Karten, fr: Cartes, it: Carte, es: Tarjetas, ca: Targetes, gl: Tarxetas, eu: Txartelak, pt: Cartões}
-  customer-care: {en: Customer Care, de: Kundenservice, fr: Service client, it: Servizio clienti, es: Atención al cliente, ca: Atenció al client, gl: Atención ao cliente, eu: Bezeroarentzako arreta, pt: Apoio ao cliente}
   lending: {en: Lending, de: Kredite, fr: Crédits, it: Prestiti, es: Préstamos, ca: Préstecs, gl: Préstamos, eu: Maileguak, pt: Crédito}
-  payments: {en: Payments and transfers, de: Zahlungen, fr: Paiements, it: Pagamenti, es: Pagos, ca: Pagaments, gl: Pagamentos, eu: Ordainketak, pt: Pagamentos}
-  savings: {en: Savings, de: Sparen, fr: Épargne, it: Risparmio, es: Ahorro, ca: Estalvi, gl: Aforro, eu: Aurrezkia, pt: Poupança}
-  security: {en: Security and fraud, de: Sicherheit, fr: Sécurité, it: Sicurezza, es: Seguridad, ca: Seguretat, gl: Seguridade, eu: Segurtasuna, pt: Segurança}
 
 # How the assistant addresses the customer in each language.
 address: {en: neutral, de: Sie, fr: vous, it: tu, es: tú, ca: tu, gl: ti, eu: zu, pt: você}
@@ -452,14 +443,6 @@ action_texts:
       title: {en: "Unblock the card", de: "Karte entsperren", fr: "Débloquer la carte", it: "Sbloccare la carta", es: "Desbloquear la tarjeta", ca: "Desbloquejar la targeta", gl: "Desbloquear a tarxeta", eu: "Desblokeatu txartela", pt: "Desbloquear o cartão"}
       button: {en: "Unblock it", de: "Entsperren", fr: "La débloquer", it: "Sbloccala", es: "Desbloquearla", ca: "Desbloqueja-la", gl: "Desbloqueala", eu: "Desblokeatu", pt: "Desbloquear"}
       done: {en: "Your card works again.", de: "Ihre Karte funktioniert wieder.", fr: "Votre carte fonctionne à nouveau.", it: "La tua carta funziona di nuovo.", es: "Tu tarjeta vuelve a funcionar.", ca: "La teva targeta torna a funcionar.", gl: "A túa tarxeta volve funcionar.", eu: "Zure txartela berriro dabil.", pt: "O seu cartão volta a funcionar."}
-    return-direct-debit:
-      title: {en: "Return a direct debit", de: "Lastschrift zurückgeben", fr: "Rejeter un prélèvement", it: "Restituire un addebito diretto", es: "Devolver un recibo", ca: "Retornar un rebut", gl: "Devolver un recibo", eu: "Itzuli ordainagiria", pt: "Devolver um débito direto"}
-      button: {en: "Return it", de: "Zurückgeben", fr: "Le rejeter", it: "Restituiscilo", es: "Devolverlo", ca: "Retorna'l", gl: "Devolvelo", eu: "Itzuli", pt: "Devolver"}
-      done: {en: "The direct debit has been returned and the money goes back to your account.", de: "Die Lastschrift wurde zurückgegeben und das Geld geht auf Ihr Konto zurück.", fr: "Le prélèvement a été rejeté et l'argent revient sur votre compte.", it: "L'addebito è stato restituito e il denaro torna sul tuo conto.", es: "El recibo se ha devuelto y el dinero vuelve a tu cuenta.", ca: "El rebut s'ha retornat i els diners tornen al teu compte.", gl: "O recibo devolveuse e o diñeiro volve á túa conta.", eu: "Ordainagiria itzuli da eta dirua zure kontura itzuliko da.", pt: "O débito foi devolvido e o dinheiro volta à sua conta."}
-    cancel-scheduled:
-      title: {en: "Cancel a scheduled transfer", de: "Geplante Überweisung stornieren", fr: "Annuler un virement programmé", it: "Annullare un bonifico programmato", es: "Cancelar una transferencia programada", ca: "Cancel·lar una transferència programada", gl: "Cancelar unha transferencia programada", eu: "Utzi bertan behera programatutako transferentzia", pt: "Cancelar uma transferência agendada"}
-      button: {en: "Cancel the transfer", de: "Überweisung stornieren", fr: "Annuler le virement", it: "Annulla il bonifico", es: "Cancelar la transferencia", ca: "Cancel·la la transferència", gl: "Cancelar a transferencia", eu: "Utzi bertan behera transferentzia", pt: "Cancelar a transferência"}
-      done: {en: "The transfer is cancelled: the money will not leave.", de: "Die Überweisung ist storniert: Das Geld wird nicht abgebucht.", fr: "Le virement est annulé : l'argent ne partira pas.", it: "Il bonifico è annullato: il denaro non partirà.", es: "La transferencia está cancelada: el dinero no saldrá.", ca: "La transferència està cancel·lada: els diners no sortiran.", gl: "A transferencia está cancelada: o diñeiro non sairá.", eu: "Transferentzia bertan behera geratu da: dirua ez da aterako.", pt: "A transferência está cancelada: o dinheiro não sairá."}
     open-dispute:
       title: {en: "Dispute a card payment", de: "Kartenzahlung reklamieren", fr: "Contester un paiement par carte", it: "Contestare un pagamento con carta", es: "Reclamar un pago con tarjeta", ca: "Reclamar un pagament amb targeta", gl: "Reclamar un pago con tarxeta", eu: "Erreklamatu txartel bidezko ordainketa", pt: "Contestar um pagamento com cartão"}
       button: {en: "Dispute it", de: "Reklamieren", fr: "Le contester", it: "Contestalo", es: "Reclamarlo", ca: "Reclama'l", gl: "Reclamalo", eu: "Erreklamatu", pt: "Contestar"}
@@ -480,23 +463,6 @@ action_texts:
       title: {en: "Defer the next instalment", de: "Nächste Rate aussetzen", fr: "Reporter la prochaine mensualité", it: "Rinviare la prossima rata", es: "Aplazar la próxima cuota", ca: "Ajornar la propera quota", gl: "Aprazar a próxima cota", eu: "Atzeratu hurrengo kuota", pt: "Adiar a próxima prestação"}
       button: {en: "Defer it", de: "Aussetzen", fr: "La reporter", it: "Rinviala", es: "Aplazarla", ca: "Ajorna-la", gl: "Aprazala", eu: "Atzeratu", pt: "Adiar"}
       done: {en: "The next instalment moves to the end of the loan.", de: "Die nächste Rate wird an das Ende des Kredits verschoben.", fr: "La prochaine mensualité est reportée à la fin du prêt.", it: "La prossima rata passa alla fine del prestito.", es: "La próxima cuota pasa al final del préstamo.", ca: "La propera quota passa al final del préstec.", gl: "A próxima cota pasa ao final do préstamo.", eu: "Hurrengo kuota maileguaren amaierara pasatzen da.", pt: "A próxima prestação passa para o fim do empréstimo."}
-    stop-renewal:
-      title: {en: "Stop the automatic renewal", de: "Automatische Verlängerung beenden", fr: "Arrêter le renouvellement automatique", it: "Disattivare il rinnovo automatico", es: "Quitar la renovación automática", ca: "Treure la renovació automàtica", gl: "Quitar a renovación automática", eu: "Kendu berritze automatikoa", pt: "Desativar a renovação automática"}
-      button: {en: "Stop the renewal", de: "Verlängerung beenden", fr: "Arrêter le renouvellement", it: "Disattiva il rinnovo", es: "Quitar la renovación", ca: "Treu la renovació", gl: "Quitar a renovación", eu: "Kendu berritzea", pt: "Desativar a renovação"}
-      done: {en: "The deposit will not renew by itself.", de: "Das Festgeld verlängert sich nicht mehr automatisch.", fr: "Le compte à terme ne se renouvellera pas tout seul.", it: "Il deposito non si rinnoverà da solo.", es: "El depósito no se renovará solo.", ca: "El dipòsit no es renovarà sol.", gl: "O depósito non se renovará só.", eu: "Gordailua ez da berez berrituko.", pt: "O depósito não se renovará sozinho."}
-    send-money:
-      label: {en: "To send", de: "Zu senden", fr: "À envoyer", it: "Da inviare", es: "A enviar", ca: "A enviar", gl: "A enviar", eu: "Bidaltzeko", pt: "A enviar"}
-      title: {en: "Send money", de: "Geld senden", fr: "Envoyer de l'argent", it: "Inviare denaro", es: "Enviar dinero", ca: "Enviar diners", gl: "Enviar diñeiro", eu: "Bidali dirua", pt: "Enviar dinheiro"}
-      button: {en: "Send {new}", de: "Senden: {new}", fr: "Envoyer {new}", it: "Invia {new}", es: "Enviar {new}", ca: "Envia {new}", gl: "Enviar {new}", eu: "Bidali: {new}", pt: "Enviar {new}"}
-      done: {en: "The transfer is on its way.", de: "Die Überweisung ist unterwegs.", fr: "Le virement est en route.", it: "Il bonifico è in viaggio.", es: "La transferencia está en camino.", ca: "La transferència està en camí.", gl: "A transferencia está en camiño.", eu: "Transferentzia bidean da.", pt: "A transferência está a caminho."}
-    close-account:
-      title: {en: "Close the account", de: "Konto schließen", fr: "Clôturer le compte", it: "Chiudere il conto", es: "Cerrar la cuenta", ca: "Tancar el compte", gl: "Pechar a conta", eu: "Itxi kontua", pt: "Encerrar a conta"}
-      button: {en: "Close the account", de: "Konto schließen", fr: "Clôturer le compte", it: "Chiudi il conto", es: "Cerrar la cuenta", ca: "Tanca el compte", gl: "Pechar a conta", eu: "Itxi kontua", pt: "Encerrar a conta"}
-      done: {en: "The account is closed.", de: "Das Konto ist geschlossen.", fr: "Le compte est clôturé.", it: "Il conto è chiuso.", es: "La cuenta está cerrada.", ca: "El compte està tancat.", gl: "A conta está pechada.", eu: "Kontua itxita dago.", pt: "A conta está encerrada."}
-    cancel-deposit:
-      title: {en: "Cancel the deposit", de: "Festgeld auflösen", fr: "Résilier le compte à terme", it: "Estinguere il deposito", es: "Cancelar el depósito", ca: "Cancel·lar el dipòsit", gl: "Cancelar o depósito", eu: "Utzi bertan behera gordailua", pt: "Cancelar o depósito"}
-      button: {en: "Cancel the deposit", de: "Festgeld auflösen", fr: "Résilier le compte à terme", it: "Estingui il deposito", es: "Cancelar el depósito", ca: "Cancel·la el dipòsit", gl: "Cancelar o depósito", eu: "Utzi bertan behera gordailua", pt: "Cancelar o depósito"}
-      done: {en: "The deposit is cancelled and its interest is lost.", de: "Das Festgeld ist aufgelöst und die Zinsen gehen verloren.", fr: "Le compte à terme est résilié et ses intérêts sont perdus.", it: "Il deposito è estinto e gli interessi sono persi.", es: "El depósito está cancelado y se pierden sus intereses.", ca: "El dipòsit està cancel·lat i se'n perden els interessos.", gl: "O depósito está cancelado e pérdense os seus xuros.", eu: "Gordailua bertan behera geratu da eta interesak galdu dira.", pt: "O depósito está cancelado e perdem-se os juros."}
     request-loan:
       label: {en: "Amount", de: "Betrag", fr: "Montant", it: "Importo", es: "Cantidad", ca: "Quantitat", gl: "Cantidade", eu: "Zenbatekoa", pt: "Montante"}
       title: {en: "Request a loan", de: "Kredit beantragen", fr: "Demander un prêt", it: "Richiedere un prestito", es: "Pedir un préstamo", ca: "Demanar un préstec", gl: "Pedir un préstamo", eu: "Eskatu mailegua", pt: "Pedir um empréstimo"}

@@ -5,7 +5,7 @@ import pytest
 
 from desk import api, overview
 
-BANK, SHOP = "banco-alisio", "tienda-marejada"
+BANK, SHOP = "banco-de-pruebas", "tienda-marejada"
 
 
 @pytest.fixture

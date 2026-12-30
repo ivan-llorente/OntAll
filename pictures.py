@@ -143,14 +143,14 @@ WORDS = "Este mes non chego, quero aprazar outra cota"
 def case(studio):
     """Lucía cannot put off another instalment, and a person takes it, with a draft of the AI."""
     studio.will_say([("customer_data", {}), ("defer_instalment", {"target": "l-lucia", "language": "gl", "case_in_english": "Cannot pay this month and asks to defer another instalment.", "in_customer_words": WORDS})],
-                    "", language="gl", case="Cannot pay this month and asks to defer another instalment.")
+                    "Este ano xa aprazaches unha cota, así que non podo aprazar outra.", language="gl", case="Cannot pay this month and asks to defer another instalment.")
     began = json.loads(json.dumps(studio.front("start", company=COMPANY, customer="lucia")))
     said = studio.front("message", id=began["id"], text=WORDS)
     studio.front("send", id=began["id"], request=next(x["id"] for x in said["requests"] if not x["sent"]), answers="translation")
     id = str(studio.db.one("select id from support_case where conversation = %s and not waiting", began["id"])["id"])
     studio.ask("case_take", "oscar", case=id)
     page = studio.open(f"/cases/{id}", "oscar", {"width": 1440, "height": 1090})
-    asks, sent = studio.ask("case_get", "oscar", case=id)["messages"]
+    asks, *_, sent = studio.ask("case_get", "oscar", case=id)["messages"]
     studio.will_say([("Messages", {"messages": [{"n": asks["id"], "text": "Este mes no llego, quiero aplazar otra cuota"}, {"n": sent["id"], "text": sent["text"].replace("O teu número é", "Tu número es")}]})],
                     [("Draft", {"sentences": [{"text": "Hola, Lucía. Este año ya aplazaste una cuota, así que no puedo aplazar otra.", "refs": [1, 2], "english": "You already deferred one this year."},
                                               {"text": "Sí puedo cambiar el día de cobro.", "refs": [3], "english": "I can change the charge day."}]})])
@@ -162,16 +162,16 @@ def case(studio):
 
 
 def review(studio):
-    """Quality proposes another price, and the owner of the accounts has to decide."""
-    piece = {"kind": "article", "card": "vela-price"}
-    draft = studio.ask("draft_open", "lena", **piece)
-    now = studio.ask("draft_get", "lena", id=draft["id"])
-    source = {"where": "Price list 2027, page 4", "proves": "7 € a month, or nothing in a month with income of 1,500 € or more", "sentence": "Vela: 7 € per month from 1 January 2027. Free with income of 1,500 € or more"}
-    now = studio.ask("draft_put", "lena", id=draft["id"], revision=now["draft"]["revision"], **piece, body={**now["piece"]["body"], "answer": "7 € a month, or nothing in a month with income of 1,500 € or more.", "source": [source]})
+    """One owner of Cards proposes another price, and the other one has to decide."""
+    piece = {"kind": "article", "card": "faro-price"}
+    draft = studio.ask("draft_open", "teresa", **piece)
+    now = studio.ask("draft_get", "teresa", id=draft["id"])
+    source = {"where": "Price list 2027, page 4", "proves": "45 € a year, charged on the anniversary", "sentence": "Faro: 45 € per year from 1 January 2027, charged on the anniversary"}
+    now = studio.ask("draft_put", "teresa", id=draft["id"], revision=now["draft"]["revision"], **piece, body={**now["piece"]["body"], "answer": "45 € a year, charged on the anniversary.", "source": [source]})
     whether = testing.ready, full_check.ready, rehearsals._off      # those tests need the real model. The picture ends before the part that is about them
     testing.ready, full_check.ready, rehearsals._off = lambda *_: {"ok": True, "state": "tested", "reasons": []}, lambda *_: {"ok": True, "state": "ok", "reasons": []}, lambda *_: True
     try:
-        studio.ask("draft_ask", "lena", id=draft["id"], revision=now["draft"]["revision"], reason="Finance has changed the price for 2027.")
+        studio.ask("draft_ask", "teresa", id=draft["id"], revision=now["draft"]["revision"], reason="Finance has changed the price for 2027.")
         save(studio.open(f"/reviews/{draft['id']}", "marta", {"width": 1440, "height": 1040}), "review")
     finally:
         testing.ready, full_check.ready, rehearsals._off = whether

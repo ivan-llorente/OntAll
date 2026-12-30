@@ -15,4 +15,4 @@ Document LP-07 · approved by the Risk Committee on 22 January 2026 · mandatory
 
 7.1 Unpaid instalments are presented again after 3 days.
 
-Annex B, local deviations. FR: section 5 does not apply. ES, PT: Vela Advance is governed by LP-11.
+Annex B, local deviations. FR: section 5 does not apply.

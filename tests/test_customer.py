@@ -16,7 +16,7 @@ from assistant import chat, front, loading
 from assistant.knowledge import Company
 from assistant.loading import check
 
-BANK = "banco-alisio"
+BANK = "banco-de-pruebas"
 LIMIT = ("change_limit", {"target": "c-lucia", "new_limit": 600, "language": "es", "case_in_english": "Higher limit", "in_customer_words": "subir el límite a 600 €"})
 
 

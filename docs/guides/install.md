@@ -1,6 +1,6 @@
 ---
 title: Install it
-summary: From nothing to the web open on your computer, with the invented companies in it.
+summary: From nothing to the web open on your computer, with an invented bank in it.
 also: [node, npm, next, setup, start, run, requirements, docker, uv, first time, quick start]
 code: [requirements.txt, docker-compose.yml, load.py]
 tests: [tests/test_web.py, tests/test_poc.py]
@@ -8,7 +8,7 @@ commands: [load.py, server.py]
 ---
 ## In short
 
-You need uv, Docker, Node and the key of a model. There are two programs: one in Python, which decides and has the data, and the web. The web is at `http://localhost:3000`, with two invented companies. Without a key the web opens too, but the assistant does not answer.
+You need uv, Docker, Node and the key of a model. There are two programs: one in Python, which decides and has the data, and the web. The web is at `http://localhost:3000`, with an invented bank. Without a key the web opens too, but the assistant does not answer.
 
 ## When to use it
 

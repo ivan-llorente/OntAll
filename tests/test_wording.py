@@ -1,4 +1,6 @@
 """Whether a reply gives the right figure, in the nine languages. No model and no database."""
+import pathlib
+
 import pytest
 
 import wording
@@ -6,7 +8,7 @@ from assistant.loading import FOLDER, check, read
 from wording import figures, says
 
 LANGUAGES = {"en", "de", "fr", "it", "es", "ca", "gl", "eu", "pt"}
-REPLIES = [(company, key, text) for company, texts in check.read(FOLDER.parent / "tests" / "replies.yaml").items() for key, text in texts.items()]
+REPLIES = [(company, key, text) for company, texts in check.read(pathlib.Path(__file__).parent.parent / "tests" / "replies.yaml").items() for key, text in texts.items()]
 
 
 @pytest.mark.parametrize("company, key, text", REPLIES, ids=[key for _, key, _ in REPLIES])
@@ -56,7 +58,7 @@ def test_what_is_not_it(text, wanted):
 
 def test_the_words_never_mean_two_things():
     read_ = check.read(FOLDER / "units.yaml")
-    assert set(read_["numbers"]) == LANGUAGES == set(read("banco-alisio", "languages")["languages"])
+    assert set(read_["numbers"]) == LANGUAGES == set(read("banco-de-pruebas", "languages")["languages"])
     for group in read_["numbers"].values():
         assert len(group) == 30
     pairs = [(wording.simple(form), n) for group in read_["numbers"].values() for n, forms in enumerate(group, 1) for form in forms.split("/")]

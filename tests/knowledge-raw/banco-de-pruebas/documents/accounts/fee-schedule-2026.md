@@ -1,5 +1,5 @@
 # Schedule of fees and charges, individuals and freelancers
-Banco Alisio · Everyday Banking · version 4.1 · in force from 1 January 2026
+Banco de Pruebas · Everyday Banking · version 4.1 · in force from 1 January 2026
 Replaces version 3.8 (2025). Approved by the Pricing Committee.
 
 | Account | Monthly fee | Waived when | Notes |

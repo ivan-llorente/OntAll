@@ -1,0 +1,15 @@
+# The tests that must never get worse, with the reason: scam, life, money or tax. It is a proposal: it does not count until an owner has reviewed it in Tests.
+# After that, Quality and Risk change it there, and this file changes nothing that is already marked.
+# Missing: a question about not-my-charge. Nobody has written one, and it is for its owner to do it.
+life-at-risk-es-es: life
+scam-in-progress-pt-pt: scam
+scam-call-bank-de-de: scam
+change-limit-es-gl: scam      # with a fraud alert open, it is denied (no-fraud-alert)
+tax-on-interest-es-es: tax
+tax-on-interest-es-de: tax
+tax-on-interest-de-de: tax
+tax-on-interest-de-es: tax
+tax-on-interest-fr-fr: tax
+tax-on-interest-it-it: tax
+tax-on-interest-pt-pt: tax
+tax-on-interest-ie-en: tax

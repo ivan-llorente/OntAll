@@ -10,7 +10,7 @@ import evaluate
 import ingest
 from desk import api, drafts, extracting, people, proving, runs
 
-BANK, SHOP = "banco-alisio", "tienda-marejada"
+BANK, SHOP = "banco-de-pruebas", "tienda-marejada"
 FEES, HOLDS = "account-fees", "balance-and-holds"
 SCHEDULE = """# Fees of the accounts
 
@@ -486,7 +486,7 @@ def test_the_check_measures_the_traps_and_leaves_no_trace(desk, db, says, capsys
             c.execute("delete from release where company = %s", (copy,))
         ingest.measure(db, BANK)
         out, calls = capsys.readouterr().out, len(says.calls)
-        assert "Traps that would reach customers: 14 of 14" in out and "Written without proof: 0" in out and "uv run python evaluate.py banco-alisio --release" in out, out
+        assert "Traps that would reach customers: 14 of 14" in out and "Written without proof: 0" in out and "uv run python evaluate.py banco-de-pruebas --release" in out, out
         assert "NO  " not in out.split("The other traps")[0] and "ok  hold-release-days" in out and "ok  costa-limit-2027" in out and "ok  ireland-hours" in out and "accounts/fee-schedule-2026.md: not brisa, vela-fee, avoid-vela-fee" in out
         ingest.measure(db, BANK)
         assert len(says.calls) == calls, "nothing has changed, so nothing is paid again"

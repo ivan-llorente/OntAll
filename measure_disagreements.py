@@ -1,4 +1,4 @@
-"""How often the AI is right when it says that something else is already said, with 54 invented articles of the example bank. It calls the API and costs money. It writes nothing in the database.
+"""How often the AI is right when it says that something else is already said, with 54 invented articles about an invented bank. It calls the API and costs money. It has a database of its own, with the bank of the tests (tests/knowledge/), which goes away at the end.
 Usage: uv run python measure_disagreements.py [--model claude-haiku-5-5] [--parallel N]
 Each set has articles that do not agree with what is published, and traps. The bar to keep it on, for each set: at least 8 of 10 seen, at most 1 of 10 traps that stop somebody, and the right label in 9 of 10 of those seen.
 The first set has been used to correct the product, and the second one has not: it is the fair one.
@@ -8,13 +8,19 @@ import concurrent.futures
 import os
 import pathlib
 
-import evaluate
-from assistant.agents import provider
-from assistant.db import Database
-from assistant.loading import check
-from desk import disagreements
+from tests import apart
 
-COMPANY, CASES = "banco-alisio", pathlib.Path(__file__).parent / "tests/files/disagreements.yaml"
+if __name__ == "__main__":
+    apart.begin()      # the bank of the tests is bigger than the one of the example, and these articles are about it
+
+import evaluate  # noqa: E402
+import load  # noqa: E402
+from assistant.agents import provider  # noqa: E402
+from assistant.db import Database  # noqa: E402
+from assistant.loading import check  # noqa: E402
+from desk import disagreements  # noqa: E402
+
+COMPANY, CASES = "banco-de-pruebas", pathlib.Path(__file__).parent / "tests/files/disagreements.yaml"
 BAR = {"seen": 0.8, "false": 0.1, "label": 0.9}
 
 
@@ -62,6 +68,8 @@ def main():
     if not engine["ready"]:
         raise SystemExit(f"{engine['key']} is not set, so the model cannot be called.")
     db, model, cases = Database(), evaluate.Counted(engine), check.read(CASES)
+    db.prepare()
+    load.bring(db, COMPANY)
 
     def one(case):
         look = look_at(db, case)

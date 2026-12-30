@@ -11,7 +11,7 @@ import evaluate
 from assistant.db import as_jsonb
 from desk import api, evidence, full_check, rehearsals, rehearsing, replaying, runs, testing
 
-BANK, FEES, NAME = "banco-alisio", "account-fees", "How do I move the day of my card payment?"
+BANK, FEES, NAME = "banco-de-pruebas", "account-fees", "How do I move the day of my card payment?"
 DAY = "You can move the payment day once every 60 days"
 OWED = "if you have no unpaid instalments"
 SOURCE = f"{DAY}, {OWED}. In Portugal it can be moved once every 90 days."

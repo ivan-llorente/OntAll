@@ -20,7 +20,7 @@ Each company shares the work in its own way. If the program said who gets each n
 |---|---|---|
 | Incident | What has happened | Two documents do not agree |
 | Role | What it resolves | Risk and compliance resolves contradictions |
-| Department | Which roles its people have | The people of Legal have the role Legal |
+| Department | Which roles its people have | If there were a department of Legal, its people would have the role Legal |
 | Review | Which roles look at an incident, and where | Risk decides when two documents do not agree |
 
 The people are not in the content. [Access](../screens/access.md) says which department each one belongs to, and which permissions they have. Somebody has a role in one of these ways:
@@ -28,7 +28,7 @@ The people are not in the content. [Access](../screens/access.md) says which dep
 - Their department has it. Then it counts in every department and country.
 - They have the permission of the same name, such as Risk and compliance. Then it counts where the permission does.
 ### A department that attends no customers
-Legal or Risk can be a department too. Its card says `only: agent`. Customers never hear of it, no case is passed to it, and it holds no answers for them.
+Legal or Risk can be a department too. The invented bank has none like that. Its card says `only: agent`. Customers never hear of it, no case is passed to it, and it holds no answers for them.
 
 ### What the program finds
 
@@ -68,7 +68,7 @@ Risk signs the reviews, the roles and which roles a department has. If a report 
 
 A bank wants its reviewer of the country to look at the sentences that lose their proof. Somebody opens that review in Content, adds the role and asks for a signature. Risk signs it. From then on the reviewer has them in **To look at**, with the rule that says why.
 
-In Banco Alisio, two documents say a different number of days for the same hold on a card. The head of Cards does not know which one is right, and asks. The question reaches the people of Legal, because a review says that contradictions about cards are theirs. One of them chooses. The draft gets that value, and it still needs its signatures.
+In Banco Alisio, two documents say a different number of days for the same hold on a card. The head of Cards does not know which one is right, and asks. The question reaches Risk, because a review says that contradictions are theirs. One of them chooses. The draft gets that value, and it still needs its signatures. If the bank had a department of Legal, a review for Cards could send those questions there.
 
 ## What it does not do
 

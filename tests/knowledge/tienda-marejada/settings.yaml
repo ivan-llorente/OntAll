@@ -1,0 +1,13 @@
+# What knowledge/settings.yaml says of the bank, for this shop. It is of the tests, so it is in its own folder.
+maintains: orders
+chat: {unsure: orders, complaints: returns}
+timezone: Europe/Madrid
+time_zones: {ES: Europe/Madrid, PT: Europe/Lisbon}
+effects:
+  change-address: {address: $address}
+  cancel-order: {state: cancelled}
+  request-return: {return_requested: $why}
+  open-warranty: {warranty_claim: $fault}
+examples:
+  elsa: ["Quiero devolver la lámpara", "La silla se ha roto, quiero devolverla", "¿Cuándo me devolvéis el dinero?"]
+  rui: ["Quero devolver a cadeira", "Fazem montagem em casa?"]

@@ -41,17 +41,13 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
       - run: uv venv --python 3.13 && uv pip install -r requirements.txt
-      - run: uv run python load.py
-      - name: The tests, in four parts at once, each one in a copy of the database
-        env:
-          PGPASSWORD: assistant
+      - name: The tests, in four parts at once. Each one makes a database of its own
         run: |
           for n in 0 1 2 3; do
-            createdb -h localhost -p 5433 -U assistant -T assistant "part$n"
             ls tests/test_*.py | awk "NR % 4 == $n" > "/tmp/part$n"
           done
           for n in 0 1 2 3; do
-            DATABASE_URL="postgresql://assistant:assistant@localhost:5433/part$n" uv run python -m pytest -q $(cat "/tmp/part$n") > "/tmp/out$n" 2>&1 &
+            uv run python -m pytest -q $(cat "/tmp/part$n") > "/tmp/out$n" 2>&1 &
             running[$n]=$!
           done
           bad=0

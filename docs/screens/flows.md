@@ -67,7 +67,7 @@ A case that needs help is also in the inbox of whoever looks at it. When it need
 
 ### Why can I not pay what I started?
 
-The invented shop and the invented bank have a rule: whoever registered a case does not pay it. The frame says which rule stops you and who may do it.
+The invented bank has a rule: whoever registered a case does not pay it. The frame says which rule stops you and who may do it.
 
 ### Why does it ask for proof if I said who the customer is?
 

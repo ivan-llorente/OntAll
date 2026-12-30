@@ -35,6 +35,15 @@ npm run dev
 
 5. If the invented customers have changed, press **Reset data** in the [test bench](../screens/bench.md). It puts their data as they were at the beginning, and deletes all the conversations and cases of the company.
 
+### If you had it when there were two companies
+Until December 2026 there were a bank with seven departments and a shop. Now there is one bank, with Cards and Lending. `load.py` publishes the new content, but it deletes nobody: the shop, the staff and the customers of before stay in the database. To see only what there is now, begin with a new one. This deletes everything in it, so [make a copy](back-up-restore.md) first if something matters to you:
+
+```
+docker compose down -v
+docker compose up -d --wait
+uv run python load.py
+```
+
 ### If loading stops
 `load.py` lists the changes that were published from the console and that the files would undo. That company keeps what it had, and the others are loaded. You choose:
 

@@ -9,7 +9,7 @@ from assistant import hours, loading
 from assistant.knowledge import Company
 from assistant.loading import FOLDER, check
 
-BANK, SPAIN = "banco-alisio", zoneinfo.ZoneInfo("Europe/Madrid")
+BANK, SPAIN = "banco-de-pruebas", zoneinfo.ZoneInfo("Europe/Madrid")
 
 
 def at(text, zone=SPAIN):

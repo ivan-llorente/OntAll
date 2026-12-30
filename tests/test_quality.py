@@ -12,7 +12,7 @@ from conftest import NOON
 from desk import api, drafts, people, quality, signals, wording
 from desk.conversations import INVENTED
 
-BANK = "banco-alisio"
+BANK = "banco-de-pruebas"
 CARDS, ACCOUNT = "card-limits", "account-number"
 WORDS = "¿Por qué no puedo pagar?"
 

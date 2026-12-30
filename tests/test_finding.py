@@ -17,7 +17,7 @@ from assistant.systems import Systems
 from desk import api, drafts, finding, runs
 from desk.errors import Mistake
 
-BANK, SHOP = "banco-alisio", "tienda-marejada"
+BANK, SHOP = "banco-de-pruebas", "tienda-marejada"
 FEES = "account-fees"
 WRITES = ("support_case", "action_done", "to_sign", "conversation", "snapshot", "thing", "event")
 

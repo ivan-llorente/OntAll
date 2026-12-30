@@ -17,7 +17,7 @@ from assistant.db import as_jsonb
 from desk import api, failing, people, runs
 from desk.errors import Mistake
 
-BANK, SHOP = "banco-alisio", "tienda-marejada"
+BANK, SHOP = "banco-de-pruebas", "tienda-marejada"
 KEY, CARD, TOPIC = "maturity-renewed-by-mistake-es-gl", "maturity-renewed-by-mistake", "ancla-maturity"
 MODEL = "claude-sonnet-5-6"
 MISSING = [{"kind": "missing", "what": "14 days"}]

@@ -5,9 +5,9 @@ OntAll is a portal with two products on a company's ontology and rules. OntAll A
 ## Commands
 
 - Install: `uv venv && uv pip install -r requirements.txt`, and `docker compose up -d` for the database.
-- Load the invented companies: `uv run python load.py`. Before the tests too, on a new database.
+- Load the invented bank: `uv run python load.py`. It is the only company in `knowledge/`, with a team of Cards and another of Lending. The other two, in `tests/knowledge/`, are only for the tests: a shop, which proves that nothing here is about banks, and a bigger bank.
 - Web: `uv run python server.py` for the program, and in another terminal `cd web && npm install && npm run dev`, at http://localhost:3000. It needs Node 22.18 or later.
-- Tests: `uv run python -m pytest -q`. They need the database, and no key: no test calls a model.
+- Tests: `uv run python -m pytest -q`. They need PostgreSQL, and no key: no test calls a model. They make a database of their own and delete it, so nothing has to be loaded.
 - Tests of the web, in `web/`: `npm run types`, `npm test`, and `npm run build && npm run e2e`, which opens every page in a browser. The first time: `npx playwright install chromium`.
 - Documentation: `uv run python docs.py`, `uv run python docs.py --write` for the lists that are made from the code, and `uv run python docs.py --affected main` for what a change touches.
 - Pictures of `README.md`, when a screen in them looks different: `uv run --with playwright python pictures.py`.

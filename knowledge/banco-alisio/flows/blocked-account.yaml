@@ -1,6 +1,6 @@
 # Invented steps and figures: they are an example, not what the law or any bank says.
 # It is written as somebody of the team would tell it, so there are situations that nobody has thought of. Processes finds them: they are its questions for operations. A test says which ones they are.
-department: security
+department: cards
 concepts:
   - id: suspicion-case
     name: Account blocked because it may be fraud

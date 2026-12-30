@@ -146,19 +146,19 @@ def test_the_card_is_blocked_also_when_nobody_can_give_the_money_back(case):
 
 def test_what_the_bank_adds_for_the_flows(ask, db):
     """They already use the console: they get what a rule reads, and nobody new comes in."""
-    assert db.one("select body from human_agent where space = %s and id = 'es-security'", BANK)["body"] == {"department": "security", "market": "ES", "goodwill_limit": 0, "pay_limit": 1000}
-    db.run("""update human_agent set body = body || '{"pay_limit": 70}' where space = %s and id = 'es-security'""", BANK)
+    assert db.one("select body from human_agent where space = %s and id = 'es-cards'", BANK)["body"] == {"department": "cards", "market": "ES", "goodwill_limit": 20, "pay_limit": 1000}
+    db.run("""update human_agent set body = body || '{"pay_limit": 70}' where space = %s and id = 'es-cards'""", BANK)
     seed(db, BANK)
-    assert db.one("select body->>'pay_limit' as x from human_agent where space = %s and id = 'es-security'", BANK)["x"] == "70"      # what somebody has changed stays
-    db.run("""update human_agent set body = body || '{"pay_limit": 1000}' where space = %s and id = 'es-security'""", BANK)
+    assert db.one("select body->>'pay_limit' as x from human_agent where space = %s and id = 'es-cards'", BANK)["x"] == "70"      # what somebody has changed stays
+    db.run("""update human_agent set body = body || '{"pay_limit": 1000}' where space = %s and id = 'es-cards'""", BANK)
 
 
 def test_the_process_and_its_questions(ask):
     _, found = ask("flows_cards", "hugo", flow=FLOW, country="ES")
     steps, says = {s["id"]: s for s in found["steps"]}, " ".join(q["says"] for q in found["questions"])
     assert steps["charge-credit"]["proof"] == "If the amount of the card payment is more than 100" and steps["charge-credit"]["signature"] == "If the amount of the card payment is more than 500"
-    assert [s["id"] for s in found["steps"] if s["anyway"]] == ["charge-block"] and not [s["id"] for s in found["steps"] if s["loose"]] and [r["id"] for r in steps["charge-credit"]["rules"] if r["shared"]] == ["no-fraud-alert"]
-    assert "390 days" in says and "above the limit" in says and "For security reasons" in says and found["seen"] > found["stuck"] > 0
+    assert [s["id"] for s in found["steps"] if s["anyway"]] == ["charge-block"] and not [s["id"] for s in found["steps"] if s["loose"]] and [r["id"] for r in steps["charge-credit"]["rules"] if r["shared"]] == ["dispute-window", "no-fraud-alert"]
+    assert "120 days" in says and "above the limit" in says and "For security reasons" in says and found["seen"] > found["stuck"] > 0
 
 
 # ---- An account that is blocked because it may be fraud
@@ -214,5 +214,5 @@ def test_an_answer_closes_its_question_and_no_other(db, ask):
     desk = flows.Desk(db, BANK, None)
     actions = copy.deepcopy(desk.cards["action"])
     actions["block-heirs"] = {**actions["block-nothing"], "id": "block-heirs", "conditions": [[f"{BLOCK}.answer", "=", "the customer has died"], [f"{BLOCK}.outcome", "=", None]], "sets": {"outcome": "for the heirs", "message": "not needed"}}
-    found = dead_ends(desk.model, {**desk.cards, "action": actions}, BLOCK, "ES", *desk.staff("security", "ES"))
+    found = dead_ends(desk.model, {**desk.cards, "action": actions}, BLOCK, "ES", *desk.staff("cards", "ES"))
     assert len(found["questions"]) == 3 and "the customer has died" not in [q["when"].get("answer") for q in found["questions"]]

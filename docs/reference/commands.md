@@ -120,7 +120,7 @@ uv run python measure.py
 
 ### measure_disagreements.py
 
-How often the AI is right when it says that something else is already said, with 54 invented articles of the example bank. It calls the API and costs money. It writes nothing in the database.
+How often the AI is right when it says that something else is already said, with 54 invented articles about an invented bank. It calls the API and costs money.
 
 ```
 uv run python measure_disagreements.py

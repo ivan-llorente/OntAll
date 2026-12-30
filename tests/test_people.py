@@ -13,7 +13,7 @@ from assistant.loading import check
 from desk import api, people
 from desk.errors import Mistake, NotAllowed
 
-BANK, SHOP = "banco-alisio", "tienda-marejada"
+BANK, SHOP = "banco-de-pruebas", "tienda-marejada"
 SEEDS = {name: loading.read(name, "people") for name in loading.companies()}
 
 
@@ -283,7 +283,7 @@ def test_who_there_is_to_pick(ask):
     assert found.keys() == SEEDS[BANK].keys() and found["nuria"] == "Nuria Vega · Head of Savings"
     assert (found["luis"], found["joana"], found["carmen"], found["uxia"]) == ("Luis Otero · Head of Accounts and Savings", "Joana Pires · Market reviewer, Portugal",
                                                                             "Carmen Gil · Supervisor, Spain", "Uxía Castro · Human agent, Spain")
-    assert ask("companies")[1] == {"companies": {BANK: "Banco Alisio", SHOP: "Tienda Marejada"}}
+    assert ask("companies")[1] == {"companies": {"banco-alisio": "Banco Alisio", BANK: "Banco de Pruebas", SHOP: "Tienda Marejada"}}
 
 
 def test_people_are_found_by_department_or_by_what_they_do(ask):

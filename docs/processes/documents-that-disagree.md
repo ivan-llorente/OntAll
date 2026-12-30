@@ -8,7 +8,7 @@ calls: [desk/clash_list]
 ---
 ## In short
 
-When two documents give different values for the same thing, the page asks which one is right. The owner of the department chooses, or asks whoever looks at contradictions. In the invented companies that is Risk. Until somebody answers, the pieces that say it cannot be sent to be signed. So customers never get both answers.
+When two documents give different values for the same thing, the page asks which one is right. The owner of the department chooses, or asks whoever looks at contradictions. In the invented bank that is Risk. Until somebody answers, the pieces that say it cannot be sent to be signed. So customers never get both answers.
 
 ## When it begins
 

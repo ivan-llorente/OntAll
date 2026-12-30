@@ -19,7 +19,7 @@ from assistant.db import Database
 from assistant.settings import setting
 from knowledge import check
 
-SHOP, BANK = "tienda-marejada", "banco-alisio"
+SHOP, BANK = "tienda-marejada", "banco-de-pruebas"
 LAMP = "request-return-es-es"
 
 

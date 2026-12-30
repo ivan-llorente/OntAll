@@ -64,7 +64,9 @@ Each request to a system carries a key, made of the case and the step. If a syst
 
 ## An example
 
-### In the invented shop, Tienda Marejada
+### In a small shop
+
+This shop is only in the tests of the program, in `tests/knowledge/`. It proves that the same code carries processes that have nothing to do with a bank.
 
 - **Refund for a faulty item.** Somebody of the team starts it. Above 50 € it asks for a photo. A person decides if it is faulty. The program pays up to 50 €, and above that a person who did not register it. From more than 100 € the customer proves who they are, and from more than 200 € somebody else signs.
 - **New account for refunds.** An email arrives. The model finds the account in it. The customer proves who they are, always, and the bank says whose account it is.
@@ -74,7 +76,7 @@ The refund follows the same rule of days as the returns of the assistant: 30 in 
 
 ### In the invented bank, Banco Alisio
 
-**Charge that the customer does not recognise.** Somebody of the fraud team starts it, with the customer on the telephone. The figures and the steps are invented: they are not what the law says.
+**Charge that the customer does not recognise.** Somebody of the team of Cards starts it, with the customer on the telephone. The figures and the steps are invented: they are not what the law says.
 
 1. The program finds the real name of the shop, and the person asks the customer again. If they remember it, the case ends there.
 2. If not, the program blocks the card. A subscription does not block it, because nobody else has the card.
@@ -82,9 +84,9 @@ The refund follows the same rule of days as the returns of the assistant: 30 in 
 4. The program gives back up to 50 €. Above that, a person who did not register the case does it. From more than 100 € the customer proves who they are, and from more than 500 € somebody else signs.
 5. The program claims the money from the bank of the shop. After 30 days without an answer, it is the customer's for good. If the shop proves that they bought it, one person takes it back and another one signs.
 
-An open fraud alert stops the money with the same rule that stops the assistant. The card is blocked all the same.
+An open fraud alert stops the money with the same rule that stops the assistant. So does the time to dispute a charge: 120 days, and 180 in Germany. The card is blocked all the same.
 
-**Account blocked because it may be fraud.** Somebody of the fraud team sees something strange. The steps are invented too.
+**Account blocked because it may be fraud.** Somebody of the team of Cards sees something strange. The steps are invented too.
 
 1. A person looks at the last payments. If they are normal, it ends there.
 2. If not, the program blocks the account at once, and a person calls the customer.

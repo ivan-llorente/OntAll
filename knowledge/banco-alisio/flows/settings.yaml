@@ -3,6 +3,7 @@
 # things: invented cards and charges for the flows, besides those of state.yaml.
 # customers: what the flows add to the customers of state.yaml. The telephones are invented.
 # examples: what the page suggests to start a case with.
+# home: the example of the home page. The same invented charge, asked about in the chat and in a flow. What each product does with it is worked out from the cards.
 market: ES
 program: {pay_limit: 50, goodwill_limit: 0}
 customers:
@@ -31,3 +32,10 @@ examples:
     - {name: "Never heard of the shop", says: "They have never bought anything there, and they have the card with them."}
   suspicion-case:
     - {name: "Payments that are not like theirs", says: "Four transfers in ten minutes, to people that they had never paid."}
+home:
+  flow: charge-case
+  policy: dispute-window
+  things: {card-payment: {shop: PELIPLUS MENSUAL, amount: 14, card: Costa, method: subscription, days_since_charge: 150, state: charged}, customer: {state: active, fraud_alert: false}}
+  person: {pay_limit: 200, goodwill_limit: 20}
+  asks: "There is a payment of 150 days ago that is not mine. Can I still dispute it?"
+  if_so: "You are in time. Shall I open the dispute?"

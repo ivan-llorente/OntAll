@@ -1,0 +1,13 @@
+operation,assistant can run it,customer must,who else,notes
+See card,yes,be identified,,
+Block card,yes,confirm,,
+Unblock card,yes,confirm + SCA,,
+Change daily limit,yes,confirm + SCA,,see app release notes for exceptions
+Defer instalment,yes,confirm + SCA,,
+Change charge day,no,confirm,Lending agent,not shown to customers
+Request loan,no,confirm,Lending agent,assistant collects amount and months
+Open dispute,yes,confirm,,
+Close fraud alert,no,,Cards agent,not shown to customers
+Open complaint,yes,confirm,,
+Change phone number,yes,confirm + SCA,,
+Goodwill credit,no,confirm,Cards agent,not shown to customers

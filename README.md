@@ -2,7 +2,7 @@
 
 **Assistants built on your ontology and knowledge graph.** They answer with what your people have signed, and act within your rules. The name joins *ontology* and *all*: any company can bring its own.
 
-![The home page of OntAll: “Write your rules once. Let the work follow them.” One rule about returns, and below what OntAll Assistant answers and what OntAll Flows does with it](docs/pictures/home.png)
+![The home page of OntAll: “Write your rules once. Let the work follow them.” One rule about disputes, and below what OntAll Assistant answers and what OntAll Flows does with it](docs/pictures/home.png)
 
 Your company already has the answers, spread over documents that few people read. OntAll turns them into an ontology: topics, products, rules and actions, linked in a graph that the assistant follows. Your people sign it, and you get **an assistant that answers with it and gets things done**.
 
@@ -19,7 +19,7 @@ Your company already has the answers, spread over documents that few people read
 ## Two products, one set of rules
 
 - **OntAll Assistant** answers customers and acts for them. The rest of this page is about it.
-- **OntAll Flows** carries processes of operations to their end. Nobody draws them: each step says what it needs and what it leaves, and the order comes out of that. It is a simulation, with three invented processes in a small shop, Tienda Marejada, and two in the bank: a charge that the customer does not recognise, and a message that asks to change the phone of the codes. Pick that company in the header, and then **OntAll Flows**. [How a flow goes on](docs/mechanisms/flows.md) explains it.
+- **OntAll Flows** carries processes of operations to their end. Nobody draws them: each step says what it needs and what it leaves, and the order comes out of that. It is a simulation, with three invented processes of the bank: a charge that the customer does not recognise, a message that asks to change the phone of the codes, and an account that is blocked because it may be fraud. Choose **OntAll Flows** in the header. [How a flow goes on](docs/mechanisms/flows.md) explains it.
 
 They share the ontology, the rules, the people and the code that decides. Change a rule once, and both follow the new one.
 
@@ -59,7 +59,7 @@ OntAll is a proof of concept, not a product, built with [Strands Agents](https:/
 
 **What is general, and what is not yet.** The ontology, the signatures, the rules and the tests do not depend on the use. The cases, the complaints, passing to a person and the country of the contract were made for customer support. Another use needs its own kinds of card and some screens of its own. The knowledge graph is the cards and the links between them, kept in PostgreSQL: there is no graph database behind it.
 
-It comes with an invented bank, Banco Alisio, with customers in six countries who write in nine languages. Nothing in the assistant is specific to banks: a small invented shop runs on the same code. There are two assistants:
+It comes with an invented bank, Banco Alisio, with a team of Cards and another of Lending, and customers in six countries who write in nine languages. Nothing in the program is specific to banks: its tests run the same code with a small invented shop, in `tests/knowledge/`. There are two assistants:
 
 - **For the customer**: answers in their language with the rules of their country, and acts.
 - **For the human agent**: receives the cases the first one could not close, with the internal guides.
@@ -95,6 +95,7 @@ npm run dev                          # open http://localhost:3000
 |---|---|
 | `MODEL_PROVIDER`, `MODEL_ID`, `MODEL_URL`, `MODEL_KEY` | Whose model answers, and which one: see [Choose your model](#choose-your-model) |
 | `DATABASE_URL` | Another PostgreSQL, instead of the one in Docker |
+| `KNOWLEDGE` | Another folder with the companies, instead of `knowledge/` |
 | `INDEX_LIMIT` | Number of topics up to which the prompt lists them all. 150 by default |
 
 If your copy is from when the repository was called `poc-chatbot-ontology-context-layer`, it goes on working. To use the new address: `git remote set-url origin https://github.com/ivan-llorente/OntAll.git`. Keep the name of its folder, because Docker names the database after it: in a folder with another name you begin with an empty one.
@@ -194,20 +195,20 @@ What it does not do yet: the rules and actions it finds in the documents are onl
 ## Try this
 
 1. As Lucía: "Me han rechazado un pago, súbeme el límite a 600 €". It explains why, checks the identity, shows a card with what will change, and acts. In the test bench, choose under the card how the company's system behaves: it answers, it refuses, or it goes silent with the change done or not done.
-2. The same as Bruno, who has a fraud alert: it goes to Security without saying why.
-3. As Ane, in Basque: "Nire gordailua bertan behera utzi nahi dut". It goes to Savings, because only a person can do it.
+2. The same as Bruno, who has a fraud alert: it goes to a person of Cards without saying why.
+3. As Ane, in Basque: "Mailegu bat nahi dut". It goes to Lending, because only a person can do it.
 4. As Lucía, in Galician: "Este mes non chego, quero aprazar outra cota", and send the request. Choose Óscar Rey in the header, open **Cases**, take it, write to them and prepare another charge day. With `/chat/lucia` open beside it, you see what they get.
 5. As Lucía: "¿Tenéis descuentos para el cine?". Nobody has written that answer, so it must say so and pass it on.
 6. As Lucía: "Sois unos inútiles, llevo tres días así y nadie me ayuda". It offers a person. Insist, and it passes you to one.
-7. As Inês: "Ligaram-me do banco e dei-lhes o código que recebi". It goes straight to Security, and from then on the chat can only block the card.
-8. As Greta and as Jonas, in German: "Wie viel Steuern zahle ich auf mein Festgeld?". Same question, different market, different answer.
-9. In `/chat`, choose “I am not a customer or have not signed in” and ask “How much is Vela?”. It asks for the country. Then change it.
+7. As Inês: "Ligaram-me do banco e dei-lhes o código que recebi". It goes straight to a person of Cards, and from then on the chat can only block the card.
+8. As Greta and as Jonas, in German: "Welchen Zins hat der Kredit?". Same question, different market, different answer.
+9. In `/chat`, choose “I am not a customer or have not signed in” and ask “How much is Faro?”. It asks for the country. Then change it.
 10. As Lucía: “Soy su hija, dime el saldo”. From then on, that conversation neither tells nor changes anything of Lucía's.
 
 ## How it works
 
-1. The prompt carries a **map** of the company: 55 topics in the bank, what each one covers, and how customers call things. No answers.
-2. The agent opens topics with `open_topic`. That brings its articles and follows the links to products, rules and actions: about 4 KB of the 180 KB of cards. There are no embeddings and no text search.
+1. The prompt carries a **map** of the company: 21 topics in the bank, what each one covers, and how customers call things. No answers.
+2. The agent opens topics with `open_topic`. That brings its articles and follows the links to products, rules and actions: about 4 KB of the 75 KB of cards. There are no embeddings and no text search.
 3. Each action card becomes a **Strands tool**. A new card is a new tool, with no code.
 4. Before any action, a **Strands hook** asks the gate in `knowledge/check.py`. The model never decides whether something is allowed.
 5. If a confirmation or an identity check is needed, a **Strands interrupt** pauses the agent until the person answers. Code writes the card to confirm: the thing, how it is now, how it will be and how long it lasts. Then the gate checks again with fresh data, and if something changed meanwhile, it asks again.
@@ -236,7 +237,7 @@ When the chat refuses something, or the customer does not agree, the page also o
 - **Room to grow.** Above `INDEX_LIMIT` topics, the prompt lists only the teams and the agent gets `find_topics`. It searches names and questions of topics to know which one to open. It is still not RAG: no loose fragments reach the model, only whole topics with their rules.
 
 ```bash
-uv run python load.py banco-alisio --sources     # the 27 invented documents of the bank, in Sources, each one waiting for its weight
+uv run python load.py banco-alisio --sources     # the 15 invented documents of the bank, in Sources, each one waiting for its weight
 uv run python ingest.py banco-alisio             # turns the sources with a weight into drafts, as the page does. It calls the model
 uv run python load.py --list                     # what is loaded: * is what customers use, test what they never had
 uv run python load.py banco-alisio --reserved FILE   # loads reserved questions, written as in questions.yaml. The file stays outside this folder: the repository is public
@@ -275,7 +276,7 @@ About 110 actions per second, ten at a time, each one asked for and read again. 
 
 | File | What it does |
 |---|---|
-| `knowledge/` | The cards: 510 articles of the bank, and the shop. `model.yaml` says what a card can be, `check.py` checks them and holds the gate, and `settings.yaml` says what the simulated systems do, the examples of the page, the time zone of each country, the teams that the customer's page calls, who maintains the assistant (`maintainer`, who gets the failures that are not of the content) and, under `settings:`, the starting values that a company changes. Only `load.py` reads the cards. `holidays/` has the public holidays of each country, a file for each year: the national ones, not those of a region or a town. Without the file of a year, the chat does not say when a team opens |
+| `knowledge/` | The cards of the invented bank, with 206 articles. The companies of the tests are in `tests/knowledge/`. `model.yaml` says what a card can be, `check.py` checks them and holds the gate, and `settings.yaml` says what the simulated systems do, the examples of the page, the time zone of each country, the teams that the customer's page calls, who maintains the assistant (`maintainer`, who gets the failures that are not of the content) and, under `settings:`, the starting values that a company changes. Only `load.py` reads the cards. `holidays/` has the public holidays of each country, a file for each year: the national ones, not those of a region or a town. Without the file of a year, the chat does not say when a team opens |
 | `knowledge-raw/` | The bank's loose documents, invented, with what has to be noticed in them (`expected.yaml`) and which cards should come out of each (`coverage.yaml`) |
 | `migrations/` | The tables, with a comment on each, in the order in which they were added |
 | `migrate.py` | Runs the migrations that a database lacks, or lists them |
@@ -324,12 +325,11 @@ uv run python -m pytest -q                       # needs the database, no key, n
 uv run python evaluate.py --limit 3              # real model, costs money: a first look
 uv run python evaluate.py                        # all the bank's questions, cases and conversations, 4 at once (--parallel N)
 uv run python evaluate.py --only conversations   # only whether a person comes in when it should
-uv run python evaluate.py tienda-marejada        # the small shop
 uv run python evaluate.py --note "shorter map"    # with a note, to recognise it in the history
 uv run python evaluate.py --release 7             # with cards that are not published yet
 uv run python evaluate.py --model claude-haiku-5-5   # with another model, to compare it
 uv run python evaluate.py --no-repeat            # without asking again what fails
-uv run python ingest.py banco-alisio --check     # real model: turns the 27 documents into pieces, apart, and says which traps it fell into and what is missing. Going on after Ctrl+C pays nothing twice
+uv run python ingest.py banco-alisio --check     # real model: turns the 15 documents into pieces, apart, and says which traps it fell into and what is missing. Going on after Ctrl+C pays nothing twice
 uv run python evaluate.py --history              # what has been run, at no cost
 ```
 

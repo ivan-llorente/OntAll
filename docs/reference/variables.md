@@ -18,6 +18,7 @@ Each provider also reads its own variables, such as `AWS_REGION`, `AWS_PROFILE` 
 | `DATABASE_URL` | The address of the database. Without it, the one of Docker. | `assistant/db.py`, `pictures.py`, `server.py` |
 | `GEMINI_API_KEY` | The key of Google Gemini. | `assistant/providers.py` |
 | `INDEX_LIMIT` | Up to how many topics the assistant gets the whole map. 150 without it. | `assistant/knowledge.py` |
+| `KNOWLEDGE` | The folder with the companies and the common files. Without it, the one of the repository. | `assistant/loading.py` |
 | `MISTRAL_API_KEY` | The key of Mistral. | `assistant/providers.py` |
 | `MODEL_ID` | Another model, instead of the usual one of the provider. | `assistant/providers.py`, `measure_disagreements.py` |
 | `MODEL_KEY` | The key of that service, if it asks for one. | `assistant/providers.py` |

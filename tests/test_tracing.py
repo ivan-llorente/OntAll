@@ -18,7 +18,7 @@ from assistant.systems import Systems
 from desk import api, conversations, masking, settings
 from flows import cards as flows
 
-BANK = "banco-alisio"
+BANK = "banco-de-pruebas"
 NAMES = loading.companies()
 CASES = [(c, case) for c in NAMES for case in loading.read(c, "cases")]
 STATE = loading.read(BANK, "state")
@@ -230,7 +230,7 @@ def test_no_data_of_any_invented_customer_reach_quality(chats, desk, companies):
     """Every case of the tests, with each customer saying who they are, and more numbers of all kinds."""
     names = {c["name"] for folder in NAMES for c in loading.read(folder, "state")["customer"].values()}
     things = [t for folder in NAMES for kind, group in loading.read(folder, "state").items() if kind != "agent" for t in group]
-    numbers = {CONTACT, "612345678", "4111 1111 1111 1111", "ES91 2100 0418 4502 0005 1332", "12345678Z", "ana.ruiz@example.com", *(d for t in STATE["card"].values() for d in re.findall(r"\d{4}", t["name"])), *(c["phone"] for c in flows.settings(BANK)["customers"].values())}
+    numbers = {CONTACT, "612345678", "4111 1111 1111 1111", "ES91 2100 0418 4502 0005 1332", "12345678Z", "ana.ruiz@example.com", *(d for t in STATE["card"].values() for d in re.findall(r"\d{4}", t["name"])), *(c["phone"] for c in flows.settings("banco-alisio")["customers"].values())}
     kept = []
     for folder, case in CASES:
         chats.start(folder, customer=case["customer"], agent=case.get("agent"), verification=case["verification"])

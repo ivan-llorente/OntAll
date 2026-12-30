@@ -119,7 +119,7 @@ If customers' data was hidden, the document can only be “Signal only”, and t
 |---|---|---|---|
 | Press a value <!-- clashes.choose --> | It is written in every piece that says it. | The owner of the department, or Risk | Yes, until one of those pieces is signed |
 | “Use 14 days” | The value of a document with less weight stays. You must choose another document that supports it, and Risk is told. | The same | The same |
-| **I do not know, ask** and the role <!-- clashes.ask --> | Whoever looks at contradictions gets the question. In the invented companies, Risk and compliance. The pieces wait. | The owner of the department | No |
+| **I do not know, ask** and the role <!-- clashes.ask --> | Whoever looks at contradictions gets the question. In the invented bank, Risk and compliance. The pieces wait. | The owner of the department | No |
 
 - <!-- clashes.other -->“Somebody does it another way” is not a question. A signal, such as a ticket, says something different. Nothing changes, but the department should know.
 - <!-- clashes.settled -->“Answered” says what was decided, by whom and when, and which document supports it.

@@ -1,35 +1,25 @@
 # Invented people who use the console. Not ontology: a real company would take them from its directory.
 # load.py brings them in only if the company has nobody yet. No department, country or Risk may depend on one person, because nobody signs what they wrote.
 # responsible: who decides on their permissions, a person of this list or the name of a management that does not use the console.
-# department: the one they belong to. Its roles, in its card, say what reaches them. It lets them sign nothing: that is in their permissions.
-# human_agent: who they are in customer care, in state.yaml. speaks: the languages in which they attend customers.
-marta:  {name: Marta Ríos, department: accounts, responsible: "Management, Everyday Banking", permissions: [{key: owner, departments: [accounts]}]}
-nuria:  {name: Nuria Vega, department: savings, responsible: "Management, Savings", permissions: [{key: owner, departments: [savings]}]}
-luis:   {name: Luis Otero, department: accounts, responsible: "Management, Everyday Banking", permissions: [{key: owner, departments: [accounts], deputy_of: marta}, {key: owner, departments: [savings]}]}
-rui-a:  {name: Rui Antunes, responsible: "Management, Operations", permissions: [{key: actions}]}
-teresa: {name: Teresa Mota, department: cards, responsible: "Management, Cards and Payments", permissions: [{key: owner, departments: [cards, payments]}]}
-nerea:  {name: Nerea Etxeberria, department: security, responsible: "Management, Security", human_agent: es-security, speaks: [es, eu, en], permissions: [{key: owner, departments: [security]}, {key: on_call}, {key: care, departments: [security], markets: [ES]}]}
-diego:  {name: Diego Lara, department: customer-care, responsible: "Management, Operations", permissions: [{key: owner, departments: [customer-care, lending, payments, cards, security]}]}
-alba:   {name: Alba Rey, department: customer-care, responsible: "Management, Customer Care", permissions: [{key: owner, departments: [customer-care, lending]}]}
+# department: the one they belong to. Its roles, in its card, say what reaches them. It lets them sign nothing: that is in their permissions. Whoever has none works for the whole bank.
+# human_agent: who they are when they attend customers, in state.yaml. speaks: the languages in which they attend customers.
 
-joana:  {name: Joana Pires, responsible: "Management, Markets", permissions: [{key: market, markets: [PT]}]}
-paula:  {name: Paula Reis, responsible: "Management, Markets", permissions: [{key: market, markets: [PT]}, {key: risk, markets: [PT]}]}
-elena:  {name: Elena Sarti, responsible: "Management, Markets", permissions: [{key: market, markets: [ES, FR, IT]}]}
-julien: {name: Julien Morel, responsible: "Management, Markets", permissions: [{key: market, markets: [ES, FR, IT, DE, IE]}]}
-karl:   {name: Karl Brandt, responsible: "Management, Markets", permissions: [{key: market, markets: [DE, IE]}]}
+# Superadmins: they see everything, and sign as Risk, for each country and what the chat may do by itself. They are two, because nobody signs their own.
+andres: {name: Andrés Vidal, responsible: "Management", permissions: [{key: risk}, {key: market}, {key: quality}, {key: actions}, {key: on_call}, {key: language_reviewer}]}
+birgit: {name: Birgit Lang, responsible: "Management", permissions: [{key: risk}, {key: market}, {key: quality}, {key: actions}, {key: on_call}, {key: language_reviewer}]}
+# Whoever gives access signs nothing and reads no conversation: the program does not allow it.
+iker:   {name: Iker Sola, responsible: "Management", permissions: [{key: access}]}
 
-andres: {name: Andrés Vidal, department: risk, responsible: "Management, Risk and Compliance", permissions: [{key: risk}]}
-sofia:  {name: Sofía Mena, department: legal, responsible: "Management, Legal", permissions: []}
-bruno:  {name: Bruno Keller, department: legal, responsible: "Management, Legal", permissions: []}
-birgit: {name: Birgit Lang, department: risk, responsible: "Management, Risk and Compliance", permissions: [{key: risk}]}
-lena:   {name: Lena Weber, responsible: "Management, Customer Care", permissions: [{key: quality}]}
-iker:   {name: Iker Sola, responsible: "Management, Technology", permissions: [{key: access}]}
-gorka:  {name: Gorka Ibarra, responsible: "Management, Operations", permissions: [{key: on_call}]}
-claire: {name: Claire Roux, responsible: "Management, Internal Audit", permissions: [{key: audit}]}
+# Cards. Emma and Martín are of this team too: they come from flows/people.yaml.
+marta:  {name: Marta Ríos, department: cards, responsible: "Management, Cards", permissions: [{key: owner, departments: [cards]}]}
+teresa: {name: Teresa Mota, department: cards, responsible: "Management, Cards", permissions: [{key: owner, departments: [cards]}]}
+carmen: {name: Carmen Gil, department: cards, responsible: marta, human_agent: es-cards-lead, speaks: [es, en], permissions: [{key: care, departments: [cards], markets: [ES]}, {key: supervisor, departments: [cards], markets: [ES]}]}
+nerea:  {name: Nerea Etxeberria, department: cards, responsible: marta, human_agent: es-cards, speaks: [es, eu, en], permissions: [{key: on_call, departments: [cards]}, {key: care, departments: [cards], markets: [ES]}]}
+hugo:   {name: Hugo Lima, department: cards, responsible: marta, human_agent: es-cards-2, speaks: [es, en], permissions: [{key: care, departments: [cards], markets: [ES]}, {key: second_signer, departments: [cards], markets: [ES]}]}
+pablo:  {name: Pablo Sanz, department: cards, responsible: marta, human_agent: es-cards-3, speaks: [es, ca], permissions: [{key: care, departments: [cards], markets: [ES]}, {key: second_signer, departments: [cards], markets: [ES]}]}
 
-carmen: {name: Carmen Gil, department: customer-care, responsible: alba, human_agent: es-care-lead, speaks: [es, en], permissions: [{key: care, markets: [ES]}, {key: supervisor, markets: [ES]}]}
-ines-p: {name: Inés Prado, department: customer-care, responsible: alba, human_agent: es-care, speaks: [es, en], permissions: [{key: care, departments: [customer-care], markets: [ES]}]}
+# Lending
+alba:   {name: Alba Rey, department: lending, responsible: "Management, Lending", permissions: [{key: owner, departments: [lending]}]}
+diego:  {name: Diego Lara, department: lending, responsible: "Management, Lending", permissions: [{key: owner, departments: [lending]}]}
 oscar:  {name: Óscar Rey, department: lending, responsible: alba, human_agent: es-lending, speaks: [es], permissions: [{key: care, departments: [lending], markets: [ES]}]}
-hugo:   {name: Hugo Lima, department: security, responsible: nerea, human_agent: es-security-2, speaks: [es, en], permissions: [{key: care, departments: [security], markets: [ES]}, {key: second_signer, departments: [security], markets: [ES]}]}
-pablo:  {name: Pablo Sanz, department: security, responsible: nerea, human_agent: es-security-3, speaks: [es, ca], permissions: [{key: care, departments: [security], markets: [ES]}, {key: second_signer, departments: [security], markets: [ES]}]}
-uxia:   {name: Uxía Castro, department: customer-care, responsible: alba, human_agent: es-care-2, speaks: [es, gl], permissions: [{key: language_reviewer, languages: [gl]}, {key: care, departments: [customer-care], markets: [ES]}]}
+ines-p: {name: Inés Prado, department: lending, responsible: alba, human_agent: es-lending-2, speaks: [es, en], permissions: [{key: care, departments: [lending], markets: [ES]}, {key: supervisor, departments: [lending], markets: [ES]}]}

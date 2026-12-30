@@ -11,7 +11,7 @@ from assistant import loading
 from assistant.settings import SETTINGS, setting
 from desk import api, people, settings
 
-BANK, SHOP = "banco-alisio", "tienda-marejada"
+BANK, SHOP = "banco-de-pruebas", "tienda-marejada"
 HIGH, COUNTRY, POLICY = "signatures.content.high", "signatures.country", "signatures.policy"
 
 

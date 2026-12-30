@@ -1,0 +1,30 @@
+# Customer care answers of this department, grouped by topic. Drafted by an AI for a fictional bank.
+department: cards
+topics:
+  - {id: contact, name: "Contacting us", covers: "Ways to contact, languages, waiting", concepts: [customer]}
+  - {id: complaints, name: "Complaints and suggestions", covers: "How to complain, follow up, suggestions", concepts: [complaint, customer]}
+articles:
+  # contact
+  - {id: contact-ways, topic: contact, questions: ["How can I contact you?"], answer: "In this chat at any time, and by phone with a person within opening hours.", concepts: [customer], reviewed: 2026-12-23}
+  - {id: contact-branch, topic: contact, questions: ["Do you have branches?"], answer: "No. We help you in the app, in the chat and by phone.", concepts: [customer], reviewed: 2026-12-23}
+  - {id: contact-callback, topic: contact, questions: ["Can you call me?"], answer: "Yes. Leave your number and when it suits you, and a person calls you within opening hours.", concepts: [customer], reviewed: 2026-12-23}
+  - {id: contact-wait, topic: contact, questions: ["How long until a person answers?"], answer: "It depends on the time of day. If you prefer, we call you back and you do not have to wait.", concepts: [customer], reviewed: 2026-12-23}
+  - {id: contact-languages, topic: contact, questions: ["In which languages can I speak to a person?"], answer: "In Spanish, Catalan or English. In this chat you can use any of our nine languages.", concepts: [customer], reviewed: 2026-12-23, by_market: {DE: {answer: "In German or English. In this chat you can use any of our nine languages."}, FR: {answer: "In French or English. In this chat you can use any of our nine languages."}, IT: {answer: "In Italian or English. In this chat you can use any of our nine languages."}, PT: {answer: "In Portuguese or English. In this chat you can use any of our nine languages."}, IE: {answer: "In English. In this chat you can use any of our nine languages."}}}
+  - {id: contact-robot, topic: contact, questions: ["Am I talking to a person?"], answer: "No, I am an automatic assistant. You can ask for a person whenever you want.", concepts: [customer], reviewed: 2026-12-23}
+  - {id: contact-previous, topic: contact, questions: ["Do you remember what I told you last time?"], answer: "The team can see your previous cases. If yours is still open, they carry on from there.", concepts: [customer], reviewed: 2026-12-23}
+  - {id: contact-email, topic: contact, questions: ["Can I write to you by email?"], answer: "For complaints, yes. For anything else the chat is quicker, and we can verify who you are.", concepts: [customer], reviewed: 2026-12-23}
+  - {id: contact-transcript, topic: contact, questions: ["Can I have a copy of this conversation?"], answer: "Yes, in the app under Help, Conversations.", concepts: [customer], reviewed: 2026-12-23}
+  - {id: contact-holidays, topic: contact, questions: ["Do you work on public holidays?"], answer: "The assistant, the fraud line and the people of Cards always work. Those of Lending do not.", concepts: [customer], reviewed: 2026-12-23}
+  - {id: contact-fraud-line, topic: contact, questions: ["How do I contact the fraud line?"], answer: "In the app under Help, Fraud, by phone or in this chat, 24 hours a day.", concepts: [customer], reviewed: 2026-12-23}
+  # complaints
+  - {id: complaint-how, topic: complaints, questions: ["How do I make a complaint?"], answer: "Tell me what happened and I register it. You get a number to follow it.", concepts: [complaint, customer], reviewed: 2026-12-23}
+  - {id: complaint-status, topic: complaints, questions: ["How is my complaint going?"], answer: "In the app under Help, Complaints. We also write to you when it changes.", concepts: [complaint, customer], reviewed: 2026-12-23}
+  - {id: complaint-who, topic: complaints, questions: ["Who reviews my complaint?"], answer: "Somebody who has not taken part in your case.", concepts: [complaint, customer], reviewed: 2026-12-23}
+  - {id: complaint-add, topic: complaints, questions: ["Can I add documents to a complaint?"], answer: "Yes, in the app under Help, Complaints, until you get the answer.", concepts: [complaint, customer], reviewed: 2026-12-23}
+  - {id: complaint-withdraw, topic: complaints, questions: ["Can I withdraw a complaint?"], answer: "Yes, at any time. Tell us its number.", concepts: [complaint, customer], reviewed: 2026-12-23}
+  - {id: complaint-cost, topic: complaints, questions: ["Does it cost anything to complain?"], answer: "Not with us.", concepts: [complaint, customer], reviewed: 2026-12-23, by_market: {IT: {answer: "Not with us. If you then go to the Arbitro Bancario Finanziario, it costs 20 €, returned if you win even in part."}}}
+  - {id: complaint-agent, topic: complaints, questions: ["I want to complain about how somebody treated me"], answer: "I am sorry. Tell me when it was and what happened, and I register it. That person will not review it.", concepts: [complaint, customer], reviewed: 2026-12-23}
+  - {id: complaint-suggestion, topic: complaints, questions: ["I have a suggestion"], answer: "Tell me and I pass it to the team. You will not get a personal answer, but we read them all.", concepts: [complaint, customer], reviewed: 2026-12-23}
+  - {id: complaint-thanks, topic: complaints, questions: ["I want to thank somebody who helped me"], answer: "Tell me their name or when it was and I pass it on.", concepts: [complaint, customer], reviewed: 2026-12-23}
+  - {id: complaint-compensation, topic: complaints, questions: ["Will you compensate me?"], answer: "A person decides it when they review your complaint. I cannot promise it.", concepts: [complaint, customer], reviewed: 2026-12-23}
+  - {id: complaint-second, topic: complaints, questions: ["I do not agree with the answer to my complaint"], answer: "You can ask us to look at it again if you have something new. If not, you can go to the independent body in your country.", concepts: [complaint, customer], reviewed: 2026-12-23}

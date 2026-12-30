@@ -10,7 +10,7 @@ from assistant.loading import check
 from desk import api, drafts, wording
 from desk.errors import Changed, Mistake, NotAllowed
 
-BANK, SHOP = "banco-alisio", "tienda-marejada"
+BANK, SHOP = "banco-de-pruebas", "tienda-marejada"
 FEE, PRICE = {"kind": "article", "card": "avoid-vela-fee"}, {"kind": "article", "card": "vela-price"}
 TOPIC = {"kind": "topic", "card": "account-fees"}
 

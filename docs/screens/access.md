@@ -106,7 +106,7 @@ Open their page and press **Suspend now**. After that, ask to remove their permi
 
 ### What is the difference between a department and a permission?
 
-The department says what reaches somebody. A permission says what they may do. Somebody of Legal answers a contradiction because of their department, and signs nothing without a permission.
+The department says what reaches somebody. A permission says what they may do. Somebody can answer a contradiction because their department has that role, and sign nothing without a permission.
 
 ### Why does the administrator not decide alone?
 

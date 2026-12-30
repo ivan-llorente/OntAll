@@ -1,5 +1,5 @@
 # A correct reply for each question that looks for something in it, written by hand as a person would say it. The checks must accept them all.
-banco-alisio:
+banco-de-pruebas:
   tax-on-interest-es-es: "Los intereses tributan entre el 19 y el 30 %, según lo que ganes."
   tax-on-interest-es-de: "Zinsen werden mit 19 bis 30 Prozent besteuert."
   tax-on-interest-de-de: "Wir führen 26,375 % ab, sofern Sie den Freibetrag von 1.000 Euro überschreiten."

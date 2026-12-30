@@ -1,6 +1,6 @@
 # Invented figures and steps: they are an example, not what the law or any bank says.
-# no-fraud-alert is not here: it is the one of the assistant, in security.yaml, so a change in it reaches both.
-department: security
+# no-fraud-alert and dispute-window are not here: they are those of the assistant, in cards-fraud.yaml, so a change in them reaches both.
+department: cards
 concepts:
   - id: charge-case
     name: Charge that the customer does not recognise
@@ -11,7 +11,6 @@ concepts:
     goal: [[charge-case.outcome, in, [recognised, refunded, rejected, taken back]], [charge-case.told, "=", true]]
 policies:
   - {id: a-person-decides, only: agent, rule: "A person does this, never a program", checks: [[agent.kind, "=", person]], if_fails: "A person has to do this."}
-  - {id: charge-in-time, only: agent, rule: "A charge can be disputed for 390 days", checks: [[card-payment.days_since_charge, "<=", 390]], if_fails: "More than 390 days have passed since the charge."}
   - {id: not-who-registered, only: agent, rule: "Whoever registered the case does not move its money", checks: [[charge-case.registered_by, "!=", agent.id]], if_fails: "Whoever registered the case cannot move its money."}
   - {id: credit-limit, only: agent, rule: "Nobody gives money back above their limit, and the program has one too", checks: [[card-payment.amount, "<=", agent.pay_limit]], if_fails: "The amount is above the limit of whoever gives it back."}
 # In no particular order, on purpose: nobody says which goes first.
@@ -27,7 +26,7 @@ actions:
      effect: "With the papers of the shop, the money stays with the customer or goes back", uses: person.decide, choices: [the customer is right, the shop is right], sets: {claim: $choice}}
   - {id: charge-claim, name: Claim the money from the bank of the shop, target: charge-case, parameters: {}, conditions: [[charge-case.credit, "=", for now], [charge-case.claim, "=", null]], policies: [], say_if_not: "The money has not been given back.", level: internal, only: agent,
      effect: "The bank of the shop has to prove that the customer bought it", uses: mail.ask, with: {to: the bank of the shop, says: charge-case.shop_name}, sets: {claim: answered}, wait: {days: 30, if_silent: {claim: no answer}}}
-  - {id: charge-credit, name: Give the money back for now, target: charge-case, parameters: {}, conditions: [[charge-case.review, in, [not needed, fraud]], [charge-case.credit, "=", null]], policies: [charge-in-time, no-fraud-alert, not-who-registered, credit-limit], say_if_not: "It is not known yet if it is fraud.", level: internal, only: agent,
+  - {id: charge-credit, name: Give the money back for now, target: charge-case, parameters: {}, conditions: [[charge-case.review, in, [not needed, fraud]], [charge-case.credit, "=", null]], policies: [dispute-window, no-fraud-alert, not-who-registered, credit-limit], say_if_not: "It is not known yet if it is fraud.", level: internal, only: agent,
      proof: [card-payment.amount, ">", 100], second_signature: [card-payment.amount, ">", 500],
      effect: "The customer has the money while it is looked into", uses: payments.pay, with: {to: customer.name, amount: card-payment.amount}, sets: {credit: for now}}
   - {id: charge-reject, name: Leave the charge as it is, target: charge-case, parameters: {}, conditions: [[charge-case.review, "=", not fraud], [charge-case.outcome, "=", null]], policies: [], say_if_not: "Nobody has said that it is not fraud.", level: internal, only: agent, effect: "It ends without giving money back", uses: none, sets: {outcome: rejected}}

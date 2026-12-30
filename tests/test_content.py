@@ -8,7 +8,7 @@ from assistant.knowledge import Company
 from desk import api, content, people
 from desk.errors import Mistake, NotAllowed
 
-BANK, SHOP = "banco-alisio", "tienda-marejada"
+BANK, SHOP = "banco-de-pruebas", "tienda-marejada"
 PERMISSION = {"departments": [], "markets": [], "kinds": [], "languages": []}
 
 

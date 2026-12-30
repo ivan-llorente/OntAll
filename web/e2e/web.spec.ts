@@ -1,6 +1,6 @@
 import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
 
-const COMPANY = "banco-alisio", AT = `company=${COMPANY}`, SHOP = "company=tienda-marejada";
+const COMPANY = "banco-alisio", AT = `company=${COMPANY}`;
 let failed: string[];
 
 test.beforeEach(({ page }) => {      // no page may fail in silence
@@ -29,22 +29,22 @@ for (const screen of SCREENS) test(`/${screen} opens`, async ({ page, request })
 });
 
 test("the home page explains the two products, and leads to each one", async ({ page }) => {
-  await open(page, `/?${SHOP}`);
-  await expect(page).toHaveTitle("OntAll, Tienda Marejada");
+  await open(page, `/?${AT}`);
+  await expect(page).toHaveTitle("OntAll, Banco Alisio");
   await expect(page.locator("#f-l-company, #f-person")).toHaveCount(0);      // it asks neither for the company nor for who you are
   const rule = page.locator(".the-rule"), chat = page.locator(".ring .shown"), flow = page.locator(".dot .shown");
-  await expect(rule).toHaveText("Items are returned within 30 days of delivery");
-  await expect(chat).toContainText("More than 30 days have passed"); await expect(flow).toContainText("Pay the refund: not allowed");
-  await page.getByRole("group", { name: "Country" }).getByRole("button", { name: "Portugal" }).click();
-  await expect(rule).toHaveText("Items are returned within 60 days of delivery");      // one rule changes, and with it what both products do
-  await expect(chat).toContainText("You are in time"); await expect(flow.getByRole("listitem")).toHaveCount(5); await expect(flow).not.toContainText("not allowed");
+  const country = (name: string) => page.getByRole("group", { name: "Country" }).getByRole("button", { name }).click();
+  await country("Spain"); await expect(rule).toHaveText("A charge can be disputed within 120 days");
+  await expect(chat).toContainText("More than 120 days have passed"); await expect(flow).toContainText("Give the money back for now: not allowed");
+  await country("Germany"); await expect(rule).toHaveText("A charge can be disputed within 180 days");      // one rule changes, and with it what both products do
+  await expect(chat).toContainText("You are in time"); await expect(flow.getByRole("listitem")).toHaveCount(10); await expect(flow).not.toContainText("not allowed");
   const moving = () => page.evaluate(() => document.getAnimations().filter(a => a.effect?.getTiming().iterations === Infinity).length);
   await page.emulateMedia({ reducedMotion: "no-preference" }); expect(await moving()).toBeGreaterThan(0);
   await page.emulateMedia({ reducedMotion: "reduce" }); expect(await moving()).toBe(0);      // whoever asks for less movement has none
   await page.getByRole("link", { name: "See the backend services" }).click();
-  await expect(page).toHaveURL(/\/backends\?company=tienda-marejada/); await page.goBack(); await ready(page);
+  await expect(page).toHaveURL(/\/backends\?company=banco-alisio/); await page.goBack(); await ready(page);
   await page.getByRole("link", { name: "Open OntAll Assistant" }).click();
-  await expect(page.locator("#f-switch")).toHaveText("OntAll Assistant"); await expect(page.locator("#f-l-company, #f-person")).toHaveCount(2);
+  await expect(page.locator("#f-switch")).toHaveText("OntAll Assistant"); await expect(page.locator("#f-person")).toHaveCount(1);
   const menu = page.getByRole("navigation", { name: "Main" });
   await expect(menu.getByRole("link", { name: "Content" })).toBeVisible(); await expect(menu.getByRole("link", { name: "Processes" })).toHaveCount(0);
   await page.locator("#f-switch").click();
@@ -58,37 +58,38 @@ test("the home page explains the two products, and leads to each one", async ({ 
 });
 
 test("an email asks for something, and the flow checks who wrote it", async ({ page }) => {      // it leaves a finished case of an invented customer
-  await page.addInitScript(() => localStorage.setItem("person-tienda-marejada", "nora"));
-  await open(page, `/flows?${SHOP}`);
-  await page.getByRole("listitem").filter({ hasText: "New account for refunds" }).getByRole("button", { name: "Start", exact: true }).click();
+  await page.addInitScript(() => localStorage.setItem("person-banco-alisio", "hugo"));
+  await open(page, `/flows?${AT}`);
+  await page.getByRole("listitem").filter({ hasText: "New phone for the codes" }).getByRole("button", { name: "Start", exact: true }).click();
   await page.getByRole("radio", { name: "An email arrives" }).check();
-  await page.getByLabel("Whose address it comes from").selectOption({ label: "Elsa, Spain" });
-  await page.getByRole("button", { name: "Her own account" }).click();
+  await page.getByLabel("Whose address it comes from").selectOption({ label: "Jonas, Spain" });
+  await page.getByRole("button", { name: "A normal one" }).click();
   await page.getByRole("button", { name: "Start the case" }).click();
-  await expect(page.getByRole("heading", { name: "Is it really Elsa?" })).toBeVisible();
+  await page.getByRole("button", { name: "It was me" }).click();
+  await expect(page.getByRole("heading", { name: "Is it really Jonas?" })).toBeVisible();
   await page.getByLabel("The code that the customer says").fill("nothing"); await page.getByRole("button", { name: "Check the code" }).click();
   await expect(page.getByText("2 tries are left")).toBeVisible();
   const code = /Your code is (\d{6})/.exec(await page.locator("aside").innerText())![1];
   await page.getByLabel("The code that the customer says").fill(code); await page.getByRole("button", { name: "Check the code" }).click();
   await expect(page.locator(".head .tag")).toHaveText("Finished");
-  await expect(page.locator("aside")).toContainText("Change in the customer's data");
+  await expect(page.locator("aside")).toContainText("Outcomechanged");
 });
 
 test("a process as its cards say it in each country", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("person-tienda-marejada", "nora"));
-  await open(page, `/processes?${SHOP}&flow=refund-case`);
-  const pay = page.locator(".steps-of > li").filter({ has: page.getByRole("heading", { name: "Pay the refund" }) });
-  await expect(pay).toContainText("If the amount of the order is more than 100"); await expect(pay).toContainText("Also in the Assistant");
+  await page.addInitScript(() => localStorage.setItem("person-banco-alisio", "hugo"));
+  await open(page, `/processes?${AT}&flow=charge-case`);
+  const pay = page.locator(".steps-of > li").filter({ has: page.getByRole("heading", { name: "Give the money back for now" }) });
+  await expect(pay).toContainText("If the amount of the card payment is more than 100"); await expect(pay).toContainText("Also in the Assistant");
   await expect(page.getByRole("heading", { name: "Questions for operations" })).toBeVisible();
 });
 
 test("a backend service: what comes out of its artifacts, and what each product sees", async ({ page }) => {      // it only looks: other tests use the same company
-  await page.addInitScript(() => localStorage.setItem("person-tienda-marejada", "nora"));
-  await open(page, `/backends?${SHOP}`);
-  await expect(page.locator(".pieces")).toContainText("Can I get a new one instead of my money?");
+  await page.addInitScript(() => localStorage.setItem("person-banco-alisio", "teresa"));
+  await open(page, `/backends?${AT}`);
+  await expect(page.locator(".pieces")).toContainText("Can I make one payment above my daily limit?");
   const sees = page.locator("#sees");
-  await sees.getByRole("button", { name: "The SDLC" }).click(); await expect(sees).toContainText("dispatchReplacement");
-  await sees.getByRole("button", { name: "OntAll Assistant" }).click(); await expect(sees).not.toContainText("dispatchReplacement");
+  await sees.getByRole("button", { name: "The SDLC" }).click(); await expect(sees).toContainText("openExtraLimit");
+  await sees.getByRole("button", { name: "OntAll Assistant" }).click(); await expect(sees).not.toContainText("openExtraLimit");
 });
 
 test("the front of the assistant, and what each country answers", async ({ page }) => {
@@ -121,7 +122,7 @@ test("who you are, by department and then the person", async ({ page }) => {
   await button.click();
   await expect(page.getByLabel("Department")).toBeFocused();
   await page.getByLabel("Department").selectOption("cards");
-  await expect(list.getByRole("heading")).toHaveText(["Person", "Also works in every department"]);
+  await expect(list.getByRole("heading")).toHaveText(["Person"]);
   const one = list.locator("section").first().getByRole("button").first(), name = await one.locator("b").innerText();
   await one.click();
   await expect(list).toBeHidden(); await expect(button).toBeFocused(); await expect(button).toContainText(name);
@@ -182,7 +183,7 @@ test("what is chosen in the settings is not sent until it is asked for", async (
 test("a second signature: the opinion comes after the answer", async ({ page, request }) => {      // with answers written here, so that nothing is signed
   let who = "";
   for (const p of (await ask(request, "sign_in")).people) if ((await ask(request, "me", p.id)).menu.some((g: any) => g.pages.some((x: any) => x.id === "signatures"))) { who = p.id; break; }
-  let one: any = { name: "Close the alert", customer: "Bruno", country: "Spain", by: "Nerea Etxeberria", number: "AB12", team: "Security", state: "asked", expires: "x", seconds: 1200, changes: [], values: [], facts: [], against: [], options: [{ id: "identity", text: "Who they are" }, { id: "nothing", text: "None is sufficient" }], asked: [] };
+  let one: any = { name: "Close the alert", customer: "Bruno", country: "Spain", by: "Nerea Etxeberria", number: "AB12", team: "Cards", state: "asked", expires: "x", seconds: 1200, changes: [], values: [], facts: [], against: [], options: [{ id: "identity", text: "Who they are" }, { id: "nothing", text: "None is sufficient" }], asked: [] };
   await page.route("**/api/desk/second_get", r => r.fulfill({ json: one }));
   await page.route("**/api/desk/second_answer", r => { one = { ...one, answer: r.request().postDataJSON().answer, opinion: { reason: "They are all his", proof: [], wrote: [], answers: [] } }; return r.fulfill({ json: one }); });
   await as(page, who); await open(page, `/signatures/7?${AT}`);
@@ -266,13 +267,13 @@ test("a rule is changed on the page, and nothing is lost by picking a country", 
 test("a review waits for what has to be said first, and a change meanwhile does not lose the reason", async ({ page }) => {      // with answers written here, so that nothing is signed in the database
   const review = (revision: number, text: string) => ({
     draft: { title: "The fee of the account", state: "in_review", revision, authors: ["Marta Ruiz"] }, request: { by: "Marta Ruiz", at: "2026-01-02T10:00:00Z", reason: "The fee has changed" }, risk: "high", why: [{ level: "high", text: "it changes a price" }], raise: [], can: true, look: false, author: false, edit: true, unreviewed: false,
-    pieces: [{ kind: "article", id: "fee", name: "The fee", department: "Accounts", state: "changed", asked: [], changes: [{ field: "answer", name: "Answer", before: [{ parts: ["It costs 2 euros."], changed: false }], after: [{ parts: ["", text, ""], changed: true }] }], proof: [{ field: "answer", name: "Answer", sentences: [{ n: 1, text, new: true, proof: "none", sources: [] }] }], countries: [{ id: "ES", name: "Spain", state: "changes" }] }],
-    stops: [], again: [], steps: [], broken: [], test: { state: "none", says: "It was not tested." }, question: { kind: "article", card: "fee", field: "answer", where: "sentence 1", text, sources: [{ where: "Tariffs" }] }, if_edited: ["Luis Otero"], signers: [{ who: ["Luis Otero"], keys: ["owner"] }], will_tell: [], told: [], versions: [], decided: [],
+    pieces: [{ kind: "article", id: "fee", name: "The fee", department: "Cards", state: "changed", asked: [], changes: [{ field: "answer", name: "Answer", before: [{ parts: ["It costs 2 euros."], changed: false }], after: [{ parts: ["", text, ""], changed: true }] }], proof: [{ field: "answer", name: "Answer", sentences: [{ n: 1, text, new: true, proof: "none", sources: [] }] }], countries: [{ id: "ES", name: "Spain", state: "changes" }] }],
+    stops: [], again: [], steps: [], broken: [], test: { state: "none", says: "It was not tested." }, question: { kind: "article", card: "fee", field: "answer", where: "sentence 1", text, sources: [{ where: "Tariffs" }] }, if_edited: ["Teresa Mota"], signers: [{ who: ["Teresa Mota"], keys: ["owner"] }], will_tell: [], told: [], versions: [], decided: [],
     review: { topics: {}, most: 5, first: "2026-01-02", stops: true, pieces: [{ kind: "article", card: "fee", title: "The fee", level: "high", places: [{ market: "", needed: true }] }] } });
   let now = review(1, "It costs 3 euros."); const sent: any[] = [];
   await page.route("**/api/desk/review_get", r => r.fulfill({ json: now }));
   await page.route("**/api/desk/review_decide", r => { sent.push(r.request().postDataJSON()); now = review(2, "It costs 4 euros."); return r.fulfill({ status: 409, json: { error: "It has changed." } }); });
-  await as(page, "luis"); await open(page, `/reviews/1?${AT}`);
+  await as(page, "teresa"); await open(page, `/reviews/1?${AT}`);
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   for (const name of ["Approve", "Send back", "Reject"]) await expect(button(name)).toBeDisabled();
   await page.getByLabel("Tariffs").check();
@@ -321,14 +322,18 @@ test("what is typed in a draft is saved by itself, and nothing is lost when two 
   expect(failed.splice(0)).toHaveLength(1);      // the browser notes the answer 409
 });
 
-test("another company opens the same page of that company", async ({ page }) => {
-  await open(page, `/experiments?${AT}`);
-  await page.locator("#f-l-company select").selectOption("tienda-marejada");
-  await expect(page).toHaveURL(/\/experiments\?company=tienda-marejada/);
-  await expect(page).toHaveTitle("Experiments, Tienda Marejada");
+test("another company opens the same page of that company", async ({ page }) => {      // there is only one, so the other is written here
+  await open(page, `/content?${AT}`);
+  await expect(page.locator("#f-l-company")).toBeHidden();
+  await page.route("**/api/**", r => r.continue({ postData: r.request().postData()?.replace("another-one", COMPANY) }));      // it answers as the bank
+  await page.route("**/api/desk/companies", r => r.fulfill({ json: { companies: { "banco-alisio": "Banco Alisio", "another-one": "Another one" } } }));
+  await open(page, `/content?${AT}`);
+  await page.locator("#f-l-company select").selectOption("another-one");
+  await expect(page).toHaveURL(/\/content\?company=another-one/);
+  await expect(page).toHaveTitle("Content, Another one");
   await page.goBack();
-  await expect(page).toHaveTitle("Experiments, Banco Alisio");
-  await open(page, "/experiments?company=nobody");
+  await expect(page).toHaveTitle("Content, Banco Alisio");
+  await open(page, "/content?company=nobody");
   await expect(page.locator("#f-main h1")).toHaveText("There is no such company");
 });
 
@@ -347,13 +352,13 @@ test("a fixed text keeps its blanks, and a button puts the one that is missing",
 });
 
 test("a country writes its own text in a draft, and nothing is sent to be tested without saving it", async ({ page, request }) => {
-  await as(page, "elena"); await open(page, `/markets?${AT}`);
+  await as(page, "birgit"); await open(page, `/markets?${AT}`);
   await page.locator("summary", { hasText: "Article" }).click();
   await page.locator("#f-main details[open] a").first().click();
   const box = page.locator("#market-0"), save = page.locator("#market-save");
   await expect(save).toBeDisabled(); await stub(page, UNTESTED);
   await page.route("**/api/desk/market_save", async r => {      // as it would be with the draft
-    const { do: _, texts, version: __, revision: ___, ...piece } = r.request().postDataJSON(), now = await (await request.post("/api/desk/market_get", { data: piece, headers: { "X-Person": "elena" } })).json();
+    const { do: _, texts, version: __, revision: ___, ...piece } = r.request().postDataJSON(), now = await (await request.post("/api/desk/market_get", { data: piece, headers: { "X-Person": "birgit" } })).json();
     return r.fulfill({ json: { ...now, draft: { id: 1, written: true, revision: 1, state: "open" }, texts: now.texts.map((t: { field: string }) => ({ ...t, value: texts.find((x: { field: string }) => x.field === t.field)?.text })) } });
   });
   await box.fill("What this country says now."); await save.click();
@@ -364,40 +369,40 @@ test("a country writes its own text in a draft, and nothing is sent to be tested
 
 test("a document is read, a customer's data is hidden, and it is sent as a source", async ({ page }) => {
   await as(page, "marta"); await open(page, `/sources/new?${AT}`);
-  await page.locator("textarea").first().fill(`Vela costs 6 € a month.\n\nCall us at 612 345 678. Written ${Date.now()}.`);
+  await page.locator("textarea").first().fill(`Faro costs 40 € a month.\n\nCall us at 612 345 678. Written ${Date.now()}.`);
   await page.getByRole("button", { name: "Read it" }).click();
   await expect(page.getByRole("heading", { name: /^We have read 2 passages/ })).toBeFocused();
   await expect(page.getByLabel("Hide “612 345 678”")).toBeChecked();
   await expect(page.getByRole("radio", { name: /^Rules/ })).toHaveCount(0);      // first, its department and where it applies
   const form = page.locator("form.boxed").last();
-  await form.locator("input").first().fill("Fees by phone"); await form.locator("select").nth(0).selectOption("accounts"); await form.locator("select").nth(1).selectOption("en");
+  await form.locator("input").first().fill("Fees by phone"); await form.locator("select").nth(0).selectOption("cards"); await form.locator("select").nth(1).selectOption("en");
   await page.getByLabel("All countries").check(); await page.getByRole("radio", { name: "No", exact: true }).check();
   await expect(page.getByRole("radio", { name: /^Rules/ })).toBeDisabled(); await page.getByRole("radio", { name: /^Signal only/ }).check();
   await page.getByLabel(/^I have looked at the passages/).check();
   let sent: any; await page.route("**/api/desk/source_add", r => { sent = r.request().postDataJSON(); return r.fulfill({ status: 400, json: { error: "Not now." } }); });      // so that no source is saved
   await page.getByRole("button", { name: "Save the source" }).click();
   await expect(page.locator("#f-main .wrong", { hasText: "Not now." })).toBeVisible(); expect(failed.splice(0)).toHaveLength(1);
-  expect(sent).toMatchObject({ name: "Fees by phone", department: "accounts", language: "en", looked: true, weight: "signal", kept: [] });
+  expect(sent).toMatchObject({ name: "Fees by phone", department: "cards", language: "en", looked: true, weight: "signal", kept: [] });
 });
 
 test("a phrase is added, corrected, removed and brought back", async ({ page, request }) => {      // with answers written here: nothing is saved
-  const real = await (await request.post("/api/desk/finding_topic", { data: { company: COMPANY, topic: "account-fees" }, headers: { "X-Person": "marta" } })).json(), one = { id: 1, text: "Fees of Vela", state: "kept", origin: "person", language: "English", market: "Ireland", change: true };
+  const real = await (await request.post("/api/desk/finding_topic", { data: { company: COMPANY, topic: "card-fees" }, headers: { "X-Person": "marta" } })).json(), one = { id: 1, text: "Fees of Faro", state: "kept", origin: "person", language: "English", market: "Ireland", change: true };
   let phrases: object[] = [];
   await page.route("**/api/desk/finding_topic", route => route.fulfill({ json: { ...real, phrases } }));
   await page.route("**/api/desk/phrase_add", route => { phrases = [one]; return route.fulfill({ json: { added: 1, already: 1 } }); });
   await page.route("**/api/desk/phrase_set", route => { const { state, text } = route.request().postDataJSON(); phrases = state === "removed" ? [] : [{ ...one, text: text ?? one.text }]; return route.fulfill({ json: {} }); });
-  await as(page, "marta"); await open(page, `/finding/account-fees?${AT}`);
-  await page.getByLabel("Phrases, one on each line").fill("Fees of Vela\nWhat it costs"); await page.getByRole("button", { name: "Add", exact: true }).click();
+  await as(page, "marta"); await open(page, `/finding/card-fees?${AT}`);
+  await page.getByLabel("Phrases, one on each line").fill("Fees of Faro\nWhat it costs"); await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.locator("form .wrong")).toContainText("1 phrase already there"); await expect(page.getByLabel("Phrases, one on each line")).toHaveValue("");
-  await page.getByRole("button", { name: "Correct: Fees of Vela" }).click(); await expect(page.locator("#phrase")).toBeFocused();
+  await page.getByRole("button", { name: "Correct: Fees of Faro" }).click(); await expect(page.locator("#phrase")).toBeFocused();
   await page.keyboard.press("Escape"); await expect(page.locator("#phrase")).toHaveCount(0);
-  await page.getByRole("button", { name: "Remove: Fees of Vela" }).click();
-  await expect(page.getByText("Removed: “Fees of Vela”")).toBeVisible(); await expect(page.locator(".phrases")).toHaveCount(0);
-  await page.getByRole("button", { name: "Undo" }).click(); await expect(page.locator(".phrases")).toContainText("Fees of Vela");
+  await page.getByRole("button", { name: "Remove: Fees of Faro" }).click();
+  await expect(page.getByText("Removed: “Fees of Faro”")).toBeVisible(); await expect(page.locator(".phrases")).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click(); await expect(page.locator(".phrases")).toContainText("Fees of Faro");
 });
 
 test("a new question is not saved until its test accepts the good reply and refuses the bad ones", async ({ page }) => {
-  await as(page, "lena"); await open(page, `/tests/new?${AT}`);
+  await as(page, "birgit"); await open(page, `/tests/new?${AT}`);
   const save = page.getByRole("button", { name: "Save and ask somebody to accept it" }), reply = page.locator(".example textarea");
   await page.getByRole("button", { name: "Add a condition" }).click(); await expect(page.locator(".condition select").first()).toBeFocused();
   await expect(page.locator("#f-main")).toContainText("Write the figure"); expect(failed.splice(0)).toHaveLength(1);      // it is tried while it is written, and it is not finished
@@ -410,7 +415,7 @@ test("a new question is not saved until its test accepts the good reply and refu
 });
 
 test("an experiment that is not there, and the address of a failure that is not one", async ({ page }) => {
-  await as(page, "lena"); await open(page, `/experiments/abc?${AT}`);
+  await as(page, "birgit"); await open(page, `/experiments/abc?${AT}`);
   await expect(page.locator("#f-main")).toContainText("There is no such experiment");
   await open(page, `/experiments/abc/something?${AT}`); await expect(page.locator("#f-main")).toContainText("There is no such experiment");
 });
@@ -485,7 +490,7 @@ test("on a phone, the menu opens and nothing is wider than the screen", async ({
 });
 
 test("the menu of the header is read whole, or folds under its button", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("person-tienda-marejada", "nora")); await open(page, `/policies?${SHOP}`);      // she has all the groups of the assistant
+  await page.addInitScript(() => localStorage.setItem("person-banco-alisio", "andres")); await open(page, `/policies?${AT}`);      // a superadmin has all the groups of the assistant
   await page.evaluate(() => document.documentElement.style.setProperty("--font", "DejaVu Sans, Verdana, sans-serif"));      // the letter is the one of each computer, and these are the widest
   for (const width of [1041, 1279, 1280, 1360, 1400, 1401, 1560, 1561]) {
     await page.setViewportSize({ width, height: 800 });

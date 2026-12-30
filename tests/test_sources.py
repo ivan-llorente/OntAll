@@ -16,11 +16,11 @@ from assistant import loading
 from desk import api, hiding, people, reading, sources
 from desk.errors import Mistake
 
-BANK, SHOP = "banco-alisio", "tienda-marejada"
-RAW, FILES = pathlib.Path(__file__).parent.parent / "knowledge-raw" / BANK, pathlib.Path(__file__).parent / "files"
+BANK, SHOP = "banco-de-pruebas", "tienda-marejada"
+RAW, FILES = sources.RAW / BANK, pathlib.Path(__file__).parent / "files"
 DOCUMENTS = {str(p.relative_to(RAW / "documents")): p for p in sorted((RAW / "documents").rglob("*")) if p.is_file()}
 EXPECTED, COVERAGE, SAID = (yaml.safe_load((RAW / f"{name}.yaml").read_text(encoding="utf-8")) for name in ("expected", "coverage", "sources"))
-OURS = ["Banco Alisio", "Vela", "Brisa", "Costa", "Faro", "Ancla", "Gota", "Marea"]
+OURS = ["Banco de Pruebas", "Vela", "Brisa", "Costa", "Faro", "Ancla", "Gota", "Marea"]
 WITH_DATA = {"customer-care/tickets-export-december.csv", "shared/call-transcript-2026-12-04.vtt"}
 TICKETS, CALL = (DOCUMENTS[x] for x in sorted(WITH_DATA))
 FEES = "# Fees\n\nThe account costs 6 € a month.\n\nPaper costs 2 €.\n\nClosing is free."
@@ -186,7 +186,7 @@ def test_no_name_or_ending_is_saved(ask, db, path):
     ("card 4111 1111 1111 1111", {"card"}, "card [card number]"),
     ("I'm Tom W. (phone ending 118), I paid 118 €", {"name", "ending"}, "I'm [customer 1] (phone ending [hidden]), I paid 118 €"),
     ("Karte endet auf 8812", {"ending"}, "Karte endet auf [hidden]"),
-    ("the account statement for the period ending 31 December 2026", set(), None), ("**15 business days** and 1.500.000 €", set(), None), ("This is Banco Alisio", set(), None),
+    ("the account statement for the period ending 31 December 2026", set(), None), ("**15 business days** and 1.500.000 €", set(), None), ("This is Banco de Pruebas", set(), None),
     ("12345678A and 4111 1111 1111 1112 have a wrong check digit", set(), None), ("https://example.com/2026-612345678", set(), None)])
 def test_what_looks_like_somebodys_data(said, kinds, after):
     p = [{"kind": "message", "text": said, "place": {}, "cells": None}]

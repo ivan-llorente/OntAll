@@ -8,7 +8,7 @@ from scripted import Scripted
 import evaluate
 from desk import api, drafts, proposing
 
-BANK, SHOP = "banco-alisio", "tienda-marejada"
+BANK, SHOP = "banco-de-pruebas", "tienda-marejada"
 FEE = {"kind": "article", "card": "paper-statement-price"}      # "2 € each, in any account. The PDF in the app is free."
 VELA = {"kind": "article", "card": "vela-price"}
 LATER = {"kind": "article", "card": "price-change-notice"}

@@ -15,7 +15,7 @@ from assistant.chat import start
 from assistant.knowledge import Company
 from assistant.systems import Systems
 
-SHOP, BANK = "tienda-marejada", "banco-alisio"
+SHOP, BANK = "tienda-marejada", "banco-de-pruebas"
 
 
 @pytest.fixture

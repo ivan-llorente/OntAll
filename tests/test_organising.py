@@ -14,7 +14,7 @@ from assistant.loading import check
 from desk import api, drafts, evidence, finding, full_check, organise, risk, signing, testing
 from desk.errors import Mistake
 
-BANK, SHOP = "banco-alisio", "tienda-marejada"
+BANK, SHOP = "banco-de-pruebas", "tienda-marejada"
 WHERE = {"kind": "article", "card": "complain-further"}
 VELA = {"kind": "article", "card": "vela-accountant"}
 STAYS = {"*.q.0": "A", "*.q.1": "B", "*.s.0": "A", "*.s.1": "B"}      # how long it takes, and who to go to next

@@ -1,5 +1,6 @@
 """Takes a company's cards from its files to the database. The content ingesters will write to the same place."""
 import datetime
+import os
 import pathlib
 import sys
 
@@ -9,7 +10,7 @@ from psycopg.errors import ForeignKeyViolation
 from . import texts, variants
 from .db import as_jsonb
 
-FOLDER = pathlib.Path(__file__).resolve().parent.parent / "knowledge"
+FOLDER = pathlib.Path(os.environ.get("KNOWLEDGE") or pathlib.Path(__file__).resolve().parent.parent / "knowledge")      # KNOWLEDGE: another folder of companies, as the tests have
 sys.path.insert(0, str(FOLDER))
 import check  # noqa: E402  the cards' own checker and gate
 

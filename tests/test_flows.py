@@ -2,6 +2,7 @@
 import copy
 import itertools
 import json
+import pathlib
 
 import pytest
 
@@ -332,7 +333,7 @@ def test_a_card_that_is_wrong_is_said_before_anything_runs(shop, change, says):
 
 
 def test_the_program_names_no_process(shop):
-    code = "".join((FOLDER.parent / "flows" / f"{x}.py").read_text(encoding="utf-8") for x in ("planning", "running", "cards", "store", "systems", "asking"))
+    code = "".join((pathlib.Path(__file__).parent.parent / "flows" / f"{x}.py").read_text(encoding="utf-8") for x in ("planning", "running", "cards", "store", "systems", "asking"))
     assert not [id for id in cards.flows(shop.cards) if id in code] and not [a["id"] for a in shop.cards["action"].values() if "uses" in a and a["id"] in code]
 
 
@@ -386,8 +387,8 @@ def test_what_the_cards_say_and_the_questions(ask):
 
 def test_a_company_without_flows(shop, db, monkeypatch):
     monkeypatch.setattr(cards, "there", lambda company: company == SHOP)
-    who = next(p.id for p in people.staff(db, "banco-alisio") if people.somewhere(p, "handle_case"))
-    status, body = api.answer(db, "flows_list", who, json.dumps({"company": "banco-alisio"}))
+    who = next(p.id for p in people.staff(db, "banco-de-pruebas") if people.somewhere(p, "handle_case"))
+    status, body = api.answer(db, "flows_list", who, json.dumps({"company": "banco-de-pruebas"}))
     assert status == 200 and body["flows"] == []
 
 
@@ -414,8 +415,8 @@ def test_the_example_does_not_depend_on_who_works_there(ask, monkeypatch):
 
 
 def test_a_company_without_the_example_sees_that_of_another(db):
-    status, body = api.answer(db, "portal", None, json.dumps({"company": "banco-alisio"}))
-    assert status == 200 and body["flows"]["company"] == SHOP and body["flows"]["rule"]
+    status, body = api.answer(db, "portal", None, json.dumps({"company": "banco-de-pruebas"}))
+    assert status == 200 and body["flows"]["company"] == "banco-alisio" and body["flows"]["rule"]
 
 
 def test_what_nobody_has_written_is_shown(ask, shop, monkeypatch):

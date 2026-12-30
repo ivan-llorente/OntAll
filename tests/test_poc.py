@@ -81,7 +81,7 @@ def talk(db, companies):
 
 @pytest.fixture
 def bank(talk):
-    return lambda *turns, customer="lucia", verification="strong", **who: talk("banco-alisio", *turns, customer=customer, verification=verification, **who)
+    return lambda *turns, customer="lucia", verification="strong", **who: talk("banco-de-pruebas", *turns, customer=customer, verification=verification, **who)
 
 
 def call(case, **changes):
@@ -218,7 +218,7 @@ def test_what_changes_between_the_decision_and_the_action_counts_too(bank, monke
 
 def test_the_same_action_sent_ten_times_at_once_runs_once(bank, companies):
     chat = bank("x")
-    action = {**companies["banco-alisio"].group("ES", "agent", "action")["goodwill-credit"], "id": "goodwill-credit"}
+    action = {**companies["banco-de-pruebas"].group("ES", "agent", "action")["goodwill-credit"], "id": "goodwill-credit"}
     with Conversation(chat.systems.db, chat.key, chat.model, notice=chat.notice) as c:
         def go(_):
             return c.systems.run("same-key-" + chat.key, c.session, action, "a-lucia", {"amount": 10, "why": "x"}, lambda state: {"result": "allowed"})
@@ -229,7 +229,7 @@ def test_the_same_action_sent_ten_times_at_once_runs_once(bank, companies):
 
 def test_different_actions_at_once_do_not_lose_any(bank, companies):
     chat = bank("x")
-    action = {**companies["banco-alisio"].group("ES", "agent", "action")["goodwill-credit"], "id": "goodwill-credit"}
+    action = {**companies["banco-de-pruebas"].group("ES", "agent", "action")["goodwill-credit"], "id": "goodwill-credit"}
     with Conversation(chat.systems.db, chat.key, chat.model, notice=chat.notice) as c:
         with concurrent.futures.ThreadPoolExecutor(20) as pool:
             list(pool.map(lambda n: c.systems.run(f"{chat.key}-{n}", c.session, action, "a-lucia", {"amount": 10, "why": "x"}, lambda state: {"result": "allowed"}), range(20)))
@@ -278,7 +278,7 @@ def test_nothing_runs_without_the_gate(bank):
 
 
 def test_nothing_internal_reaches_the_customers_model(bank, companies):
-    topics = companies["banco-alisio"].group("ES", "customer", "topic")
+    topics = companies["banco-de-pruebas"].group("ES", "customer", "topic")
     chat = bank([("customer_data", {})], *[[("open_topic", {"topic": t})] for t in topics], "Fin", customer="bruno")
     chat.send("hola")
     seen = json.dumps(chat.model.seen, ensure_ascii=False)
@@ -344,8 +344,8 @@ def test_with_too_many_topics_the_model_looks_them_up(bank, monkeypatch):
 def test_a_new_release_does_not_change_conversations_already_open(db, bank, published):
     chat = bank("Hola", "Hola")
     chat.send("hola")
-    new = loading.load(db, "banco-alisio", "tests", replace=True)
-    assert Company(db, "banco-alisio").release == new
+    new = loading.load(db, "banco-de-pruebas", "tests", replace=True)
+    assert Company(db, "banco-de-pruebas").release == new
     with Conversation(db, chat.key, chat.model, notice=chat.notice) as c:
         assert c.systems.company.release == chat.systems.company.release != new
 
@@ -354,7 +354,7 @@ def test_cards_with_problems_are_not_loaded(db, monkeypatch):
     before = db.all("select id from release")
     monkeypatch.setattr(loading.check, "load", lambda folder: ({}, ["broken"]))
     with pytest.raises(ValueError, match="broken"):
-        loading.load(db, "banco-alisio", replace=True)
+        loading.load(db, "banco-de-pruebas", replace=True)
     assert db.all("select id from release") == before
 
 
@@ -459,7 +459,7 @@ def test_made_up_signals_are_ignored_and_agents_are_not_read(bank):
 
 def test_the_reader_knows_the_signals_but_not_the_rules(companies):
     model = Scripted([("Noticed", {"signals": ["upset"], "language": "es", "case_in_english": "Angry"})])
-    assert notice(companies["banco-alisio"], model, "¡inútiles!", ["user: hola"])["signals"] == ["upset"]
+    assert notice(companies["banco-de-pruebas"], model, "¡inútiles!", ["user: hola"])["signals"] == ["upset"]
     seen = json.dumps(model.seen[0], ensure_ascii=False)
     assert "life-at-risk" in seen and "¡inútiles!" in seen and not any(x in seen for x in ("pass_when", "hands_over_to", "not-getting-anywhere"))
 
@@ -493,7 +493,7 @@ def test_the_page_runs_the_tests_and_repeats_only_what_failed(db, companies, mon
         app.run = None      # as after a restart
         newest = app.tests({"company": "tienda-marejada"})["runs"][0]
         assert (newest["id"], newest["done"], newest["good"]) == (key, 5, 4)
-        assert key not in [r["id"] for r in app.tests({"company": "banco-alisio"})["runs"]]
+        assert key not in [r["id"] for r in app.tests({"company": "banco-de-pruebas"})["runs"]]
         _, again = run(again=key)
         assert [r["asked"] for r in again["results"]] == ["Quiero devolver la lámpara"] and again["chosen"] == {"again": key} and again["results"][0]["about"]
         with pytest.raises(ValueError):
@@ -503,19 +503,19 @@ def test_the_page_runs_the_tests_and_repeats_only_what_failed(db, companies, mon
 
 
 def test_the_files_of_earlier_runs_enter_the_history_once(db, companies, tmp_path):
-    release, tag = companies["banco-alisio"].release, uuid.uuid4().hex
+    release, tag = companies["banco-de-pruebas"].release, uuid.uuid4().hex
     result = {"kind": "questions", "language": "es", "asked": "¿Cuánto?", "reply": "Nada", "problems": ["missing 14 days"], "trace": [{"kind": "topic", "topic": "x"}]}
     common = {"provider": "anthropic", "model": "claude-sonnet-5-6", "key": "ANTHROPIC_API_KEY", "ready": True, "results": [result, {**result, "problems": []}]}
     names = {k: f"evaluation-{day}-120000-{tag}.json" for k, day in (("first", "20200101"), ("new", "20990101"), ("cut", "20200102"))}
     (tmp_path / names["first"]).write_text(json.dumps({**common, "good": 1, "release": release}), encoding="utf-8")       # older than this release: it was another database
-    (tmp_path / names["new"]).write_text(json.dumps({**common, "good": 1, "company": "banco-alisio", "release": release, "planned": 9,
+    (tmp_path / names["new"]).write_text(json.dumps({**common, "good": 1, "company": "banco-de-pruebas", "release": release, "planned": 9,
                                                      "used": {"calls": 3, "outputTokens": 1000}}), encoding="utf-8")
     (tmp_path / names["cut"]).write_text('{"provider": ', encoding="utf-8")
     try:
         entered, unreadable = experiments.bring_in(db, evaluate.cost, tmp_path)
         assert entered == 2 and len(unreadable) == 1 and names["cut"] in unreadable[0]
         assert experiments.bring_in(db, evaluate.cost, tmp_path)[0] == 0
-        found = {r["source"]: r for r in experiments.history(db, "banco-alisio")}
+        found = {r["source"]: r for company in ("banco-alisio", "banco-de-pruebas") for r in experiments.history(db, company)}      # one that does not say its company is of the first there was
         first, new = found[names["first"]], found[names["new"]]
         assert (first["release"], first["done"], first["good"], first["cost"]) == (None, 2, 1, None)
         assert (new["release"], new["planned"], round(new["cost"], 3)) == (release, 9, 0.01)
@@ -530,8 +530,8 @@ def test_every_customer_of_the_page_has_examples_and_nothing_internal_is_shown(d
     app = server.App(db)
     for name, company in app.info({})["companies"].items():
         assert set(company["examples"]) == set(company["customers"]), name
-    if db.one("select 1 from thing where space = 'banco-alisio'"):
-        assert "fraud_alert" not in as_json(app.customer({"company": "banco-alisio", "customer": "bruno"}))
+    if db.one("select 1 from thing where space = 'banco-de-pruebas'"):
+        assert "fraud_alert" not in as_json(app.customer({"company": "banco-de-pruebas", "customer": "bruno"}))
 
 
 def test_the_explanation_is_what_the_code_does(db, companies):

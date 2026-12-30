@@ -34,8 +34,8 @@ The home page has a short one: the symbol, the two products and **How it works**
 ### The two products
 
 - <!-- home.waiting -->Under the title, how much **waits for you**, in both products, if you chose a person inside one of them. It only counts what they may open, and says nothing if nothing waits.
-- <!-- home.one-rule -->**One rule**, with a button for each country. An action of the assistant and a step of a flow both follow it. It is of an invented company that has an example for this page, now the shop. A light goes down from the rule to the two products, because the same rule reaches both. It does not move if your system asks for less movement.
-- <!-- home.products -->**The two products**, that hang from the rule. Each one shows what it does with the same order: what the assistant answers, and which steps the flow takes or where it stops. A step with an empty dot is done by a person.
+- <!-- home.one-rule -->**One rule**, with a button for each country. An action of the assistant and a step of a flow both follow it. It is of the company if it has an example for this page, and if not, of another one that has it. Now it is how many days there are to dispute a charge. A light goes down from the rule to the two products, because the same rule reaches both. It does not move if your system asks for less movement.
+- <!-- home.products -->**The two products**, that hang from the rule. Each one shows what it does with the same charge: what the assistant answers, and which steps the flow takes or where it stops. A step with an empty dot is done by a person.
 - <!-- home.shared -->**Both start from the same place**: the ontology, the rules, the people and the connectors. It also says who brings it: your people, your documents and the [backend services](backends.md).
 - <!-- home.decides -->Who does what: the model proposes, [code decides](../mechanisms/gate.md) and people approve.
 
@@ -110,6 +110,6 @@ Yes, to somebody who uses the same computer. <!-- frame.address -->The address c
 - <!-- frame.size -->`server.py` refuses a request of more than 20 MB.
 - <!-- frame.announce -->What changes without a new page is also said to screen readers, through `desk.say`. <!-- frame.skip -->The first link of each page jumps to the content.
 - `desk/portal.py` has what the home page says. It is open to everybody, so without a person only a rule that customers are told leaves there.
-- <!-- home.example -->What each product does in the example is worked out by the planner and the gate, without the model. It has an order and a person of the team of its own, so it is the same whoever works there. They, the question and the answer when it is in time are in `home:`, in `flows/settings.yaml` of the company.
+- <!-- home.example -->What each product does in the example is worked out by the planner and the gate, without the model. It has a charge and a person of the team of its own, so it is the same whoever works there. They, the question and the answer when it is in time are in `home:`, in `flows/settings.yaml` of the company.
 - The letter of the home page, Instrument Sans, comes in the package `@fontsource-variable/instrument-sans`. Nothing is asked of another site.
 - `PRODUCT` in `desk/api.py` says of which product each group of the menu is. What is not there is of both.
