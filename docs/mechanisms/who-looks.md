@@ -3,7 +3,7 @@ title: Who looks at what happens
 summary: How the content says which role looks at each incident, and how to change it.
 also: [stuck case, new version, incident, role, review, department, legal, routing, alert, notification, assign, responsible, inbox]
 kinds: [incident, role, review]
-code: [desk/reviewing.py, desk/proposing.py]
+code: [desk/reviewing.py]
 tests: [tests/test_reviewing.py, tests/test_departments.py, tests/test_noticing.py]
 ---
 ## In short
@@ -54,10 +54,9 @@ A country can have its own roles in the same review. If an incident is about sev
 - A role that no department has and that is no permission.
 
 ### How to change it
-There are three ways, and all of them end in a draft that Risk signs:
+There are two ways, and both end in a draft that Risk signs:
 
 - Open the review in Content and choose the roles and the departments.
-- Ask for it in your own words in the draft, for example “Risk has to see them too”. The AI writes a proposal. Code only lets it name roles, departments and incidents that exist, and nothing changes until somebody uses it.
 - Write a new review for a department, with **Write a new one**. It begins with who looks at it today.
 
 ### What never changes
@@ -85,7 +84,6 @@ In Banco Alisio, two documents say a different number of days for the same hold 
 ## For whoever maintains it
 
 - `desk/reviewing.py` has the rules, without a database.
-- `LINKS`, in `desk/proposing.py`, says which links a request in one's own words can change.
 - `incidents` and `reviewers`, in `knowledge/model.yaml`, say what the program finds and which permissions may look at it.
 - A new incident needs the code that finds it, its line in `incidents`, and `Reviewing.of` where its rows are made.
 - `Person.roles`, in `desk/people.py`, has those that come from the department. `may` never looks at them, except to read.

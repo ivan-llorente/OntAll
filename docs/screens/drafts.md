@@ -83,7 +83,6 @@ At the side:
 | **Discard**, **Discard both** | Forgets the proposal. | The same | No |
 
 - <!-- draft-propose.result -->It may give one proposal, two options, a gap, two things that should go apart, or say that it would not change it.
-- In a review, a role or a department, it can also change who looks at what: “Risk has to see them too”. It only names those that exist.
 - <!-- draft-propose.facts -->Code reads the proposal. A figure without a source becomes a gap, and it says what is no longer said.
 - <!-- draft-propose.origin -->It lists where each fact comes from.
 
