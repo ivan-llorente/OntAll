@@ -388,3 +388,14 @@ def test_a_measure_without_every_answer_says_no_result(monkeypatch, capsys):
     with pytest.raises(SystemExit, match="30 of 30 articles got no answer.*not allowed"):
         measure.main()
     assert "traps" not in capsys.readouterr().out
+
+
+def test_what_is_said_in_the_hours_of_a_service_is_read_too():
+    card = {"id": "review", "name": "Review", "description": "A person reviews it", "hours": "Answer in 2 working days", "by_market": {"IE": {"hours": "Answer in 4 working days"}}}
+    texts = {v.part: v.text for v in disagreeing.views("service", card, {"ES": {}, "IE": {}})}
+    assert "2 working days" in texts[""] and "4 working days" in texts["IE"]
+
+
+def test_every_piece_of_the_measure_reaches_the_ai(db, published):
+    for case in (x for x in measure.check.read(measure.CASES) if "against" in x):
+        assert {k[1] for k in measure.look_at(db, case).candidates("measured", 10)} & set(case["against"]), case["id"]

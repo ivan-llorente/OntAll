@@ -22,7 +22,7 @@ def look_at(db, case):
     first = (case.get("against") or [None])[0]
     published = disagreements.drafts._cards(db, disagreements.drafts.active(db, COMPANY))[1]["article"]
     like = published.get(first) or next(iter(published.values()))
-    body = {"id": "measured", "_dep": like["_dep"], "questions": [case["asks"]], "answer": case["answer"], "concepts": like["concepts"], **({"markets": case["markets"]} if "markets" in case else {})}
+    body = {"id": "measured", "_dep": like["_dep"], "topic": case["topic"], "questions": [case["asks"]], "answer": case["answer"], "concepts": like["concepts"], **({"markets": case["markets"]} if "markets" in case else {})}
     return disagreements.Look(db, {"id": 0, "company": COMPANY}, {("article", "measured"): {"before": None, "body": body}})
 
 

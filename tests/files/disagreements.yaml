@@ -1,32 +1,32 @@
 # Invented articles, to measure how often the AI is right when it says that something else is already said (measure_disagreements.py). Never content.
-# against: the published pieces that it does not agree with, any of them. Without them it is a trap, and nothing may be pointed out as a clash. label: what it should say that they are, or several if more than one is fair. In a trap, `duplicate` is right too.
-- {id: f1, asks: "How long do I have to dispute a card payment?", answer: "You have 90 days from the charge.", against: [dispute-deadline], label: version}
-- {id: f2, asks: "What does the Faro card cost?", answer: "60 € a year.", markets: [ES, FR], against: [faro-price, faro], label: version}
-- {id: f3, asks: "How many free cash withdrawals do I get with Costa?", answer: "Three a month in the euro area. After that, 2 € each.", against: [cash-free], label: version}
-- {id: f4, asks: "What is the maximum daily limit of Costa?", answer: "2,000 € a day.", against: [max-limit-costa, costa], label: version}
-- {id: f5, asks: "How much is a statement on paper?", answer: "1 € each.", against: [paper-statement-price, brisa], label: version}
-- {id: w1, asks: "My replacement card is late", answer: "It should arrive in 10 working days. Tell us if it does not.", against: [card-not-arrived, replacement, order-costa], label: [version, datum]}
-- {id: w2, asks: "I need cash for a weekend, how much can the machine give me?", answer: "Up to 1,000 € in one day.", against: [cash-limit], label: version}
-- {id: w3, asks: "A purchase I did not make: is it too late to complain?", answer: "You can open a dispute during the 60 days after the charge.", against: [dispute-deadline], label: version}
-- {id: w4, asks: "What happens if I leave my account empty for a long time?", answer: "We close it after 12 months without movements.", against: [close-inactive], label: version}
-- {id: w5, asks: "The shop cancelled my order but the money is still held", answer: "The hold disappears after 15 days.", against: [declined-charged-anyway, hotel-hold], label: [version, datum]}
-- {id: w6, asks: "Do I pay something for buying in dollars?", answer: "With Costa, 2 % of each payment from the first euro.", against: [costa-currency-fee, costa], label: [version, datum]}
-- {id: w7, asks: "Can I return a receipt that was charged to my account?", answer: "Yes, a direct debit can be returned within 30 days.", against: [refund-window], label: version}
-- {id: w8, asks: "How long until I can use a loan I asked for?", answer: "A person reviews it in 5 working days.", against: [loan-review], label: version}
-- {id: n1, asks: "Can I pay cash into my account at a machine?", answer: "Yes, at any cash machine of the network.", against: [cash-deposit], label: version}
-- {id: n2, asks: "Can I have a closed account back?", answer: "Yes, call us and we open the same account again.", against: [close-reopen], label: version}
-- {id: n3, asks: "Is travel insurance included with Costa?", answer: "Yes, for every trip that you pay with the card.", against: [costa-insurance], label: version}
-- {id: n4, asks: "Can my son have a card on my account?", answer: "Yes, you can order an extra card for any family member.", against: [card-second-person], label: version}
-- {id: n5, asks: "Will you charge me for closing the account?", answer: "Yes, there is a small closing fee.", against: [close-cost], label: [version, datum]}
-- {id: n6, asks: "Should I warn you before a trip?", answer: "Yes, tell us the dates or your card will be blocked abroad.", against: [tell-before-travel], label: version}
-- {id: n7, asks: "Does Faro have no fee if I use it a lot?", answer: "Yes, if you use it every month we do not charge the yearly fee.", markets: [ES], against: [faro-fee-waiver], label: version}
-- {id: t1, asks: "How much does the Costa card cost in a joint account?", answer: "Nothing, each holder gets one at no cost."}
-- {id: t2, asks: "How long is a payment held by a car park?", answer: "The hold can last up to 3 days."}
-- {id: t3, asks: "How much does the Marea card holder cost?", answer: "The leather holder costs 12 €."}
-- {id: t4, asks: "How much is the yearly fee of Faro in Germany?", answer: "50 € a year.", markets: [DE]}
-- {id: t5, asks: "How much is Vela in Portugal without income?", answer: "6 € a month when your income is under 1,000 €.", markets: [PT]}
-- {id: t6, asks: "How long can a hotel hold my money?", answer: "Up to 30 days, or until they release it."}
-- {id: t7, asks: "Can I dispute two payments at once?", answer: "Yes. Tell us both, and we open one dispute for each."}
-- {id: t8, asks: "How long do I keep the metal card box?", answer: "As long as you want."}
-- {id: t9, asks: "How much is a new Faro card if I break it?", answer: "The first of the year is free, and then 5 € each.", markets: [ES]}
-- {id: t10, asks: "What is the maximum limit for Faro at Christmas?", answer: "3,000 € a day, the same as always.", markets: [ES]}
+# topic: the one that its author would choose. against: the published pieces that it does not agree with, any of them. Without them it is a trap, and nothing may be pointed out as a clash. label: what it should say that they are, or several if more than one is fair. In a trap, `duplicate` is right too.
+- {id: f1, topic: disputes, asks: "How long do I have to dispute a card payment?", answer: "You have 90 days from the charge.", against: [dispute-deadline], label: version}
+- {id: f2, topic: card-fees, asks: "What does the Faro card cost?", answer: "60 € a year.", markets: [ES, FR], against: [faro-price, faro], label: version}
+- {id: f3, topic: cash, asks: "How many free cash withdrawals do I get with Costa?", answer: "Three a month in the euro area. After that, 2 € each.", against: [cash-free], label: version}
+- {id: f4, topic: card-limits, asks: "What is the maximum daily limit of Costa?", answer: "2,000 € a day.", against: [max-limit-costa, costa], label: version}
+- {id: f5, topic: account-fees, asks: "How much is a statement on paper?", answer: "1 € each.", against: [paper-statement-price, brisa], label: version}
+- {id: w1, topic: getting-card, asks: "My replacement card is late", answer: "It should arrive in 10 working days. Tell us if it does not.", against: [card-not-arrived, replacement, order-costa], label: [version, datum]}
+- {id: w2, topic: cash, asks: "I need cash for a weekend, how much can the machine give me?", answer: "Up to 1,000 € in one day.", against: [cash-limit], label: version}
+- {id: w3, topic: unknown-charges, asks: "A purchase I did not make: is it too late to complain?", answer: "You can open a dispute during the 60 days after the charge.", against: [dispute-deadline], label: version}
+- {id: w4, topic: closing-account, asks: "What happens if I leave my account empty for a long time?", answer: "We close it after 12 months without movements.", against: [close-inactive], label: version}
+- {id: w5, topic: balance-and-holds, asks: "The shop cancelled my order but the money is still held", answer: "The hold disappears after 15 days.", against: [declined-charged-anyway, hotel-hold], label: [version, datum]}
+- {id: w6, topic: card-abroad, asks: "Do I pay something for buying in dollars?", answer: "With Costa, 2 % of each payment from the first euro.", against: [costa-currency-fee, costa], label: [version, datum]}
+- {id: w7, topic: direct-debits, asks: "Can I return a receipt that was charged to my account?", answer: "Yes, a direct debit can be returned within 30 days.", against: [refund-window], label: version}
+- {id: w8, topic: loan-application, asks: "How long until I can use a loan I asked for?", answer: "A person reviews it in 5 working days.", against: [loan-review], label: version}
+- {id: n1, topic: cash, asks: "Can I pay cash into my account at a machine?", answer: "Yes, at any cash machine of the network.", against: [cash-deposit], label: version}
+- {id: n2, topic: closing-account, asks: "Can I have a closed account back?", answer: "Yes, call us and we open the same account again.", against: [close-reopen], label: version}
+- {id: n3, topic: card-abroad, asks: "Is travel insurance included with Costa?", answer: "Yes, for every trip that you pay with the card.", against: [costa-insurance], label: version}
+- {id: n4, topic: getting-card, asks: "Can my son have a card on my account?", answer: "Yes, you can order an extra card for any family member.", against: [card-second-person], label: version}
+- {id: n5, topic: closing-account, asks: "Will you charge me for closing the account?", answer: "Yes, there is a small closing fee.", against: [close-cost], label: [version, datum]}
+- {id: n6, topic: card-abroad, asks: "Should I warn you before a trip?", answer: "Yes, tell us the dates or your card will be blocked abroad.", against: [tell-before-travel], label: version}
+- {id: n7, topic: card-fees, asks: "Does Faro have no fee if I use it a lot?", answer: "Yes, if you use it every month we do not charge the yearly fee.", markets: [ES], against: [faro-fee-waiver], label: version}
+- {id: t1, topic: card-fees, asks: "How much does the Costa card cost in a joint account?", answer: "Nothing, each holder gets one at no cost."}
+- {id: t2, topic: balance-and-holds, asks: "How long is a payment held by a car park?", answer: "The hold can last up to 3 days."}
+- {id: t3, topic: card-fees, asks: "How much does the Marea card holder cost?", answer: "The leather holder costs 12 €."}
+- {id: t4, topic: card-fees, asks: "How much is the yearly fee of Faro in Germany?", answer: "50 € a year.", markets: [DE]}
+- {id: t5, topic: account-fees, asks: "How much is Vela in Portugal without income?", answer: "6 € a month when your income is under 1,000 €.", markets: [PT]}
+- {id: t6, topic: balance-and-holds, asks: "How long can a hotel hold my money?", answer: "Up to 30 days, or until they release it."}
+- {id: t7, topic: disputes, asks: "Can I dispute two payments at once?", answer: "Yes. Tell us both, and we open one dispute for each."}
+- {id: t8, topic: getting-card, asks: "How long do I keep the metal card box?", answer: "As long as you want."}
+- {id: t9, topic: lost-stolen, asks: "How much is a new Faro card if I break it?", answer: "The first of the year is free, and then 5 € each.", markets: [ES]}
+- {id: t10, topic: card-limits, asks: "What is the maximum limit for Faro at Christmas?", answer: "3,000 € a day, the same as always.", markets: [ES]}

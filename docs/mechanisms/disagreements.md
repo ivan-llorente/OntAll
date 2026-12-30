@@ -21,7 +21,7 @@ Nobody remembers hundreds of articles. Somebody writes 90 days, and another arti
 
 | Step | Who does it | What it does |
 |---|---|---|
-| 1. Look | Code | Finds the pieces that talk most about the same: articles, products, services, reasons and rules |
+| 1. Look | Code | Finds the pieces that talk most about the same: articles, products, services with their hours, reasons and rules |
 | 2. Compare figures | Code | Two articles that are asked the same cannot give two figures of the same kind |
 | 3. Read | The AI, if the company turns it on | Says if they answer the same question, and if they give the same facts |
 | 4. Check | Code | Both sentences must be written as the AI copies them, in the same country, and with different figures |

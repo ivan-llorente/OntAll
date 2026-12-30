@@ -66,7 +66,7 @@ def _lines(kind, card):
     if kind == "article":
         return (("answer", card.get("answer", "")),)
     terms = tuple((f"terms.{name}", str(value)) for name, value in (card.get("terms") or {}).items())
-    return tuple((f, t) for f, t in ((SAID[kind], card.get(SAID[kind], "")), *terms) if t)
+    return tuple((f, t) for f, t in ((SAID[kind], card.get(SAID[kind], "")), *((("hours", card.get("hours", "")),) if kind == "service" else ()), *terms) if t)
 
 
 def _asked(kind, card):
