@@ -60,6 +60,7 @@ The order is always the same: overdue first, then the highest risk, then the nea
 | **The source with less weight** <!-- inbox.look-clash --> | Two documents did not agree. You were asked, or the lighter one was chosen. | Press the value that is right, or say that you have seen it. |
 | **A case that cannot go on** <!-- inbox.look-flow --> | A case of OntAll Flows needs help. No rule lets anybody go on, or something is missing. | Open the case and help it, or close it. |
 | **New version of a service** <!-- inbox.look-version --> | A backend service runs a version whose cards nobody has signed. | See what it changes, and answer what it asks. |
+| **Two texts do not agree** <!-- inbox.look-differs --> | Somebody is writing something that does not say what a piece of yours says. | Say which one is right: the published one, theirs or both, with the reason. It changes no text, so you can still sign it later. |
 | **Not published on its day** <!-- inbox.look-late --> | A signed change did not fit any more when its day came. | Open the draft. Customers still have what they had. |
 | **Stopped** <!-- inbox.look-stop --> | Something of yours is stopped. | Take it on, and say how it goes on. |
 | **Emergency restore** | An earlier version was published without the usual review. | Look at it afterwards, and press **I have looked at it**. |

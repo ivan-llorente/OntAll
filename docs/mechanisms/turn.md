@@ -3,7 +3,7 @@ title: The way of a message
 summary: Everything that happens between a message of a customer and the reply, in order.
 also: [request, flow, life of a message, agent, llm, model calls, architecture]
 code: [assistant/chat.py, assistant/agents.py]
-tests: [tests/test_poc.py]
+tests: [tests/test_poc.py, tests/test_customer.py]
 tables: [record]
 ---
 ## In short
@@ -39,6 +39,8 @@ Steps 4 to 7 may happen several times in the same message.
 | Say what it used | Notes which pieces the reply rests on |
 
 It cannot ask for anything else.
+### If the model writes nothing
+Some models say what they used and end, as if they had already answered. Code sees that there is nothing to read and asks once more for the answer. If there is none again, it counts as a model that has failed: the page says so and the customer can try again.
 ### If the model and the code do not agree
 Code wins. If an action was not done, the text that the model had written is not shown, because it could say that it was. The customer reads only what code says.
 
@@ -63,3 +65,4 @@ A customer writes in French that they want to change their telephone. The small 
 - `assistant/agents.py` makes one tool for each action piece. A new action needs no change there.
 - Two agents are built in the same way: the one for customers and the one that helps the staff.
 - What the model has to know of something that code did reaches it as `[From the system]` in the next message.
+- `_blank` says whether a turn has left nothing to read, and `BLANK` is what the model is told then.

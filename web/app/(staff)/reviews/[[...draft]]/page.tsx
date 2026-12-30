@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { Screen, useRest } from "@/frame/screen";
 import type { Desk, Refused } from "@/lib/desk";
 import { and, many, when } from "@/lib/words";
+import { Answers } from "@/parts/disagree";
 import { Crumbs, Risk, useAfter } from "@/parts/parts";
 import { Joined, on, Raise, Reasons, Rejected, Signers } from "@/parts/signing";
 import { Stopped } from "@/parts/stopping";
@@ -67,7 +68,7 @@ function One({ desk, id, first }: { desk: Desk; id: number; first: Review }) {
     </div>
     <div className="stack wide">
       <section className="panel"><div className="row"><Risk level={data.risk} /><span className="note">Asked by {request.by}, {when(request.at)}</span></div><Reasons why={data.why} several={data.pieces.length > 1} /><p className="quote">{request.reason}</p>{!!data.raise.length && <Raise key={data.raise.join()} desk={desk} id={id} levels={data.raise} done={again} />}</section>
-      <Changes data={data} before={before} />
+      <Changes data={data} before={before} />{data.disagreed && <Answers d={data.disagreed} />}
       {data.rules && <Allowed x={data.rules} draft={id} classify={async answers => { const got = await desk.call<Review>("review_classify", { draft: id, answers }); if (desk.alive()) { setData(got); desk.say("Saved. Now you see what the author said."); } }} />}
       <Proofs pieces={data.pieces} /><Simulated t={data.test} draft={id} /><Checked c={data.check} /><Whom pieces={data.pieces} />
       {data.can ? <><Decision desk={desk} id={id} data={data} note={note} setNote={setNote} sent={decide} /><Afterwards data={data} /></> : <Decided data={data} />}

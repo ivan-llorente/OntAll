@@ -25,6 +25,9 @@ They are changed in [Settings](../screens/settings.md), with the signature of an
 | Review a medium risk one after | `review.medium` | 12 months | 6 months, 24 months | — |
 | When a high risk one expires | `review.when_expired` | The chat stops using it | It only warns | — |
 | A figure without a source raises the risk | `unsourced_figure` | If that sentence changes | Always, Never | — |
+| The AI looks for what does not agree | `disagree.ai` | Yes | No | While somebody writes an article. Figures are always compared. |
+| Pieces that it compares with | `disagree.candidates` | 10 | 5, 20 | The most alike, and as many of the same topic. |
+| Where it looks for what does not agree | `disagree.within` | In the whole company | Only in the department of the piece | Only what is said in the same country, in any case. |
 | May a country make a common policy stricter? | `policies.country_may_tighten` | Yes | No | It can never relax it. |
 | Working days to sign | `due` | 1, 2 and 5 | 2, 5 and 10 | High, medium and low risk. |
 | Keep what was checked in each decision | `trace.keep_values` | Yes | No | Apart from the customer's identity. |

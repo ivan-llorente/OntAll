@@ -19,7 +19,7 @@ Each provider also reads its own variables, such as `AWS_REGION`, `AWS_PROFILE` 
 | `GEMINI_API_KEY` | The key of Google Gemini. | `assistant/providers.py` |
 | `INDEX_LIMIT` | Up to how many topics the assistant gets the whole map. 150 without it. | `assistant/knowledge.py` |
 | `MISTRAL_API_KEY` | The key of Mistral. | `assistant/providers.py` |
-| `MODEL_ID` | Another model, instead of the usual one of the provider. | `assistant/providers.py` |
+| `MODEL_ID` | Another model, instead of the usual one of the provider. | `assistant/providers.py`, `measure_disagreements.py` |
 | `MODEL_KEY` | The key of that service, if it asks for one. | `assistant/providers.py` |
 | `MODEL_PROVIDER` | Which provider answers: anthropic, openai, gemini, mistral, bedrock, ollama or compatible. | `assistant/providers.py` |
 | `MODEL_URL` | Where the service is, for one compatible with OpenAI. | `assistant/providers.py` |

@@ -1,3 +1,6 @@
 # Who of the bank uses the flows. They are already in the console, in ../people.yaml, so here is only what a rule of the flows reads of them.
 nerea: {agent: {pay_limit: 1000}}
 hugo:  {agent: {pay_limit: 200}}
+# The team of cards. They were not in the console, so load.py brings them in whole.
+emma:   {name: Emma Soler, responsible: teresa, permissions: [{key: care, departments: [cards], markets: [ES]}], agent: {department: cards, market: ES, goodwill_limit: 0, pay_limit: 0}}
+martin: {name: Martín Roig, responsible: teresa, permissions: [{key: care, departments: [cards], markets: [ES]}, {key: second_signer, departments: [cards], markets: [ES]}], agent: {department: cards, market: ES, goodwill_limit: 0, pay_limit: 0}}

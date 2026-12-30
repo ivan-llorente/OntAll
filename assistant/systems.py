@@ -99,8 +99,8 @@ class Systems:
         return state
 
     def stops(self, c=None):
-        """What is stopped now, for this company."""
-        return stops.active((lambda *a: c.execute(a[0], a[1:]).fetchall()) if c else self.db.all, self.company.folder) if self.heeds else []
+        """What is stopped now, for a conversation with this release."""
+        return stops.active((lambda *a: c.execute(a[0], a[1:]).fetchall()) if c else self.db.all, self.company.folder, self.company.release) if self.heeds else []
 
     def state(self, session, action, target):
         with self.db.tx() as c:

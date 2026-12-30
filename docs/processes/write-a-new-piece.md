@@ -38,6 +38,7 @@ From What to fix, **Propose an article** opens it with what customers asked and 
 - Put the answer first and the conditions later.
 - Say which document proves it.
 - If you lack a fact, press **I am missing a fact**. The gap is seen, and it stops the publication.
+- If something else is already said, a notice appears when you leave the field. [Choose which one is right](../mechanisms/disagreements.md): yours can be the new version of the other.
 - If a country is different, [give it its own answer](a-country-says-it-differently.md).
 
 If no topic fits, write a new one in the same draft. Its description says what it is for, because the assistant chooses the topic by reading it.
@@ -52,7 +53,8 @@ It is the same as [Change what customers read](change-an-answer.md). A new artic
 
 | What happens | What to do |
 |---|---|
-| It is already said in another article. | Discard the draft and change the other one. |
+| It is already said in another article. | Press **Make mine the new version**, or discard the draft. |
+| You do not know which one is right. | Press **I do not know, ask its owner**. |
 | Nobody knows the fact. | Leave the gap, and ask the owner of the topic for the source. |
 | Another topic opens instead of yours. | Make both descriptions different, in the same draft. |
 | It describes something that the chat should do. | An article explains. To do it, an [action](change-a-rule.md) is needed. |

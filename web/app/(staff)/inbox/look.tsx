@@ -4,6 +4,7 @@ import { type ReactNode, useRef, useState } from "react";
 import type { Desk } from "@/lib/desk";
 import { and, many, or, when } from "@/lib/words";
 import { type Clash, Disagree } from "@/parts/clash";
+import { Asked, type Notice as Differs } from "@/parts/disagree";
 import { Area, type Level, Risk, useAct, useAfter } from "@/parts/parts";
 import { type Stop, Stopped } from "@/parts/stopping";
 import { To } from "@/parts/to";
@@ -27,6 +28,7 @@ export type Look = Flow | Version | Answered | Late | Variant | Signal | Notice
   | Test & { what: "test"; changes: keyof typeof CHANGES; refused: string | null; why?: string }
   | Base & { what: "check"; draft: number; n: number }
   | Base & { what: "clash"; clash: number; topic: string; asks: boolean; full: Clash; says: string; document?: { id: number; name: string } }
+  | Base & { what: "disagree"; draft: number; note: string; says: Record<"published" | "mine" | "right", string>; full: Differs }
   | Base & Omit<Stop, "id"> & { what: "stop"; stop: number; late?: boolean }
   | Base & { what: "restored"; request: number; version: number; signed_by: string; reason: string };
 type Flow = Base & { what: "flow"; case: string; number: string; customer?: string; country: string; team: string; why: string; says: string[] };
@@ -68,6 +70,7 @@ export function Seen({ desk, r, markets, again }: { desk: Desk; r: Look; markets
     case "version": return <Row name={<To href={`/backends/${r.backend}`}>{r.title} {r.version}</To>} tag="New version of a service">
       <p>The service of {r.team} runs it since {when(r.at)}, and nobody has signed its cards. {r.before ? `Those of ${r.before} still count.` : "OntAll does not use it yet."}</p>{r.wrote && <p className="note">You have answered something in it, so somebody else signs it.</p>}<Why b={r.because} />
       <div className="row"><To className="button" href={`/backends/${r.backend}`}>{r.before ? "See what it changes" : "See its cards"}</To></div></Row>;
+    case "disagree": return <Asked desk={desk} r={r} again={again} />;
     case "late": return <Row name={<To href={`/drafts/${r.draft}`}>{r.title}</To>} tag="Not published on its day" cls="tag bad">
       <p>It was signed for {r.on.split("-").reverse().join("/")}, and it did not fit any more. Customers still get what they had.</p><p className="quote">{r.why}</p><div className="row"><To className="button" href={`/drafts/${r.draft}`}>Open the draft</To></div></Row>;
     case "stop": return <li className="stack tight"><Stopped s={{ ...r, name: r.title, id: r.stop }} far />{r.late && !r.taken && <p className="note">Nobody has taken it on in 15 minutes, so whoever covers its owner is told too.</p>}{r.reason && <p className="note">“{r.reason}”</p>}</li>;

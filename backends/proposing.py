@@ -10,6 +10,7 @@ KINDS = {"concept": "What it is", "article": "An answer", "policy": "A rule", "p
 SUGGESTED = {"concept": ["assistant", "flows"], "article": ["assistant"], "policy": ["flows"], "process": ["flows"]}      # only suggested: without somebody who says it, no product sees a piece
 CHOSEN = ("assistant", "flows")      # what a person opens or closes. The SDLC always sees what it wrote
 BY_HAND = "by-hand"
+TOPIC = "topic of its answers"
 TOO_LONG = 1_000_000
 
 
@@ -20,7 +21,7 @@ def questions(c):
     way, name = c.way(), c.domain["aggregate"].lower()
     last, limit = c.operations[way[-1]["command"]]["name"], _amount(c)
     when = lambda never, always: [{"id": "never", "says": never}, {"id": "always", "says": always}, *([{"id": "above", "says": f"If the {_words(limit)} is more than", "amount": True}] if limit else [])]      # noqa: E731
-    found = [{"id": "go", "says": f"Who decides that a {name} goes ahead?", "why": "The service does what it is asked. It does not know who may ask for it.",
+    found = [{"id": "go", "says": f"Who decides that {"an" if name[0] in "aeiou" else "a"} {name} goes ahead?", "why": "The service does what it is asked. It does not know who may ask for it.",
               "options": [{"id": "person", "says": "A person of the team"}, {"id": "program", "says": "The program, if the rules hold"}]}]
     for q in c.domain["queries"]:
         state = next(t["from"] for t in c.domain["transitions"] if t["command"] == q["before"])
@@ -39,7 +40,7 @@ def _amount(c):
 
 def _words(datum):
     kind, _, field = datum.partition(".")
-    return f"{field.replace('_', ' ')} of the {kind}"
+    return f"{field.replace('_', ' ')} of the {kind.replace('-', ' ')}"
 
 
 def answered(c, given):
@@ -134,9 +135,19 @@ def _process(c, given):
             "sources": [_from("use-cases.yaml", c.use_case), _from("domain.yaml", ", ".join(f"{t['command']}: {t['from']} to {t['to']}" for t in c.domain["transitions"])), _from("api.yaml", ", ".join(c.operations[x]["how"] for x in [*(q["query"] for q in c.domain["queries"]), *used])), *_decided(c, *used, *(q["query"] for q in c.domain["queries"]))]}
 
 
-def with_products(c, all_, products):
-    """The cards of the pieces, each one with the products that may see it, where it came from and its department: [(kind, card)]."""
+def with_products(c, all_, products, topics=False):
+    """The cards of the pieces, each one with the products that may see it, where it came from and its department: [(kind, card)]. `topics`: whether the company orders its answers by topic. Then those of the service have one of their own, which only says what the concept is, so it tells nothing of a closed answer."""
+    if topics:
+        all_ = _by_topic(c, all_)
+        products = {**products, TOPIC: [x for x in CHOSEN if any(x in products.get(p["id"], []) for p in all_ if p["kind"] == "article")]}
     return [(kind, {**card, "_dep": c.department, "backend": f"{c.id} {c.version}", "products": [*products.get(p["id"], []), "sdlc"], "source": [{"where": f"{c.id} {c.version}, {s['where']}", "sentence": s["sentence"]} for s in p["sources"]]}) for p in all_ for kind, card in p["cards"]]
+
+
+def _by_topic(c, all_):
+    concept, noun = all_[0], c.concept
+    topic = {"id": TOPIC, "kind": "topic", "sources": concept["sources"], "cards": [("topic", {"id": noun, "name": concept["name"], "covers": concept["says"], "concepts": [noun]})]}
+    filed = [{**p, "cards": [(kind, {**card, "topic": noun}) for kind, card in p["cards"]]} if p["kind"] == "article" else p for p in all_]
+    return [*filed, topic] if any(p["kind"] == "article" for p in all_) else filed
 
 
 def words(c):

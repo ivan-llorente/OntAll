@@ -44,14 +44,15 @@ def stale(old, new):
     """The answers for customers of the new version that still give the figure of a rule that has changed: {question: (the old figure, the new one)}."""
     before, after = _figures(old), _figures(new)
     moved = [(before[k], after[k]) for k in before.keys() & after.keys() if before[k] != after[k]]
-    says = lambda text, n: re.search(rf"(?<![\d.,]){n}(?![\d]|[.,]\d)", text)      # noqa: E731
+    whole = lambda text: re.sub(r"(?<![\d.,])\d{1,3}(?:([.,])\d{3}(?:\1\d{3})*)(?![\d]|[.,]\d)", lambda m: re.sub(r"[.,]", "", m[0]), text)      # noqa: E731  2,000 and 2.000 are 2000
+    says = lambda text, n: re.search(rf"(?<![\d.,]){n}(?![\d]|[.,]\d)", whole(text))      # noqa: E731
     return {q: (a, b) for q, text in new.told for a, b in moved if says(text, a) and not says(text, b)}
 
 
 def _texts(old, new, cards):
     signed = {card["id"] for kind, card in cards if kind == "article"}
     for question, (was, now) in stale(old, new).items():
-        yield {"how": DISAGREES, "says": f"The PRD still tells customers {was}, and the rule of the service is now {now}.", "touches": [question] if signed else []}
+        yield {"how": DISAGREES, "says": f"The PRD still tells customers {was:,}, and the rule of the service is now {now:,}.", "touches": [question] if signed else []}
 
 
 def _questions(old, new):

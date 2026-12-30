@@ -12,7 +12,7 @@ import pytest
 from scripted import Scripted
 
 import server
-from assistant import front, loading
+from assistant import chat, front, loading
 from assistant.knowledge import Company
 from assistant.loading import check
 
@@ -281,6 +281,31 @@ def test_strange_sources_do_not_break_the_reply(page, ids):
 def test_saying_the_sources_before_the_answer_does_not_leave_the_customer_without_it(page):
     r = page.start().say("¿Impuestos?", opens("savings-tax"), [("sources_used", {"ids": ["tax-on-interest"]})], "El 19 %")
     assert r["reply"] == "El 19 %" and len(r["sources"]) == 1
+
+
+@pytest.mark.parametrize("nothing", ["", " "])
+def test_a_reply_without_words_is_asked_for_once_more(page, nothing):
+    """What a real model does at times: it says its sources, and ends as if it had already answered."""
+    r = page.start().say("¿Impuestos?", opens("savings-tax"), [("sources_used", {"ids": ["tax-on-interest"]})], nothing, "El 19 %")
+    assert r["reply"] == "El 19 %" and len(r["sources"]) == 1 and len(page.model.seen) == 4
+    assert chat.BLANK in json.dumps(page.model.seen[-1]["messages"], ensure_ascii=False) and chat.BLANK not in json.dumps(r, ensure_ascii=False)
+
+
+def test_a_reply_with_words_is_not_asked_for_again(page):
+    page.start().say("¿Impuestos?", opens("savings-tax"), rests("El 19 %", "tax-on-interest"), "never read")
+    assert page.model.turns == ["never read"] and chat.BLANK not in json.dumps(page.model.seen, ensure_ascii=False)
+
+
+def test_the_second_try_can_still_ask_for_a_confirmation(page):
+    r = page.start().say("Sube el límite", opens("card-limits"), "", [LIMIT])
+    assert r["question"]["kind"] == "verify" and r["reply"] == ""
+
+
+def test_without_words_twice_it_counts_as_a_model_that_failed(page):
+    page.start().turns = [opens("savings-tax"), "", ""]
+    status, r = page.call("message", id=page.id, text="¿Impuestos?")
+    assert status >= 500 and "reply" not in r and len(page.model.seen) == 3
+    assert page.say("¿Hola?", "El 19 %")["reply"] == "El 19 %"
 
 
 def test_a_confirmation_or_a_fixed_text_has_no_source(page):

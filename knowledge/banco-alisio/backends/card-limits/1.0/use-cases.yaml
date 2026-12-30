@@ -1,0 +1,1 @@
+- {use_case: Allow one payment above the limit, actor: operator, asks: {card-payment: "Declined payment", what: "What the customer says"}}

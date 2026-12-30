@@ -1,0 +1,11 @@
+# The operations over HTTP, as OpenAPI writes them. `x-does`: the command or the query of the domain that each one carries out.
+# The simulation answers with the examples.
+paths:
+  /cards/check/{card-payment}:
+    get: {operationId: checkCard, x-does: check-card, summary: Check the card, parameters: [{name: card-payment, in: path}], responses: {"200": {example: {card_check: in order, card_token: TK-5521, counter_window: DAY}}}}
+  /extra-limits:
+    post: {operationId: openExtraLimit, x-does: prepare, summary: Prepare the extra limit, requestBody: {properties: {card-payment: {type: string}}}, responses: {"201": {example: {extra_limit_id: 3f9a, state: ready}}}}
+  /extra-limits/{card-payment}/activation:
+    post: {operationId: activateExtraLimit, x-does: activate, summary: Switch the extra limit on, requestBody: {properties: {card-payment: {type: string}}}, responses: {"202": {example: {state: active, processor_code: PC-118}}}}
+  /extra-limits/{card-payment}:
+    delete: {operationId: dropExtraLimit, x-does: leave, summary: Leave the limit as it is, parameters: [{name: card-payment, in: path}], responses: {"200": {example: {state: left}}}}

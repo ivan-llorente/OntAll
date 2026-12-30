@@ -1,6 +1,7 @@
 // What the review of a proposal gets from the server.
 import type { Asked, Side } from "@/parts/checked";
 import type { About } from "@/parts/dates";
+import type { Disagreed } from "@/parts/disagree";
 import type { Level, Source } from "@/parts/parts";
 import type { Earlier, Reason, Signer, Together } from "@/parts/signing";
 import type { Stop } from "@/parts/stopping";
@@ -23,7 +24,7 @@ export type Version = { kind: string; id: string; name?: string; version: number
 export type Review = {
   draft: { title: string; state: keyof typeof STATE; revision: number; authors: string[]; origin?: string; on?: string; together?: Together }; request: { by: string; at: string; reason: string; says?: string; stuck?: string }; pieces: Piece[]; risk: Level; why: Reason[]; raise: string[];
   can: boolean; look: boolean; author: boolean; edit: boolean; unreviewed: boolean; stops: Stop[]; again: Earlier[]; steps: { says: string; by: string; unsure: number; lost: { text: string; where: string }[] }[]; broken: { a: { name: string }; b: { id: string; name: string }; says: string; by: string }[];
-  rules?: Rules; test: Test; check?: Check; review?: Dates; question?: Proof; if_edited: string[]; signers: Signer[]; will_tell: { name: string; of: string }[]; told: string[]; versions: Version[];
+  rules?: Rules; disagreed?: Disagreed; test: Test; check?: Check; review?: Dates; question?: Proof; if_edited: string[]; signers: Signer[]; will_tell: { name: string; of: string }[]; told: string[]; versions: Version[];
   decided: { decision: keyof typeof ENDED; by: string; at: string; reason?: string; evidence?: { text: string; answer?: { where: string } } }[]; release?: number };
 
 export const ENDED = { approve: "Approved", send_back: "Sent back", reject: "Rejected" };

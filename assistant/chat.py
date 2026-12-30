@@ -27,6 +27,7 @@ ON_BEHALF = "on_behalf"
 FOR_ANOTHER = ("Whoever writes now is not the customer, or writes for another person. Code has told them that you can explain how things work in general, and that a person has to check their authorisation. "
                "If a topic says which documents prove it, tell them in one sentence. The conversation is being passed to a person and they are told so after your message: do not announce it.")
 ANOTHER_COUNTRY = "They changed the country to {market}. What you said before was for another one: open the topics again, and answer their last question once more, for {market}."
+BLANK = "[From the system] Your turn ended without any text, so they have read nothing. Write the answer to their last message now."
 BEFORE = "This was of another country. Open the topic again."
 IN = {"en", "in", "em", "au", "a", "à", "i"}       # what may go before the name of a country when it is the answer
 
@@ -490,6 +491,10 @@ class Conversation:
         self._save()
         try:
             result = self.agent(given)
+            if self._blank(result, begin, first):       # some models say their sources first, and end without the answer
+                result = self.agent(BLANK)
+                if self._blank(result, begin, first):
+                    raise RuntimeError("the model ended twice without writing an answer")
         except Exception as error:
             if not escalated and not self.gate.results and not self.gate.requests:
                 raise
@@ -501,8 +506,15 @@ class Conversation:
             self._count()
             if not self._escalate("pass", summary) and not self.gate.notices and not self.gate.requests:
                 self._escalate("offer")
-        texts = [b["text"].strip() for m in self.agent.messages[begin:] if m["role"] == "assistant" for b in m["content"] if b.get("text", "").strip()]
-        return self._result([*first], "\n\n".join(texts), same, asks=True)
+        return self._result([*first], "\n\n".join(self._texts(begin)), same, asks=True)
+
+    def _texts(self, begin):
+        """What the model has written since that message."""
+        return [b["text"].strip() for m in self.agent.messages[begin:] if m["role"] == "assistant" for b in m["content"] if b.get("text", "").strip()]
+
+    def _blank(self, result, begin, first):
+        """Whether the turn has ended and they would read nothing: no answer, no question and no text of code."""
+        return not (result.stop_reason == "interrupt" or first or self.gate.results or self.gate.notices or self._texts(begin))
 
     def _already_open(self, given):
         """The first message followed by a call to open_topic with its answer, as if the model had chosen that topic."""

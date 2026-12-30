@@ -1,6 +1,7 @@
 // What is being written in a draft, and saving it by itself: one thing at a time, in order, a second after the last letter.
 // It is not state of React, because what is typed has to be saved also when the page has just been left. `paint` says that something has changed.
 import type { Desk, Refused } from "@/lib/desk";
+import type { Notice } from "@/parts/disagree";
 import { type At, type Body, clock, type Data, type Piece } from "../shared";
 
 const WAIT = 1000;
@@ -20,6 +21,7 @@ export type Reply = Data & Partial<Refers> & { lost?: string[] };
 
 export class Writing {
   bodies = new Map<string, Written>(); status = "Nothing changed"; clash: Clash | null = null; error = ""; retry = false; refers: Refers | null = null;
+  /** The notices that are shown. Nothing appears while somebody types: only when they leave the field */ seen: Notice[] = []; looking = false;
   /** It grows each time that the draft is another: its test and its signature are asked again */ turn = 0;
   private timer?: ReturnType<typeof setTimeout>; private chain = Promise.resolve(); private failed = false; private turns = 0; readonly at?: At;
 
@@ -41,7 +43,7 @@ export class Writing {
     for (const b of this.bodies.values()) { const was = stash.get(this.kept(b.piece)); if (was && !this.data.draft.says && !same(was, b.body)) { b.body = was; b.dirty = true; b.turn = ++this.turns; } }
     if (this.waiting()) { this.paint(); this.flush(); }
   }
-  private sync() { for (const p of this.shown()) this.bodies.set(keyOf(p), { piece: p, body: structuredClone(p.body), base: p.body, dirty: false, turn: ++this.turns }); }
+  private sync() { this.seen = this.data.disagree?.notices ?? []; for (const p of this.shown()) this.bodies.set(keyOf(p), { piece: p, body: structuredClone(p.body), base: p.body, dirty: false, turn: ++this.turns }); }
   /** What is said above the piece goes away once something else has been done */
   tell(error = "", retry = false) { this.error = error; this.retry = retry; this.refers = null; if (retry) this.status = "Not saved"; if (error) this.desk.say(error); this.paint(); }
   private refresh() { this.turn++; this.tell(); }
@@ -52,6 +54,21 @@ export class Writing {
     if (!this.clash) { this.status = "Not saved yet"; this.timer = setTimeout(() => this.flush(), WAIT); }
     this.paint();
   }
+  /** The notices of a field, as they are now. One that is put right goes at once */
+  notices(field: string) { const has = (x: Notice, y: Notice) => x.kind === y.kind && x.other === y.other; return (this.data.disagree?.notices ?? []).filter(x => x.field === field && this.seen.some(y => has(x, y))); }
+  /** Somebody has left a field: it is saved, the AI looks if the company wants it to, and what does not agree is said */
+  leave = async () => {
+    await this.flush(); if (this.looking || this.clash || this.failed) return;
+    const before = this.seen.length;
+    for (let d = this.data.disagree; d?.ai && d.ready && d.changes && d.looked !== "done"; d = this.data.disagree) {
+      const revision = this.data.draft.revision; this.looking = true; this.paint();
+      const got = await this.desk.call<Data>("disagree_look", { id: this.id, card: this.data.piece!.id, page: this.at }).catch(() => null);
+      this.looking = false; await this.chain;
+      if (got && this.data.draft.revision === got.draft.revision) { this.data = got; this.turn++; break; }
+      if (!got || this.waiting() || this.data.draft.revision === revision) break;      // it has been changed meanwhile: it is looked at when the field is left again
+    }
+    this.seen = this.data.disagree?.notices ?? []; if (this.seen.length > before) this.desk.say("This does not say what is published. What to do about it is below the field."); this.paint();
+  };
   flush() { clearTimeout(this.timer); return this.chain = this.chain.then(() => this.saveAll()); }
   async again() { this.failed = false; await this.flush(); if (!this.failed && !this.clash) this.tell(); }
   private async saveAll() {
@@ -98,6 +115,8 @@ export class Writing {
       this.tell(gone && !name.includes("_") ? `${x.message} This is how it is now. Do it again if you still want to.` : x.message); return false;
     }
   };
+  /** Shows another piece of the draft, or the list if there is none left */
+  go = (next?: At) => this.desk.visit(next ? `/drafts/${this.id}` : "/drafts", next ? { ...next } : {});
   async discard() {
     clearTimeout(this.timer); await this.chain; for (const b of this.bodies.values()) { b.dirty = false; stash.set(this.kept(b.piece), null); }
     try { await this.desk.call("draft_discard", { id: this.id }); await this.desk.visit("/drafts"); } catch (e) { this.tell((e as Error).message); scrollTo(0, 0); }

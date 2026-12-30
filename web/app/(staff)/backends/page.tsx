@@ -28,7 +28,7 @@ export default () => <Screen name="backends" load={async (desk): Promise<Service
   const asked = new URLSearchParams(location.search), { backends } = await desk.call<List>("backends_list"), one = backends.find(b => b.id === asked.get("service")) ?? backends[0];
   return one ? await desk.call<Service>("backends_get", { backend: one.id, version: asked.get("version") ?? undefined }) : null;
 }}>{(desk, first) => first ? <One desk={desk} first={first} /> : <><div className="head"><h1>Backend services</h1></div>
-  <div className="empty"><h2>No service of {desk.companyName} publishes its artifacts</h2><p>The invented shop, Tienda Marejada, has one.</p><To className="button" href="/how-it-works/mechanisms/backends">How a service feeds OntAll</To></div></>}</Screen>;
+  <div className="empty"><h2>No service of {desk.companyName} publishes its artifacts</h2><p>The invented companies have one each.</p><To className="button" href="/how-it-works/mechanisms/backends">How a service feeds OntAll</To></div></>}</Screen>;
 
 const STATE = { arrived: ["Waits for a signature", "tag wait"], signed: ["Signed: its cards count", "tag good"], replaced: ["Replaced by a later version", "tag"] };
 const HOW: Record<How, [string, string]> = { breaks: ["Breaks a step", "tag bad"], disagrees: ["No longer agrees", "tag wait"], asks: ["Asks something new", "tag other"], nothing: ["Touches no card", "tag"] };

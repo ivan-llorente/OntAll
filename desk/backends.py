@@ -15,7 +15,7 @@ from . import flows, people, reviewing
 from .errors import Changed, Mistake, NotAllowed
 
 ENDED = ("finished", "closed")
-MARKS = {"concept": "Concept", "article": "Answer", "policy": "Rule", "action": "Step"}
+MARKS = {"concept": "Concept", "topic": "Topic", "article": "Answer", "policy": "Rule", "action": "Step"}
 
 
 class Desk:
@@ -68,17 +68,17 @@ def _missing(desk, c, row, before):
     if before:
         for question, (was, now) in comparing.stale(desk.read(before), c).items():
             if "assistant" in row["products"].get(contract.slug(question), []):
-                found.append(f"“{question}” still says {was}, and the rule of the service is now {now}. Until its team corrects it, do not open it to OntAll Assistant.")
+                found.append(f"“{question}” still says {was:,}, and the rule of the service is now {now:,}. Until its team corrects it, do not open it to OntAll Assistant.")
     return found or _wrong(desk, c, row, before)
 
 
-def _new(c, row):
-    return proposing.with_products(c, proposing.pieces(c, row["answers"], datetime.date.today()), row["products"])
+def _new(desk, c, row):
+    return proposing.with_products(c, proposing.pieces(c, row["answers"], datetime.date.today()), row["products"], bool(desk.cards.get("topic")))
 
 
 def _wrong(desk, c, row, before):
     """What the checks of the cards say of them, with the rest of the company: what the assistant would have, and the flows."""
-    cards, others = _new(c, row), [x for r in desk.store.signed() if r["backend"] != row["backend"] for x in _signed(r["cards"])]
+    cards, others = _new(desk, c, row), [x for r in desk.store.signed() if r["backend"] != row["backend"] for x in _signed(r["cards"])]
     known = {o for r in desk.store.signed() for o in operations(desk.read(r))} | operations(c).keys() | Systems.KNOWN
     errors = [f"{kind} {card['id']}: the company already has one" for kind, card in cards if card["id"] in desk.cards[kind]]
     for market in desk.published.info["markets"]:
@@ -95,7 +95,7 @@ def _wrong(desk, c, row, before):
 
 def _assistant(desk, c, row):
     """The rows that the assistant of a customer would read, made by the same code that writes them when something is published. What is not here, its model cannot say."""
-    cards = _new(c, row)
+    cards = _new(desk, c, row)
     ids = {(kind, card["id"]) for kind, card in cards}
     market = next(iter(desk.published.info["markets"]))
     return [{"kind": MARKS.get(kind, kind), "id": key, "fields": [{"name": f.replace("_", " "), "says": _plain(v)} for f, v in body.obj.items()]}
@@ -110,7 +110,7 @@ def _plain(v):
 
 def _flows(desk, c, row):
     """The flow as OntAll Flows shows it, and the situations that would still stop it."""
-    cards = [(kind, card) for kind, card in _new(c, row) if check.of_product(card, "flows")]
+    cards = [(kind, card) for kind, card in _new(desk, c, row) if check.of_product(card, "flows")]
     flow = next((card for kind, card in cards if "goal" in card), None)
     if not flow or not flow_cards.there(desk.company):
         return None
@@ -217,7 +217,7 @@ def sign(db, company, who, given):
         if missing := _missing(desk, c, now, _before(rows, now)):
             raise Mistake(missing[0])
         people.note(tx, company, who, "signed the cards of a service", "backend", f"{c.name} {c.version}")
-        return _new(c, now)
+        return _new(desk, c, now)
     desk.store.sign(row["backend"], row["version"], who.id, work)
     return _view(desk, row["backend"])
 

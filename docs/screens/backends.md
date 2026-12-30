@@ -6,11 +6,11 @@ pages: [backends]
 calls: [desk/backends_list, desk/backends_get, desk/backends_save, desk/backends_sign, desk/backends_arrive]
 tables: [backend_version]
 code: ["web/app/(staff)/backends/page.tsx", desk/backends.py]
-tests: [tests/test_backends.py, tests/test_noticing.py]
+tests: [tests/test_backends.py, tests/test_noticing.py, tests/test_backends_of_the_bank.py]
 ---
 ## In short
 
-A service publishes its words, its domain, its API and its decisions. This page shows the cards that come out of them, asks what the service does not know and opens each card to a product. Nothing counts until somebody signs it. It is a simulation, with an invented service. Both products have it in **Knowledge**.
+A service publishes its words, its domain, its API and its decisions. This page shows the cards that come out of them, asks what the service does not know and opens each card to a product. Nothing counts until somebody signs it. It is a simulation, with invented services. Both products have it in **Knowledge**.
 
 ## Who can open it
 

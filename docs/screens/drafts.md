@@ -6,7 +6,7 @@ pages: [drafts]
 calls: [desk/draft_new, desk/draft_list, desk/draft_get, desk/draft_put, desk/draft_undo, desk/draft_settle, desk/draft_remove, desk/draft_discard, desk/draft_alternative, desk/draft_test, desk/draft_test_get, desk/draft_test_stop, desk/draft_verdict, desk/draft_accept_loss, desk/draft_risk, desk/draft_ask, desk/draft_withdraw, desk/draft_alone, desk/draft_raise_risk, desk/propose, desk/propose_get, desk/propose_use, desk/propose_discard, desk/organise_get, desk/organise_try, desk/organise_divide, desk/organise_save, desk/organise_undo, desk/organise_tests, desk/organise_belongs, desk/check_get, desk/check_start, desk/check_stop, desk/check_reason, desk/hint_save, desk/piece_open, desk/extract_passages]
 permissions: [owner, market, quality]
 tables: [draft, draft_author, draft_edit, draft_step, draft_alternative, draft_test, draft_answer, proposal, full_check, check_reason, hint, piece_opened]
-code: [web/parts/signature.tsx, "web/app/(staff)/drafts/page.tsx", "web/app/(staff)/drafts/shared.tsx", "web/app/(staff)/drafts/new/page.tsx", "web/app/(staff)/drafts/[draft]/page.tsx", "web/app/(staff)/drafts/[draft]/writing.ts", "web/app/(staff)/drafts/[draft]/fields.tsx", "web/app/(staff)/drafts/[draft]/said.tsx", "web/app/(staff)/drafts/[draft]/side.tsx", "web/app/(staff)/drafts/[draft]/wish.tsx", "web/app/(staff)/drafts/[draft]/check/page.tsx", "web/app/(staff)/drafts/[draft]/reorganise/page.tsx", "web/app/(staff)/drafts/[draft]/reorganise/forms.tsx", "web/app/(staff)/drafts/[draft]/reorganise/shared.tsx", web/parts/improve.tsx, web/parts/checked.tsx, desk/drafts.py, desk/proposing.py, desk/testing.py, desk/organise.py, desk/reorganising.py, desk/full_check.py, desk/reserved.py]
+code: [web/parts/signature.tsx, web/parts/disagree.tsx, "web/app/(staff)/drafts/page.tsx", "web/app/(staff)/drafts/shared.tsx", "web/app/(staff)/drafts/new/page.tsx", "web/app/(staff)/drafts/[draft]/page.tsx", "web/app/(staff)/drafts/[draft]/writing.ts", "web/app/(staff)/drafts/[draft]/fields.tsx", "web/app/(staff)/drafts/[draft]/said.tsx", "web/app/(staff)/drafts/[draft]/side.tsx", "web/app/(staff)/drafts/[draft]/wish.tsx", "web/app/(staff)/drafts/[draft]/check/page.tsx", "web/app/(staff)/drafts/[draft]/reorganise/page.tsx", "web/app/(staff)/drafts/[draft]/reorganise/forms.tsx", "web/app/(staff)/drafts/[draft]/reorganise/shared.tsx", web/parts/improve.tsx, web/parts/checked.tsx, desk/drafts.py, desk/proposing.py, desk/testing.py, desk/organise.py, desk/reorganising.py, desk/full_check.py, desk/reserved.py]
 tests: [tests/test_drafts.py, tests/test_proposing.py, tests/test_testing.py, tests/test_organising.py, tests/test_full_check.py]
 ---
 ## In short
@@ -32,6 +32,7 @@ Everybody of the staff can read any draft. To write you need permission to propo
 - <!-- draft.fields -->Every field of the piece. One that changed says so, with the text before and after.
 - <!-- draft.topic-text -->For an article, the description of its topic, in the same draft.
 - <!-- draft.sources -->Where each fact comes from: the source, what it proves and for which sentence.
+- <!-- draft.differs -->Below the text, whether it says something else than what is already said, with both sentences. It appears when you leave the field, or when you open the draft. If the AI says why both can be true, it does not stop you. Each time that the AI looks it costs a little money, and a company can turn it off in [Settings](settings.md).
 - <!-- draft.relations -->What the piece needs or goes with.
 - <!-- draft.texts -->Changes of words and fixed texts, side by side. They are written in [Words and texts](words.md).
 - <!-- draft.policy -->For a policy or an action, a link to its own editor.
@@ -41,7 +42,7 @@ At the side:
 - <!-- draft.documents -->**What the documents say**, if the piece came from documents.
 - <!-- draft.authors -->What the draft has, and who has written it. They cannot sign it.
 - <!-- draft.variants -->Which countries have a text of their own that does not change with this.
-- <!-- draft.checklist -->**Before somebody signs it**: what is left to put right.
+- <!-- draft.checklist -->**Before somebody signs it**: what is left to put right, and what nobody has looked at.
 - <!-- draft.assistant -->**What the assistant will see**: the line of the topic, the topics most like it and the articles in each country.
 
 ### The full check
@@ -72,6 +73,19 @@ At the side:
 | **Discard the draft**, **Yes, discard it** <!-- draft.discard --> | Everything in it is lost. | Whoever began it | No |
 
 <!-- draft.versions -->**Versions** opens the history of the piece. <!-- draft.two-topics -->If you came to tell two topics apart, two buttons take you from one to the other.
+
+### Answer what does not agree
+
+Each notice has the answers that you can give. What each one does is in [Something else is already said](../mechanisms/disagreements.md).
+
+| On the screen | What happens | Who may | Can it be undone? |
+|---|---|---|---|
+| “… is right” <!-- draft-differs.published --> | Your text takes the published fact. | Whoever may change the article | Yes, write it again |
+| **Make mine the new version**, **Make it the new version** <!-- draft-differs.version --> | Your text goes to the article that exists, and yours leaves the draft. You see first what would not be said any more. | Whoever may change both | Yes, **Go back to two articles** |
+| “Keep both, with …” <!-- draft-differs.both --> | The other piece takes your fact, in this same draft. | Whoever may change both | Yes, **Undo** there |
+| **Both are right**, **Save it** <!-- draft-differs.right --> | You say what the difference is. Whoever signs has to agree. | Whoever may change the article | Yes, choose another answer |
+| **I do not know, ask its owner**, **Ask** <!-- draft-differs.ask --> | It arrives in the inbox of the owners of the other piece. The draft waits. | Whoever may change the article | Yes, answer it yourself |
+| **Use the one that exists** <!-- draft-differs.duplicate --> | It is already said, so your new article leaves the draft. | Whoever may change the article | No |
 
 ### Ask the AI for a change
 
@@ -144,6 +158,8 @@ At the side:
 | Somebody “changed this draft” <!-- draft.conflict --> | Two people wrote the same piece. Choose which text stays for each part, and press **Save what I have chosen**. |
 | “If you change something, the request is withdrawn” <!-- draft.withdraws --> | It waits for a signature. You can read it, or change it and ask again. |
 | “See it as it is now” | Somebody changed the draft while you were organising it. **See it as it is now** opens the page again. |
+| “This does not say what is published” <!-- draft.differs-left --> | Answer it below the field. Until then it cannot be signed. |
+| “The AI has not looked at this text yet” <!-- draft.not-looked --> | Only figures were compared. It looks when you leave the field. If it fails, leave the field again. |
 | Another draft changes the same piece <!-- draft.other-drafts --> | Open it and agree with its author. |
 | “The published version has changed since you began” <!-- draft.published-changed --> | Choose: **Keep my changes on top of it**, or **Leave the published one**. |
 | A red text under a field <!-- draft.problems --> | It cannot be published until you put that right. |

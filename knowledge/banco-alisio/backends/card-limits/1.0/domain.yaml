@@ -1,0 +1,17 @@
+# The model of the domain: one aggregate, its states, what makes it change and what must always be so. Invented figures.
+aggregate: Extra limit
+about: [card-payment]
+fields: {extra_limit_id: uuid, card_token: text, counter_window: text, processor_code: text}
+begins: asked
+states: [asked, ready, active, left]
+transitions:
+  - {command: prepare, from: asked, to: ready}
+  - {command: activate, from: ready, to: active}
+  - {command: leave, from: asked, to: left}
+# What the service can be asked before a command. `needs`: the answer without which the command does nothing.
+queries:
+  - {query: check-card, before: prepare, gives: card_check, answers: [in order, blocked], needs: in order}
+invariants:
+  - {id: declined, command: prepare, says: "Only a payment that was declined can get an extra limit", when: [card-payment.state, "=", declined], error: PaymentNotDeclined}
+  - {id: ceiling, command: prepare, says: "A payment of more than 2,000 € gets no extra limit", when: [card-payment.amount, "<=", 2000], error: AboveCeiling}
+  - {id: once-a-month, command: prepare, says: "A card gets one extra limit a month at most", error: AlreadyUsedThisMonth}

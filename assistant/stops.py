@@ -17,10 +17,11 @@ HELD = {"article": "answer", "product": "description", "service": "description",
 KEPT = ("questions", "name")      # what is left of a stopped one, so that nobody fills the gap with a neighbour
 
 
-def active(run, company):
-    """The stops of a company that count now, with the texts prepared for them, as they are published now. `run`: what takes a statement and gives its rows."""
+def active(run, company, release=0):
+    """The stops of a company that count now, with the texts prepared for them, as they are published now. `run`: what takes a statement and gives its rows.
+    `release`: that of a conversation. A stop that ended with a later one still counts there, because the conversation goes on with the text that was stopped."""
     return run("""select s.*, l.body->'approved_texts'->s.text_key as texts from stop s left join release r on r.company = s.company and r.active
-                  left join document l on l.release = r.id and l.name = 'languages' where s.company = %s and s.ended_at is null order by s.id""", company)
+                  left join document l on l.release = r.id and l.name = 'languages' where s.company = %s and (s.ended_at is null or %s > 0 and s.solved_by_release > %s) order by s.id""", company, release, release)
 
 
 def notice(stop):

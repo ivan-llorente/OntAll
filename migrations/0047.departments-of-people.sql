@@ -1,4 +1,4 @@
--- depends: 0045.backends
+-- depends: 0046.disagreements
 
 -- The department that each person belongs to. The roles of its card say what reaches them. It gives no permission to sign: those stay in `permission`
 alter table person add column department text;

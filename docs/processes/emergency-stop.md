@@ -59,6 +59,8 @@ The notices are in the console. Nobody gets an email or a telephone call, so tel
 
 The piece or the action is in use again, or another version has taken its place. The history says who stopped it, for how long and why.
 
+A conversation that was open before a corrected version does not get the wrong text back: there it stays stopped, and a person takes it.
+
 ## Time limits
 
 | What | How long |

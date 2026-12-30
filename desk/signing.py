@@ -3,7 +3,7 @@ from assistant import variants
 from assistant.db import as_jsonb
 from assistant.settings import setting
 
-from . import drafts, evidence, expiry, full_check, people, proposing, publishing, replaying, risk, scheduled, stopping, suggestions, testing
+from . import disagreements, drafts, evidence, expiry, full_check, people, proposing, publishing, replaying, risk, scheduled, stopping, suggestions, testing
 from .content import number, one_of, title
 from .errors import Changed, Mistake, NotAllowed
 from .languages import KIND
@@ -464,6 +464,8 @@ def decide(db, company, who, given):
                 raise NotAllowed("You cannot sign this change. It is for: " + "; ".join(people.listed([names[id] for id in x]) for x in able if x) + ".")
             if decision == "approve" and replaying.missing(db, request["id"], who.id):
                 raise Mistake("Classify first the cases of the rule that changes. You will see then what whoever wrote it has said of them.", "cases")
+            if decision == "approve":
+                disagreements.agreed(db, draft, now["edits"], given)
             free = [n for n in mine if n not in valid]
             if not free:
                 raise Changed(f"{names[valid[mine[0]]['person']]} has already decided for you both. Your signature is not needed.")
@@ -577,7 +579,7 @@ def get(db, company, who, given):
         test["accepted_by"] = names.get(test["accepted_by"], test["accepted_by"])
     return {"draft": {"id": draft["id"], "title": draft["title"], "state": draft["state"], "on": _on(draft), "together": together(db, draft, who, now["authors"]), "revision": draft["revision"], "release": draft["release"], "authors": [names.get(a, a) for a in sorted(now["authors"])]},
             "risk": draft["risk"], "why": _named(draft["risk_why"], names), "request": _last(db, request, names), "pieces": pieces, "test": _tested(db, draft, now["edits"], test, documents), "check": full_check.for_whoever_signs(db, draft, who, now["edits"], now["authors"]),
-            "rules": replaying.for_whoever_signs(db, draft, request, who, documents, cards, now["edits"], now["authors"], can), "signers": signers, "decided": decided, "origin": draft["origin"],
+            "disagreed": disagreements.for_whoever_signs(db, draft, now["edits"]), "rules": replaying.for_whoever_signs(db, draft, request, who, documents, cards, now["edits"], now["authors"], can), "signers": signers, "decided": decided, "origin": draft["origin"],
             "question": evidence.question(documents, cards, now["edits"], now["together"]) if can and draft["risk"] == "high" else None, "again": _again(db, company, now["edits"], draft["id"], names) if draft["state"] == "in_review" else [],
             "stops": stopping.in_draft(db, company, who, now["edits"], now["cards"], now["markets"]) if draft["state"] in drafts.WAITING else [], "review": expiry.asked(db, draft, now) if can else None,
             "will_tell": [{"name": p.name, "of": of} for p, _, of in publishing.told(db, draft, now["edits"], documents, cards, [who.id])] if can else [],
