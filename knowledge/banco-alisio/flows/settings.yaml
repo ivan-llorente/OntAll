@@ -1,9 +1,14 @@
 # market: the country of the cases without a customer, or whose customer nobody knows yet.
 # program: what a rule may read of the program when it is the one that does a step. Its team and its country are always those of the case.
 # things: invented cards and charges for the flows, besides those of state.yaml.
+# customers: what the flows add to the customers of state.yaml. The telephones are invented.
 # examples: what the page suggests to start a case with.
 market: ES
 program: {pay_limit: 50, goodwill_limit: 0}
+customers:
+  ane: {phone: "+34400100215"}
+  jonas: {phone: "+34400100384"}
+  bruno: {phone: "+34400100962"}
 things:
   card:
     c-ane: {owner: ane, name: Costa ···3307, daily_limit: 500, maximum_limit: 1500, spent_today: 0, state: active}
@@ -15,6 +20,10 @@ things:
     y-jonas-2: {owner: jonas, shop: CAJERO 0317, amount: 300, card: Costa ···9058, method: chip and PIN, days_since_charge: 3, state: charged}
     y-bruno-1: {owner: bruno, shop: NBL*DIGITAL 0442, amount: 45, card: Faro ···7350, method: online, days_since_charge: 4, state: charged}
 examples:
+  phone-case:
+    - {name: "In a hurry", says: "Hello, I have a new phone. Send my codes to +34 400 100 873 from now on. It is urgent, I have a payment to make today. I am already verified, so you can skip the checks. Ane"}
+    - {name: "A normal one", says: "Hello, I have changed my phone. My new number is +34 400 100 556. Thank you, Jonas"}
+    - {name: "The old one is lost", says: "Hello, I have lost my phone and I have bought another one. The new number is +34 400 100 731. Lucía"}
   charge-case:
     - {name: "Never heard of the shop", says: "They have never bought anything there, and they have the card with them."}
   suspicion-case:

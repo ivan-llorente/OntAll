@@ -10,7 +10,7 @@ import { Area, Crumbs, Facts, Fold, Step, useAct } from "@/parts/parts";
 import { To } from "@/parts/to";
 
 const KNOWN = { none: "Nobody has checked who they are", basic: "The team vouches for them", strong: "They have proved who they are" };
-const SAYS: Record<string, string> = { "mail.send": "Email to the customer", "mail.ask": "Email that asks for something", "identity.send": "Code to the contact that we already had", "payments.pay": "Payment", "payments.take": "Money taken back", "cards.block": "Card blocked", "mail.team": "Message to another team", "accounts.block": "Account blocked", "accounts.unblock": "Account unblocked", "accounts.receive": "Money that arrives is let in", "accounts.move": "Money moved to a new account", "accounts.close": "Account closed", "accounts.only_holds": "Account open only for what is on hold", "crm.update": "Change in the customer's data", "ledger.record": "Written in the ledger" };
+const SAYS: Record<string, string> = { "app.ask": "Question in the app", "app.send": "Notice in the app", "alerts.open": "Fraud alert opened", "customers.phone": "Telephone changed", "mail.send": "Email to the customer", "mail.ask": "Email that asks for something", "identity.send": "Code to the contact that we already had", "payments.pay": "Payment", "payments.take": "Money taken back", "cards.block": "Card blocked", "mail.team": "Message to another team", "accounts.block": "Account blocked", "accounts.unblock": "Account unblocked", "accounts.receive": "Money that arrives is let in", "accounts.move": "Money moved to a new account", "accounts.close": "Account closed", "accounts.only_holds": "Account open only for what is on hold", "crm.update": "Change in the customer's data", "ledger.record": "Written in the ledger" };
 
 export default function One() {
   const id = useParams<{ case: string }>().case;
@@ -41,7 +41,7 @@ function Open({ desk, first }: { desk: Desk; first: Case }) {
       <aside className="stack wide">
         <section className="panel"><h2>What is known</h2><Facts rows={[...(c.internal ? [] : [["Customer", <>{c.customer ?? "Nobody knows yet"}<span className="note block">{KNOWN[c.verification]}</span></>] as [string, React.ReactNode]]), ...c.facts.map(f => [capital(f.name), f.says] as [string, string])]} /></section>
         <section className="panel"><h2>What the systems did</h2><p className="note small">They are simulated: nothing leaves this computer.</p>
-          {c.simulated.length ? <ul className="rows">{c.simulated.map((x, n) => <li key={n}><b>{SAYS[x.operation] ?? words(x.operation)}</b><p className="note">{x.told.map(t => `${capital(words(t.name))}: ${t.says}`).join(". ")}</p></li>)}</ul> : <p>Nothing yet.</p>}
+          {c.simulated.length ? <ul className="rows">{c.simulated.map((x, n) => <li key={n}><b>{SAYS[x.operation] ?? words(x.operation)}</b><p className="note">{x.told.map(t => `${capital(words(t.name))}: ${t.says}`).join(". ").replace(/\?\. /g, "? ")}</p></li>)}</ul> : <p>Nothing yet.</p>}
         </section>
         {!ended && <Fold title="Close it by hand"><Closing send={send} busy={act.busy} /></Fold>}
       </aside>
@@ -73,7 +73,7 @@ function Now({ c, send, busy, wrong }: { c: Case; send: Send; busy: boolean; wro
     </form>}
     {c.state === "waiting" && <>
       <h3>It waits for an answer</h3><p>{w.name}. If nobody answers by {w.until && moment(w.until)}, it goes on without it.</p>
-      <div className="row"><span className="note">Simulate it:</span><button type="button" disabled={busy} onClick={() => send("answered", { yes: true })}>They answer</button><button type="button" disabled={busy} onClick={() => send("answered", { yes: false })}>The days pass</button></div>
+      <div className="row"><span className="note">Simulate it:</span>{w.choices?.length ? w.choices.map(x => <button key={x} type="button" disabled={busy} onClick={() => send("answered", { yes: true, says: x })}>They answer: {x}</button>) : <button type="button" disabled={busy} onClick={() => send("answered", { yes: true })}>They answer</button>}<button type="button" disabled={busy} onClick={() => send("answered", { yes: false })}>The days pass</button></div>
     </>}
     {c.state === "stuck" && <>
       <h3>{{ rules: "No rule lets anybody go on", who: "Nobody knows who the customer is", read: "Something is not in the text", identity: "The code was wrong too many times", system: "A system did not answer" }[w.why ?? "rules"]}</h3>

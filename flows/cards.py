@@ -4,7 +4,7 @@ import re
 
 from assistant.loading import FOLDER, check
 
-from .planning import PERSON_DECIDES
+from .planning import ASKS, PERSON_DECIDES
 from .reading import TYPES
 
 NOT_CARDS = {"people.yaml", "settings.yaml"}
@@ -95,5 +95,7 @@ def _of_an_action(a, flow, cards, operations):
         yield f"model.read needs what to read, each one with its type ({', '.join(TYPES)}) and what it says"
     if reads and set(reads) != {v[1:] for v in sets.values() if isinstance(v, str) and re.match(r"\$", v)}:
         yield "what it reads and what it changes are not the same"
-    if (uses == "mail.ask") != bool(wait) or wait and (set(wait) != {"days", "if_silent"} or type(wait["days"]) is not int or wait["days"] < 1 or not wait["if_silent"]):
+    if (uses in ASKS) != bool(wait) or wait and (set(wait) - {"answers"} != {"days", "if_silent"} or type(wait["days"]) is not int or wait["days"] < 1 or not wait["if_silent"]):
         yield "what asks somebody says how many days it waits, and what happens if nobody answers"
+    elif wait and ("$answer" in sets.values()) != bool(wait.get("answers")):
+        yield "what they may answer goes in the answers of wait, and what they say is $answer"
