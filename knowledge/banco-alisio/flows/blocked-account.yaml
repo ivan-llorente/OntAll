@@ -1,0 +1,34 @@
+# Invented steps and figures: they are an example, not what the law or any bank says.
+# It is written as somebody of the team would tell it, so there are situations that nobody has thought of. Processes finds them: they are its questions for operations. A test says which ones they are.
+department: security
+concepts:
+  - id: suspicion-case
+    name: Account blocked because it may be fraud
+    definition: "Somebody sees something strange in an account, and it is blocked until the customer says if it was them"
+    data: [owner, registered_by, account, what, looks, block, answer, new_account, outcome, message]
+    about: [account]
+    starts: {operator: {account: "Account", what: "What looks strange"}}
+    goal: [[suspicion-case.outcome, "!=", null], [suspicion-case.message, "!=", null]]
+policies:
+  - {id: block-by-a-person, only: agent, rule: "A person says it, never a program", checks: [[agent.kind, "=", person]], if_fails: "A person has to say it."}
+  - {id: nothing-on-hold, only: agent, rule: "An account is not closed while it has a payment on hold", checks: [[account.held, "=", 0]], if_fails: "A shop has reserved money in this account and has not collected it yet, so it cannot be closed."}
+# In no particular order, on purpose: nobody says which goes first.
+actions:
+  - {id: block-tell, name: Tell the customer, target: suspicion-case, parameters: {}, conditions: [[suspicion-case.outcome, "!=", null], [suspicion-case.message, "=", null]], policies: [], say_if_not: "There is nothing to tell yet.", level: internal, only: agent, proof: false,
+     effect: "The customer knows how it ended", uses: mail.send, with: {to: customer.name, says: suspicion-case.outcome}, sets: {message: sent}}
+  - {id: block-close, name: Close the old account, target: suspicion-case, parameters: {}, conditions: [[suspicion-case.new_account, "=", opened], [suspicion-case.outcome, "=", null]], policies: [nothing-on-hold], say_if_not: "The money is still in it.", level: internal, only: agent,
+     effect: "Whoever got into it finds nothing", uses: accounts.close, with: {account: suspicion-case.account}, sets: {outcome: moved to a new account}}
+  - {id: block-move, name: Move the money to a new account, target: suspicion-case, parameters: {}, conditions: [[suspicion-case.answer, "=", it was not them], [suspicion-case.new_account, "=", null]], policies: [block-by-a-person], say_if_not: "Nobody has said that it is fraud.", level: internal, only: agent,
+     proof: true, second_signature: [account.balance, ">", 1000],
+     effect: "The customer has their money in an account that nobody else knows", uses: accounts.move, with: {account: suspicion-case.account, amount: account.balance}, sets: {new_account: opened}}
+  - {id: block-lift, name: Unblock the account, target: suspicion-case, parameters: {}, conditions: [[suspicion-case.answer, "=", it was them], [suspicion-case.outcome, "=", null]], policies: [], say_if_not: "The customer has not said that it was them.", level: internal, only: agent,
+     proof: true,
+     effect: "The customer can use it again", uses: accounts.unblock, with: {account: suspicion-case.account}, sets: {outcome: unblocked}}
+  - {id: block-call, name: Call the customer, target: suspicion-case, parameters: {}, conditions: [[suspicion-case.block, "!=", null], [suspicion-case.answer, "=", null]], policies: [block-by-a-person], say_if_not: "The account is not blocked yet.", level: internal, only: agent,
+     effect: "It is known if it was them", uses: person.decide, choices: [it was them, it was not them, nobody answers, the customer has died], sets: {answer: $choice}}
+  - {id: block-account, name: Block the account, target: suspicion-case, parameters: {}, conditions: [[suspicion-case.looks, "=", it may be fraud], [account.state, "=", open], [suspicion-case.block, "=", null]], policies: [], say_if_not: "Nobody has said that it may be fraud.", level: internal, only: agent, proof: false, anyway: true,
+     effect: "No money goes in or out", uses: accounts.block, with: {account: suspicion-case.account}, sets: {block: done}}
+  - {id: block-nothing, name: Leave the account as it is, target: suspicion-case, parameters: {}, conditions: [[suspicion-case.looks, "=", it is normal], [suspicion-case.outcome, "=", null]], policies: [], say_if_not: "Somebody has to look at it.", level: internal, only: agent,
+     effect: "It ends without touching the account", uses: none, sets: {outcome: nothing was wrong, message: not needed}}
+  - {id: block-look, name: Look at the last payments, target: suspicion-case, parameters: {}, conditions: [[suspicion-case.looks, "=", null]], policies: [block-by-a-person], say_if_not: "Somebody has already looked.", level: internal, only: agent,
+     effect: "It is known if it has to be blocked", uses: person.decide, choices: [it may be fraud, it is normal], sets: {looks: $choice}}

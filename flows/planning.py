@@ -7,6 +7,7 @@ from assistant.loading import check
 
 PROGRAM = "program"                 # the id of the program when it is the one that acts
 PERSON_DECIDES = "person.decide"    # what is never done by the program, whatever the cards say
+ASKS = {"mail.ask", "app.ask"}       # what asks somebody outside, and waits for the answer
 CAN = ("allowed", "needs_second_signature")
 STRONG = "strong"
 

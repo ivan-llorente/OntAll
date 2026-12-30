@@ -19,6 +19,8 @@ def seed(db, company):
                 for x in p["permissions"]:
                     c.execute("insert into permission (company, person, key, departments, markets, given_by) values (%s, %s, %s, %s, %s, 'load.py')", (company, id, x["key"], x["departments"], x["markets"]))
             c.execute("insert into human_agent values (%s, %s, %s) on conflict do nothing", (company, agent, as_jsonb(p["agent"])))
+        for id, more in cards.settings(company).get("customers", {}).items():
+            c.execute("update thing set body = %s || body where space = %s and kind = 'customer' and id = %s", (as_jsonb(more), company, id))
         for kind, group in cards.settings(company).get("things", {}).items():
             for id, thing in group.items():
                 c.execute("insert into thing values (%s, %s, %s, %s, %s) on conflict do nothing", (company, kind, id, thing["owner"], as_jsonb(thing)))

@@ -1,4 +1,4 @@
-"""Stands in for the systems of the company: payments, bank, cards, shops, mail, customers, parcels and the ledger. One function for each operation. None of them knows from which flow it is called.
+"""Stands in for the systems of the company: payments, bank, cards, accounts, shops, mail, customers, parcels and the ledger. One function for each operation. None of them knows from which flow it is called.
 A real one would have the same call: an operation, what it is told and a key, so that the same request is never done twice."""
 import re
 
@@ -12,13 +12,15 @@ def _nothing(told):
 
 
 OPERATIONS = {
-    "identity.send": _nothing,
-    "none": _nothing, "mail.send": _nothing, "mail.ask": _nothing, "payments.pay": _nothing, "crm.update": _nothing, "ledger.record": _nothing, "cards.block": _nothing, "payments.take": _nothing,
+    "identity.send": _nothing, "app.ask": _nothing, "app.send": _nothing, "alerts.open": _nothing, "customers.phone": _nothing,
+    "none": _nothing, "mail.send": _nothing, "mail.ask": _nothing, "mail.team": _nothing, "payments.pay": _nothing, "crm.update": _nothing, "ledger.record": _nothing, "cards.block": _nothing, "payments.take": _nothing,
+    "accounts.block": _nothing, "accounts.unblock": _nothing, "accounts.receive": _nothing, "accounts.move": _nothing, "accounts.close": _nothing, "accounts.only_holds": _nothing,
     "bank.holder": lambda told: {"holder": "matches" if re.sub(r"\s", "", told["account"]).startswith(SPAIN) else "somebody else"},
     "shops.name": lambda told: {"name": SHOPS.get(told["shop"], told["shop"])},
     "shipments.total": lambda told: {"total": PARCELS.get(told["month"], 0.0)},
 }
-DELICATE = {"payments.pay", "payments.take", "crm.update", "cards.block"}      # money, the card and the data of a customer: they should wait for something else
+LEAVES = {"alerts.open": lambda told: {"fraud_alert": True}, "customers.phone": lambda told: {"phone": told["telephone"]}}      # what stays changed in the customer. The assistant reads it too
+DELICATE = {"payments.pay", "payments.take", "crm.update", "cards.block", "customers.phone", "accounts.block", "accounts.unblock", "accounts.move", "accounts.close"}      # money, the card, the account and the data of a customer: they should wait for something else
 READS = {"none", "bank.holder", "shipments.total", "shops.name"}      # these change nothing outside
 
 
@@ -40,4 +42,6 @@ class Systems:
             raise LookupError(operation)
         if operation not in READS:
             self.store.effect(key, case, operation, told)
+        if operation in LEAVES:
+            self.store.change_customer(case, LEAVES[operation](told))
         return OPERATIONS[operation](told)

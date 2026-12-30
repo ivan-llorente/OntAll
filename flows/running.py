@@ -70,6 +70,8 @@ class Runner:
                 work.state, work.now = "finished", {}
                 return work.note("code", "It is finished.")
             plan = planner.plan()
+            if self.nobody_knows_who(work.case, plan):
+                return self.stuck(work, "who")
             if plan is None:
                 return self.stuck(work, "rules", [{"action": a["name"], "says": says} for a, _, says in planner.obstacles()])
             step = plan[0]
@@ -83,6 +85,12 @@ class Runner:
             if not self.carry_out(work, planner, step.action, PROGRAM):
                 return
         self.stuck(work, "rules", [{"action": "", "says": "The cards go round in circles."}])
+
+    def nobody_knows_who(self, case, plan):
+        """Whether the customer is missing for what comes now: there is no way without knowing what the rules say of them, or the step speaks to them."""
+        if case.customer is not None or list(self.cards["concept"][case.flow]["starts"]) == ["schedule"]:
+            return False
+        return plan is None or bool(plan and plan[0].action) and any(str(v).startswith("customer.") for v in (plan[0].action.get("with") or {}).values())
 
     @staticmethod
     def stuck(work, why, says=(), **more):
@@ -126,7 +134,8 @@ class Runner:
         if case.customer is None:
             return self.stuck(work, "who")
         code = f"{secrets.randbelow(10**6):06}"
-        self.systems.do("identity.send", f"{case.id}:identity:{secrets.token_hex(4)}", case.id, {"to": planner.world["customer"][case.customer]["name"], "says": f"Your code is {code}"})
+        them = planner.world["customer"][case.customer]
+        self.systems.do("identity.send", f"{case.id}:identity:{secrets.token_hex(4)}", case.id, {"to": them["name"], **({"telephone": them["phone"]} if them.get("phone") else {}), "says": f"Your code is {code}"})
         work.state, work.now = "identity", {"code": code, "left": TRIES}
         work.note("code", "The next step needs to know that it is really them, so a code was sent to the contact that we already had.")
 
@@ -225,13 +234,16 @@ class Runner:
 
     # ---- What comes from outside
 
-    def answered(self, id, yes=True):
-        """Whoever was asked answers, or the days have passed and nobody did."""
+    def answered(self, id, yes=True, says=None):
+        """Whoever was asked answers, or the days have passed and nobody did. `says`: which of the answers of the card, if it has them."""
         with self._in(id, "waiting") as work:
             planner = self.planner(work.case)
             action = planner.cards["action"][work.now["action"]]
-            work.case.facts.update(changes(action, {}, planner.context(work.case.facts)) if yes else action["wait"]["if_silent"])
-            work.note("data", "They answered." if yes else f"Nobody answered in {action['wait']['days']} days.", None, action["id"])
+            answers = action["wait"].get("answers") or [None]
+            if yes and says not in answers:
+                raise Refused("Choose one of the answers.")
+            work.case.facts.update(changes(action, {"answer": says}, planner.context(work.case.facts)) if yes else action["wait"]["if_silent"])
+            work.note("data", (f"They answered: {says}." if says else "They answered.") if yes else f"Nobody answered in {action['wait']['days']} days.", None, action["id"])
             self.advance(work)
 
     def overdue(self):

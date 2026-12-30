@@ -45,7 +45,7 @@ def _answers(action, planner, facts, context):
     if action.get("choices"):
         return [changes(action, {}, context, choice) for choice in action["choices"]]
     if action.get("wait"):
-        return [changes(action, {}, context), action["wait"]["if_silent"]]
+        return [*(changes(action, {"answer": x}, context) for x in action["wait"].get("answers") or [None]), action["wait"]["if_silent"]]
     asked = {k: v for k, v in action["sets"].items() if isinstance(v, str) and v.startswith("$")}
     if not asked:
         return [changes(action, {}, context)]
@@ -82,8 +82,9 @@ def dead_ends(model, cards, flow, market, staff, signers):
                 able = [a for a in planner.actions if planner.who_may(a)]
                 if not able:
                     stuck += 1
-                    for action, rule, says in planner.obstacles() or [({"name": ""}, "", "No card says how to go on.")]:
-                        one = questions.setdefault((action["name"], rule), {"step": action["name"], "says": says, "times": 0, "when": {**{f"{k} {f}".replace("_", " "): v for k, t in things.items() for f, v in t.items()}, **{k.replace("_", " "): v for k, v in now.items() if v not in (None, "?") and k not in ("owner", "registered_by")}}})
+                    known = {k.replace("_", " "): v for k, v in now.items() if v not in (None, "?") and k not in ("owner", "registered_by")}
+                    for action, rule, says in planner.obstacles() or [({"name": ""}, repr(known), "No card says how to go on.")]:      # without a rule that says why, each thing that the case may know is another question
+                        one = questions.setdefault((action["name"], rule), {"step": action["name"], "says": says, "times": 0, "when": {**{f"{k} {f}".replace("_", " "): v for k, t in things.items() for f, v in t.items()}, **known}})
                         one["times"] += 1
                 context = planner.context(now)
                 queue.extend(({**now, **found}, verification) for a in able for found in _answers(a, planner, now, context))
