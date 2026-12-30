@@ -72,6 +72,33 @@ def after(reply, n=0, option=0):
     return ["".join(c["after"]) for c in reply["proposals"][n]["options"][option]["changes"]]
 
 
+# ---- Who looks at what, in one's own words
+
+REVIEW = {"kind": "review", "card": "contradictions-of-cards"}
+
+
+def test_who_looks_at_something_is_changed_in_words(db, desk, wish):
+    got = wish.open(REVIEW, "andres").ask(says("Legal\nrisk", "reviewed_by", why="Risk has to see them too"), request="Risk has to see them too")
+    assert '"form": "links"' in (given := wish.models[-1].seen[0]["messages"][0]["content"][0]["text"]) and '"Risk and compliance"' in given
+    (change,) = got["proposals"][0]["options"][0]["changes"]
+    assert "".join(x if isinstance(x, str) else x[0] for x in change["after"]).split("\n") == ["Legal", "Risk and compliance"]
+    assert wish.body()["reviewed_by"] == ["legal"]      # nothing changes until somebody uses it
+    wish.use(got["proposals"][0]["id"])
+    assert wish.body()["reviewed_by"] == ["legal", "risk"]
+    assert desk("draft_risk", "andres", id=wish.id)["risk"] == "high"
+
+
+@pytest.mark.parametrize("field, text", [("reviewed_by", "The judge"), ("departments", "cards\ncourts"), ("incident", "wrong-reply")])
+def test_it_never_leads_to_something_that_there_is_not(wish, field, text):
+    wish.open(REVIEW, "andres").ask(says(text, field), request="Send it to the judge", status=400)
+    assert wish.body()["reviewed_by"] == ["legal"]
+
+
+def test_a_role_that_does_not_resolve_it_is_said_before_using_it(wish):
+    reply = wish.open(REVIEW, "andres").ask(says("market", "reviewed_by"), request="The reviewer of the country looks at them", status=400)
+    assert "The role “Market reviewer” does not resolve “Two documents do not agree”" in reply["error"]
+
+
 # ---- 1: a figure that is nowhere becomes a gap
 
 @pytest.mark.parametrize("text, result, gaps", [

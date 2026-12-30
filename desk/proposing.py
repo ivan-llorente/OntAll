@@ -24,6 +24,7 @@ from .wording import GAP, OWN, label, texts_in
 RULES = pathlib.Path(__file__).parent / "writing.md"      # how to write. It is read each time, so it can be improved without touching the code
 MAIN = {"article": "answer", "product": "description", "service": "description", "reason": "say", "procedure": "steps", "concept": "definition", "topic": "covers", "department": "covers", "incident": "definition", "role": "covers", "review": "rule"}
 WRITES = ("text", "list", "map")      # the forms of field that a request can change. The rest are links between pieces and data for the rules
+LINKS = {"review": ("departments", "reviewed_by"), "role": ("resolves",), "department": ("roles",)}      # the links that it can change too: who looks at what. Code only lets through pieces that there are
 LONGEST, SHOWN, CALLS_TO_WRITE = 2000, 60, 3      # letters of a request, articles and topics that the model sees, and calls to the model, if it has to correct the form of its reply
 THINGS = {"figure": "a figure", "date": "a date", "name": "a name", "country": "a country"}
 MISSING = {k: f"[Missing: {v} that nobody has given]" for k, v in THINGS.items()}
@@ -40,6 +41,7 @@ What you return in `kind`
 Rules
 - Change only what they ask for, in the fields of `can_change`, and send each field that changes whole, not only the new part. In a field with lines, `line` says which one; in a list, write one on each line of the text. What you would also change and they have not asked for goes in `also`.
 - `piece` is the one they have open, and `topic` the one where it is, if it is an article.
+- In a field whose `form` is `links`, the text is the ids of `choose_from` that have to be there afterwards, those that stay too, one on each line. Never write one that is not in `choose_from`: if what they ask for is not there, return no_change and say so.
 - What is only for one country goes with its `country`. It replaces the common text there, so it has to be complete. The common text stays as it is.
 - Every figure, date, name, country and condition must be in the piece, in the request or in the sources. In `facts`, say for each one of your text where it comes from, and copy the words that say it.
 - Say in `why` what is wrong today and what the new text does, in one or two short sentences to that person. Say in `could_get_worse` what could get worse, or leave it empty.
@@ -106,8 +108,13 @@ class Page:
     def fields(self, kind, id):
         """The ones that a request can change, with the form of each."""
         card = self.now(kind, id)
-        return {f: w for f, w in drafts.fields_of(self.model, kind).items() if w in WRITES and f != "source" and not (kind == "concept" and f in risk.READ_BY_RULES)
+        return {f: w for f, w in drafts.fields_of(self.model, kind).items() if (w in WRITES or self.links(kind, f) is not None) and f != "source" and not (kind == "concept" and f in risk.READ_BY_RULES)
                 and not (kind == "department" and f == "owner") and not ("opening" in card and f == check.HOURS.get(kind))}
+
+    def links(self, kind, field):
+        """The pieces that a field can lead to, {id: name}, or nothing if a request does not change its links."""
+        wanted = self.model["types"][kind]["fields"].get(field, "")
+        return {k: c["name"] for k, c in self.cards[wanted.split()[1]].items()} if field in LINKS.get(kind, ()) and wanted.startswith("refs ") else None
 
     def secret(self, kind, field):
         """Whether customers never see that field."""
@@ -165,7 +172,7 @@ def _given(page, request, target, country, sources):
             if target and (kind, id, f) == target or not target and (name == "piece" or f in ("name", "covers")):
                 common, some = page.may(kind, id) and not country, [m for m in ([country] if country else page.markets if kind != "topic" else []) if m in card.get("markets", page.markets) and page.may(kind, id, m)]
                 if common or some:
-                    can.append({"piece": name, "field": f, "form": {"text": "a text", "list": "a list", "map": "lines"}[wanted], **({"lines": list(card.get(f, {}))} if wanted == "map" else {}),
+                    can.append({"piece": name, "field": f, "form": {"text": "a text", "list": "a list", "map": "lines"}.get(wanted, "links"), **({"choose_from": links} if (links := page.links(kind, f)) is not None else {}), **({"lines": list(card.get(f, {}))} if wanted == "map" else {}),
                                 **({"internal": True} if page.secret(kind, f) else {}), "common_text": common, "countries": some})
     topic = page.topic or (page.id if page.kind == "topic" else None)
     result = {"request": request, "piece": {"kind": page.kind, **_shown(page.card)}, "can_change": can, "countries": {m: x["name"] for m, x in page.markets.items()}, "sources": sources}
@@ -250,6 +257,20 @@ def _value(card, field, line, country):
     return own if own is not None else card.get(field, "")
 
 
+def _chosen(links, text_, field):
+    """The ids of the pieces that the model wrote, by their id or their name. One that there is not is never let through."""
+    known = {**{name.casefold(): id for id, name in links.items()}, **{id: id for id in links}}
+    found = [known.get(x) or known.get(x.casefold()) or x for x in (y.strip(" -*`\"“”.,") for y in text_.splitlines()) if x]
+    if wrong := [x for x in found if x not in links]:
+        raise Unusable(f"there is no “{wrong[0][:80]}” for {field.lower()}")
+    return list(dict.fromkeys(found))
+
+
+def _named(change, value):
+    """What a change says, for the page: the links with the names of the pieces that they lead to."""
+    return _as_text([change["names"].get(x, x) for x in value] if change.get("names") else value)
+
+
 def _as_text(value):
     return "\n".join(value) if isinstance(value, list) else str(value)
 
@@ -302,6 +323,14 @@ class Reader:
         given, shown, seen = {**card, "by_market": {m: dict(x) for m, x in card.get("by_market", {}).items()}}, [], {"gaps": [], "lost": [], "facts": []}
         for (*_, field, line, country, wanted), c in changes.items():
             was, secret = _value(card, field, line, country), page.secret(kind, field)
+            if (links := page.links(kind, field)) is not None:
+                value = _chosen(links, c.text, label(field))
+                if set(value) == set(was or ()):
+                    continue
+                (given["by_market"].setdefault(country, {}) if country else given)[field] = value
+                shown.append({"field": f"{OWN}{country}" if country else field, "in": field, "line": "", "country": country, "was": was or [], "text": value, "names": {x: links.get(x, x) for x in (*(was or ()), *value)},
+                              "name": label(field) + (f", in {page.markets[country]['name']}" if country else "")})
+                continue
             proof, ids = ground.proof(country, secret)
             new = []
             for one in [x for x in (drafts.clean(y) for y in c.text.splitlines()) if x] if wanted == "list" else [drafts.clean(c.text, wanted == "map" or field in ("name", "covers"))]:
@@ -418,7 +447,7 @@ def _view(page, row, names):
     return {"id": row["id"], "kind": r["kind"], "why": r["why"], "request": row["request"], "by": names.get(row["by"], row["by"]), "at": row["at"].isoformat(), "apart": bool(row["apart_of"]), "stale": _stale(page, row),
             "piece": {"kind": row["kind"], "id": row["card"]}, "topic": row["kind"] == "topic" and page.kind != "topic",
             "options": [{**{k: o[k] for k in ("name", "expected", "why", "worse")}, "focus": f"{row['kind']}-{o['changes'][0]['field']}",
-                         "changes": [{"name": c["name"], **dict(zip(("before", "after"), drafts.marks(_as_text(c["was"]), _as_text(c["text"])), strict=True))} for c in o["changes"]], **checks}
+                         "changes": [{"name": c["name"], **dict(zip(("before", "after"), drafts.marks(_named(c, c["was"]), _named(c, c["text"])), strict=True))} for c in o["changes"]], **checks}
                         for o, checks in zip(r["options"], row["checks"], strict=True)]}
 
 

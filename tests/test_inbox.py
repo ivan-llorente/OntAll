@@ -357,7 +357,7 @@ def test_nothing_of_another_company(db, desk, reported):
     draft = sent(desk, FEE, **ANSWER)
     reported(("article", "vela-price"))
     got = desk("inbox_list", "olga", SHOP)
-    assert not any(got[tab] for tab in ("sign", "sent", "back", "look"))
+    assert not any(got[tab] for tab in ("sign", "sent", "back")) and not [r for r in got["look"] if r["what"] != "version"]      # that is of a service of the shop
     desk("inbox_nothing", "olga", SHOP, 400, what="report", kind="article", card="vela-price", market="ES", fault="not_true", reason="x")
     desk("inbox_draft", "olga", SHOP, 400, what="change", draft=draft.id)
     for odd in ({}, {"what": "x"}, {"what": "report"}, {"what": "change"}, {"what": "change", "draft": "1"}):

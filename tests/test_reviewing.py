@@ -11,7 +11,7 @@ from test_inbox import desk, reported, reports  # noqa: F401
 from test_signing import Draft, decide, send
 
 from assistant import loading
-from desk import people, reviewing
+from desk import people, reviewing, wording
 from desk.inbox import _from_anywhere
 from knowledge import check
 
@@ -38,6 +38,10 @@ def ids(cards, incident, *place, staff=STAFF, **more):
 # ---- The cards of the invented companies say what the program did before
 
 def before(p, incident, dep, market):
+    if incident == "stuck-case":
+        return people.may(p, "handle_case", dep, market)
+    if incident == "new-version":
+        return people.may(p, "sign_as_owner", dep, market)
     if incident == "contradiction":
         return people.may(p, "sign_as_risk", dep, market)
     if incident == "lost-proof":
@@ -93,6 +97,15 @@ def test_what_would_leave_an_incident_without_anybody_is_refused(change, says): 
     c = copy.deepcopy(CARDS)
     change(c)
     assert [e for e in check.check_cards(DOCUMENTS["model"], check.in_market(c, "ES")) if says in e]
+
+
+@pytest.mark.parametrize("error, text", [
+    ("role market does not resolve contradiction", "The role “Market reviewer” does not resolve “Two documents do not agree”. Choose another one, or change first what that role resolves."),
+    ("review lost-proofs already says who looks at it there", "“The head of the department looks at a sentence that lost its proof” already says who looks at it there. Change that one, or choose another department."),
+    ("reviewed_by is empty", "Reviewed by is empty.")])
+def test_it_is_said_in_words(error, text):
+    (found,) = wording.in_words({f"review contradictions: {error}": MARKETS}, CARDS, DOCUMENTS["company"], {("review", "contradictions"): {}})
+    assert found["text"] == text and found["card"] == "contradictions"
 
 
 def test_the_model_only_names_permissions_that_there_are():

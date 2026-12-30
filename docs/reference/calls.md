@@ -185,7 +185,7 @@ All of them are `POST /api/` and the name, with JSON. The server only answers to
 | Call | What it does | Explained in |
 |---|---|---|
 | `desk/draft_open` | The person's open draft with this piece, or a new one. | [Content](../screens/content.md) |
-| `desk/draft_new` | An article in a topic, or a topic in a department: in a draft of its own, or in the one that the page has open. | [Drafts](../screens/drafts.md) |
+| `desk/draft_new` | An article in a topic, a topic in a department, or who looks at an incident of a department: in a draft of its own, or in the one that the page has open. | [Drafts](../screens/drafts.md) |
 | `desk/draft_get` | The draft and one of its pieces: the one of page, or the one it was opened for. edit: also to change it while it waits for a signature. | [Drafts](../screens/drafts.md) |
 | `desk/draft_put` | Saves a piece in a draft. | [Drafts](../screens/drafts.md) |
 | `desk/draft_undo` | Gives back a field, or the whole piece, as it was when the edit began. | [Drafts](../screens/drafts.md) |

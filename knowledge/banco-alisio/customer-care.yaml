@@ -51,11 +51,16 @@ incidents:
   - {id: contradiction, name: Two documents do not agree, definition: "Two documents give a different value for the same thing, in the same countries. Somebody has asked which one is right, or has chosen the one with less weight"}
   - {id: wrong-reply, name: A reply is wrong, definition: "A customer or a human agent says that what the chat said is not right"}
   - {id: lost-proof, name: A sentence without its proof, definition: "A published sentence that its document does not say any more"}
+  - {id: stuck-case, name: A case that cannot go on, definition: "A case of OntAll Flows in which no rule lets anybody go on, or that lacks something that a person has to say"}
+  - {id: new-version, name: A new version of a service, definition: "A backend service runs a version whose cards nobody has signed yet"}
 roles:
-  - {id: owner, name: Head of a department, covers: "What their department tells customers", resolves: [contradiction, wrong-reply, lost-proof]}
+  - {id: owner, name: Head of a department, covers: "What their department tells customers", resolves: [contradiction, wrong-reply, lost-proof, stuck-case, new-version]}
   - {id: market, name: Market reviewer, covers: "What is different in a country", resolves: [wrong-reply, lost-proof]}
-  - {id: risk, name: Risk and compliance, covers: "The rules, and what can do harm", resolves: [contradiction, wrong-reply, lost-proof]}
+  - {id: risk, name: Risk and compliance, covers: "The rules, and what can do harm", resolves: [contradiction, wrong-reply, lost-proof, stuck-case, new-version]}
+  - {id: care, name: Human agent, covers: "The cases of the customers", resolves: [stuck-case]}
 reviews:
   - {id: contradictions, rule: Risk decides when two documents do not agree, incident: contradiction, reviewed_by: [risk]}
   - {id: wrong-replies, rule: The head of the department and the reviewer of the country look at a wrong reply, incident: wrong-reply, reviewed_by: [owner, market]}
   - {id: lost-proofs, rule: The head of the department looks at a sentence that lost its proof, incident: lost-proof, reviewed_by: [owner]}
+  - {id: stuck-cases, rule: Whoever attends the cases of the department looks at one that cannot go on, incident: stuck-case, reviewed_by: [care]}
+  - {id: new-versions, rule: The head of the department looks at a new version of a service, incident: new-version, reviewed_by: [owner]}

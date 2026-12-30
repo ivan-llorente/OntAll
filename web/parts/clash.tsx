@@ -39,9 +39,9 @@ export function Disagree({ desk, k, done }: { desk: Desk; k: Clash; done: () => 
       : settled ? <><p className="said-text">{k.says}</p><p className="note">Answered by {k.by}, {when(k.at)}.{k.document && ` It is supported by “${k.document.name}”.`} {k.signed ? "A piece that says it is already signed, so it cannot be changed here." : k.answers && "It can be changed until a piece that says it is signed."}</p></>
       : <p className="note">{k.equal ? "They weigh the same." : "The first one weighs more."} {k.pieces.length ? "Until somebody answers, these pieces cannot be sent to be signed:" : "No piece says it yet."}</p>}
     {!!k.pieces.length && k.state !== "noted" && <ul>{k.pieces.map(p => <li key={`${p.kind} ${p.id} ${p.name}`}>{p.name}</li>)}</ul>}
-    {k.state === "asked" && <p className="notice">{k.reviewers} has been asked. The affected pieces wait; the rest can go on.</p>}
+    {k.state === "asked" && <p className="notice">The question has gone to {k.reviewers}. The affected pieces wait; the rest can go on.</p>}
     {k.state !== "noted" && !k.answers && !settled && <p className="note">Only the owner of {k.team ?? "its department"} or {k.reviewers} can answer.</p>}
-    {k.asks && <div className="row"><button type="button" className="plain" disabled={busy} onClick={() => send("clash_ask", {}, `${k.reviewers} has been asked.`)}>I do not know, ask {k.reviewers}</button></div>}
+    {k.asks && <div className="row"><button type="button" className="plain" disabled={busy} onClick={() => send("clash_ask", {}, `The question has gone to ${k.reviewers}.`)}>I do not know, ask {k.reviewers}</button></div>}
     {wrong}
   </article>;
 }

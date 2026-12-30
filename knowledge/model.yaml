@@ -103,8 +103,10 @@ incidents:
   contradiction: {starts: [risk]}            # two documents do not agree, and somebody asks, or the one with less weight was chosen
   wrong-reply:   {starts: [owner, market]}   # a customer or a human agent says so. If it can do harm now, whoever is on call always gets it too
   lost-proof:    {starts: [owner]}           # a published sentence that its document does not say any more
+  stuck-case:    {starts: [care]}            # a case of OntAll Flows in which no rule lets anybody go on, or that lacks something
+  new-version:   {starts: [owner]}           # a backend service runs a version whose cards nobody has signed
 # The permissions of the console that may look at incidents. Independent control and whoever gives access change nothing, so they are not here
-reviewers: [owner, market, risk, quality, actions, on_call, language_reviewer]
+reviewers: [owner, market, risk, quality, actions, care, on_call, language_reviewer]
 
 # A condition is [datum, operator, value]. The datum is read from the target concept or from one of these.
 operators: ["=", "!=", "<=", ">=", "in"]

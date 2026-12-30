@@ -1,10 +1,10 @@
 ---
 title: Who looks at what happens
 summary: How the content says which role looks at each incident, and how to change it.
-also: [incident, role, review, department, legal, routing, alert, notification, assign, responsible, inbox]
+also: [stuck case, new version, incident, role, review, department, legal, routing, alert, notification, assign, responsible, inbox]
 kinds: [incident, role, review]
-code: [desk/reviewing.py]
-tests: [tests/test_reviewing.py, tests/test_departments.py]
+code: [desk/reviewing.py, desk/proposing.py]
+tests: [tests/test_reviewing.py, tests/test_departments.py, tests/test_noticing.py]
 ---
 ## In short
 
@@ -30,6 +30,16 @@ The people are not in the content. [Access](../screens/access.md) says which dep
 ### A department that attends no customers
 Legal or Risk can be a department too. Its card says `only: agent`. Customers never hear of it, no case is passed to it, and it holds no answers for them.
 
+### What the program finds
+
+| Incident | Where it comes from | Who looks at it if no review says it |
+|---|---|---|
+| Two documents do not agree | The documents, when they are read | Risk and compliance |
+| A reply is wrong | A customer or a human agent reports it | The head of the department and the reviewer of the country |
+| A sentence without its proof | A document that changed | The head of the department |
+| A case that cannot go on | OntAll Flows | The human agents of the department in that country |
+| A new version of a service | A backend service | The head of the department |
+
 ### Which rule counts
 
 1. The review that names the department.
@@ -43,8 +53,17 @@ A country can have its own roles in the same review. If an incident is about sev
 - An incident that the program does not find.
 - A role that no department has and that is no permission.
 
+### How to change it
+There are three ways, and all of them end in a draft that Risk signs:
+
+- Open the review in Content and choose the roles and the departments.
+- Ask for it in your own words in the draft, for example “Risk has to see them too”. The AI writes a proposal. Code only lets it name roles, departments and incidents that exist, and nothing changes until somebody uses it.
+- Write a new review for a department, with **Write a new one**. It begins with who looks at it today.
+
 ### What never changes
-Getting an incident gives no permission to sign. Risk signs the reviews, the roles and which roles a department has. If a report says that a reply can do harm now, whoever is on call always gets it.
+Getting an incident gives no permission to sign. Whoever gets a case that cannot go on can open that case and help it: say who the customer is, write what is missing, try again or close it. They cannot take its decisions, and they stop seeing it once it goes on. Whoever gets a new version can answer what it asks, but not sign its cards.
+
+Risk signs the reviews, the roles and which roles a department has. If a report says that a reply can do harm now, whoever is on call always gets it.
 
 ## An example
 
@@ -54,7 +73,7 @@ In Banco Alisio, two documents say a different number of days for the same hold 
 
 ## What it does not do
 
-- It covers three incidents: a contradiction, a report of a wrong reply and a sentence without its proof. The rest of the inbox still has its own rules.
+- It covers the five incidents of the table. The rest of the inbox still has its own rules.
 - It sends no email. The notice waits in the inbox.
 - Customers and their assistant never get these pieces.
 
@@ -66,6 +85,7 @@ In Banco Alisio, two documents say a different number of days for the same hold 
 ## For whoever maintains it
 
 - `desk/reviewing.py` has the rules, without a database.
+- `LINKS`, in `desk/proposing.py`, says which links a request in one's own words can change.
 - `incidents` and `reviewers`, in `knowledge/model.yaml`, say what the program finds and which permissions may look at it.
 - A new incident needs the code that finds it, its line in `incidents`, and `Reviewing.of` where its rows are made.
 - `Person.roles`, in `desk/people.py`, has those that come from the department. `may` never looks at them, except to read.

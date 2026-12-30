@@ -59,7 +59,7 @@ At the side:
 
 | On the screen | What happens | Who may | Can it be undone? |
 |---|---|---|---|
-| **Start writing** <!-- draft-new.kind --> | Begins an article or a topic, with its department and its name. <!-- draft-new.into -->From inside a draft, it goes in that same draft. | Whoever may propose there | Yes, discard it |
+| **Start writing** <!-- draft-new.kind --> | Begins an article, a topic or a review, with its department and its name. A review says who looks at something that happens. <!-- draft-new.into -->From inside a draft, it goes in that same draft. | Whoever may propose there | Yes, discard it |
 | Type in a field <!-- draft.autosave --> | It saves by itself a second after you stop, and says so at the bottom. | Whoever may change the piece | Yes, **Undo** on each field |
 | **I am missing a fact**, **Put it in the text** <!-- draft.gaps --> | Writes a visible gap that says what is missing. With a gap it cannot be published. | The same | Yes |
 | **Add the source** | Takes you to the source, from the gap that needs it. | The same | Nothing changes |
@@ -83,6 +83,7 @@ At the side:
 | **Discard**, **Discard both** | Forgets the proposal. | The same | No |
 
 - <!-- draft-propose.result -->It may give one proposal, two options, a gap, two things that should go apart, or say that it would not change it.
+- In a review, a role or a department, it can also change who looks at what: “Risk has to see them too”. It only names those that exist.
 - <!-- draft-propose.facts -->Code reads the proposal. A figure without a source becomes a gap, and it says what is no longer said.
 - <!-- draft-propose.origin -->It lists where each fact comes from.
 

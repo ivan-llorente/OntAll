@@ -319,7 +319,7 @@ def test_the_menu_changes_with_the_person(ask, monkeypatch):
     monkeypatch.setattr(api, "READY", set())
     assert seen("nuria") == ask("sign_in")[1]["menu"] == []
     monkeypatch.setattr(api, "READY", {"content", "inbox", "access"})
-    assert (seen("nuria"), seen("iker"), seen("carmen"), seen("claire")) == (["content", "inbox"], ["content", "inbox", "access"], ["content"], ["content", "access"])
+    assert (seen("nuria"), seen("iker"), seen("carmen"), seen("claire")) == (["content", "inbox"], ["content", "inbox", "access"], ["content", "inbox"], ["content", "access"])      # the cases that cannot go on reach Carmen, who attends them
     assert ask("screen", "nuria", screen="access") == (403, {"error": "You do not have permission to see this. Ask the access administrator."})
     assert ask("screen", "iker", screen="access") == (200, {"name": "Access", "ready": True, "person": True})
     assert ask("screen", "iker", screen="autonomy") == (200, {"name": "Autonomy", "ready": False, "person": True})

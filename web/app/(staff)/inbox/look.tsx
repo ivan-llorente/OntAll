@@ -21,7 +21,7 @@ type Answered = Base & (
 type Late = Base & { what: "late"; draft: number; on: string; why: string };
 type Variant = Base & { what: "variant"; country: string; market: string; decides?: boolean; who: string[]; late?: boolean };
 type Signal = Base & { what: "signal"; signal: number; says: string; known: string; invented?: boolean; source?: boolean; self?: boolean; draft?: number };
-export type Look = Answered | Late | Variant | Signal | Notice
+export type Look = Flow | Version | Answered | Late | Variant | Signal | Notice
   | Base & { what: "access" | "access_review"; person?: string; notice?: string; says: string; n: number; reason?: string; decides?: string }
   | Test & { what: "failure"; experiment: number; reading?: boolean; back?: { by: string; why: string }; correct?: string; cause?: string; why?: string }
   | Test & { what: "test"; changes: keyof typeof CHANGES; refused: string | null; why?: string }
@@ -29,6 +29,8 @@ export type Look = Answered | Late | Variant | Signal | Notice
   | Base & { what: "clash"; clash: number; topic: string; asks: boolean; full: Clash; says: string; document?: { id: number; name: string } }
   | Base & Omit<Stop, "id"> & { what: "stop"; stop: number; late?: boolean }
   | Base & { what: "restored"; request: number; version: number; signed_by: string; reason: string };
+type Flow = Base & { what: "flow"; case: string; number: string; customer?: string; country: string; team: string; why: string; says: string[] };
+type Version = Base & { what: "version"; backend: string; version: string; before?: string; team: string; wrote: boolean };
 type Again = (said?: string) => Promise<void>;
 
 const AS = { owner: "you are an owner of its department", market: "it changes in a country of yours", risk: "it is high risk", language_reviewer: "you review its language" };
@@ -61,6 +63,11 @@ export function Seen({ desk, r, markets, again }: { desk: Desk; r: Look; markets
     case "check": return <Row name={<To href={`/drafts/${r.draft}/check`}>{r.title}</To>} tag="Reserved question">
       <p>{many(r.n, "reserved question")} {r.n === 1 ? "gets" : "get"} worse with this draft of {r.by}, who cannot read {r.n === 1 ? "it" : "them"}. Send it back with a hint.</p><p className="note">{when(r.at)}.</p></Row>;
     case "clash": return <Unsure desk={desk} r={r} again={again} />;
+    case "flow": return <Row name={<To href={`/flows/${r.case}`}>{r.title} {r.number}</To>} tag="A case that cannot go on" cls="tag bad">
+      <p>{r.customer && `${r.customer}, `}{r.country}. {r.why}, since {when(r.at)}.</p>{r.says.map(x => <p key={x} className="quote">{x}</p>)}<Why b={r.because} /><div className="row"><To className="button" href={`/flows/${r.case}`}>Open the case</To></div></Row>;
+    case "version": return <Row name={<To href={`/backends/${r.backend}`}>{r.title} {r.version}</To>} tag="New version of a service">
+      <p>The service of {r.team} runs it since {when(r.at)}, and nobody has signed its cards. {r.before ? `Those of ${r.before} still count.` : "OntAll does not use it yet."}</p>{r.wrote && <p className="note">You have answered something in it, so somebody else signs it.</p>}<Why b={r.because} />
+      <div className="row"><To className="button" href={`/backends/${r.backend}`}>{r.before ? "See what it changes" : "See its cards"}</To></div></Row>;
     case "late": return <Row name={<To href={`/drafts/${r.draft}`}>{r.title}</To>} tag="Not published on its day" cls="tag bad">
       <p>It was signed for {r.on.split("-").reverse().join("/")}, and it did not fit any more. Customers still get what they had.</p><p className="quote">{r.why}</p><div className="row"><To className="button" href={`/drafts/${r.draft}`}>Open the draft</To></div></Row>;
     case "stop": return <li className="stack tight"><Stopped s={{ ...r, name: r.title, id: r.stop }} far />{r.late && !r.taken && <p className="note">Nobody has taken it on in 15 minutes, so whoever covers its owner is told too.</p>}{r.reason && <p className="note">“{r.reason}”</p>}</li>;
