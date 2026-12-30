@@ -28,6 +28,7 @@ Everybody of the staff can read a review. Only the people who have to sign it se
 <!-- review.changes -->Each text as it is published now and as it is proposed, with what is added and removed marked. If somebody changed it while you were reading, the new part says **New since you opened it**.
 
 - <!-- review.organised -->If something was moved, split or joined, each step comes first, with the sentences that are lost.
+- <!-- review.differs -->**What did not agree**: what the author found already said, with both sentences, what was answered and by whom. It says so if the AI did not look.
 - <!-- review.twin -->If two articles have to give the same figures and they would not any more, a red notice says so.
 
 ### What the rule allows
@@ -74,6 +75,7 @@ Everybody of the staff can read a review. Only the people who have to sign it se
 
 - <!-- review.evidence -->If the risk is high, say which source proves the sentence that the page shows. If you choose **Nothing sufficient**, you cannot approve it.
 - <!-- review.stops -->If the piece is stopped, say whether this version solves it. If it does, the stop ends when it is published.
+- <!-- review.agrees -->If somebody said that two texts that look opposite are both right, tick **I agree: both can be told to customers**. If you do not agree, send it back.
 - <!-- review.dates -->Choose the day before which it has to be reviewed again, if it needs one.
 - If it changes a rule, classify first the cases.
 

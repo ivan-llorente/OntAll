@@ -13,13 +13,14 @@ export type Passage = { text: string; name: string; source: number };
 export const Passages = ({ all }: { all: Passage[] }) => !!all.length && <section className="panel"><h2>What the documents say</h2>{all.map((x, n) => <div key={n} className="from"><p className="said-text">{x.text}</p><p className="note small"><To href={`/sources/${x.source}`}>{x.name}</To></p></div>)}</section>;
 
 export function InDraft({ w, desk }: { w: Writing; desk: Desk }) {
-  const { pieces, draft, variants, piece, sees } = w.data, left = w.data.left, says = { changed: "Changed", new: "New", removed: "Removed" };
+  const { pieces, draft, variants, piece, sees, disagree: against } = w.data, left = w.data.left, says = { changed: "Changed", new: "New", removed: "Removed" };
   return <><section className="panel"><h2>In this draft</h2>
       {pieces.length ? <ul className="list">{pieces.map(x => <li key={`${x.kind} ${x.id}`}><Link w={w} p={x} now={x.kind === w.at?.kind && x.id === w.at.card}><span>{x.name}</span><span>{says[x.state]}</span></Link></li>)}</ul> : <p className="note">Nothing has been changed yet.</p>}
       {!!draft.authors.length && <p className="note">Written by {and(draft.authors)}, who cannot sign it.</p>}
       {variants.map(x => { const one = x.markets.length === 1; return <div key={`${x.kind} ${x.id}`} className="notice"><div className="stack tight"><p>{pieces.length > 1 && `${x.name}: `}{and(x.markets.map(m => m.name))} {one ? "has its" : "have their"} own text. {one ? "Its reviewers" : "Their reviewers"} will be told when it is published.</p>
         <ul className="links">{x.markets.map(m => <li key={m.id}><To href={`/markets/${x.kind}/${encodeURIComponent(x.id)}`} more={{ market: m.id }}>What {m.name} says</To></li>)}</ul></div></div>; })}</section>
-    {!!pieces.length && !draft.says && <section className="panel"><h2>Before somebody signs it</h2>{left.length ? <ul>{left.slice(0, 8).map(t => <li key={t}>{t}</li>)}{left.length > 8 && <li>And {left.length - 8} more</li>}</ul> : <p><span className="tag good">Nothing is left to put right in the text</span></p>}</section>}
+    {!!pieces.length && !draft.says && <section className="panel"><h2>Before somebody signs it</h2>{left.length ? <ul>{left.slice(0, 8).map(t => <li key={t}>{t}</li>)}{left.length > 8 && <li>And {left.length - 8} more</li>}</ul> : <p><span className="tag good">Nothing is left to put right in the text</span></p>}
+      {against?.changes && (!against.ai || against.looked !== "done") && <p className="note">{against.ai ? "The AI has not looked at this text yet" : "The AI does not look for contradictions in your company"}: only the figures of articles that are asked the same have been compared.</p>}</section>}
     {(draft.write || !draft.says && piece?.kind !== "document") && <section className="panel"><Another w={w} desk={desk} />{draft.write && <To className="button" href="/drafts/new" more={{ draft: w.id, kind: "article", topic: sees?.topic }}>Write a new one in this draft</To>}</section>}</>;
 }
 

@@ -118,6 +118,19 @@ uv run python measure.py
 |---|---|
 | `--conversations` | Invented conversations. 0 deletes them. |
 
+### measure_disagreements.py
+
+How often the AI is right when it says that something else is already said, with 30 invented articles of the example bank. It calls the API and costs money. It writes nothing in the database.
+
+```
+uv run python measure_disagreements.py
+```
+
+| Option | What it does |
+|---|---|
+| `--model` | Another model, to compare it. |
+| `--parallel` | How many articles at once. |
+
 ### migrate.py
 
 Brings the tables of the database up to date.

@@ -279,8 +279,14 @@ def left_empty(published, cards):
     return [t for id, t in cards["topic"].items() if id in published["topic"] and id in had and id not in have]
 
 
-def _signable(draft, edits, found, documents, published, two=None, waits=()):
-    """Why it cannot be signed yet, or an empty list. `two`: version A of a topic, if there is one. `waits`: the pieces of `unsettled`."""
+def differs(db, draft, edits):
+    """What an article of the draft says against what is already said, without an answer yet."""
+    from . import disagreements      # it reads the drafts, and they ask it what is left
+    return disagreements.left(db, draft, edits)
+
+
+def _signable(draft, edits, found, documents, published, two=None, waits=(), against=()):
+    """Why it cannot be signed yet, or an empty list. `two`: version A of a topic, if there is one. `waits`: the pieces of `unsettled`. `against`: what `differs` says."""
     info = documents["company"]
     reasons = [CLOSED[draft["state"]]] if draft["state"] in CLOSED else [] if edits else ["Nothing has been changed yet."]
     reasons += [f"{name[0].upper()}{name[1:]}: the published version has changed since you began." for (kind, id), e in edits.items()
@@ -288,14 +294,14 @@ def _signable(draft, edits, found, documents, published, two=None, waits=()):
     reasons += [f"{called('topic', t)} is left with no articles. Remove it, or move an article into it." for t in left_empty(published, _with(published, edits))]
     reasons += [f"There are two wordings of {called('topic', two['body'])}. Choose one."] if two else []
     reasons += [f"{name[0].upper()}{name[1:]} waits for an answer, because the documents do not agree. {waits[k]}" for k in waits for name in [called(k[0], edits[k]["body"] or edits[k]["before"])]]
-    return reasons + [p["text"] for p in found] + [g["text"] for k, e in edits.items() if e["body"] for g in wording.gaps(e["body"], info) if k not in waits or not g["what"].startswith("which one is right")]
+    return reasons + list(against) + [p["text"] for p in found] + [g["text"] for k, e in edits.items() if e["body"] for g in wording.gaps(e["body"], info) if k not in waits or not g["what"].startswith("which one is right")]
 
 
 def signable(db, draft):
     row = db.one("select * from draft where id = %s", draft)
     documents, published = _cards(db, active(db, row["company"]))
     edits = _edits(db, draft)
-    reasons = _signable(row, edits, _problems(_papers(documents, edits), _with(published, edits), edits, row["company"]), documents, published, alternative(db, draft), unsettled(db, row["company"], edits))
+    reasons = _signable(row, edits, _problems(_papers(documents, edits), _with(published, edits), edits, row["company"]), documents, published, alternative(db, draft), unsettled(db, row["company"], edits), differs(db, row, edits))
     return {"ok": not reasons, "reasons": reasons}
 
 
@@ -848,6 +854,7 @@ def _signal(db, row):
 
 def get(db, company, who, given):
     """The draft and one of its pieces: the one of `page`, or the one it was opened for. `edit`: also to change it while it waits for a signature."""
+    from . import disagreements      # it reads the drafts, and they ask it what is left
     people.need(who, "read")
     id = given.get("id")
     row = db.one("select * from draft where company = %s and id = %s", company, id) if isinstance(id, int) and not isinstance(id, bool) else None
@@ -883,7 +890,7 @@ def get(db, company, who, given):
                       "write": row["state"] in OPEN and people.may(who, "propose", kind="article") and (texts.KIND, texts.CARD) not in edits},
             "pieces": [{"kind": k, "id": i, "name": title(k, e["body"] or e["before"]), "state": "removed" if e["op"] == "remove" else "changed" if e["before"] else "new"} for (k, i), e in edits.items()],
             "variants": with_own_text(edits, info["markets"]), "steps": [{"id": s["id"], "says": s["body"]["says"], "by": names.get(s["by"], s["by"]), "lost": s["body"]["lost"], "unsure": len(s["body"]["unsure"]), "into": s["body"].get("from") or s["body"].get("into")} for s in steps(db, id)],
-            "piece": piece, "topic": topic, "sees": sees, "problems": found, "left": _signable(row, edits, found, documents, published, alternative(db, id), unsettled(db, company, edits)),
+            "piece": piece, "disagree": disagreements.of_piece(db, row, edits, who, kind, card) if piece and piece["body"] else None, "topic": topic, "sees": sees, "problems": found, "left": _signable(row, edits, found, documents, published, alternative(db, id), unsettled(db, company, edits), differs(db, row, edits) if row["state"] not in CLOSED else ()),
             "markets": {k: m["name"] for k, m in info["markets"].items()},
             "choices": {k: [{"id": i, "name": title(k, c)} for i, c in cards[k].items()] for k in wanted}}
 

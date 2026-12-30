@@ -34,7 +34,7 @@ export default function Draft() {
 function Edit({ desk, id, asked, page, edit, first, dated, passages, pair }: { desk: Desk } & Awaited<ReturnType<typeof open>>) {
   const [, paint] = useReducer((n: number) => n + 1, 0), [w] = useState(() => new Writing(desk, id, edit, page, first, paint)), [tried, setTried] = useState(0), after = useAfter(), { data } = w, { draft, piece: p, topic } = data;
   useEffect(() => {
-    w.recover();
+    w.recover(); if (!w.data.draft.says) w.leave();      // the AI may not have looked at it yet
     const leaving = (e: BeforeUnloadEvent) => { if (w.waiting()) { w.flush(); e.preventDefault(); } }, hidden = () => { if (document.hidden && w.waiting()) w.flush(); };
     addEventListener("beforeunload", leaving); document.addEventListener("visibilitychange", hidden);
     return () => { removeEventListener("beforeunload", leaving); document.removeEventListener("visibilitychange", hidden); };
@@ -89,7 +89,10 @@ function Written({ w, p }: { w: Writing; p: Piece }) {
     return <section className="panel"><h2>What changes</h2>{["policy", "action"].includes(p.kind) ? <div className="row"><span className="note">Its conditions are written in their own editor, with what would have happened with them.</span><To className="button" href={`/policies/${p.kind === "action" ? "actions/" : ""}${encodeURIComponent(p.id)}`} more={{ draft: w.id }}>Open its editor</To></div>
       : <p className="note">A piece of this kind cannot be written here yet: you can go back to one of its versions, or undo it.</p>}{wrong}{all.map(c => <Changed key={c.field} {...c} />)}</section>;
   }
-  return <><section className="panel"><h2>{p.kind === "article" ? "The article" : "What it says"}</h2>{p.fields.map(f => <Field key={f.name} w={w} p={p} field={f} target={w.of(p).body} may={p.can.common} />)}<About w={w} p={p} f="" /></section>{p.kind !== "topic" && <Countries w={w} p={p} />}</>;
+  const came = data.disagree?.version_of, leave = p.kind === "article" ? () => { w.leave(); } : undefined;
+  return <><section className="panel" onBlur={leave}><h2>{p.kind === "article" ? "The article" : "What it says"}</h2>
+    {came && <div className="notice good"><div className="stack tight"><p><b>This is the new version of this article.</b> {came.by} wrote it as “{came.name}”. Customers get what they had until it is signed, and it stays in Versions.</p>{came.can && !data.draft.says && <div className="row"><button type="button" onClick={() => w.act("disagree_back", { card: came.card, other: p.id }, reply => { if (!reply.piece) return false; w.go({ kind: "article", card: came.card }); return true; })}>Go back to two articles</button></div>}</div></div>}
+    {p.fields.map(f => <Field key={f.name} w={w} p={p} field={f} target={w.of(p).body} may={p.can.common} />)}<About w={w} p={p} f="" /></section>{p.kind !== "topic" && <div onBlur={leave}><Countries w={w} p={p} /></div>}</>;
 }
 const Changed = ({ name, before, after, children }: { name: string; before: string[]; after: string[]; children?: ReactNode }) => <div className="stack tight">{children ? <div className="row"><h3>{name}</h3>{children}</div> : <h3>{name}</h3>}<Versus before={before} after={after} /></div>;
 

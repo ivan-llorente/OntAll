@@ -184,12 +184,24 @@ def _clash(a, b):
     return [(list(kinds[0][u].values()), list(kinds[1][u].values())) for u in kinds[0] if u in kinds[1] and not kinds[0][u].keys() & kinds[1][u].keys()]
 
 
+def asks_about_the_same(x, y):
+    """One of the two questions has all the words of the other: "Costa" and "Faro" ask about two things."""
+    return x.keys() <= y.keys() or y.keys() <= x.keys()
+
+
+def same_question(x, y, weight):
+    """Whether two questions, {root: word}, are so alike that their figures have to be the same. `contradictions` asks it of all the articles at once."""
+    both = x.keys() & y.keys()
+    much = 2 * sum(weight(w) for w in both) / (sum(map(weight, x)) + sum(map(weight, y))) if len(both) >= LEAST["asks_shared"] else 0
+    return much >= LEAST["asks"] and asks_about_the_same(x, y)
+
+
 def contradictions(c, weight):
     """Two articles that are asked the same and give different figures in the same country."""
     asked = [Said(id, where, a, c.words(x)) for id, all_ in c.said.items() for q, a, where in all_ for x in q]
     pairs = {}
     for x, y in ((x, y) for _, x, y in alike(asked, LEAST["asks"], LEAST["asks_shared"], weight).values()):
-        if not (x.words.keys() <= y.words.keys() or y.words.keys() <= x.words.keys()):
+        if not asks_about_the_same(x.words, y.words):
             continue
         for _, a, there in c.said[x.article]:      # the texts of each country, not only of the one where the questions are most alike
             for _, b, where in c.said[y.article]:
@@ -278,9 +290,13 @@ def _read(c, rule, kind, id):
     return [kind, id, {f: card[f] for f in fields if f in card} | ({"own": {m: x["questions"] for m, x in card.get("by_market", {}).items() if "questions" in x}} if fields == ("questions",) else {})]
 
 
+def digest(content):
+    return hashlib.sha256(json.dumps(content, ensure_ascii=False, sort_keys=True, default=str).encode()).hexdigest()[:32]
+
+
 def mark(c, found):
     content = [found["rule"], sorted((_read(c, found["rule"], p["kind"], p["id"]) for p in found["pieces"]), key=lambda x: x[:2])]
-    return hashlib.sha256(json.dumps(content, ensure_ascii=False, sort_keys=True, default=str).encode()).hexdigest()[:32]
+    return digest(content)
 
 
 def find(db, documents, cards, links=()):

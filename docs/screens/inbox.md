@@ -56,6 +56,7 @@ The order is always the same: overdue first, then the highest risk, then the nea
 | **Test** <!-- inbox.look-test --> | Somebody wrote, corrected or withdrew a test. | Accept it or not. Until then it does not count. |
 | **Reserved question** <!-- inbox.look-reserved --> | A draft makes worse a question that its author cannot read. | Send it back with a hint. |
 | **The source with less weight** <!-- inbox.look-clash --> | Two documents did not agree. Risk was asked, or the lighter one was chosen. | Press the value that is right, or say that you have seen it. If you are not of Risk and doubt, press **I do not know, ask Risk and compliance**. |
+| **Two texts do not agree** <!-- inbox.look-differs --> | Somebody is writing something that does not say what a piece of yours says. | Say which one is right: the published one, theirs or both, with the reason. It changes no text, so you can still sign it later. |
 | **Not published on its day** <!-- inbox.look-late --> | A signed change did not fit any more when its day came. | Open the draft. Customers still have what they had. |
 | **Stopped** <!-- inbox.look-stop --> | Something of yours is stopped. | Take it on, and say how it goes on. |
 | **Emergency restore** | An earlier version was published without the usual review. | Look at it afterwards, and press **I have looked at it**. |

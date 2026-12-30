@@ -4,7 +4,7 @@ summary: How each company changes how the console works without touching the pro
 also: [configuration, options, defaults, parameters]
 code: [assistant/settings.py, desk/settings.py]
 tests: [tests/test_settings.py, tests/test_settings_page.py]
-settings: [signatures.content.low, signatures.content.medium, signatures.content.high, signatures.country, signatures.policy, signatures.autonomy, tests.repeat_failure, tests.repeat_check, tests.critical_blocks, tests.hide_reserved, unsourced_figure, policies.country_may_tighten, due, trace.keep_values, trace.days]
+settings: [signatures.content.low, signatures.content.medium, signatures.content.high, signatures.country, signatures.policy, signatures.autonomy, tests.repeat_failure, tests.repeat_check, tests.critical_blocks, tests.hide_reserved, unsourced_figure, disagree.ai, disagree.candidates, policies.country_may_tighten, due, trace.keep_values, trace.days]
 ---
 ## In short
 
