@@ -13,7 +13,7 @@ from .languages import KIND
 GROUPS = [("Signatures", "In content, the first signature is that of the owner of the piece. The second, of the affected countries. The third, of Risk and compliance.",
            ["signatures.content.low", "signatures.content.medium", "signatures.content.high", "signatures.country", "signatures.policy", "signatures.autonomy"]),
           ("Tests", "Repeating more costs more and gives a more reliable result.", ["tests.repeat_failure", "tests.repeat_check", "tests.critical_blocks", "tests.hide_reserved", "rehearsal.starts", "rehearsal.rounds", "rehearsal.cap"]),
-          ("Content over time", "", ["review.high", "review.medium", "review.when_expired", "unsourced_figure", "policies.country_may_tighten", "due"]),
+          ("Content over time", "", ["review.high", "review.medium", "review.when_expired", "unsourced_figure", "disagree.ai", "disagree.candidates", "disagree.within", "policies.country_may_tighten", "due"]),
           ("Data", "", ["trace.keep_values", "trace.days"])]
 # What each setting of signatures is about: who signs it, in order, as which kind of piece, and whether it can also be of all the countries at once
 ORDERS = {**{f"signatures.content.{level}": [(signing.CONTENT, "article", True), (signing.WORDS, KIND, True)] for level in ("low", "medium", "high")},
@@ -69,8 +69,12 @@ def _effect(key, was, value, staff):
         return f"Before signing, each invented customer will ask {'once' if value == 1 else f'{value} times'}. It costs {'more, and finds more of what only fails sometimes' if value > was else 'less, and misses more of what only fails sometimes'}."
     if key == "rehearsal.cap":
         return "The invented customers will ask whatever it costs." if value == "none" else f"If the invented customers of a draft would cost more than ${value}, they will not start until its author says so."
+    if key == "disagree.candidates":
+        return f"The AI will compare each article with the {value} pieces most like it, and with as many of its topic. It costs {'more' if value > was else 'less'}."
     return {"rehearsal.starts": {"itself": "When somebody stops writing an article, some invented customers will ask about it. All of them will before it is signed. It costs money.", "hand": "The invented customers will ask only when somebody starts them, and before a draft is signed.",
                                  "never": "Nobody will check whether new articles say what their source says. A draft can be signed without it."},
+            "disagree.ai": {True: "When somebody writes an article, the AI will say if it does not agree with what is already said. Each look costs money.", False: "Only the figures of articles that are asked the same will be compared. It costs nothing."},
+            "disagree.within": {"company": "What somebody writes will be compared with the pieces of all the departments.", "department": "What somebody writes will only be compared with the pieces of its own department. Nobody will be told if it does not agree with another one."},
             "tests.critical_blocks": {True: "A change that makes a critical question worse cannot be signed.", False: "A change that makes a critical question worse can be signed if somebody says why."},
             "tests.hide_reserved": {True: "Whoever writes a change will not see the reserved questions.", False: "Whoever writes a change will see the reserved questions, and could write for them."},
             "review.when_expired": {"stop": "The chat will stop using a high risk piece that nobody has reviewed in time, and will pass to a person.", "warn": "The chat will go on using a high risk piece that nobody has reviewed in time. Its owner will be told."},

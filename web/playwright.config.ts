@@ -7,7 +7,7 @@ export default defineConfig({
   timeout: 15_000,
   use: { baseURL: "http://localhost:3010", viewport: { width: 1440, height: 900 } },
   webServer: [
-    { command: "uv run python server.py 8010", cwd: "..", url: "http://localhost:8010/docs/index.json" },
+    { command: "uv run python server.py 8010", cwd: "..", env: { MODEL_PROVIDER: "anthropic", ANTHROPIC_API_KEY: "" }, url: "http://localhost:8010/docs/index.json" },
     { command: "npm start -- --port 3010", env: { API_URL: "http://127.0.0.1:8010" }, url: "http://localhost:3010/icon.svg" },
   ],
 });

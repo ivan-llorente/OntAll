@@ -1,4 +1,4 @@
--- depends: 0045.backends
+-- depends: 0046.disagreements
 
 -- A draft tried with invented customers before it is signed. What they have to be told comes from the source, never from the draft.
 create table rehearsal_facts (             -- what the source of an article says, sentence by sentence, checked by code. Only the last reading

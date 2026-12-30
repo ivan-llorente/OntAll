@@ -64,7 +64,7 @@ The source says that the charge day can be moved once a year, if no instalment i
 - It does not prove that there are no mistakes. It finds some of them.
 - If the source is wrong, it does not know it.
 - It only tries articles. It does not try rules, actions or fixed texts.
-- It does not look for other articles that say something different.
+- It does not look for other articles that say something different. [Something else is already said](disagreements.md) does.
 - It may point at an article that is right. That is why a person can say that the customer is wrong.
 
 ## Where you see it

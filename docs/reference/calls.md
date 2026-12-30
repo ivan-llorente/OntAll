@@ -179,6 +179,15 @@ All of them are `POST /api/` and the name, with JSON. The server only answers to
 | `desk/test_new` | Writes a question. It runs once somebody else has accepted it. | [Tests](../screens/tests.md) |
 | `desk/test_sign` | Accepts or refuses what somebody else wrote, or takes back one's own. | [Tests](../screens/tests.md) |
 
+### `desk/disagreements.py`
+
+| Call | What it does | Explained in |
+|---|---|---|
+| `desk/disagree_look` | The page has left a field of an article. If the company wants the AI to look, it looks. The text is saved before, and it does not wait for this. | [Something else is already said](../mechanisms/disagreements.md) |
+| `desk/disagree_answer` | What to do with two sentences that do not agree. version, without sure, only says what would not be said any more. | [Something else is already said](../mechanisms/disagreements.md) |
+| `desk/disagree_back` | The two articles as they were before one became the new version of the other. | [Something else is already said](../mechanisms/disagreements.md) |
+| `desk/disagree_reply` | What the owner of the other piece says. It is for whoever writes: it changes no text, so it does not make them an author, and they can still sign. | [Something else is already said](../mechanisms/disagreements.md) |
+
 ### `desk/drafts.py`
 
 | Call | What it does | Explained in |

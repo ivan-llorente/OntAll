@@ -33,6 +33,7 @@ The conditions say that a return takes 14 days. An old guide says 30. Three arti
 ## What it does not do
 
 - It does not see a contradiction that the AI did not point out, unless the figure is another than the published one.
+- It does not compare what a person writes with what is published. That is in [Something else is already said](disagreements.md).
 - It does not say which document is out of date. Somebody has to stop using it.
 
 ## Where you see it

@@ -95,6 +95,7 @@ What OntAll is, what each screen does, how each process goes and how the system 
 - [Complaints](mechanisms/complaints.md): what makes a formal complaint different from any other message.
 - [From documents to pieces](mechanisms/sources-extraction.md): how the AI writes drafts from documents, and how code makes sure that nothing is invented.
 - [Documents that contradict each other](mechanisms/clashes.md): how a contradiction between two documents is found and what is done until somebody decides.
+- [Something else is already said](mechanisms/disagreements.md): how whoever writes an article finds out that another piece says something different, and what each answer does.
 - [Bringing documents without order](mechanisms/bringing.md): how the whole structure of a company comes out of a folder of documents.
 - [Drafts](mechanisms/drafts.md): how content is changed and tested without customers noticing.
 - [Risk and signatures](mechanisms/risk-signatures.md): how code works out the risk of a change, and who has to sign it.

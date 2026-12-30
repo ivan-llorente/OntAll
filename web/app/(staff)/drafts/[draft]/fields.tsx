@@ -1,6 +1,7 @@
 "use client";
 // The fields of a piece, one for each type of model.yaml: a text, a list, another piece, several, or rows of texts. What is said of each one is below it.
 import { type ReactNode, useRef, useState } from "react";
+import { Differs, type Lost } from "@/parts/disagree";
 import { and, many, words } from "@/lib/words";
 import { Fold, useAfter, Versus } from "@/parts/parts";
 import type { Body, Field as Model, Piece } from "../shared";
@@ -18,7 +19,16 @@ export function About({ w, p, f }: { w: Writing; p: Piece; f: string }) {
     {here(p.gaps).map((g, n) => <div key={`gap ${n}`} className="notice"><p>{g.text}</p><button type="button" onClick={() => document.getElementById(`${p.kind}-${f.startsWith(OWN) ? `${f}-source` : "source"}`)?.querySelector<HTMLElement>("input,button")?.focus()}>Add the source</button></div>)}
     {here(p.notices).map((x, n) => <p key={`note ${n}`} className="note">{x.text}</p>)}
     {change && <><div className="row"><span className="tag wait">Changed</span>{may && <button type="button" className="plain" aria-label={`Undo ${change.name}`} onClick={async () => { if (await w.act("undo", { kind: p.kind, card: p.id, field: f })) after(() => go(`${p.kind}-${f}`)); }}>Undo</button>}</div><Fold title="Compare"><Versus before={change.before} after={change.after} /></Fold></>}
+    {p.kind === "article" && <Notices w={w} f={f} />}
   </div>;
+}
+
+const FIRST = 3;
+/** What does not agree with what is already said, below the text that says it */
+function Notices({ w, f }: { w: Writing; f: string }) {
+  const all = w.notices(f), show = (n: number, to?: number) => all.slice(n, to).map(x => <Differs key={`${x.kind} ${x.other} ${x.state}`} x={x} act={(args, done) => w.act("disagree_answer", args, reply => done(reply as { version?: Lost }))}
+    went={async to => { const next = to ? { kind: to.kind, card: to.other } : w.data.pieces.filter(y => y.id !== x.card).map(y => ({ kind: y.kind, card: y.id }))[0]; await w.go(next); }} />);
+  return <>{f === "answer" && w.looking && <p className="note" role="status">Looking for what is already said about this</p>}{show(0, FIRST)}{all.length > FIRST && <Fold title={`${all.length - FIRST} more`}><div className="stack">{show(FIRST)}</div></Fold>}</>;
 }
 
 /** `target`: the piece, or what a country changes in it. `path`: which country, by_market.IE */
