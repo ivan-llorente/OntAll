@@ -449,6 +449,14 @@ Identity, personal data, complaints and anything without another owner. Owner: H
 - **Change the phone number** (sensitive). Policies: Only an active customer can change their data or take out a product; Nothing sensitive changes while a fraud alert is open. Effect: customer.phone becomes the new one.
 - **Give a goodwill credit** (reversible, agents only). If not possible: “The account is not open, so nothing can be credited to it.” Policies: Each agent credits up to their own limit; Nothing sensitive changes while a fraud alert is open. Effect: account.balance goes up by the amount.
 
+## Legal
+
+The contracts, and what the law says. Owner: Head of Legal. It does not attend customers. Its people have the roles: Legal.
+
+### Who looks at what
+
+- **Legal decides when two documents about cards do not agree.** Two documents do not agree, in Cards: Legal.
+
 ## Lending
 
 Personal loans, instalments and early repayment. Owner: Head of Lending. People available: Working days, 9:00 to 18:00 local time.
@@ -697,6 +705,10 @@ Transfers, payments between people and money sent abroad. Owner: Head of Payment
 
 - **Cancel a scheduled transfer** (reversible). If not possible: “It has already left, so it cannot be cancelled. We can explain what else you can do.” Policies: none. Effect: transfer.state becomes cancelled.
 - **Send money** (signed). If not possible: “There is not enough balance in the account, or it is not open.” Policies: Nothing sensitive changes while a fraud alert is open. Effect: The chat prepares the transfer and the customer signs it in the app.
+
+## Risk
+
+The rules, and what can do harm. Owner: Head of Risk. It does not attend customers. Its people have the roles: Risk and compliance.
 
 ## Savings
 

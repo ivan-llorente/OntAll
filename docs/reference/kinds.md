@@ -32,7 +32,7 @@ The fields in brackets can be left out.
 
 | Kind | Fields |
 |---|---|
-| `department` | `name`: text, `covers`: text, `owner`: text, `human_hours`: text, (`opening`: opening) |
+| `department` | `name`: text, `covers`: text, `owner`: text, (`human_hours`: text), (`opening`: opening), (`roles`: refs role), (`only`: assistant) |
 | `concept` | `name`: text, `definition`: text, `data`: list, (`internal_data`: list), (`states`: list), (`relations`: relations) |
 | `topic` | `name`: text, `covers`: text, `concepts`: refs concept |
 | `product` | `name`: text, `description`: text, `concept`: ref concept, `terms`: map |

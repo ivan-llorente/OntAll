@@ -105,8 +105,11 @@ def test_every_country_has_its_holidays_and_its_zone(companies):
 def test_cards_from_before_have_no_hours(db):
     documents, cards = loading.from_files(BANK)
     del documents["model"]["types"]["department"]["fields"]["opening"]
-    documents["model"]["types"]["department"].pop("optional")
+    documents["model"]["types"]["department"]["optional"].remove("opening")
     old = copy.deepcopy(cards)
+    old["department"] = {k: {f: v for f, v in d.items() if f != "roles"} for k, d in old["department"].items() if check.attends(d)}
+    for kind in ("incident", "role", "review"):
+        old[kind] = {}
     for d in old["department"].values():
         d["human_hours"] = check.hours_text(d.pop("opening"))
         for own in d.get("by_market", {}).values():

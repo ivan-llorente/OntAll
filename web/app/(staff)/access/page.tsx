@@ -8,7 +8,7 @@ import { Table, useAfter, Wrong } from "@/parts/parts";
 import { To } from "@/parts/to";
 import { type Again, AllAsked, day, type Got, type Names, type Noted, type Pending, type Request, Review, Rows, Told, useSend } from "./shared";
 
-type Person = { id: string; name: string; deputies: string[]; signs: boolean; used: number; decides?: string; state: keyof typeof STATE; permissions: { name: string; deputy_of?: string; state: string; from: string; where: string[] }[] };
+type Person = { id: string; name: string; department?: string; roles: string[]; deputies: string[]; signs: boolean; used: number; decides?: string; state: keyof typeof STATE; permissions: { name: string; deputy_of?: string; state: string; from: string; where: string[] }[] };
 type List = { all: boolean; give: boolean; pending: number; today: string; solve: { says: string; person?: string }[]; requests: Request[]; review?: Pending; names: Names; people: Person[] };
 type Found = { rows: Noted[]; more: boolean };
 const STATE = { fine: ["tag good", "Up to date"], pending: ["tag wait", "Pending"], alone: ["tag bad", "A deputy is missing"], suspended: ["tag bad", "Suspended"] };
@@ -39,8 +39,8 @@ function Everybody({ desk, first, record }: { desk: Desk; first: List; record: F
       {data.review && <Review r={data.review} names={data.names} {...common} />}
       <section className="panel"><h2>{data.all ? "People" : "Your people"}</h2>
         {data.people.length ? <Table cls="access" heads={["Person", "What they can sign or do", "Where", "Use in 6 months", "Who decides", "State"]} rows={data.people.map(p => ({ key: p.id, cells: [
-          <><To href={`/access/${encodeURIComponent(p.id)}`}>{p.name}</To><span className="note">{p.deputies.length ? `Deputy: ${and(p.deputies)}` : "Deputy: not assigned"}</span></>,
-          p.permissions.length ? <div>{p.permissions.map((x, n) => <div key={n}>{x.name}{x.deputy_of && `, for ${x.deputy_of}`}{x.state === "suspended" ? " (suspended)" : x.state === "not begun" && ` (from ${day(x.from)})`}</div>)}</div> : "Nothing",
+          <><To href={`/access/${encodeURIComponent(p.id)}`}>{p.name}</To><span className="note">{p.department ?? "No department"}. {p.deputies.length ? `Deputy: ${and(p.deputies)}` : "Deputy: not assigned"}</span></>,
+          p.permissions.length ? <div>{p.permissions.map((x, n) => <div key={n}>{x.name}{x.deputy_of && `, for ${x.deputy_of}`}{x.state === "suspended" ? " (suspended)" : x.state === "not begun" && ` (from ${day(x.from)})`}</div>)}{p.roles.map(r => <div key={r}>{r}, from their department</div>)}</div> : p.roles.length ? <div>{p.roles.map(r => <div key={r}>{r}, from their department</div>)}</div> : "Nothing",
           <div key="where">{p.permissions.map((x, n) => <div key={n}>{x.where.join("; ")}</div>)}</div>,
           p.signs ? many(p.used, "signature") : <span className="note">Not counted</span>, p.decides ?? "Nobody", <span className={STATE[p.state][0]}>{STATE[p.state][1]}</span>] }))} />
           : <div className="empty"><p>There is nobody.</p></div>}

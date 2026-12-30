@@ -323,9 +323,15 @@ def _write(c, db, company, who, before, after, support):
 
 # ---- What the page asks for
 
+def _all_cards(c):
+    """Those of the release. `c.cards` only has the kinds with which the assistant decides, so not the topics."""
+    return drafts._cards(c.db, c.release)[1]
+
+
 def _place(c, row):
     """The department of its topic. If the topic is not there any more, the first one."""
-    card = c.cards["topic"].get(row["topic"]) if row["topic"] in c.cards["topic"] else c.cards["concept"].get(row["topic"])
+    cards = _all_cards(c)
+    card = cards["topic"].get(row["topic"]) or cards["concept"].get(row["topic"])
     return card and card["_dep"]
 
 
@@ -335,13 +341,17 @@ def _answers(c, who, row):
     return any(people.may(who, "sign_as_owner", dep, m) for m in (None, *c.info["markets"])) if dep else people.somewhere(who, "sign_as_owner")
 
 
+def _reviewing(c, staff):
+    return reviewing.Reviewing(_all_cards(c), staff)
+
+
 def looks(c, row, staff):
     """{person: why} of whoever looks at it, as the cards say: they are asked, they may answer, and they are told if the source with less weight was chosen."""
-    return reviewing.Reviewing(c.cards, staff).of("contradiction", _place(c, row), row["subject"].get("countries") or [])
+    return _reviewing(c, staff).of("contradiction", _place(c, row), row["subject"].get("countries") or [])
 
 
 def _called(c, row, staff):
-    return reviewing.Reviewing(c.cards, staff).named("contradiction", _place(c, row), row["subject"].get("countries") or [])
+    return _reviewing(c, staff).named("contradiction", _place(c, row), row["subject"].get("countries") or [])
 
 
 def _signed(db, id):

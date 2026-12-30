@@ -36,7 +36,7 @@ class Reviewing:
         self.cards, self.staff = cards, staff
 
     def role(self, key):
-        return self.cards.get("role", {}).get(key, {}).get("name") or people.NAMES[key]
+        return self.cards.get("role", {}).get(key, {}).get("name") or people.NAMES.get(key, key)
 
     def _in(self, incident, department, market, kind, holds):
         """{person: why} in one country. A rule that nobody can follow today does not lose the incident: it goes to the next one."""
@@ -57,4 +57,4 @@ class Reviewing:
         """The roles that look at it, in words, whoever has them today."""
         found = self.of(incident, department, markets)
         keys = {why.key for why in found.values()} or {k for m in markets or [None] for k in rules(self.cards, incident, department, m)[0][1]}
-        return people.listed([self.role(k) for k in people.KEYS if k in keys])
+        return people.listed([self.role(k) for k in dict.fromkeys([*people.KEYS, *self.cards.get("role", {})]) if k in keys])

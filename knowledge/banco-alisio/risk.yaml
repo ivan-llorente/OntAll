@@ -1,0 +1,1 @@
+department: {id: risk, name: Risk, covers: "The rules, and what can do harm", owner: Head of Risk, only: agent, roles: [risk]}

@@ -481,7 +481,7 @@ def source_list(c, who, given):
     came = {k: len(x) for k, x in _came_out(c).items()}
     mine = [d for d in c.cards["department"] if any(d in p["departments"] for p in who.permissions)]
     return {"sources": [{**_row(c, who, s), "passages": counted.get(s["version"], 0), "pieces": came.get(s["id"], 0)} for s in rows],
-            "departments": [{"id": k, "name": d["name"]} for k, d in c.cards["department"].items()], "department": mine[0] if mine else None,
+            "departments": [{"id": k, "name": d["name"]} for k, d in c.cards["department"].items() if check.attends(d)], "department": mine[0] if mine else None,
             "add": people.somewhere(who, "add_source"), "start": _start(c, rows)}
 
 

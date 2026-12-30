@@ -16,6 +16,7 @@ from desk.inbox import _from_anywhere
 from knowledge import check
 
 DOCUMENTS, CARDS = loading.from_files(BANK)
+CARDS["review"].pop("contradictions-of-cards")      # the bank's own choice: test_departments.py has it. Here, only what there was before the cards
 MARKETS, DEPARTMENTS = list(DOCUMENTS["company"]["markets"]), list(CARDS["department"])
 STAFF = [people.Person(BANK, id, p["name"], True, None, None, tuple({**{s: [] for s in people.SCOPES}, "deputy_of": None, "until_date": None, **x} for x in p["permissions"])) for id, p in people.of_file(BANK).items()]
 CONTRADICTIONS = {"kind": "review", "card": "contradictions"}

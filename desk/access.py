@@ -28,8 +28,8 @@ ABLE = {     # {of}: the departments. {there}: departments and countries, or not
     "actions": "sign how much the assistant does by itself{there}, and move approved phases on", "access": "give and remove permissions, with the agreement of whoever is responsible", "audit": "read and export everything, with customers' data masked, and change nothing",
     "care": "handle the cases{there}", "on_call": "stop any piece or action{there} in an emergency, and sign when an earlier version is restored", "second_signer": "give the second signature that some actions on a customer's data need{there}",
     "language_reviewer": "review the texts in {languages}", "supervisor": "supervise the cases{there}, and authorise the exceptions that a policy admits"}
-ASKED = {"give": "asked for a new permission for", "cover": "asked for somebody to act as deputy", "reduce": "asked to reduce a permission of", "remove": "asked to remove a permission of", "resume": "asked to let in again"}
-DONE = {"give": "gave a permission to", "cover": "gave the permissions of a deputy to", "reduce": "reduced a permission of", "remove": "removed a permission of", "resume": "let in again"}
+ASKED = {"give": "asked for a new permission for", "cover": "asked for somebody to act as deputy", "reduce": "asked to reduce a permission of", "remove": "asked to remove a permission of", "resume": "asked to let in again", "move": "asked for another department for"}
+DONE = {"give": "gave a permission to", "cover": "gave the permissions of a deputy to", "reduce": "reduced a permission of", "remove": "removed a permission of", "resume": "let in again", "move": "changed the department of"}
 DECISIONS = {"keep": "kept a permission of", "reduce": DONE["reduce"], "remove": DONE["remove"]}
 OWN = "You cannot ask for a permission of your own, or accept it. Somebody else has to do it."
 OVER = "It has already been decided. Look at it again."
@@ -45,7 +45,9 @@ class _Office:
         self.staff = people.staff(db, company)
         self.by_id, self.called = {p.id: p for p in self.staff}, {p.id: p.name for p in self.staff}
         documents, cards = drafts._cards(db, drafts.active(db, company))
-        self.names = {"departments": {k: d["name"] for k, d in cards["department"].items()}, "markets": {k: m["name"] for k, m in documents["company"]["markets"].items()}, "languages": documents["languages"]["languages"],
+        self.teams, self.roles = cards["department"], cards["role"]
+        self.looks = {r for x in cards["review"].values() for own in (x, *x.get("by_market", {}).values()) for r in own.get("reviewed_by", ())}      # the roles that some review names
+        self.names = {"departments": {k: d["name"] for k, d in cards["department"].items() if drafts.check.attends(d)}, "markets": {k: m["name"] for k, m in documents["company"]["markets"].items()}, "languages": documents["languages"]["languages"],
                       "kinds": {**{k: many for k, many in drafts.check.PLURAL.items()}, "autonomy": "plans of autonomy", signing.KIND: "words and fixed texts"}}
         self.today = people.clock() or db.one("select current_date as d")["d"]
         self.rows = db.all("""select * from permission where company = %s and state <> 'ended' and (until_date is null or until_date >= %s) order by id""", company, self.today)
@@ -65,6 +67,19 @@ class _Office:
             passed.add(up)
             up = self.by_id[up].responsible
         return None, up
+
+    def team(self, id):
+        return self.teams[id]["name"] if id in self.teams else id
+
+    def role(self, key):
+        return self.roles[key]["name"] if key in self.roles else NAMES.get(key, key)
+
+    def brings(self, department):
+        """What belonging to it means, in words."""
+        roles = self.teams.get(department, {}).get("roles", [])
+        if not roles:
+            return "This department has no roles, so nothing reaches them because of it."
+        return f"What {listed([self.role(r) for r in roles])} looks at reaches them, and they can answer it. It lets them sign nothing."
 
     def called_as(self, id):
         return self.called.get(id, id)
@@ -112,6 +127,14 @@ def will(o, person, p):
     return f"{person.name} will be able to {able(o, p)}{_until(o, p)}{covers}."
 
 
+def moves(o, person, department):
+    """What changing their department would do: "Luis will belong to Legal, and not to Accounts. What Legal looks at reaches them…"."""
+    now = o.team(person.department)
+    if not department:
+        return f"{person.name} will not belong to {now}, or to any other department."
+    return f"{person.name} will belong to {o.team(department)}{f', and not to {now}' if now else ''}. {o.brings(department)}"
+
+
 # ---- What a change of permissions leaves behind
 
 def _after(staff, out=(), off=(), on=(), new=()):
@@ -119,17 +142,24 @@ def _after(staff, out=(), off=(), on=(), new=()):
     return [dataclasses.replace(p, active=(p.active or p.id in on) and p.id not in off, permissions=tuple([x for x in p.permissions if x["id"] not in out] + [x for id, x in new if id == p.id])) for p in staff]
 
 
+def _moved(o, person, department):
+    """How the staff would be with that person in another department."""
+    roles = () if any(r["key"] == "audit" for r in o.of(person.id)) else tuple(o.teams.get(department, {}).get("roles", ()))
+    return [dataclasses.replace(p, department=department, roles=roles) if p.id == person.id else p for p in o.staff]
+
+
 def _administer(staff):
     return [p for p in staff if people.may(p, "give_access")]
 
 
 def holes(o, staff):
-    """Where nobody can sign: {what: a sentence}."""
+    """Where nobody can sign, and the roles that nobody has: {what: a sentence}."""
     def anybody(key, scope=None, value=None):
         return any(p.active and any(x["key"] == key and (not scope or not x[scope] or value in x[scope]) for x in p.permissions) for p in staff)
     return {**{("departments", k): f"Nobody signs for {name}." for k, name in o.names["departments"].items() if not anybody("owner", "departments", k)},
             **{("markets", k): f"Nobody reviews what affects {name}." for k, name in o.names["markets"].items() if not anybody("market", "markets", k)},
-            **({} if anybody("risk") else {"risk": "Nobody signs as Risk and compliance."})}
+            **({} if anybody("risk") else {"risk": "Nobody signs as Risk and compliance."}),
+            **{("roles", k): f"Nobody has the role {o.role(k)}. What it looks at goes to whoever is next." for k in sorted(o.looks - {"owner", "market", "risk"}) if not anybody(k) and not any(p.active and k in p.roles for p in staff)}}
 
 
 def _asked_again(o, after):
@@ -350,13 +380,13 @@ def _insert(c, o, person, p, by, reason, state, accepted=None, request=None):
                      (o.company, person, p["key"], *(p[s] for s in SCOPES), p["from_date"], p["until_date"], by, p["deputy_of"], reason, state, accepted, request)).fetchone()["id"]
 
 
-def _ask(c, o, who, person, what, reason, new=(), permission=None, says=()):
+def _ask(c, o, who, person, what, reason, new=(), permission=None, says=(), department=None):
     if person.id == who.id:
         raise NotAllowed(OWN)
     decider, name = o.decides(person.id, who.id)
     if not name:
         raise Mistake(f"Nobody is responsible for {person.name}, so nobody can accept it. It is said in people.yaml.")
-    request = c.execute("insert into access_request (company, person, what, permission, reason, asked_by) values (%s, %s, %s, %s, %s, %s) returning id", (o.company, person.id, what, permission, reason, who.id)).fetchone()["id"]
+    request = c.execute("insert into access_request (company, person, what, permission, department, reason, asked_by) values (%s, %s, %s, %s, %s, %s, %s) returning id", (o.company, person.id, what, permission, department, reason, who.id)).fetchone()["id"]
     for p in new:
         _insert(c, o, person.id, p, who.id, reason, "pending", request=request)
     people.note(c, o.company, who, ASKED[what], "person", person.id, {"why": reason, "says": " ".join(says), "request": request})
@@ -450,6 +480,21 @@ def resume(db, company, who, given):
         return _ask(c, o, who, person, "resume", reason, permission=r and r["id"], says=[f"They could {able(o, r)}." if r else "With the permissions that they had."])
 
 
+def move(db, company, who, given):
+    """Asks to change the department of somebody, or to leave them in none. Its roles say what reaches them, so whoever is responsible for them has to accept it."""
+    _give(who)
+    with _turn(db, company) as (c, o):
+        person, department = _person(o, given), one_of(given, "department", o.teams, "There is no such department.")
+        if person.id == who.id:
+            raise NotAllowed(OWN)
+        if department == person.department:
+            raise Mistake(f"{person.name} already belongs to {o.team(department)}." if department else "Choose a department.", "department")
+        reason, warned = _why(given), _checked(o, _moved(o, person, department), given)[0]
+        if db.one("select 1 from access_request where company = %s and person = %s and what = 'move' and state = 'pending'", company, person.id):
+            raise Changed("Another department has already been asked for. It waits for an answer.")
+        return warned or _ask(c, o, who, person, "move", reason, says=[moves(o, person, department)], department=department)
+
+
 def suspend(db, company, who, given):
     """At once, and nobody has to accept it. What they could sign is asked of others, and what they signed and is not published yet does not count any more."""
     _give(who)
@@ -528,6 +573,9 @@ def answer(db, company, who, given):
                     c.execute("update permission set state = 'active', accepted_by = %s where id = %s", (by, row["permission"]))
                 else:
                     c.execute("update person set active = true where company = %s and id = %s", (company, person.id))
+            if row["what"] == "move":
+                moved = [moves(o, person, row["department"])]
+                c.execute("update person set department = %s where company = %s and id = %s", (row["department"], company, person.id))
             _recount(c, o, after)
         else:
             c.execute("update permission set state = 'ended' where request = %s and state = 'pending'", (row["id"],))
@@ -547,6 +595,10 @@ def _accepted(o, who, row, person, new):
             if r["deputy_of"] and not any(within(r, x) for x in o.by_id[r["deputy_of"]].permissions if not x["deputy_of"]):
                 raise Changed(f"{o.called_as(r['deputy_of'])} does not have that permission any more. Refuse it.")
         return _after(o.staff, new=[(person.id, r) for r in new if r["from_date"] <= o.today]), []
+    if row["what"] == "move":
+        if row["department"] and row["department"] not in o.teams:
+            raise Changed("That department does not exist any more. Refuse it.")
+        return _moved(o, person, row["department"]), []
     if row["what"] == "resume" and not row["permission"]:
         return _after(o.staff, on={person.id}), []
     r = next((r for r in o.rows if r["id"] == row["permission"]), None)
@@ -733,7 +785,7 @@ def _requests(o, who, person=None):
             continue
         subject, new, old = o.by_id[q["person"]], [r for r in o.rows if r["request"] == q["id"]], next((r for r in o.rows if r["id"] == q["permission"]), None)
         says = {"give": lambda: [will(o, subject, r) for r in new], "cover": lambda: [will(o, subject, r) for r in new], "resume": lambda: [f"{subject.name} could {able(o, old)}, and would again." if old else f"{subject.name} would come back with the permissions that they had."],
-                "reduce": lambda: [f"Now {subject.name} can {able(o, old)}{_until(o, old)}.", *(will(o, subject, r) for r in new)] if old else [], "remove": lambda: [f"{subject.name} will not be able to {able(o, old)}."] if old else []}[q["what"]]()
+                "reduce": lambda: [f"Now {subject.name} can {able(o, old)}{_until(o, old)}.", *(will(o, subject, r) for r in new)] if old else [], "move": lambda: [moves(o, subject, q["department"])], "remove": lambda: [f"{subject.name} will not be able to {able(o, old)}."] if old else []}[q["what"]]()
         yield {"id": q["id"], "person": q["person"], "name": subject.name, "what": q["what"], "says": says or ["Its last day has passed, so it can only be refused."], "reason": q["reason"], "by": o.called_as(q["asked_by"]), "at": q["at"].isoformat(),
                "decides": name, "here": bool(decider), "can": _can_answer(o, who, q["person"], q["asked_by"]), "withdraw": people.may(who, "give_access") and q["person"] != who.id}
 
@@ -814,7 +866,7 @@ def list_(db, company, who, given):
     last = db.one("select max(begun) as d from access_review where company = %s", company)["d"]
     return {"all": all_, "give": people.may(who, "give_access"), "audit": people.somewhere(who, "export"), "pending": len(asked) + len(review_["items"] if review_ else []), "requests": asked, "review": review_, "last": last and last.isoformat(),
             "solve": list(_solve(o)) if all_ else [], "months": MONTHS, "today": o.today.isoformat(), "names": o.names,
-            "people": [{"id": p.id, "name": p.name, "deputies": _deputies(o, p.id), "permissions": [_shown(o, r) for r in o.of(p.id) if r["state"] in ("active", "suspended")], "signs": any(r["key"] in SIGNS for r in o.of(p.id)), "used": len(uses.get(p.id, [])),
+            "people": [{"id": p.id, "name": p.name, "department": o.team(p.department), "roles": [o.role(r) for r in people.of_department(p)], "deputies": _deputies(o, p.id), "permissions": [_shown(o, r) for r in o.of(p.id) if r["state"] in ("active", "suspended")], "signs": any(r["key"] in SIGNS for r in o.of(p.id)), "used": len(uses.get(p.id, [])),
                         "decides": o.decides(p.id)[1], "state": _state(o, p, p.id in waits)} for p in o.staff if all_ or o.decides(p.id)[0] == who.id]}
 
 
@@ -830,7 +882,7 @@ def get(db, company, who, given):
     review_ = _review(o, who, {person.id: uses})
     ended = db.all("select * from permission where company = %s and person = %s and (state = 'ended' or until_date < %s) order by id desc limit 50", company, person.id, o.today)
     rest = [p for p in o.staff if p.id != person.id and p.active]
-    return {"id": person.id, "name": person.name, "active": person.active, "own": person.id == who.id, "decides": name, "here": bool(decider), "give": give_, "audit": people.somewhere(who, "export"), "today": o.today.isoformat(), "last_day": _months(o.today, 12).isoformat(), "names": o.names,
+    return {"id": person.id, "name": person.name, "department": person.department, "roles": [o.role(r) for r in people.of_department(person)], "teams": {k: {"name": d["name"], "says": o.brings(k)} for k, d in o.teams.items()}, "active": person.active, "own": person.id == who.id, "decides": name, "here": bool(decider), "give": give_, "audit": people.somewhere(who, "export"), "today": o.today.isoformat(), "last_day": _months(o.today, 12).isoformat(), "names": o.names,
             "deputies": _deputies(o, person.id), "used": len(uses), "permissions": [_shown(o, r, shares[r["id"]]) for r in o.of(person.id) if r["state"] != "pending"], "ended": [_shown(o, r) for r in ended], "requests": list(_requests(o, who, person.id)),
             "review": {**review_, "items": mine} if review_ and (mine := [x for x in review_["items"] if x["person"] == person.id]) else None, "others": [{"id": p.id, "name": p.name} for p in rest if p.id != who.id] if give_ or person.id == who.id and people.may(who, "give_access") else [],
             "keys": [{"id": k, "name": NAMES[k], "limits": list(LIMITS[k])} for k in people.KEYS], "record": _record(o, person=person.id)["rows"]}
@@ -867,5 +919,5 @@ def waiting(db, company, who):
         yield {"what": "access_review", "title": "Review of permissions", "n": n, "notice": review_["notice"], "due": review_["due"], "at": review_["begun"], "kinds": [], "markets": [], "can_draft": False}
 
 
-CALLS = {"access_list": list_, "access_get": get, "access_preview": preview, "access_give": give, "access_cover": cover, "access_reduce": reduce, "access_remove": remove, "access_suspend": suspend, "access_resume": resume, "access_answer": answer, "access_withdraw": withdraw,
+CALLS = {"access_list": list_, "access_get": get, "access_preview": preview, "access_give": give, "access_cover": cover, "access_reduce": reduce, "access_remove": remove, "access_suspend": suspend, "access_resume": resume, "access_move": move, "access_answer": answer, "access_withdraw": withdraw,
          "access_begin_review": begin_review, "access_review": review, "access_record": record}

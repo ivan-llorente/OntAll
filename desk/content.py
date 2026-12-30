@@ -198,7 +198,7 @@ def tree(c, who, given):
             "kinds": [{"id": k, "name": check.PLURAL[k].capitalize(), "total": sum(counts[k].values())} for k in KINDS],
             "markets": {k: m["name"] for k, m in c.info["markets"].items()},
             "departments": [{"id": d, "name": name, "total": counts[kind].get(d, 0), **({"articles": counts["article"].get(d, 0)} if kind == "topic" else {}),
-                             **({"open": items(d, place_of_it // IN_TREE if d == where else 0)} if d in opened else {})} for d, name in names.items()]}
+                             **({"open": items(d, place_of_it // IN_TREE if d == where else 0)} if d in opened else {})} for d, name in names.items() if counts[kind].get(d) or check.attends(c.cards["department"][d])]}
 
 
 def topic(c, who, given):

@@ -8,6 +8,7 @@ import traceback
 from psycopg.errors import ForeignKeyViolation
 
 from assistant.db import as_jsonb
+from assistant.loading import check
 
 from . import drafts, finding, organise, people, suggesting
 from .content import department_in, made_topics, may_change, number, one_of, own_topics, release_of, text, title
@@ -241,7 +242,7 @@ def map_(db, company, who, given):
     of = collections.defaultdict(list)
     for id, t in topics.items():
         of[t["dep"]].append(id)
-    names = {k: d["name"] for k, d in page.cards["department"].items()}
+    names = {k: d["name"] for k, d in page.cards["department"].items() if check.attends(d)}
     mine = asked or next((d for p in who.permissions for d in p["departments"] if of.get(d)), None) or next((d for d in names if of[d]), next(iter(names)))
     state = _state(db, company, page.release, given.get("again") is True)
     looks = collections.defaultdict(list)

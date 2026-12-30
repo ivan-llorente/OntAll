@@ -36,12 +36,13 @@ def companies(db):
 
 
 def names_in(db, company):
-    """How departments, markets and languages are called in the published release."""
+    """How departments, roles, markets and languages are called in the published release."""
     documents = {r["name"]: r["body"] for r in db.all("""select d.name, d.body from document d join release r on r.id = d.release
         where r.company = %s and r.active and d.name in ('company', 'languages')""", company)}
     departments = db.all("""select s.id, s.body->>'name' as name from source_card s join release r on r.id = s.release
         where r.company = %s and r.active and s.kind = 'department'""", company)
-    return {"departments": {r["id"]: r["name"] for r in departments}, "markets": {k: m["name"] for k, m in documents["company"]["markets"].items()},
+    roles = db.all("select s.id, s.body->>'name' as name from source_card s join release r on r.id = s.release where r.company = %s and r.active and s.kind = 'role'", company)
+    return {"departments": {r["id"]: r["name"] for r in departments}, "roles": {r["id"]: r["name"] for r in roles}, "markets": {k: m["name"] for k, m in documents["company"]["markets"].items()},
             "languages": documents["languages"]["languages"]}
 
 
@@ -54,6 +55,7 @@ def opens(who, section):
     verbs = {**SECTIONS, **INSIDE}[section][1]
     return verbs is None or bool(who) and (any(people.somewhere(who, verb) for verb in verbs)
                                          or section == "inbox" and who.active and who.id == loading.maintainer(who.company)      # who maintains the assistant gets failures there
+                                         or section == "inbox" and who.active and bool(who.roles)      # what the roles of their department look at
                                          or section in ("inbox", "access") and who.active and who.answers)      # whoever is responsible for somebody decides on their permissions
 
 

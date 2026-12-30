@@ -65,6 +65,7 @@ All of them are `POST /api/` and the name, with JSON. The server only answers to
 | `desk/access_remove` | Asks to take a permission away. | [Access](../screens/access.md) |
 | `desk/access_suspend` | At once, and nobody has to accept it. What they could sign is asked of others, and what they signed and is not published yet does not count any more. | [Access](../screens/access.md) |
 | `desk/access_resume` | Asks to let in again somebody who was suspended, or to use again a permission that a review suspended. | [Access](../screens/access.md) |
+| `desk/access_move` | Asks to change the department of somebody, or to leave them in none. Its roles say what reaches them, so whoever is responsible for them has to accept it. | [Access](../screens/access.md) |
 | `desk/access_answer` | Accepts or refuses what was asked for. Accepted, it counts at once. | [Access](../screens/access.md) |
 | `desk/access_withdraw` | Whoever gives access takes back something that was asked for. | [Access](../screens/access.md) |
 | `desk/access_begin_review` | Each responsible person gets the list of their people. No answer comes chosen beforehand. | [Access](../screens/access.md) |

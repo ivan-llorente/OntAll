@@ -32,8 +32,9 @@ market_fields:              # any card may carry these
 types:
   department:
     layer: ontology
-    fields: {name: text, covers: text, owner: text, human_hours: text, opening: opening}
-    optional: [opening]      # with it, code writes human_hours and knows whether there is somebody now
+    fields: {name: text, covers: text, owner: text, human_hours: text, opening: opening, roles: refs role, only: assistant}
+    optional: [human_hours, opening, roles, only]      # opening: with it, code writes human_hours and knows whether there is somebody now
+                             # roles: what its people look at, besides their own permissions. only: agent, for one that attends no customers: they never hear of it, and it needs no hours
   concept:
     layer: ontology
     fields: {name: text, definition: text, data: list, internal_data: list, states: list, relations: relations}
@@ -75,7 +76,7 @@ types:
   incident:                  # something that happens inside the company and that somebody has to look at. Code finds it: see `incidents`
     layer: ontology
     fields: {name: text, definition: text}
-  role:                      # what somebody answers for, whoever they are. Its id is one of `reviewers`
+  role:                      # what somebody answers for, whoever they are. Its id is one of `reviewers`, or a department has it
     layer: ontology
     fields: {name: text, covers: text, resolves: refs incident}
   review:                    # who looks at an incident. The one that names the department counts before the one that names none

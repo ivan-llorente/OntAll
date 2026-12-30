@@ -40,7 +40,7 @@ These are the verbs that the server asks for in each call. A verb that is limite
 | `handle_case` | Human agent |
 | `move_phase` | Owner of actions |
 | `note_finding` | Independent control |
-| `propose` | Head of a department, Market reviewer, Risk and compliance (only policy, review, role, incident), Quality, Owner of actions (only autonomy) |
+| `propose` | Head of a department, Market reviewer, Risk and compliance (only policy, review, role, incident, department), Quality, Owner of actions (only autonomy) |
 | `read` | Head of a department, Market reviewer, Risk and compliance, Quality, Owner of actions, Access administrator, Independent control, Human agent, On call, Second signer, Language reviewer, Supervisor |
 | `resume` | Head of a department, Market reviewer, Risk and compliance, Owner of actions (only action) |
 | `reveal` | Risk and compliance, Quality, Independent control |

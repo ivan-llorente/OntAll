@@ -20,7 +20,7 @@ from .errors import Changed, Mistake, NotAllowed
 from .wording import OWN, called, label
 
 NEW = ("article", "topic")                    # what can be written from nothing, and removed
-FIXED = ("id", "_dep", "topic", "reviewed", "needs_market_answer")      # not edited here: moving is another task, and the review has the date of the publication
+FIXED = ("id", "_dep", "topic", "reviewed", "needs_market_answer", "only")      # not edited here: moving is another task, the review has the date of the publication, and whom a piece is for is in its file
 OPEN = ("open", "returned")
 WAITING = ("in_review", "scheduled")          # somebody has sent it: a change withdraws it
 ALIVE = "('open', 'returned', 'in_review', 'scheduled')"      # it can still be published

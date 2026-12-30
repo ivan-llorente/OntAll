@@ -9,6 +9,7 @@ import pytest
 
 import server
 from assistant import loading
+from assistant.loading import check
 from desk import api, people
 from desk.errors import Mistake, NotAllowed
 
@@ -114,7 +115,7 @@ def test_nobody_is_the_only_one_who_can_sign(seeded):
     info = loading.read(BANK, "company")
     everybody = [people.person(seeded, BANK, id) for id in SEEDS[BANK]]
     count = lambda verb, **where: sum(people.may(p, verb, **where) for p in everybody)  # noqa: E731
-    for department in loading.from_files(BANK)[1]["department"]:
+    for department in (k for k, d in loading.from_files(BANK)[1]["department"].items() if check.attends(d)):      # Risk signs the pieces of the others
         assert count("sign_as_owner", department=department) >= 2, department
     for market in info["markets"]:
         assert count("sign_as_market", market=market) >= 2 and count("sign_as_risk", market=market) >= 2, market
@@ -288,9 +289,9 @@ def test_who_there_is_to_pick(ask):
 def test_people_are_found_by_department_or_by_what_they_do(ask):
     said = ask("sign_in")[1]
     groups = {g["name"]: {p["id"]: p["does"] for p in g["people"]} for g in said["groups"]}
-    assert list(groups) == ["Accounts", "Cards", "Customer Care", "Lending", "Payments and transfers", "Savings", "Security and fraud",
+    assert list(groups) == ["Accounts", "Cards", "Customer Care", "Legal", "Lending", "Payments and transfers", "Savings", "Security and fraud",
                             "Every department", "Countries", "Risk and compliance", "Quality, control and support"]
-    assert [g["across"] for g in said["groups"]] == [False] * 7 + [True] * 4
+    assert [g["across"] for g in said["groups"]] == [False] * 8 + [True] * 4
     assert groups["Accounts"] == {"luis": "Head, covering for Marta Ríos", "marta": "Head"} and groups["Savings"]["luis"] == "Head"
     assert list(groups["Security and fraud"]) == ["diego", "nerea", "hugo", "pablo"]      # heads first
     assert groups["Security and fraud"]["nerea"] == "Head · Human agent, Spain · On call"

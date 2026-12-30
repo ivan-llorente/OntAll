@@ -20,8 +20,8 @@ class Company:
         self.db, self.folder, self.release, self.kept, self.lock = db, folder, row["id"], {}, threading.Lock()
         documents = {r["name"]: r["body"] for r in db.all("select name, body from document where release = %s", self.release)}
         self.model, self.info, self.languages, self.effects = (documents[k] for k in ("model", "company", "languages", "effects"))
-        self.cards = {kind: {} for kind in [*self.model["types"], "escalation"]}      # what code decides with: actions, policies and escalations, with all their markets
-        for r in db.all("select kind, id, body from source_card where release = %s and kind in ('action', 'policy', 'department', 'concept', 'escalation') order by kind, position", self.release):
+        self.cards = {kind: {} for kind in [*self.model["types"], "escalation"]}      # what code decides with, with all their markets: actions, policies, escalations and who looks at what
+        for r in db.all("select kind, id, body from source_card where release = %s and kind in ('action', 'policy', 'department', 'concept', 'escalation', 'incident', 'role', 'review') order by kind, position", self.release):
             self.cards[r["kind"]][r["id"]] = r["body"]
 
     def group(self, market, assistant, kind):

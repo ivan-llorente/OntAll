@@ -22,6 +22,12 @@ READ_BY_RULES = ("data", "internal_data", "states")      # of a concept: conditi
 NOT_WORDS = ("id", "_dep", "reviewed", "source", "markets", "by_market", "topic", "concepts", "needs_market_answer")
 
 
+def rules(kind, e):
+    """Whether an edit changes a rule, which Risk signs. Of a department, only which roles its people have and whether customers know of it: with them, others look at things."""
+    a, b = e["before"] or {}, e["body"] or {}
+    return kind in RULES or kind == "department" and (any(a.get(f) != b.get(f) for f in ("roles", "only")) or not all(check.attends(x) for x in (a, b)))
+
+
 def highest(levels):
     return max(levels, key=LEVELS.index, default="low")
 
@@ -230,6 +236,8 @@ def of_edit(kind, before, body, documents, vocabulary, unsourced="same sentence"
     if kind in RULES:
         add("high", {"policy": "it changes a policy", "action": "it changes what the assistant can do", "escalation": "it changes when a person comes in", "incident": "it changes what somebody has to look at",
                      "role": "it changes what a role may resolve", "review": "it changes who looks at an incident"}[kind])
+    elif rules(kind, {"before": before, "body": body}):
+        add("high", "it changes what the people of a department look at" if a.get("roles") != b.get("roles") else "it changes a department that does not attend customers")
     if not before or not body:
         add("medium", f"it {'removes' if before else 'adds'} {'an' if kind[0] in 'aeiou' else 'a'} {kind}")
     else:
