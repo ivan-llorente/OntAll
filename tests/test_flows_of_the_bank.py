@@ -1,9 +1,11 @@
 """The flow of the invented bank: a charge that the customer does not recognise. Through the pages, with the real permissions of its staff. It needs the database, and no key."""
+import copy
 import json
 
 import pytest
 
-from desk import api
+from desk import api, flows
+from flows.asking import dead_ends
 from flows.seeding import seed
 from flows.store import Store
 
@@ -157,3 +159,60 @@ def test_the_process_and_its_questions(ask):
     assert steps["charge-credit"]["proof"] == "If the amount of the card payment is more than 100" and steps["charge-credit"]["signature"] == "If the amount of the card payment is more than 500"
     assert [s["id"] for s in found["steps"] if s["anyway"]] == ["charge-block"] and not [s["id"] for s in found["steps"] if s["loose"]] and [r["id"] for r in steps["charge-credit"]["rules"] if r["shared"]] == ["no-fraud-alert"]
     assert "390 days" in says and "above the limit" in says and "For security reasons" in says and found["seen"] > found["stuck"] > 0
+
+
+# ---- An account that is blocked because it may be fraud
+
+BLOCK = "suspicion-case"
+
+
+@pytest.fixture
+def blocked(ask, db):
+    def begin(customer, answer):
+        case = Case.__new__(Case)
+        case.ask, case.store = ask, Store(db, BANK)
+        case.id = ask("flows_start", "hugo", flow=BLOCK, customer=customer, said={"account": f"a-{customer}", "what": "Four transfers in ten minutes"}, **{"as": "operator"})[1]["id"]
+        case.do("hugo", "block-look", "it may be fraud")
+        assert case.at == ("person", "block-call") and case.made == ["accounts.block"]      # before anybody calls
+        case.do("hugo", "block-call", answer)
+        return case
+    return begin
+
+
+def test_it_was_them(blocked):
+    c = blocked("ane", "it was them")
+    assert c.at[0] == "identity" and "accounts.unblock" not in c.made
+    c.prove()
+    assert c.at[0] == "finished" and c.row["facts"]["outcome"] == "unblocked" and c.made.count("accounts.unblock") == 1
+
+
+def test_it_was_not_them(blocked):
+    c = blocked("jonas", "it was not them")
+    c.prove()
+    assert c.at == ("person", "block-move")
+    c.do("hugo", "block-move")
+    assert c.at[0] == "signature" and "accounts.move" not in c.made      # 1,890 euros
+    c.sign("pablo")
+    assert c.at[0] == "finished" and c.did[-3:] == ["block-move", "block-close", "block-tell"]
+
+
+@pytest.mark.parametrize("answer", ["nobody answers", "the customer has died"])
+def test_what_nobody_has_written_stops_with_the_account_blocked(blocked, answer):
+    c = blocked("ane", answer)
+    assert c.at == ("stuck", "rules") and c.made == ["accounts.block"] and c.row["now"]["says"] == []
+
+
+def test_each_thing_that_nobody_has_written_is_a_question(ask):
+    """Those without a rule that says why are not mixed in one."""
+    _, found = ask("flows_cards", "hugo", flow=BLOCK, country="ES")
+    no_card = [q["when"] for q in found["questions"] if not q["step"]]
+    assert len(found["questions"]) == 4 and len(no_card) == 3 and [q["step"] for q in found["questions"] if q["step"]] == ["Close the old account"]
+    assert {w.get("answer") for w in no_card} == {"nobody answers", "the customer has died", None} and next(w for w in no_card if "answer" not in w)["account state"] == "blocked"
+
+
+def test_an_answer_closes_its_question_and_no_other(db, ask):
+    desk = flows.Desk(db, BANK, None)
+    actions = copy.deepcopy(desk.cards["action"])
+    actions["block-heirs"] = {**actions["block-nothing"], "id": "block-heirs", "conditions": [[f"{BLOCK}.answer", "=", "the customer has died"], [f"{BLOCK}.outcome", "=", None]], "sets": {"outcome": "for the heirs", "message": "not needed"}}
+    found = dead_ends(desk.model, {**desk.cards, "action": actions}, BLOCK, "ES", *desk.staff("security", "ES"))
+    assert len(found["questions"]) == 3 and "the customer has died" not in [q["when"].get("answer") for q in found["questions"]]

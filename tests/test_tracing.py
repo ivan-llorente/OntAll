@@ -16,6 +16,7 @@ from assistant.db import as_jsonb
 from assistant.settings import setting
 from assistant.systems import Systems
 from desk import api, conversations, masking, settings
+from flows import cards as flows
 
 BANK = "banco-alisio"
 NAMES = loading.companies()
@@ -229,7 +230,7 @@ def test_no_data_of_any_invented_customer_reach_quality(chats, desk, companies):
     """Every case of the tests, with each customer saying who they are, and more numbers of all kinds."""
     names = {c["name"] for folder in NAMES for c in loading.read(folder, "state")["customer"].values()}
     things = [t for folder in NAMES for kind, group in loading.read(folder, "state").items() if kind != "agent" for t in group]
-    numbers = {CONTACT, "612345678", "4111 1111 1111 1111", "ES91 2100 0418 4502 0005 1332", "12345678Z", "ana.ruiz@example.com", *(d for t in STATE["card"].values() for d in re.findall(r"\d{4}", t["name"]))}
+    numbers = {CONTACT, "612345678", "4111 1111 1111 1111", "ES91 2100 0418 4502 0005 1332", "12345678Z", "ana.ruiz@example.com", *(d for t in STATE["card"].values() for d in re.findall(r"\d{4}", t["name"])), *(c["phone"] for c in flows.settings(BANK)["customers"].values())}
     kept = []
     for folder, case in CASES:
         chats.start(folder, customer=case["customer"], agent=case.get("agent"), verification=case["verification"])
@@ -244,7 +245,7 @@ def test_no_data_of_any_invented_customer_reach_quality(chats, desk, companies):
     for folder, number in kept:
         who = {BANK: "lena"}.get(folder) or next(k for k, p in loading.read(folder, "people").items() if any(x["key"] in ("quality", "risk", "audit") for x in p["permissions"]))
         got = json.dumps([desk("trace_get", who, company=folder, number=number), desk("trace_list", who, company=folder)], ensure_ascii=False)
-        plain = re.sub(r'"[a-z]+:[0-9a-f]{16}"|"[0-9a-f]{6}"|"\d{4}-\d\d-\d\dt[^"]+"', "", masking.flat(got)[0])      # the marks of each datum, the numbers of the cases and the hours have digits by chance
+        plain = re.sub(r'"[a-z]+:[0-9a-f]{16}"|"[0-9a-f]{6}"|"event": \d+|"\d{4}-\d\d-\d\dt[^"]+"', "", masking.flat(got)[0])      # the marks of each datum, the numbers of the cases and of the events and the hours have digits by chance
         for name in names:
             assert not re.search(rf"(?<!\w){re.escape(masking.flat(name)[0])}(?!\w)", plain), (name, number)
         for n in numbers:

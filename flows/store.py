@@ -44,6 +44,10 @@ class Store:
     def effect(self, key, case, operation, told):
         self.db.run("insert into flow_effect (key, case_id, operation, told) values (%s, %s, %s, %s) on conflict do nothing", key, case, operation, as_jsonb(told))
 
+    def change_customer(self, case, more):
+        """What a simulated system leaves changed in the customer of a case. The assistant reads the same, so it counts there too."""
+        self.db.run("update thing t set body = t.body || %s from flow_case c where c.company = %s and c.id = %s and t.space = c.company and t.kind = 'customer' and t.id = c.customer", as_jsonb(more), self.company, case)
+
     def customers(self):
         return {r["id"]: r["body"] for r in self.db.all("select id, body from thing where space = %s and kind = 'customer' order by id", self.company)}
 

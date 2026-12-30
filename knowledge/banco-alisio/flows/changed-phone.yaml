@@ -1,0 +1,28 @@
+# Invented steps: they are an example, not what the law or any bank says.
+# The telephone that gets the codes is what somebody needs to do anything else in the name of the customer. So what a message says is never enough.
+# active-customer and no-fraud-alert are not here: they are those of the assistant, for its own change of telephone. a-person-decides is in unrecognised-charge.yaml.
+department: security
+concepts:
+  - id: phone-case
+    name: New phone for the codes
+    definition: "A customer asks to get their codes on another telephone number"
+    data: [owner, message, new_phone, answer, alert, last_payments, outcome, told]
+    starts: {customer: {message: "What they write"}, operator: {message: "What they say on the telephone"}}
+    goal: [[phone-case.outcome, in, [changed, refused]], [phone-case.told, "=", true]]
+# In no particular order, on purpose: nobody says which goes first.
+# With the answer "nobody answers" there is no step, also on purpose: what a bank does when the old phone is lost is for operations to say. Processes shows it as a question.
+actions:
+  - {id: phone-tell, name: Tell the customer, target: phone-case, parameters: {}, conditions: [[phone-case.outcome, "!=", null], [phone-case.told, "=", null]], policies: [], say_if_not: "There is nothing to tell yet.", level: internal, only: agent, proof: false,
+     effect: "The customer knows how it ended, in the app and not by email", uses: app.send, with: {to: customer.name, says: phone-case.outcome}, sets: {told: true}}
+  - {id: phone-change, name: Change the phone, target: phone-case, parameters: {}, conditions: [[phone-case.answer, "=", it was me], [phone-case.outcome, "=", null]], policies: [active-customer, no-fraud-alert], say_if_not: "The customer has not said that it was them.", level: internal, only: agent,
+     proof: true,
+     effect: "From now on, the codes go to the new number", uses: customers.phone, with: {customer: customer.name, telephone: phone-case.new_phone}, sets: {outcome: changed}}
+  - {id: phone-look, name: Go over the last payments with the customer, target: phone-case, parameters: {}, conditions: [[phone-case.alert, "=", open], [phone-case.outcome, "=", null]], policies: [a-person-decides], say_if_not: "There is no alert.", level: internal, only: agent, proof: false,
+     effect: "Somebody calls the number that we already had and sees if anything else has happened. The phone stays as it was", uses: person.decide, choices: [all of them are theirs, some are not theirs], sets: {last_payments: $choice, outcome: refused}}
+  - {id: phone-alert, name: Open a fraud alert, target: phone-case, parameters: {}, conditions: [[phone-case.answer, "=", it was not me], [phone-case.alert, "=", null]], policies: [], say_if_not: "Nobody has said that it was not them.", level: internal, only: agent, proof: false, anyway: true,
+     effect: "Nothing sensitive changes while it is open, in the chat either", uses: alerts.open, with: {customer: customer.name, says: "Somebody else asked to change their phone"}, sets: {alert: open}}
+  - {id: phone-ask, name: Ask in the app if it was them, target: phone-case, parameters: {}, conditions: [[phone-case.new_phone, "!=", null], [phone-case.answer, "=", null]], policies: [], say_if_not: "The new number is not known yet.", level: internal, only: agent, proof: false,
+     effect: "The customer says if they asked for it, in the app where they were already signed in", uses: app.ask, with: {to: customer.name, says: "Did you ask to change your phone?", new_number: phone-case.new_phone},
+     sets: {answer: $answer}, expects: {answer: it was me}, wait: {days: 2, if_silent: {answer: nobody answers}, answers: [it was me, it was not me]}}
+  - {id: phone-read, name: Read the message, target: phone-case, parameters: {}, conditions: [[phone-case.new_phone, "=", null]], policies: [], say_if_not: "It is already read.", level: internal, only: agent, proof: false,
+     effect: "The new number is known", uses: model.read, with: {text: phone-case.message}, reads: {phone: {type: phone, says: "the new telephone number"}}, sets: {new_phone: $phone}}

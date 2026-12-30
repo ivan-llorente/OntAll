@@ -180,7 +180,8 @@ def get(desk, given):
     waits = {"why": now.get("why"), "says": now.get("says", []), "fields": [{"id": k, "says": x["says"]} for k, x in now.get("fields", {}).items()], "until": now.get("until"), "left": now.get("left")}
     if row["state"] in ("person", "signature", "waiting"):
         a = actions[now["action"]]
-        waits |= {"action": a["id"], "name": a["name"], "effect": a["effect"], "choices": a.get("choices") or [], "who": named(now.get("who", [])), "choice": now.get("choice"), "by": named([now["by"]])[0] if now.get("by") else None,
+        asked = (a.get("wait") or {}).get("answers")
+        waits |= {"action": a["id"], "name": a["name"], "effect": a["effect"], "choices": asked or a.get("choices") or [], "who": named(now.get("who", [])), "choice": now.get("choice"), "by": named([now["by"]])[0] if now.get("by") else None,
                   "rules": [actions_rule["rule"] for p in a["policies"] if (actions_rule := planner.cards["policy"][p])], "why_not": _why_not(desk, planner, a, row)}
     about = {kind: planner.world.get(kind, {}).get(row["facts"].get(kind)) for kind in planner.concept.get("about") or []}
     return {**_short(desk, row, customers), "team": planner.cards["department"][planner.concept["_dep"]]["name"], "definition": planner.concept["definition"], "started": STARTS[row["started_by"]], "customer_id": row["customer"],
@@ -256,7 +257,7 @@ def fill(desk, given):
 def answered(desk, given):
     """Only in the simulation: whoever was asked answers, or the days pass."""
     id = desk.row(given.get("case"))[0]["id"]
-    desk.runner.answered(id, given.get("yes") is True)
+    desk.runner.answered(id, given.get("yes") is True, given.get("says"))
     return _after(desk, id)
 
 

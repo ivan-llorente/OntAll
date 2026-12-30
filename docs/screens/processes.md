@@ -23,7 +23,7 @@ Human agents, for the flows of their departments and in their countries.
 - <!-- processes.proof -->**Proof of identity** and **Second signature**: always, never or when. If nothing is said about the signature, it needs none.
 - <!-- processes.anyway -->**It is done even if the case cannot get to its end**: a step that protects somebody, such as blocking a card.
 - <!-- processes.loose -->A warning if a payment, or a change in the data of a customer, waits for no other step and follows no rule. What nobody has written is skipped.
-- <!-- processes.questions -->**Questions for operations**: what stops the case, at which step and with an example.
+- <!-- processes.questions -->**Questions for operations**: what stops the case, at which step and with an example. “No card says how to go on” has one line for each thing that the case may know, because each one is another question.
 
 ## What you can do
 
@@ -42,13 +42,13 @@ The cards are changed in their files. The rules that both products use are chang
 
 ## What happens next
 
-Take the questions to whoever knows the work. Each answer becomes a card or a condition, and the question disappears.
+Take the questions to whoever knows the work. Somebody writes each answer in the files, as a card or a condition. When the program starts again, the question is gone. An answer may open another question, so look again.
 
 ## Common questions
 
 ### Does it find everything that is missing?
 
-No. It finds where a case would stop. A step that nobody has told is not missed by anybody, so somebody of operations has to read the steps too.
+No. It finds where a case would stop. A step that nobody has told is not missed by anybody, so somebody of operations has to read the steps too. For example, the bank blocks an account and no card speaks of the salary that arrives tomorrow. That is not among the questions.
 
 ## For whoever maintains it
 
