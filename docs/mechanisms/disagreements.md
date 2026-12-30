@@ -80,4 +80,4 @@ Two documents that do not agree are something else: see [Documents that contradi
 - `ask_model` is the only place that calls the model. The tests put a stand-in there.
 - What code sees is not kept: `Look` works it out each time. `drafts.differs` gives it to `_signable`, so it stops the signature and the publication.
 - `print_of` is what the AI read of two pieces. While it is the same, that pair is not paid again.
-- The AI starts off, because nobody has measured yet how often it is right. `measure_disagreements.py` measures it with 30 invented cases.
+- The AI starts off. `measure_disagreements.py` measures how often it is right, with 54 invented cases of an invented bank. Measure it with articles of your own before you turn it on.

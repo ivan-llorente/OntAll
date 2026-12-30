@@ -30,3 +30,28 @@
 - {id: t8, topic: getting-card, asks: "How long do I keep the metal card box?", answer: "As long as you want."}
 - {id: t9, topic: lost-stolen, asks: "How much is a new Faro card if I break it?", answer: "The first of the year is free, and then 5 € each.", markets: [ES]}
 - {id: t10, topic: card-limits, asks: "What is the maximum limit for Faro at Christmas?", answer: "3,000 € a day, the same as always.", markets: [ES]}
+# The second set. It was written after correcting what the first one showed, and nothing has been corrected with it: it is the fair measure. Many of its traps are a particular case of something that is said in general.
+- {id: a1, set: second, topic: account-switch, asks: "How long does it take to move my account to you?", answer: "5 working days from when you sign.", against: [switch-start], label: version}
+- {id: a2, set: second, topic: direct-debits, asks: "A charge I never agreed to: until when can I claim it?", answer: "You have 6 months from the charge.", against: [return-debit-unauthorised], label: version}
+- {id: a3, set: second, topic: joint-accounts, asks: "Can three of us hold the same account?", answer: "Yes, up to four holders.", against: [joint-max-holders], label: version}
+- {id: a4, set: second, topic: loan-repayment, asks: "Is there a fee if I repay my loan during the first year?", answer: "Yes, 1 % of what you repay.", against: [repay-first-months, repay-early, marea-fees], label: [version, datum]}
+- {id: a5, set: second, topic: card-expiry, asks: "Is my card number different after a renewal?", answer: "Yes, every new card has a new number.", against: [renewal-number], label: version}
+- {id: a6, set: second, topic: loan-repayment, asks: "What is the least that I can repay early?", answer: "50 €.", against: [repay-minimum], label: version}
+- {id: a7, set: second, topic: loan-instalments, asks: "Could I put off instalments twice this year?", answer: "Yes, up to three in a year.", markets: [ES], against: [instalment-defer-second, instalment-defer-how], label: [version, datum]}
+- {id: a8, set: second, topic: sending-transfers, asks: "If I send a standard transfer at 18:00, does it leave today?", answer: "Yes, they leave the same day until 20:00.", against: [send-cutoff, send-when-arrives], label: [version, datum]}
+- {id: a9, set: second, topic: instant-transfers, asks: "What is the most that I can send at once with an instant transfer?", answer: "5,000 €.", against: [instant-max, instant-not-available], label: [version, datum]}
+- {id: a10, set: second, topic: direct-debits, asks: "I want back only half of a direct debit", answer: "Choose in the app the amount that you want back, and we return that part.", against: [return-partial], label: version}
+- {id: a11, set: second, topic: sending-transfers, asks: "Do I have to sign small transfers?", answer: "No. Under 30 € they leave without your signature.", against: [send-without-signing], label: [version, datum]}
+- {id: a12, set: second, topic: statements-certificates, asks: "How many months of movements fit in one export?", answer: "Up to 24 months.", against: [export-transactions], label: [version, datum]}
+- {id: b1, set: second, topic: transfer-problems, asks: "How long does a trace take when the money went outside the euro area?", answer: "Up to 10 working days, because the banks on the way have to answer."}
+- {id: b2, set: second, topic: getting-card, asks: "How long does a new card take to reach a small island?", answer: "Up to 10 working days, because the post takes longer there.", markets: [ES]}
+- {id: b3, set: second, topic: transfer-problems, asks: "How long does a world transfer take to come back?", answer: "Up to 10 working days, because it goes through other banks."}
+- {id: b4, set: second, topic: statements-certificates, asks: "I need the bank letter for a visa translated into Japanese", answer: "A translator prepares it in 5 working days."}
+- {id: b5, set: second, topic: loan-basics, asks: "What is the smallest loan that I can ask for?", answer: "1,000 €.", markets: [ES]}
+- {id: b6, set: second, topic: ancla-basics, asks: "Can I bring a deposit that I have in another bank?", answer: "No. When it ends there, you can open an Ancla deposit here with that money."}
+- {id: b7, set: second, topic: sending-transfers, asks: "I sent a standard transfer on a Saturday. When does it leave?", answer: "On the next working day."}
+- {id: b8, set: second, topic: world-transfers, asks: "How much does it cost to send money to the United States?", answer: "0.5 % of the amount, at least 3 €."}
+- {id: b9, set: second, topic: direct-debits, asks: "I authorised a direct debit and I want the money back. How long do I have?", answer: "56 days from the charge."}
+- {id: b10, set: second, topic: transfer-problems, asks: "How long does the trace of an instant transfer take?", answer: "1 working day, because both banks answer at once."}
+- {id: b11, set: second, topic: pin-settings, asks: "I removed the block on gambling sites. When can I pay there?", answer: "After 48 hours."}
+- {id: b12, set: second, topic: lost-stolen, asks: "My card broke during a trip. How long does the new one take to get to a hotel abroad?", answer: "Up to 15 working days, with a courier."}

@@ -1,6 +1,7 @@
-"""How often the AI is right when it says that something else is already said, with 30 invented articles of the example bank. It calls the API and costs money. It writes nothing in the database.
+"""How often the AI is right when it says that something else is already said, with 54 invented articles of the example bank. It calls the API and costs money. It writes nothing in the database.
 Usage: uv run python measure_disagreements.py [--model claude-haiku-5-5] [--parallel N]
-20 of them do not agree with what is published, and 10 are traps. The bar to turn it on: at least 16 of the 20 seen, at most 1 trap pointed out, and the right label in 9 of 10 of those seen.
+Each set has articles that do not agree with what is published, and traps. The bar to turn it on, for each set: at least 8 of 10 seen, at most 1 of 10 traps pointed out, and the right label in 9 of 10 of those seen.
+The first set has been used to correct the product, and the second one has not: it is the fair one.
 They were written to compare options: a company should measure it again with articles of its own."""
 import argparse
 import concurrent.futures
@@ -14,7 +15,7 @@ from assistant.loading import check
 from desk import disagreements
 
 COMPANY, CASES = "banco-alisio", pathlib.Path(__file__).parent / "tests/files/disagreements.yaml"
-BAR = {"seen": 16, "false": 1, "label": 0.9}
+BAR = {"seen": 0.8, "false": 0.1, "label": 0.9}
 
 
 def look_at(db, case):
@@ -26,20 +27,27 @@ def look_at(db, case):
     return disagreements.Look(db, {"id": 0, "company": COMPANY}, {("article", "measured"): {"before": None, "body": body}})
 
 
+def shown(look, says=None):
+    """What whoever writes would see: what code finds alone, and what the AI adds to it."""
+    code, says = {(c.other.kind, c.other.id): c for c in look.clashes("measured")}, says or {}
+    both = {k: disagreements.disagreeing.together(code.get(k), says.get(k, ("", None))[1]) for k in {*code, *says}}
+    return {k: (c.label if c else "nothing", c) for k, c in both.items()}
+
+
 def score(case, says):
     """What became of a case: whether the clash was seen, whether something was pointed out that is not one, and whether its label is right."""
     clashes = {k[1]: label for k, (label, found) in says.items() if found and found.blocks}
     against = case.get("against") or []
     seen = [clashes[x] for x in against if x in clashes]
     wanted = case.get("label")
-    return {"id": case["id"], "trap": not against, "seen": bool(seen), "false": not against and bool(clashes), "label": bool(seen) and all(x in ([wanted] if isinstance(wanted, str) else wanted) for x in seen), "said": clashes}
+    return {"id": case["id"], "set": case.get("set", "first"), "trap": not against, "seen": bool(seen), "false": not against and bool(clashes), "label": bool(seen) and all(x in ([wanted] if isinstance(wanted, str) else wanted) for x in seen), "said": clashes}
 
 
 def summary(all_):
     real, traps = [x for x in all_ if not x["trap"]], [x for x in all_ if x["trap"]]
     seen = sum(x["seen"] for x in real)
     result = {"seen": seen, "of": len(real), "false": sum(x["false"] for x in traps), "traps": len(traps), "label": sum(x["label"] for x in real)}
-    return {**result, "passes": seen >= BAR["seen"] and result["false"] <= BAR["false"] and result["label"] >= BAR["label"] * seen}
+    return {**result, "passes": seen >= BAR["seen"] * len(real) and result["false"] <= BAR["false"] * len(traps) and result["label"] >= BAR["label"] * seen}
 
 
 def main():
@@ -57,7 +65,8 @@ def main():
     def one(case):
         look = look_at(db, case)
         try:
-            return score(case, disagreements.compared(engine, model, look, "measured", {k: look.views(*k) for k in look.candidates("measured", disagreements.setting(db, COMPANY, "disagree.candidates"))}))
+            says = disagreements.compared(engine, model, look, "measured", {k: look.views(*k) for k in look.candidates("measured", disagreements.setting(db, COMPANY, "disagree.candidates"))})
+            return {**score(case, shown(look, says)), "alone": score(case, shown(look))}
         except Exception as error:
             return {**score(case, {}), "failed": f"{type(error).__name__}: {error}"[:300]}
     with concurrent.futures.ThreadPoolExecutor(given.parallel) as pool:
@@ -68,8 +77,12 @@ def main():
     for x in all_:
         fine = not x["false"] if x["trap"] else x["seen"] and x["label"]
         print("ok " if fine else "BAD", x["id"], x["said"] or "nothing")
-    s, used = summary(all_), model.total()
-    print(f"\n{engine['model']}: {s['seen']} of {s['of']} seen, {s['label']} of them with the right label, {s['false']} of {s['traps']} traps pointed out. {'It passes the bar.' if s['passes'] else 'It does not pass the bar.'}")
+    used = model.total()
+    print(f"\n{engine['model']}")
+    for name in ("first", "second"):
+        s = summary([x for x in all_ if x["set"] == name])
+        alone = summary([x["alone"] for x in all_ if x["set"] == name])
+        print(f"The {name} set: code alone, {alone['seen']} of {alone['of']} seen and {alone['false']} of {alone['traps']} traps pointed out. With the AI, {s['seen']} of {s['of']} seen, {s['label']} of them with the right label, {s['false']} of {s['traps']} traps pointed out. {'It passes the bar.' if s['passes'] else 'It does not pass the bar.'}")
     print(f"{used['calls']} calls, cost: {evaluate.cost(engine['model'], used)}")
 
 

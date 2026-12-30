@@ -367,7 +367,7 @@ def test_only_whoever_may_write_it_answers(desk):
 
 def test_the_measure_counts_what_is_seen_what_is_not_and_the_labels(db, published, monkeypatch):
     cases = measure.check.read(measure.CASES)
-    assert len(cases) == 30 and sum("against" in x for x in cases) == 20
+    assert len(cases) == 54 and sum("against" in x for x in cases) == 32
     known = _cards(None)
     assert all(any(a in group for group in known.values()) for x in cases for a in x.get("against", []))
     clash = disagreeing.Clash(None, None, "a", "b", "ai", "version")
@@ -385,7 +385,7 @@ def test_a_measure_without_every_answer_says_no_result(monkeypatch, capsys):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "none")
     monkeypatch.setattr(disagreements, "compared", refuses)
     monkeypatch.setattr("sys.argv", ["measure_disagreements.py"])
-    with pytest.raises(SystemExit, match="30 of 30 articles got no answer.*not allowed"):
+    with pytest.raises(SystemExit, match="54 of 54 articles got no answer.*not allowed"):
         measure.main()
     assert "traps" not in capsys.readouterr().out
 
@@ -399,3 +399,11 @@ def test_what_is_said_in_the_hours_of_a_service_is_read_too():
 def test_every_piece_of_the_measure_reaches_the_ai(db, published):
     for case in (x for x in measure.check.read(measure.CASES) if "against" in x):
         assert {k[1] for k in measure.look_at(db, case).candidates("measured", 10)} & set(case["against"]), case["id"]
+
+
+def test_the_measure_counts_what_code_finds_alone(db, published):
+    case = next(x for x in measure.check.read(measure.CASES) if x["id"] == "f1")
+    look = measure.look_at(db, case)
+    assert measure.score(case, measure.shown(look))["seen"]
+    nothing = {k: ("nothing", None) for k in look.candidates("measured", 10)}
+    assert measure.score(case, measure.shown(look, nothing))["seen"], "the AI does not take back what code sees"
