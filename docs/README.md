@@ -103,6 +103,7 @@ What OntAll is, what each screen does, how each process goes and how the system 
 - [Review dates](mechanisms/expiry.md): how the content has a day before which somebody has to look at it again.
 - [Suggestions](mechanisms/suggestions.md): how code finds what could be better in the content, without an AI and without changing anything.
 - [Tests](mechanisms/evaluation.md): how it is known whether the assistant answers well, and what a test looks at.
+- [Invented customers](mechanisms/invented-customers.md): how a draft is tried before customers get it, by comparing the replies with what its source says.
 - [Where a failure broke](mechanisms/diagnosis.md): how code says in which part of the system a test failed, without asking a model.
 - [What to fix](mechanisms/what-to-fix.md): how the problems of real conversations are found and put together.
 - [The trace of a conversation](mechanisms/tracing.md): what is written of each conversation, to be able to rebuild it, and for how long.

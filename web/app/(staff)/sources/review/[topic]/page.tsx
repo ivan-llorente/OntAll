@@ -6,6 +6,7 @@ import { Screen, useRest } from "@/frame/screen";
 import type { Desk } from "@/lib/desk";
 import { and, many } from "@/lib/words";
 import { type Clash, Disagree } from "@/parts/clash";
+import { Invented } from "@/parts/invented";
 import { Fold, type Level, Risk, useAct } from "@/parts/parts";
 import { Signature } from "@/parts/signature";
 import { To } from "@/parts/to";
@@ -47,7 +48,7 @@ function Topic({ desk, topic, r, turned }: { desk: Desk; topic: string; r: Revie
 
 /** The passages at one side and the pieces at the other. A passage has the same number on both, and choosing it lights what it joins */
 function Written({ desk, here, r, d, loose, turn }: { desk: Desk; here: string; r: Review; d: Draft; loose: ReactNode; turn: ReactNode }) {
-  const [lit, setLit] = useState<number | null>(null), [closed, setClosed] = useState(() => new Set(r.pieces.filter(p => p.by_ai && !p.opened))), act = useAct(), box = useRef<HTMLDivElement>(null);
+  const [lit, setLit] = useState<number | null>(null), [tries, setTries] = useState(0), [seen, setSeen] = useState(0), [closed, setClosed] = useState(() => new Set(r.pieces.filter(p => p.by_ai && !p.opened))), act = useAct(), box = useRef<HTMLDivElement>(null);
   const n = r.pieces.length, open = ["open", "returned"].includes(d.state), number = new Map(r.passages.map((p, i) => [p.id, i + 1]));
   function light(id: number, side: "says" | "proves") {
     if (lit === id) { setLit(null); return desk.say("Nothing is marked."); }
@@ -83,5 +84,6 @@ function Written({ desk, here, r, d, loose, turn }: { desk: Desk; here: string; 
         {!!r.told.length && <section className="panel"><h3>Rules and actions</h3><p className="note">The documents describe them. A person writes their conditions: these texts are not in the draft.</p>{r.told.map((t, i) => <div key={i} className="stack tight"><h4 className="part">{[KIND[t.kind], t.of].filter(Boolean).join(": ")}</h4>{sentences(t.sentences)}</div>)}</section>}
         {!!r.same.length && <Fold title={`${many(r.same.length, "piece")} already ${r.same.length === 1 ? "says" : "say"} the same`}><ul>{r.same.map((x, i) => <li key={i}>{x.name}</li>)}</ul></Fold>}
         {!!r.refused.length && <Fold title={`What code took out (${r.refused.length})`}><ul className="rows">{r.refused.map((x, i) => <li key={i}><div>{x.why}</div>{x.text && <p className="note said-text">“{x.text}”</p>}<div className="note small">{x.piece}</div></li>)}</ul></Fold>}</section></div>
-    <div className="columns edit">{!!n && <Signature desk={desk} id={d.id} changed={0} ready={async () => true} revision={() => d.revision} first={first} sends={`Send the ${many(n, "piece")} to be signed`} />}{turn}</div></>;
+    {!!n && <Invented desk={desk} id={d.id} changed={tries} ready={async () => true} revision={() => d.revision} painted={() => setSeen(x => x + 1)} />}
+    <div className="columns edit">{!!n && <Signature desk={desk} id={d.id} changed={seen} tries={() => setTries(x => x + 1)} ready={async () => true} revision={() => d.revision} first={first} sends={`Send the ${many(n, "piece")} to be signed`} />}{turn}</div></>;
 }

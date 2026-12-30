@@ -5,6 +5,7 @@ import type { Desk } from "@/lib/desk";
 import { and, many, or, when } from "@/lib/words";
 import { type Clash, Disagree } from "@/parts/clash";
 import { Area, type Level, Risk, useAct, useAfter } from "@/parts/parts";
+import { Words } from "@/parts/invented";
 import { type Stop, Stopped } from "@/parts/stopping";
 import { To } from "@/parts/to";
 import { type Notice, Together } from "./expiring";
@@ -27,6 +28,8 @@ export type Look = Answered | Late | Variant | Signal | Notice
   | Base & { what: "check"; draft: number; n: number }
   | Base & { what: "clash"; clash: number; topic: string; asks: boolean; full: Clash; says: string; document?: { id: number; name: string } }
   | Base & Omit<Stop, "id"> & { what: "stop"; stop: number; late?: boolean }
+  | Base & { what: "customer"; customer: number; draft: number; asks: string; country: string; sentence: string[]; says: string; sources: { name: string }[] }
+  | Base & { what: "not_sent"; draft: number; says: string }
   | Base & { what: "restored"; request: number; version: number; signed_by: string; reason: string };
 type Again = (said?: string) => Promise<void>;
 
@@ -59,6 +62,8 @@ export function Seen({ desk, r, markets, again }: { desk: Desk; r: Look; markets
     case "clash": return <Unsure desk={desk} r={r} again={again} />;
     case "late": return <Row name={<To href={`/drafts/${r.draft}`}>{r.title}</To>} tag="Not published on its day" cls="tag bad">
       <p>It was signed for {r.on.split("-").reverse().join("/")}, and it did not fit any more. Customers still get what they had.</p><p className="quote">{r.why}</p><div className="row"><To className="button" href={`/drafts/${r.draft}`}>Open the draft</To></div></Row>;
+    case "customer": return <Owner desk={desk} r={r} again={again} />;
+    case "not_sent": return <Row name={<To href={`/drafts/${r.draft}`}>{r.title}</To>} tag="Not sent to be signed" cls="tag wait"><p>{r.says}</p><p className="note">{when(r.at)}.</p><div className="row"><To className="button" href={`/drafts/${r.draft}`}>Open the draft</To></div></Row>;
     case "stop": return <li className="stack tight"><Stopped s={{ ...r, name: r.title, id: r.stop }} far />{r.late && !r.taken && <p className="note">Nobody has taken it on in 15 minutes, so whoever covers its owner is told too.</p>}{r.reason && <p className="note">“{r.reason}”</p>}</li>;
     case "restored": return <Row name={<To href={piece(r)}>{r.title}</To>} tag="Emergency restore" cls="tag wait">
       <p>Version {r.version} is published again since {when(r.at)}. {r.by} asked for it and {r.signed_by} signed it, without the usual review.</p><p className="note">“{r.reason}”</p>
@@ -79,6 +84,13 @@ function Unsure({ desk, r, again }: { desk: Desk; r: Extract<Look, { what: "clas
   if (r.asks) return <li className="stack tight"><p className="note">{r.by} asks Risk and compliance, {when(r.at)}.</p><Disagree desk={desk} k={r.full} done={() => again()} /><div className="row">{topic}</div></li>;
   return <Row name={r.title} tag="The source with less weight"><p>{r.by} chose it, {when(r.at)}. {r.says}</p>{r.document && <p>It is supported by <To href={`/sources/${r.document.id}`}>{r.document.name}</To>.</p>}
     <Done desk={desk} name="inbox_nothing" given={{ what: "clash", clash: r.clash }} text="I have seen it" again={again} before={topic} /></Row>;
+}
+
+/** Whoever writes does not know what an invented customer has to be told. The answer changes nothing by itself */
+function Owner({ desk, r, again }: { desk: Desk; r: Extract<Look, { what: "customer" }>; again: Again }) {
+  const [text, setText] = useState(""), { busy, run, wrong } = useAct(() => again());
+  return <Row name={<To href={`/drafts/${r.draft}`}>{r.title}</To>} tag="An invented customer" tags={<span className="tag">Invented</span>}><p>{r.asks} <span className="note">{r.country}</span></p><p className="quote"><Words all={r.sentence} /></p><p className="note">That is what {r.sources.map(s => s.name).join(", ") || "the source"} says, and the assistant did not answer it with the draft of {r.by}. They ask you, {when(r.at)}{r.says ? `: “${r.says}”` : "."}</p>
+    <Area label="What is right" value={text} set={setText} /><div className="row"><button type="button" disabled={busy} onClick={() => run(async () => { await desk.call("rehearsal_reply", { customer: r.customer, text }); await again("Sent. Whoever writes it decides."); })}>Send the answer</button></div>{wrong}</Row>;
 }
 
 /** What needs an answer: a change to write, or why there is nothing to change */

@@ -15,16 +15,16 @@ const NOTHING = "nothing";
 const about = (q?: Proof) => q && JSON.stringify([q.kind, q.card, q.field, q.text, q.sources]);
 
 /** `sent`: what the page does with a decision. It throws what has to be read beside the button */
-export function Decision({ desk, id, data, note, setNote, sent }: { desk: Desk; id: number; data: Review; note: Note; setNote: (note: Note) => void; sent: (how: How, given: object) => Promise<void> }) {
+export function Decision({ desk, id, data, note, setNote, sent, agrees }: { desk: Desk; id: number; data: Review; note: Note; /** With what the author set aside of the invented customers */ agrees: boolean; setNote: (note: Note) => void; sent: (how: How, given: object) => Promise<void> }) {
   const [proof, setProof] = useState<{ of?: string; value: string } | null>(null), [solved, setSolved] = useState<Record<number, boolean>>({}), [days, setDays] = useState<Record<string, string>>({}), [busy, setBusy] = useState(false), [wrong, setWrong] = useState("");
   const from = useRef<HTMLElement | null>(null), why = useRef<HTMLTextAreaElement>(null), after = useAfter(), q = data.question, answer = q && proof?.of === about(q) ? proof!.value : null;      // what was said of another sentence does not count
   const places = (data.review?.pieces ?? []).flatMap(p => p.places.map(x => ({ p, x, key: `${p.kind}/${p.card}/${x.market}`, day: days[`${p.kind}/${p.card}/${x.market}`] ?? x.proposed ?? "" })));
-  const lacks = !!q && answer === null, off = busy || lacks, asks = data.stops.some(s => s.asks), nope = !!q && answer === NOTHING, unsaid = data.stops.some(s => s.asks && solved[s.id] === undefined) || places.some(x => x.x.needed && !x.day);
+  const lacks = !!q && answer === null, off = busy || lacks, asks = data.stops.some(s => s.asks), unread = !!data.customers?.aside && !agrees, nope = !!q && answer === NOTHING, unsaid = data.stops.some(s => s.asks && solved[s.id] === undefined) || places.some(x => x.x.needed && !x.day);
   async function go(how: How) {
     const reason = how === "approve" ? "" : note.text, review_by: Record<string, Record<string, string>> = {};
     for (const { p, x, day } of places) if (day) (review_by[`${p.kind}/${p.card}`] ??= {})[x.market] = day;
     setBusy(true); setWrong("");
-    try { await sent(how, { ...(reason ? { reason } : {}), ...(q ? { evidence: nope ? NOTHING : Number(answer) } : {}), ...(how === "approve" ? { ...(data.stops.length ? { solves: solved } : {}), review_by } : {}) }); } catch (e) { setWrong((e as Refused).message); } finally { setBusy(false); }
+    try { await sent(how, { ...(reason ? { reason } : {}), ...(q ? { evidence: nope ? NOTHING : Number(answer) } : {}), ...(how === "approve" ? { ...(data.stops.length ? { solves: solved } : {}), ...(agrees ? { customers: true } : {}), review_by } : {}) }); } catch (e) { setWrong((e as Refused).message); } finally { setBusy(false); }
   }
   const asking = (how: "send_back" | "reject", name: string) => <button type="button" disabled={off} onClick={e => { from.current = e.currentTarget; setNote({ ...note, how }); after(() => why.current?.focus()); }}>{name}</button>;
   const choice = (value: string, text: string, says?: string) => <label key={value} className="check"><input type="radio" name="proof" value={value} checked={answer === value} onChange={() => setProof({ of: about(q), value })} /><span>{text}{says && <span className="note"> {says}</span>}</span></label>;
@@ -33,8 +33,9 @@ export function Decision({ desk, id, data, note, setNote, sent }: { desk: Desk; 
       <p className="note">Answer to be able to decide. The answer stays in the history.</p></fieldset><p className="notice" aria-live="polite" hidden={!nope}>{nope && `You have said that nothing proves ${q.where}. Send it back or edit it.`}</p></>}
     {asks && <><Solves stops={data.stops} answers={solved} answer={(stop, solves) => setSolved({ ...solved, [stop]: solves })} /><p className="note">Answer to be able to approve it.</p></>}
     {!!places.length && <NextLook review={data.review!} places={places} pick={(key, day) => setDays({ ...days, [key]: day })} />}
+    {unread && <p className="notice"><span>To approve it, read first what the author set aside in <a href="#invented">With invented customers</a>, and say that you agree.</span></p>}
     {data.rules?.waits && <p className="notice">To approve it, classify first the cases of the rule that changes.</p>}
-    <div className="row ways"><button type="button" disabled={off || !!data.rules?.waits || unsaid || nope} onClick={() => go("approve")}>Approve</button>{data.edit && <button type="button" disabled={busy} onClick={() => desk.visit(`/drafts/${id}`, { edit: 1 })}>Edit</button>}{asking("send_back", "Send back")}{asking("reject", "Reject")}</div>
+    <div className="row ways"><button type="button" disabled={off || !!data.rules?.waits || unsaid || unread || nope} onClick={() => go("approve")}>Approve</button>{data.edit && <button type="button" disabled={busy} onClick={() => desk.visit(`/drafts/${id}`, { edit: 1 })}>Edit</button>}{asking("send_back", "Send back")}{asking("reject", "Reject")}</div>
     {data.edit && <p className="note">If you edit, you become an author. {data.if_edited.length ? `When you finish, ${or(data.if_edited)} will sign.` : "Nobody else can sign it then, so it could not be sent."}</p>}
     <div className="stack boxed" hidden={!note.how}><label className="field"><span>{note.how === "reject" ? "Why it is rejected" : "What has to be put right"}</span><textarea ref={why} rows={3} maxLength={2000} value={note.text} onChange={e => setNote({ ...note, text: e.target.value })} /></label>
       <div className="row"><button type="button" disabled={off} onClick={() => go(note.how!)}>{note.how === "reject" ? "Reject it" : "Send it back"}</button><button type="button" className="plain" onClick={() => { setNote({ ...note, how: null }); after(() => from.current?.focus()); }}>Cancel</button></div></div>

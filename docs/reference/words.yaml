@@ -55,7 +55,9 @@ calls:
   chat/message: A message of the customer.
   chat/answer: The answer to a card, such as a confirmation.
   chat/simpler: Says the last reply again in easier words.
+  desk/rehearsal_stop: Stops the invented customers of a draft. What was done is kept.
 tables:
+  rehearsal_run: Each round of the invented customers of a draft, with what it cost.
   human_agent: The invented human agents, with their department, country and limit.
   conversation: Each conversation, with the release that it uses and what waits for an answer.
   to_sign: What a customer has to finish in the app.

@@ -28,7 +28,7 @@ Some things happen because time passes and not because somebody presses a button
 
 The first time is as soon as the server starts.
 ### The long runs with the model
-A test, an extraction or a full check are only done one at a time. They share the key of the model, and its limits. If one is going on, the page says so.
+A test, an extraction or a full check are only done one at a time. They share the key of the model, and its limits. If one is going on, the page says so. The [invented customers](invented-customers.md) have a line of their own, one draft at a time.
 
 ## An example
 

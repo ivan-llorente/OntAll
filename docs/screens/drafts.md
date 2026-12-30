@@ -121,6 +121,22 @@ At the side:
 
 <!-- draft-test.price -->**What it asks** lists it all before you pay. <!-- check.progress -->What a check has already asked is not paid twice.
 
+### With invented customers
+
+<!-- draft.invented -->A moment after you stop writing an article, some invented customers ask the assistant about it. Their replies are compared with the source. The first time that you ask for a signature, all of them ask. See [Invented customers](../mechanisms/invented-customers.md).
+
+| On the screen | What happens | Who may | Can it be undone? |
+|---|---|---|---|
+| **Correct the text** <!-- draft.invented-answers --> | Takes you to the article. When you stop writing, they ask again. | Whoever wrote the draft | Nothing changes yet |
+| **The customer is wrong** | You say why what it expected is not right. Whoever signs has to agree. | The same | Yes, **Take back the answer** |
+| **I accept it** | You say why it is fine. It is not there if a figure fails, or in topics of scams or money. | The same | Yes, **Take back the answer** |
+| **I do not know, ask its owner** | Whoever answers for the topic reads it in their inbox. The draft waits. | The same | Yes, **Take back the answer** |
+| **Ask what is missing now** <!-- draft.invented-start --> | Starts them without waiting. It calls the model and costs money. | The same | What was asked is paid |
+| **Stop** | Ends the round. What was done is kept. | The same | Go on later |
+| **Go on all the same** <!-- draft.invented-limit --> | Lets this round go over the limit of the company. | The same | What was asked is paid |
+
+<!-- draft.invented-source -->If the article has no source that can be read, nobody can compare it. Look at its figures and conditions one by one, and confirm them.
+
 ### Ask for a signature
 
 | On the screen | What happens | Who may | Can it be undone? |
@@ -132,6 +148,7 @@ At the side:
 | **Publish it without them** | If the signature of some countries blocks the rest, publishes the others now. | Whoever wrote or signed it | No |
 
 - <!-- draft-ask.who -->You see who can sign, and in which order if there are several.
+- <!-- draft-ask.invented -->If the invented customers have not finished, they ask first. If all goes well, it is sent by itself. If not, you see it in your inbox.
 - <!-- draft-ask.day -->If the draft is for a day, it can be signed now and is published when that day begins.
 - <!-- draft-ask.left -->What is still missing appears here, with the link to the full check.
 - <!-- draft-ask.unopened -->If the AI wrote pieces that nobody has opened, choose **Open them first** or **Send them anyway**.

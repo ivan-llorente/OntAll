@@ -38,6 +38,7 @@ A draft changes the text of a fee. The full check asks each test 3<!-- = setting
 ## What it does not do
 
 - It does not judge the tone, or whether the reply is kind. The page offers some replies for a person to read.
+- It does not see that an article is wrong, if the test was written from that article. The [invented customers](invented-customers.md) compare it with its source, and there a model does judge.
 - It does not say anything about what nobody asks. Write tests with the questions of real customers.
 
 ## Where you see it

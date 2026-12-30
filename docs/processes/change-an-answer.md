@@ -56,6 +56,8 @@ Each question is asked 3<!-- = settings.tests.repeat_check --> times, unless you
 
 ### 4. Ask for a signature
 
+If the change touches an article, [invented customers](../mechanisms/invented-customers.md) ask first. If one does not get the right answer, you correct the text or say what to do. It costs money.
+
 Write **Why you make this change** and press **Ask for a signature**. Whoever signs reads your reason, and it stays in the history.
 
 Code works out the risk, and says why:

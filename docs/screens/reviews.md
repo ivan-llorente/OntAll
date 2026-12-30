@@ -42,6 +42,10 @@ Everybody of the staff can read a review. Only the people who have to sign it se
 - **With the source of the whole piece**: the source is of the whole text, not of the sentence.
 - **Without a source**: nothing proves it.
 
+### With invented customers
+
+<!-- review.invented -->How many invented customers got the right answer when it was sent, and which ones the author set aside, with their reason. If there are any, tick **I have read it and I agree** before you approve. An article that nobody could compare with a source says so. See [Invented customers](../mechanisms/invented-customers.md).
+
 ### What the chat would answer
 
 <!-- review.simulation -->The test questions with their answer of today and the one with the change, by country and language. It is a simulation: no customer sees it.

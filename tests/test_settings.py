@@ -16,6 +16,7 @@ BANK, SHOP = "banco-alisio", "tienda-marejada"
 STARTS = {      # the table of the spec
     "signatures.content.low": 1, "signatures.content.medium": 1, "signatures.content.high": 1, "signatures.country": 1, "signatures.policy": 1,
     "signatures.autonomy": 1, "tests.repeat_failure": 5, "tests.repeat_check": 3, "tests.critical_blocks": True, "tests.hide_reserved": True,
+    "rehearsal.starts": "itself", "rehearsal.rounds": 3, "rehearsal.cap": 25,
     "review.high": 6, "review.medium": 12, "review.when_expired": "stop", "unsourced_figure": "same sentence", "policies.country_may_tighten": True,
     "due": {"high": 1, "medium": 2, "low": 5}, "trace.keep_values": True, "trace.days": 90}
 

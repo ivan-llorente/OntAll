@@ -17,9 +17,10 @@ type Page = {
   revision: () => number;
   /** The text of the button, if it is another one */ sends?: string;
   /** What to do once it is sent or withdrawn, instead of opening the draft again */ here?: () => Promise<unknown>;
+  /** The invented customers ask first, and it is sent by itself at the end */ tries?: () => void;
   /** Opens the first text that the author has not opened */ first?: () => void };
 
-export function Signature({ desk, id, changed, ready, revision, sends = "Ask for a signature", here, first }: Page & { desk: Desk; id: number }) {
+export function Signature({ desk, id, changed, ready, revision, sends = "Ask for a signature", here, first, tries }: Page & { desk: Desk; id: number }) {
   const [d, setData] = useState<Asked | null>(null), [why, setWhy] = useState(""), [goes, setGoes] = useState<number | null>(null), [unopened, setUnopened] = useState<{ unopened: number; of: number } | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const turn = useRef(0), asked = useRef(false), box = useRef<HTMLElement>(null), after = useAfter();
   async function load() {
@@ -35,8 +36,9 @@ export function Signature({ desk, id, changed, ready, revision, sends = "Ask for
     setBusy(true); setError("");
     try {
       if (!await ready()) return setError("First settle what is above: the last change is not saved.");
-      const got = await desk.call<{ unopened?: number; of: number }>("draft_ask", { id, revision: revision(), reason: why, ...(original ? { with: original } : {}), ...(anyway ? { sure: true } : {}) });
+      const got = await desk.call<{ unopened?: number; of: number; tries?: boolean }>("draft_ask", { id, revision: revision(), reason: why, ...(original ? { with: original } : {}), ...(anyway ? { sure: true } : {}) });
       if (got.unopened) { desk.say(`You have not opened ${got.unopened} of ${got.of}.`); return setUnopened({ unopened: got.unopened, of: got.of }); }
+      if (got.tries) { desk.say("The invented customers ask first. If all goes well, it is sent by itself."); setUnopened(null); await load(); return tries?.(); }
       desk.say("Sent. Customers do not get it until somebody signs."); setUnopened(null); await left();
     } catch (e) {
       setUnopened(null); await ((e as { field?: string }).field === "reason" ? after(() => box.current?.querySelector<HTMLElement>("#ask-why")?.focus()) : load()); setError((e as Error).message);

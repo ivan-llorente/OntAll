@@ -80,6 +80,11 @@ The tables that begin with `_yoyo` or `yoyo` are of the tool that runs the migra
 | `publication` | Each time that a release begins to be the one that customers get. | 0018 | [Releases](../mechanisms/releases.md) |
 | `reading` | What a person thinks after reading one of the sample. | 0036 | [What to fix](../screens/quality.md), [What to fix](../mechanisms/what-to-fix.md) |
 | `record` | What was done from the console, by whom and about what. Only grows. | 0004 | [The trace of a conversation](../mechanisms/tracing.md), [The way of a message](../mechanisms/turn.md) |
+| `rehearsal` | An invented customer of a draft, and what a person has said of its failure. | 0048 | [Invented customers](../mechanisms/invented-customers.md) |
+| `rehearsal_confirmed` | An article without a source that can be read: somebody has looked at its figures and conditions. | 0048 | [Invented customers](../mechanisms/invented-customers.md) |
+| `rehearsal_facts` | What the source of an article says, sentence by sentence, checked by code. Only the last reading. | 0048 | [Invented customers](../mechanisms/invented-customers.md) |
+| `rehearsal_run` | Each round of the invented customers of a draft, with what it cost. | 0048 | [Invented customers](../mechanisms/invented-customers.md) |
+| `rehearsal_talk` | One conversation of one of them with the real assistant, that has the draft in front. | 0048 | [Invented customers](../mechanisms/invented-customers.md) |
 | `release` | Knowledge. A release never changes once loaded: a new load is a new release, so it can be undone. | 0001 | [Releases](../mechanisms/releases.md) |
 | `remark` | What the staff writes beside a trace or a piece: neither is changed by it. A finding of independent control goes to the owner, who answers it. | 0030 | [Conversations](../screens/conversations.md), [What to fix](../mechanisms/what-to-fix.md) |
 | `replay` | What the gate would have decided with the rules of a draft, in the decisions of the last days. content says of which text: with another one, it does not count. | 0034 | [Policies](../screens/policies.md) |

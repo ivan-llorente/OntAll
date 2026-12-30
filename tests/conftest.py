@@ -17,6 +17,7 @@ import items  # noqa: E402
 from assistant import hours  # noqa: E402
 from assistant.db import Database  # noqa: E402
 from assistant.knowledge import Company  # noqa: E402
+from desk import rehearsals  # noqa: E402
 
 
 NOON = datetime.datetime(2026, 12, 16, 11, tzinfo=datetime.UTC)      # a Wednesday, with every team at work
@@ -29,6 +30,13 @@ def now(monkeypatch):
         monkeypatch.setattr(hours, "clock", lambda: datetime.datetime.fromisoformat(moment) if isinstance(moment, str) else moment)
     put(NOON)
     return put
+
+
+@pytest.fixture(autouse=True)
+def without_invented_customers(request, monkeypatch):
+    """They ask before any draft is signed. Only their own tests have them."""
+    if request.module.__name__ != "test_rehearsals":
+        monkeypatch.setattr(rehearsals, "_off", lambda *_: True)
 
 
 @pytest.fixture(scope="session")

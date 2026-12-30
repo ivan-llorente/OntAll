@@ -22,7 +22,7 @@ import evaluate
 import server
 from assistant import front, loading
 from assistant.db import URL, Database
-from desk import api, full_check, people, testing
+from desk import api, full_check, people, rehearsals, testing
 from tests.scripted import Scripted
 
 HERE = pathlib.Path(__file__).parent
@@ -168,13 +168,13 @@ def review(studio):
     now = studio.ask("draft_get", "lena", id=draft["id"])
     source = {"where": "Price list 2027, page 4", "proves": "7 € a month, or nothing in a month with income of 1,500 € or more", "sentence": "Vela: 7 € per month from 1 January 2027. Free with income of 1,500 € or more"}
     now = studio.ask("draft_put", "lena", id=draft["id"], revision=now["draft"]["revision"], **piece, body={**now["piece"]["body"], "answer": "7 € a month, or nothing in a month with income of 1,500 € or more.", "source": [source]})
-    whether = testing.ready, full_check.ready      # those tests need the real model. The picture ends before the part that is about them
-    testing.ready, full_check.ready = lambda *_: {"ok": True, "state": "tested", "reasons": []}, lambda *_: {"ok": True, "state": "ok", "reasons": []}
+    whether = testing.ready, full_check.ready, rehearsals._off      # those tests need the real model. The picture ends before the part that is about them
+    testing.ready, full_check.ready, rehearsals._off = lambda *_: {"ok": True, "state": "tested", "reasons": []}, lambda *_: {"ok": True, "state": "ok", "reasons": []}, lambda *_: True
     try:
         studio.ask("draft_ask", "lena", id=draft["id"], revision=now["draft"]["revision"], reason="Finance has changed the price for 2027.")
         save(studio.open(f"/reviews/{draft['id']}", "marta", {"width": 1440, "height": 1040}), "review")
     finally:
-        testing.ready, full_check.ready = whether
+        testing.ready, full_check.ready, rehearsals._off = whether
 
 
 def main():

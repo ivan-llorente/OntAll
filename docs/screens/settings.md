@@ -44,6 +44,9 @@ Each setting has its choices, and the one that counts now is marked. <!-- settin
 | Repetitions before signing | 3<!-- = settings.tests.repeat_check --> | 1, 3 or 5 |
 | If a critical question gets worse | It blocks | It blocks, or it asks for a reason |
 | Reserved questions | Hidden | Hidden, or in view |
+| Invented customers try a draft <!-- settings.invented --> | By themselves | By themselves, only before signing, or never |
+| Times that each invented customer asks | 3<!-- = settings.rehearsal.rounds --> | 1, 3 or 5 |
+| Limit of what they may cost | $25<!-- = settings.rehearsal.cap --> for each draft | $5, $10, $25, $50 or $100, or no limit |
 
 ### Content over time
 

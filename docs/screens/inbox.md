@@ -64,6 +64,8 @@ The order is always the same: overdue first, then the highest risk, then the nea
 | **Without a proof** <!-- inbox.look-proof --> | A sentence lost its source when a document changed. It is still published. | Open a draft, or say why it stays. |
 | **Report** <!-- inbox.look-report --> | Customers or human agents say that a piece is wrong. Those that can do harm go first. | Open a draft, or say why nothing changes. |
 | **Finding** <!-- inbox.look-finding --> | Independent control wrote something about a piece or a conversation. | Say what follows from it. |
+| **An invented customer** <!-- inbox.look-customer --> | Whoever writes an article of yours does not know whether a reply is right. | Write what is right, and press **Send the answer**. |
+| **Not sent to be signed** <!-- inbox.look-not-sent --> | You asked for a signature, and the invented customers found something or did not finish. | Open the draft, and ask again. |
 
 ## What you can do
 

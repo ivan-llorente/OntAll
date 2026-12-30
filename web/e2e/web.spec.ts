@@ -16,7 +16,7 @@ const ready = async (page: Page) => { await expect(page.locator("#f-main:not([ar
 /** Answers written here, so that nothing of what is loaded changes */
 const stub = async (page: Page, answers: Record<string, unknown>) => { for (const [name, json] of Object.entries(answers)) await page.route(`**/api/desk/${name}`, r => r.fulfill({ json })); };
 /** A draft that has not been tested, and that nobody has sent to be signed */
-const UNTESTED = { draft_test_get: { can: true, changed: false, stopped: false, busy: false, engine: { model: "x", ready: false, key: "KEY" }, problems: [], versions: [], try: [] }, draft_risk: { state: "open", pieces: 1, risk: "low", why: [], raise: [], signers: [], reason: "", left: [], again: [], originals: [], ask: true } };
+const UNTESTED = { rehearsal_get: { state: "closed" }, draft_test_get: { can: true, changed: false, stopped: false, busy: false, engine: { model: "x", ready: false, key: "KEY" }, problems: [], versions: [], try: [] }, draft_risk: { state: "open", pieces: 1, risk: "low", why: [], raise: [], signers: [], reason: "", left: [], again: [], originals: [], ask: true } };
 const ask = async (request: APIRequestContext, name: string, person?: string) => (await request.post(`/api/desk/${name}`, { data: { company: COMPANY }, headers: person ? { "X-Person": person } : {} })).json();
 
 const SCREENS = ["access", "autonomy", "backends", "bench", "cases", "complaints", "content", "conversations", "drafts", "experiments", "finding", "flows", "history", "inbox", "markets", "policies", "processes", "quality", "reviews", "settings", "shift", "signatures", "sources", "tests", "topics", "versions", "words"];

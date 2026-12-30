@@ -145,6 +145,7 @@ sections:
   - name: How we know that it works
     pages:
     - evaluation
+    - invented-customers
     - diagnosis
     - what-to-fix
     - tracing

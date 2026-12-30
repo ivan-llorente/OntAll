@@ -21,6 +21,9 @@ They are changed in [Settings](../screens/settings.md), with the signature of an
 | Repetitions before signing | `tests.repeat_check` | 3 | 1, 5 | With all the questions. |
 | If a critical question gets worse | `tests.critical_blocks` | It blocks | It asks for a reason | Scams, life at risk, money and taxes. |
 | Reserved questions | `tests.hide_reserved` | Hidden | In view | Those that whoever writes does not see. |
+| Invented customers try a draft | `rehearsal.starts` | By themselves | Only before signing, Never | Before it can be signed. |
+| Times that each invented customer asks | `rehearsal.rounds` | 3 | 1, 5 | One that fails once counts. |
+| Limit of what they may cost | `rehearsal.cap` | $25 for each draft | $5 for each draft, $10 for each draft, $50 for each draft, $100 for each draft, No limit | Over it, they do not start and the author is asked. |
 | Review a high risk piece after | `review.high` | 6 months | 3 months, 12 months | — |
 | Review a medium risk one after | `review.medium` | 12 months | 6 months, 24 months | — |
 | When a high risk one expires | `review.when_expired` | The chat stops using it | It only warns | — |

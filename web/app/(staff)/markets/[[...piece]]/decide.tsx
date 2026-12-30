@@ -5,6 +5,7 @@ import { type ReactNode, useRef, useState } from "react";
 import type { Desk } from "@/lib/desk";
 import { and, or, when, words } from "@/lib/words";
 import { Improve } from "@/parts/improve";
+import { Invented } from "@/parts/invented";
 import { Crumbs, type Engine, Marked, NoModel, Origin, price, type Source, useAct, useAfter } from "@/parts/parts";
 import { Signature } from "@/parts/signature";
 import { To } from "@/parts/to";
@@ -121,9 +122,10 @@ function Three({ t, data }: { t: Text; data: Decision }) {
 
 /** The draft, once there is one: its test and its signature */
 function Drafted({ desk, data, turn, revision, again, ready }: { desk: Desk; data: Decision; turn: number; revision: () => number; again: () => Promise<unknown>; ready: () => Promise<boolean> }) {
-  const [seen, setSeen] = useState(0), act = useAct(), { id } = data.draft!;
+  const [seen, setSeen] = useState(0), [tries, setTries] = useState(0), act = useAct(), { id } = data.draft!;
   return <div className="stack wide"><Notice>It is in a draft, and customers do not get it yet. <To href={`/drafts/${id}`}>See the draft</To></Notice>
     {data.original && <p className="note">The test uses the original that is published today, not the proposed one.</p>}
+    <Invented desk={desk} id={id} changed={`${turn}/${tries}`} ready={ready} revision={revision} painted={() => setSeen(n => n + 1)} />
     <Improve desk={desk} id={id} title={`What the chat would answer in ${data.country}`} changed={turn} ready={ready} revision={revision} painted={() => setSeen(n => n + 1)} act={(name, args) => act.run(async () => { await desk.call(`draft_${name}`, { id, revision: revision(), ...args }); await again(); })} />{act.wrong}
-    <Signature desk={desk} id={id} changed={`${turn}/${seen}`} ready={ready} revision={revision} here={again} /></div>;
+    <Signature desk={desk} id={id} changed={`${turn}/${seen}`} ready={ready} revision={revision} here={again} tries={() => setTries(n => n + 1)} /></div>;
 }

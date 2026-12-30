@@ -7,6 +7,7 @@ import type { Desk } from "@/lib/desk";
 import { and, many, sort } from "@/lib/words";
 import { Before, dates, type Dated } from "@/parts/dates";
 import { Improve } from "@/parts/improve";
+import { Invented } from "@/parts/invented";
 import { useAfter, Versus } from "@/parts/parts";
 import { jump, Signature } from "@/parts/signature";
 import { To } from "@/parts/to";
@@ -32,7 +33,7 @@ export default function Draft() {
 }
 
 function Edit({ desk, id, asked, page, edit, first, dated, passages, pair }: { desk: Desk } & Awaited<ReturnType<typeof open>>) {
-  const [, paint] = useReducer((n: number) => n + 1, 0), [w] = useState(() => new Writing(desk, id, edit, page, first, paint)), [tried, setTried] = useState(0), after = useAfter(), { data } = w, { draft, piece: p, topic } = data;
+  const [, paint] = useReducer((n: number) => n + 1, 0), [w] = useState(() => new Writing(desk, id, edit, page, first, paint)), [tried, setTried] = useState(0), [turns, setAsked] = useState(0), after = useAfter(), { data } = w, { draft, piece: p, topic } = data;
   useEffect(() => {
     w.recover();
     const leaving = (e: BeforeUnloadEvent) => { if (w.waiting()) { w.flush(); e.preventDefault(); } }, hidden = () => { if (document.hidden && w.waiting()) w.flush(); };
@@ -48,8 +49,9 @@ function Edit({ desk, id, asked, page, edit, first, dated, passages, pair }: { d
       <div className="stack wide">
         {p && w.at && p.state !== "removed" && p.written_here && p.kind !== "document" && !draft.says && <Wish w={w} desk={desk} at={w.at} asked={asked.ask ?? null} />}
         {p && (p.state === "removed" ? <section className="panel"><p>It will not exist when this draft is published. Until then, customers still get it.</p></section> : <>{p.kind === "article" && <ItsTopic w={w} p={p} topic={topic} />}<Written w={w} p={p} /></>)}
+        <Invented {...given} changed={`${w.turn} ${turns}`} painted={() => setTried(n => n + 1)} correct={card => p?.kind === "article" && p.id === card ? go("article-answer") : desk.visit(`/drafts/${id}`, { kind: "article", card })} />
         <Improve {...given} changed={w.turn} act={act} painted={() => setTried(n => n + 1)} />
-        <Signature {...given} changed={`${w.turn} ${tried}`} />
+        <Signature {...given} changed={`${w.turn} ${tried}`} tries={() => { setAsked(n => n + 1); jump("invented"); }} />
       </div>
       <aside className="stack wide"><Steps w={w} desk={desk} />{p && <Passages all={passages} />}<InDraft w={w} desk={desk} />{p && <Sees w={w} p={p} />}</aside>
     </div>

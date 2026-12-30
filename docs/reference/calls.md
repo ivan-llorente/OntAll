@@ -337,6 +337,17 @@ All of them are `POST /api/` and the name, with JSON. The server only answers to
 | `desk/quality_read` | What somebody thinks after reading one of the sample. Each one is read once. | [What to fix](../screens/quality.md) |
 | `desk/quality_effect` | What happened with a piece in the 14 days before its version in use and in the 14 days after. | [Versions](../screens/versions.md) |
 
+### `desk/rehearsals.py`
+
+| Call | What it does | Explained in |
+|---|---|---|
+| `desk/rehearsal_get` | What the panel of a draft shows. | [Invented customers](../mechanisms/invented-customers.md) |
+| `desk/rehearsal_start` | Starts a round. itself: the page asks for it when somebody stops writing. sure: it may go over the limit of this draft, and the request that was waiting for it goes on. | [Invented customers](../mechanisms/invented-customers.md) |
+| `desk/rehearsal_stop` | Stops the invented customers of a draft. What was done is kept. | [Invented customers](../mechanisms/invented-customers.md) |
+| `desk/rehearsal_answer` | What a person says of a customer that did not get the right answer. An empty answer takes back the one that there was. | [Invented customers](../mechanisms/invented-customers.md) |
+| `desk/rehearsal_confirm` | The figures and conditions of an article without a source that can be read: somebody has looked at them. | [Invented customers](../mechanisms/invented-customers.md) |
+| `desk/rehearsal_reply` | The owner answers. It changes nothing by itself: whoever writes decides. | [Invented customers](../mechanisms/invented-customers.md) |
+
 ### `desk/reorganising.py`
 
 | Call | What it does | Explained in |

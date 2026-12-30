@@ -331,7 +331,8 @@ def _clear(c, draft, keep=None):
                           and not exists (select 1 from conversation where release = r.id)
                           and not exists (select 1 from experiment where release = r.id and finished is null and started > now() - interval '1 day')
                           and not exists (select 1 from finding_run where release = r.id and finished is null and started > now() - interval '1 day')
-                          and not exists (select 1 from draft_test where release = r.id and finished is null and started > now() - interval '1 day')""", (draft, keep)).fetchall():
+                          and not exists (select 1 from draft_test where release = r.id and finished is null and started > now() - interval '1 day')
+                          and not exists (select 1 from rehearsal_run where release = r.id and finished is null and started > now() - interval '1 day')""", (draft, keep)).fetchall():
         with contextlib.suppress(ForeignKeyViolation), c.transaction():     # a conversation began meanwhile
             c.execute("delete from release where id = %s", (r["id"],))
 

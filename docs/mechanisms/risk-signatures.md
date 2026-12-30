@@ -34,6 +34,7 @@ One signature is enough at the start, whatever the risk. The [settings](settings
 ### What makes a signature count
 - Whoever wrote something in the draft cannot sign it.
 - It is for exactly the text that was signed.
+- If the author set aside a failure of an [invented customer](invented-customers.md), whoever signs has to say that they agree.
 - If that person loses their permission before it is published, it does not count any more.
 ### Who is told
 Some people do not sign and have to know: the owner, whoever reviews the country, and Risk if it is high.

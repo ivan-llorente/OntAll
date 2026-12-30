@@ -44,6 +44,8 @@ If no topic fits, write a new one in the same draft. Its description says what i
 ### 3. See if it is found
 Press **Does it improve?**. It asks phrases of customers, with your draft and without it. It costs money. You see if the right topic opens, and if a neighbouring topic gets worse.
 
+Invented customers also ask by themselves, a moment after you stop writing. Their replies are compared with your source, so a figure copied wrong or a forgotten condition can come up here. You choose what to do with each failure. See [Invented customers](../mechanisms/invented-customers.md).
+
 If they are mixed up, see [Customers do not reach the right topic](wrong-topic.md).
 ### 4 and 5. Ask for the signature
 It is the same as [Change what customers read](change-an-answer.md). A new article is a medium risk change at least.
@@ -55,6 +57,7 @@ It is the same as [Change what customers read](change-an-answer.md). A new artic
 | It is already said in another article. | Discard the draft and change the other one. |
 | Nobody knows the fact. | Leave the gap, and ask the owner of the topic for the source. |
 | Another topic opens instead of yours. | Make both descriptions different, in the same draft. |
+| An invented customer does not get the right answer. | Correct the text, or say why the customer is wrong. |
 | It describes something that the chat should do. | An article explains. To do it, an [action](change-a-rule.md) is needed. |
 
 ## How it ends
