@@ -15,7 +15,7 @@ IN_TREE, IN_TOPIC, IN_SEARCH = 50, 20, 20      # how many come at a time
 READER = "customer"                            # whose view "What the assistant sees" shows
 KINDS = [k for k in check.PLURAL if k not in ("topic", "article")]
 ORDER = ["text", "date", "level", "flag", "assistant", "opening", "list", "map", "conditions", "exception", "signature", "minutes", "relations", "ref"]      # of the fields on a page: the database does not keep model.yaml's
-EDITED = ("topic", "article", "product", "service", "reason", "procedure", "concept", "department")      # the others have their own editor
+EDITED = ("topic", "article", "product", "service", "reason", "procedure", "concept", "department", "incident", "role", "review")      # the others have their own editor
 MARK = "\x02", "\x03"                          # around the words found. No card can have them: YAML does not allow them
 
 

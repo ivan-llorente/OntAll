@@ -22,6 +22,9 @@ How they are linked is in [Pieces and their links](../mechanisms/cards.md). The 
 | `policy` | A rule that code checks before an action. | The rules | [Policies](../screens/policies.md), [Policies](../mechanisms/policies.md) |
 | `action` | Something that can be done for a customer. | What can be done | [The gate](../mechanisms/gate.md) |
 | `escalation` | When a person has to come in. | The rules | [Signals and passing to a person](../mechanisms/signals-escalation.md) |
+| `incident` | Something that happens and that somebody has to look at. | The things and their names | [Who looks at what happens](../mechanisms/who-looks.md) |
+| `role` | What somebody answers for, and the incidents that they resolve. | The things and their names | [Who looks at what happens](../mechanisms/who-looks.md) |
+| `review` | Who looks at an incident, in which departments and countries. | The rules | [Who looks at what happens](../mechanisms/who-looks.md) |
 
 ### Their fields
 
@@ -40,6 +43,9 @@ The fields in brackets can be left out.
 | `policy` | `rule`: text, `checks`: conditions, `if_fails`: text, (`hands_over_to`: ref department), (`only`: assistant), (`exception`: exception) |
 | `action` | `name`: text, `target`: ref concept, `parameters`: map, `conditions`: conditions, `policies`: refs policy, (`say_if_not`: text), `level`: level, `effect`: text, (`only`: assistant), (`shows`: map), (`second_signature`: signature), (`signature_minutes`: minutes) |
 | `escalation` | `name`: text, (`signal`: text), (`does_not_count`: text), (`offer_when`: conditions), (`pass_when`: conditions), `hands_over_to`: ref department, (`if_closed`: ref department), (`urgent`: flag), (`say_first`: text), (`still_allows`: refs action) |
+| `incident` | `name`: text, `definition`: text |
+| `role` | `name`: text, `covers`: text, `resolves`: refs incident |
+| `review` | `rule`: text, `incident`: ref incident, (`departments`: refs department), `reviewed_by`: refs role |
 
 ### In any kind
 

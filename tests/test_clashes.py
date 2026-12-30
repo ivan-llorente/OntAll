@@ -157,7 +157,7 @@ def test_risk_is_asked_and_can_answer(desk, db, says):  # noqa: F811
     two(desk, says)
     (k,) = clashes(desk)
     got = desk("clash_ask", id=k["id"], revision=k["revision"])
-    assert got["state"] == "asked" and got["asked_to"] == "Andrés Vidal"
+    assert got["state"] == "asked" and got["reviewers"] == "Risk and compliance"
     (r,) = [r for r in desk("inbox_list", "andres")["look"] if r["what"] == "clash"]
     assert r["asks"] and not r["lighter"]
     assert desk("clash_settle", "paula", status=403, id=k["id"], revision=got["revision"], chosen=0)

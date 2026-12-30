@@ -15,7 +15,7 @@ Two things can never go together: independent control with anything else, and th
 |---|---|---|---|
 | Head of a department | `owner` | You can propose changes to any piece and sign those of their departments. You can stop a piece of their departments and add its sources. | Departments, countries, kinds of piece |
 | Market reviewer | `market` | You can propose and sign what affects their countries, and stop a piece there. | Countries, Departments, kinds of piece |
-| Risk and compliance | `risk` | You can propose policies and settings, and sign policies, actions and settings. You can stop a piece, and read the conversations with customers' data masked. | Departments, countries, kinds of piece |
+| Risk and compliance | `risk` | You can propose policies, settings and who looks at each incident, and sign policies, actions and settings. You can stop a piece, and read the conversations with customers' data masked. | Departments, countries, kinds of piece |
 | Quality | `quality` | You can read everything, with customers' data masked, propose changes to any piece and sign how a test is written. You never sign a piece. | Departments, countries |
 | Owner of actions | `actions` | You can propose how much the assistant does by itself, and sign it when somebody else wrote it. You can move approved phases on and stop an action. | Departments, countries |
 | Access administrator | `access` | You can give and remove permissions, with the agreement of whoever is responsible, and add sources. You never sign a piece. | — |
@@ -40,7 +40,7 @@ These are the verbs that the server asks for in each call. A verb that is limite
 | `handle_case` | Human agent |
 | `move_phase` | Owner of actions |
 | `note_finding` | Independent control |
-| `propose` | Head of a department, Market reviewer, Risk and compliance (only policy), Quality, Owner of actions (only autonomy) |
+| `propose` | Head of a department, Market reviewer, Risk and compliance (only policy, review, role, incident), Quality, Owner of actions (only autonomy) |
 | `read` | Head of a department, Market reviewer, Risk and compliance, Quality, Owner of actions, Access administrator, Independent control, Human agent, On call, Second signer, Language reviewer, Supervisor |
 | `resume` | Head of a department, Market reviewer, Risk and compliance, Owner of actions (only action) |
 | `reveal` | Risk and compliance, Quality, Independent control |

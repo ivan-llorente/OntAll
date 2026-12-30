@@ -121,7 +121,7 @@ All of them are `POST /api/` and the name, with JSON. The server only answers to
 |---|---|---|
 | `desk/clash_list` | The contradictions of a topic. | [Sources](../screens/sources.md), [Two documents do not agree](../processes/documents-that-disagree.md) |
 | `desk/clash_settle` | Which one is right. It is written in every piece that says it, and it can be changed until one of them is signed. | [Sources](../screens/sources.md) |
-| `desk/clash_ask` | They do not know: somebody of Risk is asked. The pieces that say it wait. | [Sources](../screens/sources.md) |
+| `desk/clash_ask` | They do not know: whoever looks at contradictions there is asked. The pieces that say it wait. | [Sources](../screens/sources.md) |
 | `desk/clash_apart` | Takes to another draft the pieces that wait for an answer, so that the rest can go on. | [Sources](../screens/sources.md) |
 
 ### `desk/complaints.py`
@@ -278,7 +278,7 @@ All of them are `POST /api/` and the name, with JSON. The server only answers to
 |---|---|---|
 | `desk/inbox_list` | The tabs of the inbox. The filters choose rows in all of them; totals are without filters. | [Inbox](../screens/inbox.md) |
 | `desk/inbox_draft` | Opens a draft with the piece that a report or a published change is about. | [Inbox](../screens/inbox.md) |
-| `desk/inbox_nothing` | Nothing to change, and why. Of a clash, only that Risk has seen it. | [Inbox](../screens/inbox.md) |
+| `desk/inbox_nothing` | Nothing to change, and why. Of a clash, only that they have seen it. | [Inbox](../screens/inbox.md) |
 
 ### `desk/overview.py`
 

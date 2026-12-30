@@ -22,7 +22,7 @@ from .languages import KIND
 from .wording import GAP, OWN, label, texts_in
 
 RULES = pathlib.Path(__file__).parent / "writing.md"      # how to write. It is read each time, so it can be improved without touching the code
-MAIN = {"article": "answer", "product": "description", "service": "description", "reason": "say", "procedure": "steps", "concept": "definition", "topic": "covers", "department": "covers"}
+MAIN = {"article": "answer", "product": "description", "service": "description", "reason": "say", "procedure": "steps", "concept": "definition", "topic": "covers", "department": "covers", "incident": "definition", "role": "covers", "review": "rule"}
 WRITES = ("text", "list", "map")      # the forms of field that a request can change. The rest are links between pieces and data for the rules
 LONGEST, SHOWN, CALLS_TO_WRITE = 2000, 60, 3      # letters of a request, articles and topics that the model sees, and calls to the model, if it has to correct the form of its reply
 THINGS = {"figure": "a figure", "date": "a date", "name": "a name", "country": "a country"}

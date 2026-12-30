@@ -57,6 +57,12 @@ Returns, refunds and faulty items. Owner: Head of Customer Care. People availabl
 
 - **Return.** Item sent back in exchange for a refund. States: requested, received, refunded. Relations: comes from order.
 
+### Who looks at what
+
+- **Risk decides when two documents do not agree.** Two documents do not agree: Risk and compliance.
+- **The head of the department and the reviewer of the country look at a wrong reply.** A reply is wrong: Head of a department, Market reviewer.
+- **The head of the department looks at a sentence that lost its proof.** A sentence without its proof: Head of a department.
+
 ### Policies
 
 - **Items are returned within 30 days of delivery.** Checked as: order.days_since_delivery <= 30. If it fails: “More than 30 days have passed since delivery. If the item is faulty, we can look at the warranty.”

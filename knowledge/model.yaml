@@ -14,7 +14,7 @@ products:
   flows:     {name: OntAll Flows, sees: "the steps, the rules and the signatures of the work of operations"}
   sdlc:      {name: The SDLC, sees: "what the team of the service wrote, down to its operations and its fields"}
 internal:
-  types: [procedure, escalation]
+  types: [procedure, escalation, incident, role, review]
   fields: [internal, internal_data, exception, second_signature, signature_minutes]
 
 # Knowledge is written once, in one language. The model answers in the customer's language.
@@ -72,6 +72,17 @@ types:
     fields: {name: text, signal: text, does_not_count: text, offer_when: conditions, pass_when: conditions, hands_over_to: ref department, if_closed: ref department, urgent: flag, say_first: text, still_allows: refs action}
     optional: [signal, does_not_count, offer_when, pass_when, if_closed, urgent, say_first, still_allows]     # if_closed: who takes something urgent when that team is not there. Without it, any team that is
 
+  incident:                  # something that happens inside the company and that somebody has to look at. Code finds it: see `incidents`
+    layer: ontology
+    fields: {name: text, definition: text}
+  role:                      # what somebody answers for, whoever they are. Its id is one of `reviewers`
+    layer: ontology
+    fields: {name: text, covers: text, resolves: refs incident}
+  review:                    # who looks at an incident. The one that names the department counts before the one that names none
+    layer: policies
+    fields: {rule: text, incident: ref incident, departments: refs department, reviewed_by: refs role}
+    optional: [departments]
+
 # When there are people: a list of {days, from, to}, in the time of the country (its zone is in settings.yaml), such as
 # opening: [{days: [mon, tue, wed, thu, fri], from: "9:00", to: "18:00"}]
 # On public holidays (knowledge/holidays) it is closed, unless it says `holidays: true`. Always: every day, "0:00" to "24:00", with holidays: true.
@@ -85,6 +96,14 @@ shows:
   money: the data of the target, among those shown, that are amounts of money
   change: the parameter that can be corrected on the card without asking the model
   lasts: for how long, one of action_texts.lasts
+
+# The incidents that code finds, and the roles that look at them while no review says anything else. A card of any other incident would do nothing, so it is refused.
+incidents:
+  contradiction: {starts: [risk]}            # two documents do not agree, and somebody asks, or the one with less weight was chosen
+  wrong-reply:   {starts: [owner, market]}   # a customer or a human agent says so. If it can do harm now, whoever is on call always gets it too
+  lost-proof:    {starts: [owner]}           # a published sentence that its document does not say any more
+# The permissions of the console that may look at incidents. Independent control and whoever gives access change nothing, so they are not here
+reviewers: [owner, market, risk, quality, actions, on_call, language_reviewer]
 
 # A condition is [datum, operator, value]. The datum is read from the target concept or from one of these.
 operators: ["=", "!=", "<=", ">=", "in"]

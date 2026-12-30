@@ -80,6 +80,9 @@ kinds:
   policy: A rule that code checks before an action.
   action: Something that can be done for a customer.
   escalation: When a person has to come in.
+  incident: Something that happens and that somebody has to look at.
+  role: What somebody answers for, and the incidents that they resolve.
+  review: Who looks at an incident, in which departments and countries.
 commands:
   server.py: Starts what the web asks for its data, at the port 8000 or at the one that you write after it.
   docs.py --affected: Which pages are about code that has changed since a branch and have not been touched.

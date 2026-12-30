@@ -432,6 +432,12 @@ Identity, personal data, complaints and anything without another owner. Owner: H
 - **Customer.** Person with at least one contracted product. States: active, restricted, left. Relations: has account; has card; files complaint.
 - **Complaint.** Formal disagreement with a product or with the treatment received. States: received, under review, resolved. Relations: is filed by customer.
 
+### Who looks at what
+
+- **Risk decides when two documents do not agree.** Two documents do not agree: Risk and compliance.
+- **The head of the department and the reviewer of the country look at a wrong reply.** A reply is wrong: Head of a department, Market reviewer.
+- **The head of the department looks at a sentence that lost its proof.** A sentence without its proof: Head of a department.
+
 ### Policies
 
 - **Only an active customer can change their data or take out a product.** Checked as: customer.state = active. If it fails: “Your profile is limited. We need to update your documents first.”

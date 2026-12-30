@@ -5,7 +5,7 @@ import datetime
 from assistant import texts
 from assistant.settings import setting
 
-from . import access, autonomy, clashes, conversations, correcting, drafts, evidence, expiry, failing, full_check, people, publishing, quality, risk, settings, signing, stopping, variants, wording
+from . import access, autonomy, clashes, conversations, correcting, drafts, evidence, expiry, failing, full_check, people, publishing, quality, reviewing, risk, settings, signing, stopping, variants, wording
 from .content import number, one_of, text
 from .days import in_words, later
 from .errors import Changed, Mistake, NotAllowed
@@ -123,13 +123,23 @@ def _to_change(who, edits, documents):
     return next(((kind, id) for (kind, id), e in edits.items() if e["body"] and kind in drafts.EDITED and drafts.may_change(who, kind, e["body"]["_dep"], documents["company"]["markets"])), None)
 
 
-def _theirs(who, card, kind, market, harm=False):
-    """A report is for the owner of the piece and for whoever reviews that country. If the reply used no piece, for the country. If it can do harm now, also for whoever is on call."""
+def _because(cards, who, incident, department, markets, kind=None, *, staff, holds=people.holds):
+    """Why this person looks at it, for the page, or nothing if they do not."""
+    why = reviewing.Reviewing(cards, staff).of(incident, department, markets, kind, holds).get(who.id)
+    return why and why.shown()
+
+
+def _from_anywhere(person, key, department, market, kind):
+    """A visitor may not have said their country: whoever reviews any of them gets it."""
+    return person.active and any(p["key"] == key for p in person.permissions) if key == "market" else people.holds(person, key, department, market, kind)
+
+
+def _theirs(who, card, kind, market, harm, cards, staff):
+    """Why a report is theirs, or nothing. The cards say who looks at it. If it can do harm now, whoever is on call always does too."""
     dep = card and card["_dep"]
     if harm and any(p["key"] == "on_call" for p in who.permissions) and people.may(who, "stop", dep, market, kind or None):
-        return True
-    reviews = people.may(who, "sign_as_market", dep, market, kind or None) if market else people.somewhere(who, "sign_as_market")      # a visitor may not have said their country
-    return reviews or people.may(who, "sign_as_owner", dep, market, kind or None)
+        return reviewing.Why("on_call", people.NAMES["on_call"], rule="It can do harm now, so whoever is on call always gets it").shown()
+    return _because(cards, who, "wrong-reply", dep, [market] if market else [], kind or None, staff=staff, holds=people.holds if market else _from_anywhere)
 
 
 def _reports(db, company, who):
@@ -137,10 +147,12 @@ def _reports(db, company, who):
     documents, cards = drafts._cards(db, drafts.active(db, company))
     rows = db.all("""select r.*, coalesce(x->>'kind', '') as piece, coalesce(x->>'id', '') as card from fault_report r left join lateral jsonb_array_elements(r.cards) x on true
                      where r.company = %s and r.state = 'open' and not exists (select 1 from fault_decision where report = r.id and kind = coalesce(x->>'kind', '') and card = coalesce(x->>'id', '')) order by r.id""", company)
-    groups = {}
+    groups, staff, because = {}, people.staff(db, company), {}
     for r in rows:
         card = cards.get(r["piece"], {}).get(r["card"])
-        if _theirs(who, card, r["piece"], r["market"], r["harm"]) or not card and r["piece"] and people.somewhere(who, "sign_as_owner"):      # its piece is no longer there: any owner can close it
+        why = _theirs(who, card, r["piece"], r["market"], r["harm"], cards, staff)
+        if why or not card and r["piece"] and people.somewhere(who, "sign_as_owner"):      # its piece is no longer there: any owner can close it
+            because.setdefault((r["piece"], r["card"], r["market"] or "", r["kind"]), why)
             groups.setdefault((r["piece"], r["card"], r["market"] or "", r["kind"]), {})[r["id"]] = r
     for (kind, id, market, fault), all_ in groups.items():
         all_ = list(all_.values())
@@ -149,32 +161,31 @@ def _reports(db, company, who):
         shown = [r["note"] for r in notes if sees or r["from_kind"] == "care"]      # those of customers are their own words
         yield {"what": "report", "kind": kind, "card": id, "market": market, "fault": fault, "reports": [r["id"] for r in all_], "title": signing.title(kind, card) if card else "A piece that is no longer there" if id else "The reply used no piece",
                "says": WRONG.get(fault, fault), "country": documents["company"]["markets"].get(market, {}).get("name", market) or None, "n": len(all_), "at": all_[-1]["at"].isoformat(), "kinds": [kind] if kind else [], "markets": [market] if market else [],
-               "notes": shown[-3:], "hidden": len(notes) - len(shown), "care": sum(r["from_kind"] == "care" for r in all_), "harm": any(r["harm"] for r in all_),
+               "notes": shown[-3:], "hidden": len(notes) - len(shown), "care": sum(r["from_kind"] == "care" for r in all_), "harm": any(r["harm"] for r in all_), "because": because[kind, id, market, fault],
                "can_draft": bool(card) and kind in drafts.EDITED and drafts.may_change(who, kind, card["_dep"], documents["company"]["markets"])}
 
 
 def _clashes(db, company, who):
-    """Where two documents do not agree, for Risk: what somebody has asked them, and where a source with less weight was chosen."""
-    if not people.somewhere(who, "sign_as_risk"):
-        return
-    c, names = clashes._company(db, company), drafts._names(db, company)
+    """Where two documents do not agree, for whoever looks at it: what somebody has asked them, and where a source with less weight was chosen."""
+    c, names, staff = clashes._company(db, company), drafts._names(db, company), people.staff(db, company)
     for k in db.all("""select k.* from clash k where k.company = %s and (k.state = 'asked' or k.state = 'settled' and k.lighter and k.by <> %s
                        and not exists (select 1 from clash_seen where clash = k.id and person = %s and revision = k.revision)) order by k.at desc limit 100""", company, who.id, who.id):
-        if clashes._risk(who, clashes._place(c, k), k):
-            x = clashes.view(c, who, k, names)
-            yield {"what": "clash", "clash": k["id"], "topic": k["topic"], "title": k["question"], "at": x["at"], "asks": k["state"] == "asked", "lighter": k["lighter"], "by": x["by"], "asked_to": x["asked_to"], "says": x["says"], "document": x["document"],
+        if why := clashes.looks(c, k, staff).get(who.id):
+            x = clashes.view(c, who, k, names, staff=staff)
+            yield {"what": "clash", "clash": k["id"], "topic": k["topic"], "title": k["question"], "at": x["at"], "asks": k["state"] == "asked", "lighter": k["lighter"], "by": x["by"], "because": why.shown(), "says": x["says"], "document": x["document"],
                    "full": x, "kinds": sorted({p["kind"] for p in x["pieces"]}), "markets": k["subject"].get("countries") or [], "can_draft": False}
 
 
 def _lost(db, company, who):
-    """Published sentences that no document proves any more, for the owner of the piece. What has changed since is not one."""
+    """Published sentences that no document proves any more, for whoever looks at them. What has changed since is not one."""
+    staff = people.staff(db, company)
     documents, cards = drafts._cards(db, drafts.active(db, company))
     markets = documents["company"]["markets"]
     for r in db.all("select l.*, s.name as document from proof_lost l left join source s on s.id = l.source where l.company = %s and l.decision is null and l.since <= current_date order by l.id desc", company):
         card = cards[r["kind"]].get(r["card"])
         where = [r["market"]] if r["market"] else []
-        if card and any(r["text"] in t for t in wording.texts_in(clashes.value_at(card, r["field"], r["market"]))) and any(people.may(who, "sign_as_owner", card["_dep"], m, r["kind"]) for m in where or [None]):
-            yield {"what": "lost", "lost": r["id"], "kind": r["kind"], "card": r["card"], "title": signing.title(r["kind"], card), "text": r["text"], "why": r["why"], "document": r["document"], "at": r["created"].isoformat(), "kinds": [r["kind"]],
+        if card and any(r["text"] in t for t in wording.texts_in(clashes.value_at(card, r["field"], r["market"]))) and (why := _because(cards, who, "lost-proof", card["_dep"], where, r["kind"], staff=staff)):
+            yield {"what": "lost", "lost": r["id"], "kind": r["kind"], "card": r["card"], "title": signing.title(r["kind"], card), "text": r["text"], "why": r["why"], "document": r["document"], "at": r["created"].isoformat(), "kinds": [r["kind"]], "because": why,
                    "country": markets[r["market"]]["name"] if r["market"] in markets else None, "markets": where or card.get("markets", list(markets)), "can_draft": r["kind"] in drafts.EDITED and drafts.may_change(who, r["kind"], card["_dep"], markets)}
 
 
@@ -319,7 +330,7 @@ def draft(db, company, who, given):
 
 
 def nothing(db, company, who, given):
-    """Nothing to change, and why. Of a clash, only that Risk has seen it."""
+    """Nothing to change, and why. Of a clash, only that they have seen it."""
     what = one_of(given, "what", ["change", "report", "lost", "clash", "question", "finding"], drafts.ODD)
     reason = signing._said(given, "reason", what != "clash" and "Say why there is nothing to change.")
     if what == "clash":

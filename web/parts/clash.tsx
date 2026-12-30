@@ -11,7 +11,7 @@ type Said = { id: number; name: string; weight: string };
 type Value = { n: number; value: string; published?: boolean; less?: boolean; sources: Said[] };
 export type Clash = {
   id: number; revision: number; state: "open" | "asked" | "settled" | "noted"; question: string; values: Value[]; chosen?: number; answers: boolean; asks: boolean; equal?: boolean; says?: string; by?: string; at: string;
-  document?: { name: string }; signed?: boolean; pieces: { kind: string; id: string; name: string }[]; asked_to?: string; team?: string; everywhere?: boolean; countries: string[] };
+  document?: { name: string }; signed?: boolean; pieces: { kind: string; id: string; name: string }[]; reviewers: string; team?: string; everywhere?: boolean; countries: string[] };
 
 const from = (v: Value) => v.published && !v.sources.length ? "What is published" : and(v.sources.map(s => `${s.name} (${WEIGHT[s.weight] ?? "without a weight"})`));
 
@@ -28,8 +28,8 @@ export function Disagree({ desk, k, done }: { desk: Desk; k: Clash; done: () => 
     <header><h3>{k.state === "noted" ? "Somebody does it another way" : settled ? "Answered" : "The documents do not agree"}</h3><span className="note small push">{k.everywhere || !k.countries.length ? "All countries" : and(k.countries)}</span></header>
     <p className="strong">{k.question}</p>
     <div className="row values" ref={buttons}>{k.state !== "noted" && k.values.map(v => <button key={v.n} type="button" className="value" disabled={busy || !k.answers} aria-pressed={settled ? v.n === k.chosen : undefined} onClick={() => choose(v)}><b>{v.value}</b><span>{from(v)}</span></button>)}</div>
-    <div ref={more}>{less && <form className="stack boxed" onSubmit={e => { e.preventDefault(); send("clash_settle", { chosen: less.v.n, document: Number(document) }, `${less.v.value} stays, and Risk and compliance will be told.`); }}>
-      <p>You have chosen the source with less weight. A document that supports it is needed, and Risk and compliance will be told.</p>
+    <div ref={more}>{less && <form className="stack boxed" onSubmit={e => { e.preventDefault(); send("clash_settle", { chosen: less.v.n, document: Number(document) }, `${less.v.value} stays, and ${k.reviewers} will be told.`); }}>
+      <p>You have chosen the source with less weight. A document that supports it is needed, and {k.reviewers} will be told.</p>
       {less.given.length ? <label className="field">Which document supports it?<select required value={document} onChange={e => setDocument(e.target.value)}><option value="">Choose one</option>{less.given.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
         : <p className="note">There is no other document in use. Add it first in Sources.</p>}
       <div className="row">{less.given.length ? <button className="main" disabled={busy}>Use {less.v.value}</button> : <To className="button" href="/sources/new">Add a source</To>}
@@ -39,9 +39,9 @@ export function Disagree({ desk, k, done }: { desk: Desk; k: Clash; done: () => 
       : settled ? <><p className="said-text">{k.says}</p><p className="note">Answered by {k.by}, {when(k.at)}.{k.document && ` It is supported by “${k.document.name}”.`} {k.signed ? "A piece that says it is already signed, so it cannot be changed here." : k.answers && "It can be changed until a piece that says it is signed."}</p></>
       : <p className="note">{k.equal ? "They weigh the same." : "The first one weighs more."} {k.pieces.length ? "Until somebody answers, these pieces cannot be sent to be signed:" : "No piece says it yet."}</p>}
     {!!k.pieces.length && k.state !== "noted" && <ul>{k.pieces.map(p => <li key={`${p.kind} ${p.id} ${p.name}`}>{p.name}</li>)}</ul>}
-    {k.state === "asked" && <p className="notice">{k.asked_to} has been asked. The affected pieces wait; the rest can go on.</p>}
-    {k.state !== "noted" && !k.answers && !settled && <p className="note">Only the owner of {k.team ?? "its department"} or Risk and compliance can answer.</p>}
-    {k.asks && <div className="row"><button type="button" className="plain" disabled={busy} onClick={() => send("clash_ask", {}, "Risk and compliance has been asked.")}>I do not know, ask Risk and compliance</button></div>}
+    {k.state === "asked" && <p className="notice">{k.reviewers} has been asked. The affected pieces wait; the rest can go on.</p>}
+    {k.state !== "noted" && !k.answers && !settled && <p className="note">Only the owner of {k.team ?? "its department"} or {k.reviewers} can answer.</p>}
+    {k.asks && <div className="row"><button type="button" className="plain" disabled={busy} onClick={() => send("clash_ask", {}, `${k.reviewers} has been asked.`)}>I do not know, ask {k.reviewers}</button></div>}
     {wrong}
   </article>;
 }

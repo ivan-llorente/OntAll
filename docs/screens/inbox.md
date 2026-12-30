@@ -55,7 +55,7 @@ The order is always the same: overdue first, then the highest risk, then the nea
 | **Failure of a test** <!-- inbox.look-failure --> | A test failed and it is yours, or you know its language. | Say whether the reply is correct, or fix the cause. |
 | **Test** <!-- inbox.look-test --> | Somebody wrote, corrected or withdrew a test. | Accept it or not. Until then it does not count. |
 | **Reserved question** <!-- inbox.look-reserved --> | A draft makes worse a question that its author cannot read. | Send it back with a hint. |
-| **The source with less weight** <!-- inbox.look-clash --> | Two documents did not agree. Risk was asked, or the lighter one was chosen. | Press the value that is right, or say that you have seen it. If you are not of Risk and doubt, press **I do not know, ask Risk and compliance**. |
+| **The source with less weight** <!-- inbox.look-clash --> | Two documents did not agree. You were asked, or the lighter one was chosen. | Press the value that is right, or say that you have seen it. |
 | **Not published on its day** <!-- inbox.look-late --> | A signed change did not fit any more when its day came. | Open the draft. Customers still have what they had. |
 | **Stopped** <!-- inbox.look-stop --> | Something of yours is stopped. | Take it on, and say how it goes on. |
 | **Emergency restore** | An earlier version was published without the usual review. | Look at it afterwards, and press **I have looked at it**. |
@@ -64,6 +64,10 @@ The order is always the same: overdue first, then the highest risk, then the nea
 | **Without a proof** <!-- inbox.look-proof --> | A sentence lost its source when a document changed. It is still published. | Open a draft, or say why it stays. |
 | **Report** <!-- inbox.look-report --> | Customers or human agents say that a piece is wrong. Those that can do harm go first. | Open a draft, or say why nothing changes. |
 | **Finding** <!-- inbox.look-finding --> | Independent control wrote something about a piece or a conversation. | Say what follows from it. |
+
+### Why you get it
+
+A contradiction, a report and a sentence without a proof say **You get it as** and your role, with the rule that sends it to you. <!-- inbox.why -->Press the rule to read it. To send them to somebody else, change that rule: see [Who looks at what happens](../mechanisms/who-looks.md).
 
 ## What you can do
 

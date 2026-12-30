@@ -12,7 +12,7 @@ ANY = "any department"
 KEYS = {
     "owner": {"read": ANY, "propose": ANY, "add_source": None, "sign_as_owner": None, "stop": None, "resume": None, "ask_restore": None},
     "market": {"read": ANY, "propose": None, "sign_as_market": None, "stop": None, "resume": None},
-    "risk": {"read": ANY, "propose": ["policy"], "change_settings": None, "sign_as_risk": None, "stop": None, "resume": None, "ask_restore": None, "see_conversation": None, "reveal": None},
+    "risk": {"read": ANY, "propose": ["policy", "review", "role", "incident"], "change_settings": None, "sign_as_risk": None, "stop": None, "resume": None, "ask_restore": None, "see_conversation": None, "reveal": None},
     "quality": {"read": ANY, "propose": None, "sign_test": None, "see_conversation": None, "reveal": None},
     "actions": {"read": ANY, "propose": ["autonomy"], "sign_as_actions": None, "move_phase": None, "stop": ["action"], "resume": ["action"]},
     "access": {"read": ANY, "give_access": None, "add_source": None},
@@ -77,6 +77,12 @@ def may(person, verb, department=None, market=None, kind=None, language=None):
         if verb == "read" or all(not p[scope] or value in p[scope] or (scope == "departments" and limit == ANY) for scope, value in asked.items()):
             return True
     return False
+
+
+def holds(person, key, department=None, market=None, kind=None):
+    """Whether they have this permission there, whatever it allows. As in `may`, what is not said counts as all of it."""
+    asked = {"departments": department, "markets": market, "kinds": kind}
+    return person.active and any(p["key"] == key and all(not p[scope] or value in p[scope] for scope, value in asked.items()) for p in person.permissions)
 
 
 def somewhere(person, verb):
@@ -257,7 +263,7 @@ def _first(key):
 SAYS = {     # {of}: the departments. {there}: departments and markets, or nothing if there is no limit
     "owner": "You can propose changes to any piece and sign those of {of}. You can stop a piece of {of} and add its sources.",
     "market": "You can propose and sign what affects {markets}, and stop a piece there.",
-    "risk": "You can propose policies and settings, and sign policies, actions and settings{there}. You can stop a piece{there}, and read the conversations with customers' data masked.",
+    "risk": "You can propose policies, settings and who looks at each incident, and sign policies, actions and settings{there}. You can stop a piece{there}, and read the conversations with customers' data masked.",
     "quality": "You can read everything, with customers' data masked, propose changes to any piece and sign how a test is written. You never sign a piece.",
     "actions": "You can propose how much the assistant does by itself{there}, and sign it when somebody else wrote it. You can move approved phases on and stop an action.",
     "access": "You can give and remove permissions, with the agreement of whoever is responsible, and add sources. You never sign a piece.",

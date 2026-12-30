@@ -16,7 +16,8 @@ from .people import listed
 from .wording import FACT, GAP, called, texts_in, the
 
 LEVELS = ["low", "medium", "high"]
-RULES = ("policy", "action", "escalation")
+ORGANISES = ("incident", "role", "review")      # who looks at what. The company decides it, so no document proves it
+RULES = ("policy", "action", "escalation", *ORGANISES)
 READ_BY_RULES = ("data", "internal_data", "states")      # of a concept: conditions read them, and internal_data hides them from the customer
 NOT_WORDS = ("id", "_dep", "reviewed", "source", "markets", "by_market", "topic", "concepts", "needs_market_answer")
 
@@ -227,7 +228,8 @@ def of_edit(kind, before, body, documents, vocabulary, unsourced="same sentence"
     def add(level, text, where=""):      # where: a country, or nothing if it is about the common text
         why.setdefault((level, text), []).append(where)
     if kind in RULES:
-        add("high", {"policy": "it changes a policy", "action": "it changes what the assistant can do", "escalation": "it changes when a person comes in"}[kind])
+        add("high", {"policy": "it changes a policy", "action": "it changes what the assistant can do", "escalation": "it changes when a person comes in", "incident": "it changes what somebody has to look at",
+                     "role": "it changes what a role may resolve", "review": "it changes who looks at an incident"}[kind])
     if not before or not body:
         add("medium", f"it {'removes' if before else 'adds'} {'an' if kind[0] in 'aeiou' else 'a'} {kind}")
     else:
