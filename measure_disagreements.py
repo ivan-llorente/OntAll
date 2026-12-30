@@ -59,16 +59,18 @@ def main():
         try:
             return score(case, disagreements.compared(engine, model, look, "measured", {k: look.views(*k) for k in look.candidates("measured", disagreements.setting(db, COMPANY, "disagree.candidates"))}))
         except Exception as error:
-            return {**score(case, {}), "said": f"no answer: {type(error).__name__}"}
+            return {**score(case, {}), "failed": f"{type(error).__name__}: {error}"[:300]}
     with concurrent.futures.ThreadPoolExecutor(given.parallel) as pool:
         all_ = list(pool.map(one, cases))
+    db.close()
+    if failed := [x for x in all_ if "failed" in x]:      # half a measure is not a measure
+        raise SystemExit(f"{len(failed)} of {len(all_)} articles got no answer from {engine['model']}, so there is no result. The first: {failed[0]['failed']}")
     for x in all_:
         fine = not x["false"] if x["trap"] else x["seen"] and x["label"]
         print("ok " if fine else "BAD", x["id"], x["said"] or "nothing")
     s, used = summary(all_), model.total()
     print(f"\n{engine['model']}: {s['seen']} of {s['of']} seen, {s['label']} of them with the right label, {s['false']} of {s['traps']} traps pointed out. {'It passes the bar.' if s['passes'] else 'It does not pass the bar.'}")
     print(f"{used['calls']} calls, cost: {evaluate.cost(engine['model'], used)}")
-    db.close()
 
 
 if __name__ == "__main__":

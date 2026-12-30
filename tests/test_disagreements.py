@@ -377,3 +377,14 @@ def test_the_measure_counts_what_is_seen_what_is_not_and_the_labels(db, publishe
     assert measure.summary([right] * 16 + [measure.score(real, {})] * 4 + [measure.score(trap, {})] * 10)["passes"]
     look = measure.look_at(db, real)
     assert [k for k in look.candidates("measured", 10) if k[1] in real["against"]]
+
+
+def test_a_measure_without_every_answer_says_no_result(monkeypatch, capsys):
+    def refuses(*_):
+        raise RuntimeError("not allowed")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "none")
+    monkeypatch.setattr(disagreements, "compared", refuses)
+    monkeypatch.setattr("sys.argv", ["measure_disagreements.py"])
+    with pytest.raises(SystemExit, match="30 of 30 articles got no answer.*not allowed"):
+        measure.main()
+    assert "traps" not in capsys.readouterr().out
